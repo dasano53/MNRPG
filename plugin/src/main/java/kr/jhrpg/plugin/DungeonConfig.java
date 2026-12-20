@@ -1,0 +1,105 @@
+package kr.jhrpg.plugin;
+
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.EntityType;
+
+import java.util.*;
+
+/** dungeons.yml 을 읽은 불변 스냅샷. 잘못된 값은 로드할 때 바로 알려준다. */
+public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, MobDef> mobs) {
+
+    public record MobDef(String id, String name, EntityType type, double hp, double damage, double speed,
+                         double scale, String model, BossDef boss) {}
+
+    public record BossDef(double intervalSec, double slamRadius, double slamWindup, double slamDamage,
+                          double chargeDistance, double chargeWindup, double chargeDamage,
+                          String summonMob, int summonCount) {}
+
+    public record WaveEntry(String mob, int count) {}
+
+    public record Drop(String item, RpgConfig.Grade grade, int amount, double chance) {}
+
+    public record Rewards(long gold, long exp, List<Drop> drops) {}
+
+    public record DungeonDef(String id, String name, int minLevel, int arenaX, int countdownSec,
+                             List<List<WaveEntry>> waves, String boss, Rewards rewards) {}
+
+    public static DungeonConfig load(FileConfiguration c) {
+        var mobs = new LinkedHashMap<String, MobDef>();
+        var ms = section(c, "mobs");
+        for (var id : ms.getKeys(false)) {
+            var m = ms.getConfigurationSection(id);
+            var where = "dungeons.yml: mobs." + id;
+            EntityType type;
+            try {
+                type = EntityType.valueOf(m.getString("type", "ZOMBIE").toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException(where + ".type 잘못됨: " + m.getString("type"));
+            }
+            if (!type.isAlive() || !type.isSpawnable()) throw new IllegalArgumentException(where + ".type 은 소환 가능한 생명체여야 함");
+            BossDef boss = null;
+            var b = m.getConfigurationSection("boss");
+            if (b != null) {
+                boss = new BossDef(b.getDouble("pattern-interval", 6),
+                        b.getDouble("slam.radius", 5), b.getDouble("slam.windup", 1.2), b.getDouble("slam.damage", 10),
+                        b.getDouble("charge.distance", 10), b.getDouble("charge.windup", 0.8), b.getDouble("charge.damage", 8),
+                        b.getString("summon.mob"), b.getInt("summon.count", 0));
+            }
+            mobs.put(id, new MobDef(id, m.getString("name", id), type, positive(m, "hp", 20, where),
+                    m.getDouble("damage", 2), m.getDouble("speed", 0.25), m.getDouble("scale", 1),
+                    m.getString("model"), boss));
+        }
+        for (var mob : mobs.values()) {
+            if (mob.boss() != null && mob.boss().summonMob() != null && !mobs.containsKey(mob.boss().summonMob()))
+                throw new IllegalArgumentException("dungeons.yml: mobs." + mob.id() + ".boss.summon.mob 없는 몬스터: " + mob.boss().summonMob());
+        }
+
+        var dungeons = new LinkedHashMap<String, DungeonDef>();
+        var ds = section(c, "dungeons");
+        for (var id : ds.getKeys(false)) {
+            var d = ds.getConfigurationSection(id);
+            var where = "dungeons.yml: dungeons." + id;
+            var waves = new ArrayList<List<WaveEntry>>();
+            for (var wave : d.getList("waves", List.of())) {
+                var entries = new ArrayList<WaveEntry>();
+                for (var e : (List<?>) wave) {
+                    var pair = (List<?>) e;
+                    var mob = pair.get(0).toString();
+                    if (!mobs.containsKey(mob)) throw new IllegalArgumentException(where + ".waves 에 없는 몬스터: " + mob);
+                    entries.add(new WaveEntry(mob, Integer.parseInt(pair.get(1).toString())));
+                }
+                waves.add(List.copyOf(entries));
+            }
+            var boss = d.getString("boss");
+            if (boss == null || !mobs.containsKey(boss)) throw new IllegalArgumentException(where + ".boss 없는 몬스터: " + boss);
+            if (mobs.get(boss).boss() == null) throw new IllegalArgumentException(where + ".boss 몬스터에 boss: 설정이 없음");
+
+            var drops = new ArrayList<Drop>();
+            for (var m : d.getMapList("rewards.drops")) {
+                var item = String.valueOf(m.get("item"));
+                RpgConfig.Grade grade = null;
+                if (item.equals("skill_card")) grade = RpgConfig.Grade.valueOf(String.valueOf(m.get("grade")));
+                else if (!item.equals("protect_scroll")) throw new IllegalArgumentException(where + ".rewards.drops 알 수 없는 item: " + item);
+                drops.add(new Drop(item, grade, m.get("amount") == null ? 1 : ((Number) m.get("amount")).intValue(),
+                        m.get("chance") == null ? 1 : ((Number) m.get("chance")).doubleValue()));
+            }
+            dungeons.put(id, new DungeonDef(id, d.getString("name", id), d.getInt("min-level", 1), d.getInt("arena-x", 0),
+                    d.getInt("countdown", 5), List.copyOf(waves), boss,
+                    new Rewards(d.getLong("rewards.gold"), d.getLong("rewards.exp"), List.copyOf(drops))));
+        }
+        return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(mobs));
+    }
+
+    private static ConfigurationSection section(FileConfiguration c, String key) {
+        var s = c.getConfigurationSection(key);
+        if (s == null) throw new IllegalArgumentException("dungeons.yml: " + key + " 없음");
+        return s;
+    }
+
+    private static double positive(ConfigurationSection s, String key, double def, String where) {
+        double v = s.getDouble(key, def);
+        if (v <= 0) throw new IllegalArgumentException(where + "." + key + " 는 0보다 커야 함");
+        return v;
+    }
+}

@@ -123,7 +123,14 @@ public final class Combat implements Listener {
         long exp = Math.round(mobHp * cfg.expPerMobHealth());
         long gold = Math.round(mobHp * cfg.goldPerMobHealth());
         if (gold > 0) profile.addGold(gold);
+        grantExp(killer, exp);
+    }
 
+    /** 경험치 지급 + 레벨업 알림/능력치 갱신 */
+    public void grantExp(Player killer, long exp) {
+        var profile = plugin.profiles().get(killer);
+        if (profile == null) return;
+        var cfg = plugin.config();
         boolean wasCapped = profile.level() >= cfg.levelCap();
         int gained = profile.addExp(exp, cfg.leveling(), cfg.levelCap());
         if (gained > 0) {

@@ -28,6 +28,17 @@ public class FxModels {
     /** speed: 재생 속도 (1 = 보통). 확인용으로 느리게 볼 때 쓴다 */
     public void play(SkillType type, Location at, Grade grade, int color, float speed) {}
 
+    /** 엔티티에 씌운 모델의 애니메이션을 재생한다 (모델이 없으면 아무것도 안 함) */
+    public interface Animator {
+        Animator NONE = anim -> {};
+        void play(String animation);
+    }
+
+    /** 엔티티에 BetterModel 모델을 씌운다. 없으면 바닐라 모습 그대로. */
+    public Animator attach(org.bukkit.entity.LivingEntity entity, String model) {
+        return Animator.NONE;
+    }
+
     static float scale(Grade grade) {
         return switch (grade) {
             case COMMON, RARE -> 1f;
@@ -43,6 +54,17 @@ public class FxModels {
 
         Impl(JhRpgPlugin plugin) {
             this.plugin = plugin;
+        }
+
+        @Override
+        public Animator attach(org.bukkit.entity.LivingEntity entity, String model) {
+            var renderer = model == null ? null : kr.toxicity.model.api.BetterModel.modelOrNull(model);
+            if (renderer == null) {
+                if (model != null) plugin.getLogger().warning("BetterModel 모델 없음: " + model);
+                return Animator.NONE;
+            }
+            var tracker = renderer.create(kr.toxicity.model.api.bukkit.platform.BukkitAdapter.adapt(entity));
+            return anim -> tracker.animate(anim, kr.toxicity.model.api.animation.AnimationModifier.DEFAULT_WITH_PLAY_ONCE);
         }
 
         @Override

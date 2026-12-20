@@ -28,7 +28,7 @@ def uid():
     return str(uuid.uuid4())
 
 
-def texture_source():
+def glow_texture():
     """16x16 흰 글로우: 가운데 밝고 가장자리 살짝 어둡고 반투명"""
     img = Image.new("RGBA", (16, 16))
     for y in range(16):
@@ -36,17 +36,33 @@ def texture_source():
             d = max(abs(x - 7.5), abs(y - 7.5)) / 7.5
             v = int(255 - 70 * d)
             img.putpixel((x, y), (v, v, v, int(255 - 60 * d)))
+    return img
+
+
+def texture_source(img=None):
+    img = img or glow_texture()
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 class Model:
-    def __init__(self, name, length):
-        self.name, self.length = name, length
+    def __init__(self, name, length=None, textures=None, out=None):
+        """length 만 주면 "play" 애니메이션 하나. 여러 개는 anim(name, length, loop) 으로 만든다.
+        textures: [(이름, PIL 이미지)] — 없으면 흰 글로우 하나."""
+        self.name, self.out = name, out or OUT
+        self.textures = textures or [("fx", glow_texture())]
+        self.anims = []
+        self.anim = None
+        if length is not None:
+            self.new_anim("play", length, "once")
         self.elements, self.groups, self.outliner = [], [], []
         self.bones = {}  # name -> uuid
-        self.anim = {}   # bone uuid -> animator
+
+    def new_anim(self, name, length, loop="once"):
+        """이후 key() 는 이 애니메이션에 들어간다"""
+        self.anim = {}
+        self.anims.append({"name": name, "length": length, "loop": loop, "animators": self.anim})
 
     def bone(self, name, origin=(0, 0, 0), rotation=(0, 0, 0), parent=None):
         g = {"name": name, "uuid": uid(), "export": True, "locked": False, "scope": 0,
@@ -69,8 +85,8 @@ class Model:
                     return found
         return None
 
-    def cube(self, bone, frm, to):
-        faces = {f: {"uv": [0, 0, 16, 16], "texture": 0} for f in ("north", "east", "south", "west", "up", "down")}
+    def cube(self, bone, frm, to, tex=0):
+        faces = {f: {"uv": [0, 0, 16, 16], "texture": tex} for f in ("north", "east", "south", "west", "up", "down")}
         e = {"name": "cube", "box_uv": False, "render_order": "default", "locked": False, "export": True,
              "scope": 0, "from": list(frm), "to": list(to), "autouv": 0, "color": 0,
              "origin": [(a + b) / 2 for a, b in zip(frm, to)], "faces": faces, "type": "cube", "uuid": uid()}
@@ -98,17 +114,18 @@ class Model:
             "variable_placeholders": "", "variable_placeholder_buttons": [], "timeline_setups": [],
             "unhandled_root_fields": {}, "resolution": {"width": 16, "height": 16},
             "elements": self.elements, "groups": self.groups, "outliner": self.outliner,
-            "textures": [{"name": "fx.png", "path": "", "folder": "", "namespace": "", "id": "0", "group": "",
-                          "width": 16, "height": 16, "uv_width": 16, "uv_height": 16, "particle": False,
-                          "render_mode": "default", "render_sides": "auto", "visible": True, "internal": True,
-                          "saved": False, "uuid": uid(), "source": texture_source()}],
-            "animations": [{"uuid": uid(), "name": "play", "loop": "once", "override": False,
-                            "length": self.length, "snapping": 20, "selected": False,
+            "textures": [{"name": f"{tname}.png", "path": "", "folder": "", "namespace": "", "id": str(i),
+                          "group": "", "width": 16, "height": 16, "uv_width": 16, "uv_height": 16,
+                          "particle": False, "render_mode": "default", "render_sides": "auto", "visible": True,
+                          "internal": True, "saved": False, "uuid": uid(), "source": texture_source(img)}
+                         for i, (tname, img) in enumerate(self.textures)],
+            "animations": [{"uuid": uid(), "name": a["name"], "loop": a["loop"], "override": False,
+                            "length": a["length"], "snapping": 20, "selected": False,
                             "anim_time_update": "", "blend_weight": "", "start_delay": "", "loop_delay": "",
-                            "animators": self.anim}],
+                            "animators": a["animators"]} for a in self.anims],
         }
-        OUT.mkdir(parents=True, exist_ok=True)
-        path = OUT / f"{self.name}.bbmodel"
+        self.out.mkdir(parents=True, exist_ok=True)
+        path = self.out / f"{self.name}.bbmodel"
         path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
         return path
 

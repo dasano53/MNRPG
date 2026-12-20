@@ -14,6 +14,10 @@ commands:
   skill:
     description: 권능(스킬) 장착 창 열기
     aliases: [스킬, 권능]
+  dungeon:
+    description: 던전 목록 / 입장 / 퇴장
+    usage: /던전 [입장 <id> | 퇴장]
+    aliases: [던전]
 permissions:
   jhrpg.admin:
     default: op

@@ -16,6 +16,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Combat combat;
     private EnhanceGui enhanceGui;
     private SkillGui skillGui;
+    private DungeonConfig dungeonConfig;
+    private Dungeons dungeons;
     private Effects effects;
     private Hud hud;
     private FxModels fxModels;
@@ -39,6 +41,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         combat = new Combat(this);
         enhanceGui = new EnhanceGui(this);
         skillGui = new SkillGui(this);
+        dungeons = new Dungeons(this);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(profiles, this);
@@ -46,6 +49,9 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(combat, this);
         pm.registerEvents(enhanceGui, this);
         pm.registerEvents(skillGui, this);
+        pm.registerEvents(dungeons, this);
+        getCommand("dungeon").setExecutor(dungeons);
+        getCommand("dungeon").setTabCompleter(dungeons);
         var cmd = new RpgCommand(this);
         getCommand("rpg").setExecutor(cmd);
         getCommand("rpg").setTabCompleter(cmd);
@@ -68,6 +74,7 @@ public final class JhRpgPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (enhanceGui != null) enhanceGui.closeAll(); // 강화기에 넣어 둔 장비를 먼저 돌려준다
         if (profiles != null) profiles.saveAllNow();
         try {
@@ -84,9 +91,13 @@ public final class JhRpgPlugin extends JavaPlugin {
         getConfig().options().copyDefaults(true);
         saveConfig();
         config = RpgConfig.load(getConfig());
+        var dungeonFile = new java.io.File(getDataFolder(), "dungeons.yml");
+        if (!dungeonFile.exists()) saveResource("dungeons.yml", false);
+        dungeonConfig = DungeonConfig.load(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(dungeonFile));
     }
 
     public RpgConfig config() { return config; }
+    public DungeonConfig dungeonConfig() { return dungeonConfig; }
     public Profiles profiles() { return profiles; }
     public Weapons weapons() { return weapons; }
     public Skills skills() { return skills; }
