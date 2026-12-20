@@ -1,0 +1,53 @@
+package kr.jhrpg.plugin;
+
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
+
+/**
+ * 리소스팩 폰트 jhrpg:hud 의 글리프 코드. tools/gen_hud.py 와 반드시 같아야 한다.
+ * 글리프 폭(advance) = 이미지 폭 + 1.
+ */
+final class Glyphs {
+    static final Key FONT = Key.key("jhrpg:hud");
+
+    static final int HP_BASE = 0xE000, MP_BASE = 0xE020;   // +0..+20
+    static final int SLOT_BASE = 0xE040, SLOT_DIM = 0xE044;
+    static final int ICON_BASE = 0xE050;                   // RpgConfig.SkillType 순서 (DASH..GUARD)
+    static final int BANNER = 0xE060;
+
+    static final int BAR_ADV = 81, SLOT_ADV = 23, ICON_ADV = 17;
+    static final int BAR_W = 80, SLOT_W = 22;
+
+    private Glyphs() {}
+
+    static Component glyph(int code) {
+        return Component.text(Character.toString(code)).font(FONT);
+    }
+
+    static Component glyph(int code, TextColor color) {
+        return glyph(code).color(color);
+    }
+
+    /** px 만큼 가로로 이동 (음수 = 왼쪽). 2의 거듭제곱 공백 글리프를 조합한다. */
+    static Component space(int px) {
+        if (px == 0) return Component.empty();
+        var sb = new StringBuilder();
+        int base = px < 0 ? 0xF800 : 0xF810;
+        int n = Math.abs(px);
+        for (int i = 9; i >= 0; i--) {
+            while (n >= (1 << i)) {
+                sb.appendCodePoint(base + i);
+                n -= 1 << i;
+            }
+        }
+        return Component.text(sb.toString()).font(FONT);
+    }
+
+    /** 기본 폰트의 숫자/영문 대략 폭 (숫자·/ 는 6, 공백 4, 그 외 6) */
+    static int textWidth(String s) {
+        int w = 0;
+        for (char c : s.toCharArray()) w += c == ' ' ? 4 : c == '.' || c == ':' ? 2 : 6;
+        return w;
+    }
+}

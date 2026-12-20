@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "jhrpg:item/fx/slash",
+    "layer1": "jhrpg:item/fx/slash_core"
+  }
+}

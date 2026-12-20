@@ -1,0 +1,333 @@
+package kr.jhrpg.plugin;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import kr.jhrpg.core.Cooldowns;
+import kr.jhrpg.core.PlayerProfile;
+import kr.jhrpg.core.SkillBook;
+import kr.jhrpg.core.WeaponType;
+import kr.jhrpg.plugin.RpgConfig.Grade;
+import kr.jhrpg.plugin.RpgConfig.SkillDef;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.*;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
+
+import java.util.List;
+
+import static kr.jhrpg.plugin.RpgConfig.ph;
+
+/**
+ * 권능(스킬) 시전. 든 무기 계열의 장착 칸 4개를 쓴다.
+ * [1] F  [2] Shift+F  [3] Q  [4] Shift+Q
+ * 스킬 효과는 config.yml 의 type/power/range 로 정해진다.
+ */
+public final class Skills implements Listener {
+    private final JhRpgPlugin plugin;
+    private final NamespacedKey cardKey;
+    public final Cooldowns cooldowns = new Cooldowns(System::currentTimeMillis);
+
+    public Skills(JhRpgPlugin plugin) {
+        this.plugin = plugin;
+        this.cardKey = new NamespacedKey(plugin, "skill_card");
+    }
+
+    public static String cooldownKey(Player p, SkillDef s) {
+        return p.getUniqueId() + ":" + s.id();
+    }
+
+    public static final String[] KEY_LABELS = {"F", "⇧F", "Q", "⇧Q"};
+
+    // ── 입력 ──
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSwap(PlayerSwapHandItemsEvent e) {
+        if (plugin.weapons().held(e.getPlayer()) == null) return;
+        e.setCancelled(true);
+        castSlot(e.getPlayer(), e.getPlayer().isSneaking() ? 1 : 0);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent e) {
+        // 손에 든 RPG 무기를 Q로 버리려 하면 버리지 않고 3/4번 권능을 쓴다
+        var p = e.getPlayer();
+        if (plugin.weapons().of(e.getItemDrop().getItemStack()) == null) return;
+        e.setCancelled(true);
+        // 이 시점엔 무기가 손에서 빠져 있다. 취소로 손에 돌아온 다음 틱에 시전한다.
+        int slot = p.isSneaking() ? 3 : 2;
+        p.getScheduler().run(plugin, t -> castSlot(p, slot), null);
+    }
+
+    /** 장착 칸 번호(0~3)의 권능 시전 */
+    public void castSlot(Player p, int slot) {
+        var weapon = plugin.weapons().held(p);
+        var profile = plugin.profiles().get(p);
+        if (weapon == null || profile == null) return;
+        if (shieldLocked(p, weapon)) {
+            p.sendActionBar(plugin.config().message("skill-shield-locked"));
+            return;
+        }
+        var id = profile.skills().slot(weapon, slot);
+        var skill = id == null ? null : plugin.config().skillById().get(id);
+        if (skill == null || skill.weapon() != weapon) {
+            p.sendActionBar(plugin.config().message("skill-empty-slot", ph("key", KEY_LABELS[slot])));
+            return;
+        }
+        cast(p, weapon, skill, profile);
+    }
+
+    /** 방패(보조 손)는 검과 방패 계열만. 다른 무기를 들고 보조 손에 무언가 있으면 권능 사용 불가 + 구속 */
+    public static boolean shieldLocked(Player p, WeaponType weapon) {
+        return weapon != null && weapon != WeaponType.SWORD && !p.getInventory().getItemInOffHand().isEmpty();
+    }
+
+    /** 처음 접속/새 무기: 일반 권능을 모두 배우고, 빈 무기 칸을 일반 권능으로 채운다. */
+    public void grantStarterSkills(PlayerProfile profile) {
+        var book = profile.skills();
+        for (var def : plugin.config().skillById().values()) if (def.grade() == Grade.COMMON) book.learn(def.id());
+        for (var weapon : WeaponType.values()) {
+            if (java.util.Arrays.stream(book.loadout(weapon)).anyMatch(java.util.Objects::nonNull)) continue;
+            int slot = 0;
+            for (var def : plugin.config().skills().get(weapon)) {
+                if (def.grade() == Grade.COMMON && slot < SkillBook.SLOTS) book.equip(weapon, slot++, def.id());
+            }
+        }
+    }
+
+    // ── 스킬 카드 ──
+
+    @SuppressWarnings("UnstableApiUsage")
+    public ItemStack card(SkillDef def) {
+        var item = SkillGui.cardIcon(def);
+        item.editPersistentDataContainer(pdc -> pdc.set(cardKey, PersistentDataType.STRING, def.id()));
+        item.editMeta(meta -> {
+            meta.displayName(Weapons.line("[" + def.grade().displayName + "] " + def.name(), def.grade().color));
+            meta.lore(List.of(
+                    Weapons.line(def.weapon().displayName + " 권능", NamedTextColor.GRAY),
+                    Weapons.line(def.desc(), NamedTextColor.WHITE),
+                    Weapons.line(String.format("재사용 %.0f초 · 마나 %.0f", def.cooldownSec(), def.mana()), NamedTextColor.DARK_AQUA),
+                    Weapons.line("우클릭하여 습득", NamedTextColor.YELLOW)));
+        });
+        return item;
+    }
+
+    @EventHandler
+    public void onUseCard(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (e.getHand() != EquipmentSlot.HAND) return;
+        var item = e.getItem();
+        if (item == null || item.isEmpty()) return;
+        var id = item.getPersistentDataContainer().get(cardKey, PersistentDataType.STRING);
+        if (id == null) return;
+        e.setCancelled(true);
+        var p = e.getPlayer();
+        var def = plugin.config().skillById().get(id);
+        var profile = plugin.profiles().get(p);
+        if (def == null || profile == null) return;
+        if (!profile.skills().learn(id)) {
+            p.sendMessage(plugin.config().message("skill-known"));
+            return;
+        }
+        item.setAmount(item.getAmount() - 1);
+        var learned = plugin.config().message("skill-learned", ph("skill", "[" + def.grade().displayName + "] " + def.name()));
+        p.sendMessage(learned);
+        plugin.hud().notice(p, learned, 4);
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.8f);
+    }
+
+    // ── 시전 ──
+
+    private void cast(Player p, WeaponType weapon, SkillDef skill, PlayerProfile profile) {
+        var cfg = plugin.config();
+        var key = cooldownKey(p, skill);
+        if (!cooldowns.ready(key)) {
+            p.sendActionBar(cfg.message("cooldown", ph("skill", skill.name()),
+                    ph("time", String.format("%.1f", cooldowns.remainingMillis(key) / 1000.0))));
+            return;
+        }
+        if (profile.mana() < skill.mana()) {
+            p.sendActionBar(cfg.message("no-mana"));
+            return;
+        }
+        profile.setMana(profile.mana() - skill.mana());
+        cooldowns.start(key, (long) (skill.cooldownSec() * 1000));
+        if (skill.invulnSec() > 0) plugin.combat().grantInvuln(p, (long) (skill.invulnSec() * 1000));
+
+        double skillMul = cfg.formula().skillMultiplier(profile)
+                * (1 + plugin.weapons().bonus(p.getInventory().getItemInMainHand()).skill());
+        double damage = cfg.weapons().get(weapon).damage() * skill.power() * skillMul;
+        int color = cfg.weapons().get(weapon).color();
+        switch (skill.type()) {
+            case DASH -> dash(p, skill, damage, color);
+            case SLAM -> slam(p, skill, damage, color);
+            case FLURRY -> flurry(p, skill, damage, color);
+            case VOLLEY -> volley(p, skill, damage, color);
+            case HEAL -> heal(p, skill, skillMul);
+            case LEAP -> leap(p, skill, damage, color);
+            case GUARD -> guard(p, skill);
+        }
+        if (skill.type() != RpgConfig.SkillType.LEAP) plugin.fxModels().play(skill.type(), p.getLocation(), skill.grade(), color);
+    }
+
+    // ── 스킬 기본 동작 ──
+
+    private void dash(Player p, SkillDef s, double damage, int color) {
+        var fx = plugin.effects();
+        var chest = Effects.inFront(p, 0.5, 1.3);
+        fx.slash(chest, p.getYaw(), 0.8f, 2.6, color, 150, 6);
+        if (Math.abs(s.range()) >= 7) { // 긴 돌진은 도착 지점에도 한 번 더
+            var end = chest.clone().add(p.getLocation().getDirection().setY(0).normalize().multiply(s.range()));
+            fx.slash(end, p.getYaw(), -0.8f, 2.2, color, 120, 6);
+        }
+        var dir = p.getLocation().getDirection().setY(0).normalize();
+        var from = p.getLocation().toVector();
+        var to = from.clone().add(dir.clone().multiply(s.range()));
+        for (var target : enemiesNear(p, Math.abs(s.range()) + 2)) {
+            if (distanceToSegment(target.getLocation().toVector(), from, to) < 1.8) hit(p, target, damage);
+        }
+        p.setVelocity(dir.multiply(s.range() * 0.35).setY(0.2));
+        p.getWorld().spawnParticle(Particle.SWEEP_ATTACK, p.getLocation().add(0, 1, 0), 6, 0.6, 0.3, 0.6);
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.2f);
+    }
+
+    private void slam(Player p, SkillDef s, double damage, int color) {
+        plugin.effects().ring(p.getLocation(), s.range(), color, 6);
+        plugin.effects().slash(Effects.inFront(p, 0.6, 1.4), p.getYaw(), (float) (Math.PI / 2), Math.max(2, s.range() * 0.6), color, 160, 6);
+        for (var target : enemiesNear(p, s.range())) {
+            hit(p, target, damage);
+            target.setVelocity(target.getLocation().toVector().subtract(p.getLocation().toVector())
+                    .setY(0).normalize().multiply(0.6).setY(0.45));
+        }
+        p.getWorld().spawnParticle(Particle.EXPLOSION, p.getLocation(), 3, s.range() / 2, 0.2, s.range() / 2);
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.4f);
+    }
+
+    private void flurry(Player p, SkillDef s, double damage, int color) {
+        for (int i = 0; i < s.hits(); i++) {
+            p.getScheduler().runDelayed(plugin, t -> {
+                var target = enemiesNear(p, s.range()).stream()
+                        .filter(en -> inFront(p, en))
+                        .min((a, b) -> Double.compare(a.getLocation().distanceSquared(p.getLocation()),
+                                b.getLocation().distanceSquared(p.getLocation())))
+                        .orElse(null);
+                var rnd = java.util.concurrent.ThreadLocalRandom.current();
+                var at = target != null ? target.getLocation().add(0, target.getHeight() / 2, 0)
+                        : p.getEyeLocation().add(p.getLocation().getDirection().multiply(1.5));
+                float roll = (float) rnd.nextDouble(0.5, 1.4) * (rnd.nextBoolean() ? 1 : -1);
+                plugin.effects().slash(at, p.getYaw(), roll, 1.4, color, 140, 3);
+                if (target != null) {
+                    hit(p, target, damage);
+                    target.setNoDamageTicks(0); // 다단히트가 무적 시간에 막히지 않게
+                }
+                p.getWorld().spawnParticle(Particle.CRIT, p.getEyeLocation().add(p.getLocation().getDirection()), 8, 0.3, 0.3, 0.3);
+                p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.6f, 1.6f);
+            }, null, 1L + i * 3L);
+        }
+    }
+
+    private void volley(Player p, SkillDef s, double damage, int color) {
+        plugin.effects().slash(p.getEyeLocation().add(p.getLocation().getDirection()), p.getYaw(), 0f, 1.6, color, 60, 3);
+        int n = Math.max(1, s.hits());
+        for (int i = 0; i < n; i++) {
+            double spread = (i - (n - 1) / 2.0) * 0.08;
+            var dir = p.getLocation().getDirection().rotateAroundY(spread);
+            var arrow = p.launchProjectile(Arrow.class, dir.multiply(2.2));
+            arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+            plugin.combat().tagSkillArrow(arrow, damage);
+        }
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ARROW_SHOOT, 1f, 0.9f);
+    }
+
+    private void heal(Player p, SkillDef s, double skillMul) {
+        plugin.effects().ring(p.getLocation(), s.range(), 0x7dff9a, 8);
+        double amount = s.power() * skillMul;
+        for (var e : p.getNearbyEntities(s.range(), s.range(), s.range())) {
+            if (e instanceof Player ally) healOne(ally, amount);
+        }
+        healOne(p, amount);
+        p.getWorld().playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.5f);
+    }
+
+    private void leap(Player p, SkillDef s, double damage, int color) {
+        p.setVelocity(p.getLocation().getDirection().setY(0).normalize().multiply(0.6).setY(1.1));
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 0.8f);
+        // 떠오른 뒤 땅에 닿으면 내려찍는다 (최대 3초)
+        int[] ticks = {0};
+        p.getScheduler().runAtFixedRate(plugin, task -> {
+            ticks[0]++;
+            if (ticks[0] > 5 && (p.isOnGround() || ticks[0] > 60)) {
+                task.cancel();
+                slam(p, s, damage, color);
+                plugin.fxModels().play(RpgConfig.SkillType.LEAP, p.getLocation(), s.grade(), color);
+            } else if (ticks[0] > 8) {
+                p.setVelocity(p.getVelocity().setY(Math.min(p.getVelocity().getY(), -0.8)));
+            }
+        }, null, 1L, 1L);
+    }
+
+    private void guard(Player p, SkillDef s) {
+        long ms = (long) (s.durationSec() * 1000);
+        for (var e : p.getNearbyEntities(s.range(), s.range(), s.range())) {
+            if (e instanceof Player ally) guardOne(ally, s.power(), ms);
+        }
+        guardOne(p, s.power(), ms);
+        p.getWorld().playSound(p.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 0.8f);
+    }
+
+    private void guardOne(Player target, double reduction, long ms) {
+        plugin.effects().ring(target.getLocation(), 1.6, 0xffd36a, 6);
+        plugin.combat().grantGuard(target, reduction, ms);
+        target.getWorld().spawnParticle(Particle.ENCHANT, target.getLocation().add(0, 1, 0), 30, 0.5, 0.8, 0.5);
+        target.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, (int) (ms / 50), 0, false, false, true));
+    }
+
+    private static void healOne(Player target, double amount) {
+        var max = target.getAttribute(Attribute.MAX_HEALTH);
+        if (max == null) return;
+        target.setHealth(Math.min(max.getValue(), target.getHealth() + amount));
+        target.getWorld().spawnParticle(Particle.HEART, target.getLocation().add(0, 2, 0), 4, 0.4, 0.3, 0.4);
+    }
+
+    // ── 공통 ──
+
+    private void hit(Player source, LivingEntity target, double damage) {
+        plugin.combat().skillDamage(source, target, damage);
+    }
+
+    /** PvE 기준: 플레이어, 갑옷 거치대, 죽은 엔티티는 대상에서 뺀다. */
+    static List<LivingEntity> enemiesNear(Player p, double r) {
+        return p.getNearbyEntities(r, r, r).stream()
+                .filter(e -> e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof ArmorStand)
+                        && !e.isDead())
+                .map(e -> (LivingEntity) e)
+                .toList();
+    }
+
+    private static boolean inFront(Player p, Entity e) {
+        var to = e.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
+        return to.lengthSquared() < 1e-6 || to.normalize().dot(p.getLocation().getDirection().setY(0).normalize()) > 0.3;
+    }
+
+    private static double distanceToSegment(Vector point, Vector a, Vector b) {
+        var ab = b.clone().subtract(a);
+        double len2 = ab.lengthSquared();
+        if (len2 == 0) return point.distance(a);
+        double t = Math.max(0, Math.min(1, point.clone().subtract(a).dot(ab) / len2));
+        return point.distance(a.clone().add(ab.multiply(t)));
+    }
+}

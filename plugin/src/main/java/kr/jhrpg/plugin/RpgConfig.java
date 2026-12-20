@@ -1,0 +1,149 @@
+package kr.jhrpg.plugin;
+
+import kr.jhrpg.core.Enhancement;
+import kr.jhrpg.core.Leveling;
+import kr.jhrpg.core.StatFormula;
+import kr.jhrpg.core.WeaponType;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+
+import java.util.*;
+
+/** config.yml 을 읽어 만든 불변 스냅샷. /rpg reload 하면 통째로 새로 만든다. */
+public record RpgConfig(
+        int levelCap,
+        Leveling leveling,
+        double expPerMobHealth,
+        double goldPerMobHealth,
+        StatFormula formula,
+        Enhancement.Rules enhancement,
+        long enhanceCostBase,
+        List<NodeDef> nodeEffects,
+        Map<WeaponType, WeaponDef> weapons,
+        Map<WeaponType, List<SkillDef>> skills,
+        Map<String, SkillDef> skillById,
+        Map<String, String> messages) {
+
+    /** color: 스킬 이펙트 색 (0xRRGGBB) */
+    public record WeaponDef(Material material, double damage, String model, int color) {}
+
+    public enum NodeEffect { ATTACK, CRIT, SKILL }
+
+    public record NodeDef(String name, NodeEffect effect, double perLevel) {}
+
+    /** 노드 i 를 현재 레벨에서 1회 시도하는 비용 */
+    public long enhanceCost(int level) {
+        return enhanceCostBase * (level + 1);
+    }
+
+    public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD }
+
+    /** 권능 등급. COMMON 은 처음부터 알고, 나머지는 스킬 카드로 배운다. */
+    public enum Grade {
+        COMMON("일반", NamedTextColor.WHITE), RARE("희귀", NamedTextColor.AQUA),
+        EPIC("영웅", NamedTextColor.LIGHT_PURPLE), LEGENDARY("전설", NamedTextColor.GOLD);
+
+        public final String displayName;
+        public final NamedTextColor color;
+
+        Grade(String displayName, NamedTextColor color) {
+            this.displayName = displayName;
+            this.color = color;
+        }
+    }
+
+    public record SkillDef(String id, String name, WeaponType weapon, Grade grade, SkillType type,
+                           double power, double range, int hits, double cooldownSec, double mana,
+                           double invulnSec, double durationSec, String desc) {}
+
+    public static RpgConfig load(FileConfiguration c) {
+        var s = c.getConfigurationSection("stats");
+        var formula = new StatFormula(
+                s.getDouble("base-hp"), s.getDouble("hp-per-vit"),
+                s.getDouble("base-mana"), s.getDouble("mana-per-int"), s.getDouble("mana-regen-per-sec"),
+                s.getDouble("damage-per-str"), s.getDouble("skill-damage-per-int"),
+                s.getDouble("crit-per-dex"), s.getDouble("crit-multiplier"));
+
+        var e = c.getConfigurationSection("enhancement");
+        var chances = e.getDoubleList("success-chance").stream().mapToDouble(Double::doubleValue).toArray();
+        var enhancement = new Enhancement.Rules(e.getInt("attempts"), e.getInt("nodes"), e.getInt("max-level"),
+                e.getInt("destroy-from"), chances, e.getDouble("destroy-chance"));
+        if (chances.length == 0) throw new IllegalArgumentException("config.yml: enhancement.success-chance 비어 있음");
+        var nodeEffects = new ArrayList<NodeDef>();
+        for (var m : c.getMapList("enhancement.node-effects")) {
+            nodeEffects.add(new NodeDef(str(m, "name"), NodeEffect.valueOf(str(m, "effect")), num(m, "per-level", 0)));
+        }
+        if (nodeEffects.size() != enhancement.nodes())
+            throw new IllegalArgumentException("config.yml: enhancement.node-effects 개수(" + nodeEffects.size()
+                    + ")가 nodes(" + enhancement.nodes() + ")와 다름");
+
+        var weapons = new EnumMap<WeaponType, WeaponDef>(WeaponType.class);
+        var skills = new EnumMap<WeaponType, List<SkillDef>>(WeaponType.class);
+        var skillById = new LinkedHashMap<String, SkillDef>();
+        for (var type : WeaponType.values()) {
+            var w = c.getConfigurationSection("weapons." + type.name());
+            if (w == null) throw new IllegalArgumentException("config.yml: weapons." + type + " 없음");
+            var material = Material.matchMaterial(w.getString("material", "IRON_SWORD"));
+            if (material == null) throw new IllegalArgumentException("config.yml: weapons." + type + ".material 잘못됨");
+            int color;
+            try {
+                color = Integer.parseInt(w.getString("color", "#ffffff").replace("#", ""), 16);
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException("config.yml: weapons." + type + ".color 는 #RRGGBB 형식");
+            }
+            weapons.put(type, new WeaponDef(material, w.getDouble("damage"), w.getString("model"), color));
+
+            var list = new ArrayList<SkillDef>();
+            for (var m : c.getMapList("powers." + type.name())) {
+                var def = new SkillDef(
+                        str(m, "id"), str(m, "name"), type,
+                        Grade.valueOf(m.get("grade") == null ? "COMMON" : m.get("grade").toString()),
+                        SkillType.valueOf(str(m, "type")),
+                        num(m, "power", 1), num(m, "range", 4), (int) num(m, "hits", 1),
+                        num(m, "cooldown", 5), num(m, "mana", 0),
+                        num(m, "invuln", 0), num(m, "duration", 0),
+                        m.get("desc") == null ? "" : m.get("desc").toString());
+                if (skillById.put(def.id(), def) != null)
+                    throw new IllegalArgumentException("config.yml: 권능 id 중복: " + def.id());
+                list.add(def);
+            }
+            skills.put(type, List.copyOf(list));
+        }
+
+        var messages = new HashMap<String, String>();
+        ConfigurationSection msg = c.getConfigurationSection("messages");
+        if (msg != null) for (var k : msg.getKeys(false)) messages.put(k, msg.getString(k));
+
+        return new RpgConfig(
+                c.getInt("level-cap", 20),
+                new Leveling(c.getDouble("leveling.base"), c.getDouble("leveling.exponent")),
+                c.getDouble("exp-per-mob-health", 1),
+                c.getDouble("gold-per-mob-health", 0.5),
+                formula, enhancement, e.getLong("cost-base", 50), List.copyOf(nodeEffects),
+                weapons, skills, Collections.unmodifiableMap(skillById), messages);
+    }
+
+    public Component message(String key, TagResolver... placeholders) {
+        return MiniMessage.miniMessage().deserialize(messages.getOrDefault(key, key), placeholders);
+    }
+
+    public static TagResolver ph(String name, Object value) {
+        return Placeholder.unparsed(name, String.valueOf(value));
+    }
+
+    private static String str(Map<?, ?> m, String k) {
+        var v = m.get(k);
+        if (v == null) throw new IllegalArgumentException("config.yml 스킬에 " + k + " 없음: " + m);
+        return v.toString();
+    }
+
+    private static double num(Map<?, ?> m, String k, double def) {
+        return m.get(k) instanceof Number n ? n.doubleValue() : def;
+    }
+}

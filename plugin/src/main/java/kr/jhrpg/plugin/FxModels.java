@@ -1,0 +1,76 @@
+package kr.jhrpg.plugin;
+
+import kr.jhrpg.plugin.RpgConfig.Grade;
+import kr.jhrpg.plugin.RpgConfig.SkillType;
+import org.bukkit.Location;
+
+import java.util.Locale;
+
+/**
+ * 스킬 종류별 BetterModel 이펙트 모델(jhfx_*, tools/gen_fx_models.py 가 생성)을 재생한다.
+ * BetterModel 이 없으면 아무것도 하지 않는다 — 그 클래스는 Impl 안에서만 건드린다.
+ */
+public class FxModels {
+    static FxModels create(JhRpgPlugin plugin) {
+        if (plugin.getServer().getPluginManager().isPluginEnabled("BetterModel")) {
+            plugin.getLogger().info("BetterModel 연결: 스킬 이펙트 모델 사용");
+            return new Impl(plugin);
+        }
+        plugin.getLogger().warning("BetterModel 이 없어 스킬 이펙트 모델은 끕니다.");
+        return new FxModels();
+    }
+
+    /** 시전자 발밑(바라보는 수평 방향)에 이펙트를 재생한다 */
+    public void play(SkillType type, Location at, Grade grade, int color) {
+        play(type, at, grade, color, 1f);
+    }
+
+    /** speed: 재생 속도 (1 = 보통). 확인용으로 느리게 볼 때 쓴다 */
+    public void play(SkillType type, Location at, Grade grade, int color, float speed) {}
+
+    static float scale(Grade grade) {
+        return switch (grade) {
+            case COMMON, RARE -> 1f;
+            case EPIC -> 1.3f;
+            case LEGENDARY -> 1.7f;
+        };
+    }
+
+    private static final class Impl extends FxModels {
+        private static final double VIEW = 48;
+        private static final long MAX_TICKS = 80; // 애니메이션이 끝나지 않아도 이 뒤엔 지운다
+        private final JhRpgPlugin plugin;
+
+        Impl(JhRpgPlugin plugin) {
+            this.plugin = plugin;
+        }
+
+        @Override
+        public void play(SkillType type, Location at, Grade grade, int color, float speed) {
+            var name = "jhfx_" + type.name().toLowerCase(Locale.ROOT);
+            var renderer = kr.toxicity.model.api.BetterModel.modelOrNull(name);
+            if (renderer == null) return;
+            var loc = at.clone();
+            loc.setPitch(0);
+            var tracker = renderer.create(kr.toxicity.model.api.bukkit.platform.BukkitAdapter.adapt(loc));
+            float s = scale(grade);
+            tracker.scaler(kr.toxicity.model.api.tracker.ModelScaler.value(s));
+            for (var p : loc.getWorld().getPlayers()) {
+                if (p.getLocation().distanceSquared(loc) <= VIEW * VIEW) {
+                    tracker.spawn(kr.toxicity.model.api.bukkit.platform.BukkitAdapter.adapt(p));
+                }
+            }
+            // 색/밝기는 띄운 뒤에 바꿔야 클라이언트에 반영된다
+            tracker.update(kr.toxicity.model.api.tracker.TrackerUpdateAction.composite(
+                    kr.toxicity.model.api.tracker.TrackerUpdateAction.tint(color & 0xFFFFFF),
+                    kr.toxicity.model.api.tracker.TrackerUpdateAction.brightness(15, 15)));
+            tracker.forceUpdate(true);
+            var once = kr.toxicity.model.api.animation.AnimationModifier.builder()
+                    .type(kr.toxicity.model.api.animation.AnimationIterator.Type.PLAY_ONCE).speed(speed).build();
+            tracker.animate("play", once, tracker::close);
+            plugin.getServer().getGlobalRegionScheduler().runDelayed(plugin, t -> {
+                if (!tracker.isClosed()) tracker.close();
+            }, (long) (MAX_TICKS / Math.min(1f, speed)));
+        }
+    }
+}

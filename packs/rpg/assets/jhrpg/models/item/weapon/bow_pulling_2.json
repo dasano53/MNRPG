@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "jhrpg:item/weapon/bow_pulling_2"
+  }
+}

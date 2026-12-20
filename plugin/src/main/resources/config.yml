@@ -1,0 +1,104 @@
+# 정현공책RPG 설정. 수정 후 /rpg reload 로 바로 적용된다.
+
+# 서버 전체 레벨 상한. 레이드를 처음 깨면 올라가는 구조 (/rpg cap <레벨>)
+level-cap: 20
+
+leveling:
+  base: 100       # 다음 레벨 필요 경험치 = base * 레벨^exponent
+  exponent: 1.5
+
+# 몹 처치 경험치 = 몹 최대 체력 * multiplier
+exp-per-mob-health: 1.0
+# 몹 처치 골드 = 몹 최대 체력 * multiplier
+gold-per-mob-health: 0.5
+
+stats:
+  base-hp: 20
+  hp-per-vit: 2
+  base-mana: 100
+  mana-per-int: 5
+  mana-regen-per-sec: 3
+  damage-per-str: 0.02        # 힘 1당 평타 +2%
+  skill-damage-per-int: 0.03  # 지능 1당 스킬 +3%
+  crit-per-dex: 0.01          # 민첩 1당 치명타 +1%
+  crit-multiplier: 1.5
+
+enhancement:
+  attempts: 20
+  nodes: 3
+  max-level: 8
+  destroy-from: 6
+  # 노드 레벨 0,1,2,... 에서 다음 단계 성공 확률
+  success-chance: [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]
+  destroy-chance: 0.1
+  # 1회 시도 비용 = cost-base * (그 노드의 현재 레벨 + 1) 골드
+  cost-base: 50
+  # 노드 순서대로의 효과. effect: ATTACK(평타 공격력 %) / CRIT(치명 확률 %p) / SKILL(스킬 위력 %)
+  node-effects:
+    - { name: 예리함, effect: ATTACK, per-level: 0.05 }
+    - { name: 정밀, effect: CRIT, per-level: 0.02 }
+    - { name: 공명, effect: SKILL, per-level: 0.05 }
+
+# 무기 = 직업. material 은 리소스팩 모델이 생기기 전까지 쓸 바닐라 외형,
+# color: 스킬 이펙트 색. model: 리소스팩 아이템 모델 (packs/rpg, tools/gen_weapons.py 로 생성). 창은 TRIDENT 로 하면 던져져서 IRON_SWORD 사용
+weapons:
+  SWORD: { material: IRON_SWORD, model: jhrpg:weapon/sword, color: "#ffc233", damage: 6 }
+  DAGGER: { material: IRON_SWORD, model: jhrpg:weapon/dagger, color: "#c07bff", damage: 4 }
+  SPEAR: { material: IRON_SWORD, model: jhrpg:weapon/spear, color: "#5ff0e6", damage: 7 }
+  AXE: { material: IRON_AXE, model: jhrpg:weapon/axe, color: "#ff6a4a", damage: 9 }
+  BOW: { material: BOW, model: jhrpg:weapon/bow, color: "#8cff7a", damage: 5 }
+  STAFF: { material: BLAZE_ROD, model: jhrpg:weapon/staff, color: "#6fa8ff", damage: 3 }
+
+# 권능(스킬). 스킬 카드로 배우고 /스킬 창에서 무기별 4칸에 장착한다. 그 무기를 들었을 때만 쓸 수 있다.
+# 키: [1] F  [2] Shift+F  [3] Q  [4] Shift+Q  (RPG 무기를 들고 있을 때)
+# grade: COMMON(일반, 처음부터 앎) / RARE(희귀) / EPIC(영웅) / LEGENDARY(전설) — 희귀 이상은 스킬 카드 필요
+# type: DASH(돌진 베기) / SLAM(주변 강타) / FLURRY(연속 베기) / VOLLEY(화살 여러 발) / HEAL(주변 회복)
+#       LEAP(뛰어올라 내려찍기) / GUARD(주변 아군 받는 피해 power 비율만큼 감소, duration 초)
+# power: 스킬 계수(무기 공격력 * power * 스킬 배율), cooldown: 초, mana: 마나 소모, invuln: 시전 후 무적 초
+powers:
+  SWORD:
+    - { id: shield_charge, name: 방패 돌진, grade: COMMON, type: DASH, power: 1.2, range: 5, cooldown: 6, mana: 15, desc: 앞으로 돌진하며 경로의 적을 벤다 }
+    - { id: rally, name: 결속의 외침, grade: COMMON, type: HEAL, power: 4, range: 8, cooldown: 20, mana: 30, desc: 주변 아군의 체력을 회복한다 }
+    - { id: bulwark, name: 철벽 선언, grade: EPIC, type: GUARD, power: 0.4, range: 8, duration: 6, cooldown: 30, mana: 35, desc: 주변 아군이 받는 피해를 줄인다 }
+    - { id: verdict, name: 심판의 낙인, grade: LEGENDARY, type: SLAM, power: 3.5, range: 5, invuln: 1.5, cooldown: 25, mana: 40, desc: 방패로 땅을 내리쳐 주변을 날려 보낸다 (무적) }
+  DAGGER:
+    - { id: flurry, name: 난도질, grade: COMMON, type: FLURRY, power: 0.5, hits: 5, range: 3, cooldown: 5, mana: 12, desc: 앞의 적을 빠르게 여러 번 벤다 }
+    - { id: shadow_step, name: 그림자 걸음, grade: COMMON, type: DASH, power: 0.8, range: 7, invuln: 0.8, cooldown: 4, mana: 10, desc: 짧게 순간 이동하며 벤다 (무적) }
+    - { id: blade_storm, name: 칼날 회오리, grade: EPIC, type: FLURRY, power: 0.45, hits: 9, range: 4, cooldown: 12, mana: 25, desc: 오래 회전하며 여러 번 벤다 }
+    - { id: moonless, name: 무월, grade: LEGENDARY, type: FLURRY, power: 0.6, hits: 14, range: 4, invuln: 1, cooldown: 30, mana: 45, desc: 달 없는 밤처럼 쉬지 않고 몰아친다 }
+  SPEAR:
+    - { id: lunge, name: 꿰뚫기, grade: COMMON, type: DASH, power: 1.6, range: 7, cooldown: 7, mana: 15, desc: 길게 돌진하며 찌른다 }
+    - { id: sweep, name: 휩쓸기, grade: COMMON, type: SLAM, power: 1.0, range: 4, cooldown: 9, mana: 18, desc: 창을 크게 휘둘러 주변을 친다 }
+    - { id: skyward, name: 승천, grade: EPIC, type: LEAP, power: 2.2, range: 4, invuln: 1, cooldown: 14, mana: 25, desc: 높이 뛰어올라 내려찍는다 (무적) }
+    - { id: comet_lance, name: 혜성창, grade: LEGENDARY, type: DASH, power: 4.0, range: 12, invuln: 0.6, cooldown: 25, mana: 40, desc: 혜성처럼 멀리 관통한다 }
+  AXE:
+    - { id: ground_smash, name: 대지 강타, grade: COMMON, type: SLAM, power: 1.8, range: 4, cooldown: 8, mana: 20, desc: 땅을 내리쳐 주변 적을 띄운다 }
+    - { id: cleave, name: 쪼개기, grade: COMMON, type: DASH, power: 2.2, range: 3, cooldown: 12, mana: 25, desc: 앞으로 짧게 내딛으며 크게 벤다 }
+    - { id: quake, name: 지각 붕괴, grade: EPIC, type: LEAP, power: 3.0, range: 5, cooldown: 18, mana: 30, desc: 뛰어올라 땅을 무너뜨린다 }
+    - { id: titan_fall, name: 거인의 몰락, grade: LEGENDARY, type: SLAM, power: 6.0, range: 6, cooldown: 35, mana: 50, desc: 모든 힘을 실은 일격 }
+  BOW:
+    - { id: volley, name: 일제 사격, grade: COMMON, type: VOLLEY, power: 0.7, hits: 5, cooldown: 6, mana: 15, desc: 부채꼴로 화살을 쏜다 }
+    - { id: retreat_shot, name: 후퇴 사격, grade: COMMON, type: DASH, power: 0.5, range: -6, invuln: 0.6, cooldown: 8, mana: 12, desc: 뒤로 물러나며 벤다 (무적) }
+    - { id: arrow_rain, name: 화살비, grade: EPIC, type: VOLLEY, power: 0.6, hits: 11, cooldown: 14, mana: 28, desc: 넓게 화살을 퍼붓는다 }
+    - { id: starfall_shot, name: 유성 사격, grade: LEGENDARY, type: VOLLEY, power: 0.9, hits: 17, cooldown: 28, mana: 45, desc: 하늘을 덮는 화살 }
+  STAFF:
+    - { id: heal, name: 치유의 빛, grade: COMMON, type: HEAL, power: 6, range: 10, cooldown: 10, mana: 30, desc: 주변 아군을 크게 회복한다 }
+    - { id: arcane_burst, name: 비전 폭발, grade: COMMON, type: SLAM, power: 2.0, range: 5, cooldown: 7, mana: 25, desc: 주변에 마력을 터뜨린다 }
+    - { id: ward, name: 수호의 장막, grade: EPIC, type: GUARD, power: 0.3, range: 10, duration: 8, cooldown: 30, mana: 40, desc: 주변 아군이 받는 피해를 줄인다 }
+    - { id: meteor, name: 별무리 낙하, grade: LEGENDARY, type: SLAM, power: 5.0, range: 7, cooldown: 30, mana: 60, desc: 넓은 범위에 별을 떨어뜨린다 }
+
+messages:
+  level-up: "<gold><bold>레벨 업!</bold></gold> <yellow>Lv.<level></yellow> <gray>(전투 포인트 +1)</gray>"
+  level-capped: "<red>서버 레벨 상한(Lv.<cap>)에 도달했습니다. 레이드를 깨면 상한이 풀립니다.</red>"
+  no-mana: "<blue>마나가 부족합니다.</blue>"
+  cooldown: "<gray><skill> 재사용 대기 <time>초</gray>"
+  enhance-success: "<green><bold>강화 성공!</bold></green> <white><node> +<level></white>"
+  enhance-fail: "<gray>강화 실패... <white><node> +<level></white> 유지</gray>"
+  enhance-destroyed: "<dark_red><bold>무기가 파괴되었습니다.</bold></dark_red>"
+  enhance-protected: "<aqua>보호권이 파괴를 막았습니다.</aqua>"
+  enhance-no-gold: "<red>골드가 부족합니다. (필요 <cost>G)</red>"
+  enhance-no-weapon: "<red>강화할 장비를 강화기에 넣어 주세요.</red>"
+  skill-learned: "<gold>권능 습득!</gold> <white><skill></white> <gray>(/스킬 에서 장착)</gray>"
+  skill-known: "<gray>이미 알고 있는 권능입니다.</gray>"
+  skill-empty-slot: "<gray>[<key>] 칸에 장착된 권능이 없습니다. /스킬</gray>"
+  skill-shield-locked: "<red>방패는 검과 방패 계열만 쓸 수 있습니다. 보조 손을 비워 주세요.</red>"

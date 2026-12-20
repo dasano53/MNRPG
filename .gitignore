@@ -1,0 +1,16 @@
+# 비밀값 — 절대 커밋하지 않는다
+.env
+
+# 빌드 산출물·캐시
+build/
+.gradle/
+.codegraph/
+downloads/
+
+# 서버 실행 폴더 (월드·플러그인 데이터·로그)
+server/*
+!server/run.bat
+
+# 서버 콘솔 파이프·로그
+tools/.console
+tools/.server.log

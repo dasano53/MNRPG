@@ -1,0 +1,98 @@
+package kr.jhrpg.plugin;
+
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+
+/** 정현공책RPG 플러그인 진입점. 각 기능 객체를 만들고 연결만 한다. */
+public final class JhRpgPlugin extends JavaPlugin {
+    private volatile RpgConfig config;
+    private ProfileStore store;
+    private Profiles profiles;
+    private Weapons weapons;
+    private Skills skills;
+    private Combat combat;
+    private EnhanceGui enhanceGui;
+    private SkillGui skillGui;
+    private Effects effects;
+    private Hud hud;
+    private FxModels fxModels;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        reloadRpgConfig();
+        try {
+            store = new ProfileStore(new File(getDataFolder(), "players.db"));
+        } catch (Exception e) {
+            getLogger().log(Level.SEVERE, "DB를 열 수 없어 플러그인을 끕니다", e);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        profiles = new Profiles(this, store);
+        weapons = new Weapons(this);
+        effects = new Effects(this);
+        fxModels = FxModels.create(this);
+        skills = new Skills(this);
+        combat = new Combat(this);
+        enhanceGui = new EnhanceGui(this);
+        skillGui = new SkillGui(this);
+
+        var pm = getServer().getPluginManager();
+        pm.registerEvents(profiles, this);
+        pm.registerEvents(skills, this);
+        pm.registerEvents(combat, this);
+        pm.registerEvents(enhanceGui, this);
+        pm.registerEvents(skillGui, this);
+        var cmd = new RpgCommand(this);
+        getCommand("rpg").setExecutor(cmd);
+        getCommand("rpg").setTabCompleter(cmd);
+        getCommand("enhance").setExecutor((sender, c, l, a) -> {
+            if (sender instanceof org.bukkit.entity.Player p) enhanceGui.open(p);
+            return true;
+        });
+        getCommand("skill").setExecutor((sender, c, l, a) -> {
+            if (sender instanceof org.bukkit.entity.Player p) skillGui.open(p);
+            return true;
+        });
+
+        hud = new Hud(this);
+        getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
+        getServer().getAsyncScheduler().runAtFixedRate(this, t -> profiles.saveAllAsync(), 5, 5, TimeUnit.MINUTES);
+
+        profiles.loadOnline(); // 서버 켜진 상태에서 플러그인만 다시 켰을 때
+        getLogger().info("정현공책RPG 활성화 (레벨 상한 Lv." + config.levelCap() + ")");
+    }
+
+    @Override
+    public void onDisable() {
+        if (enhanceGui != null) enhanceGui.closeAll(); // 강화기에 넣어 둔 장비를 먼저 돌려준다
+        if (profiles != null) profiles.saveAllNow();
+        try {
+            if (store != null) store.close();
+        } catch (Exception e) {
+            getLogger().log(Level.WARNING, "DB 닫기 실패", e);
+        }
+    }
+
+    /** config.yml 을 다시 읽는다. 잘못된 값이면 예외를 던지고 기존 설정을 유지한다. */
+    public void reloadRpgConfig() {
+        reloadConfig();
+        // 업데이트로 새로 생긴 설정 항목을 기존 config.yml 에 채워 넣는다 (사용자가 바꾼 값은 유지)
+        getConfig().options().copyDefaults(true);
+        saveConfig();
+        config = RpgConfig.load(getConfig());
+    }
+
+    public RpgConfig config() { return config; }
+    public Profiles profiles() { return profiles; }
+    public Weapons weapons() { return weapons; }
+    public Skills skills() { return skills; }
+    public Combat combat() { return combat; }
+    public Effects effects() { return effects; }
+    public Hud hud() { return hud; }
+    public FxModels fxModels() { return fxModels; }
+    public EnhanceGui enhanceGui() { return enhanceGui; }
+}

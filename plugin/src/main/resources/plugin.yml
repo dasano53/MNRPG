@@ -1,0 +1,19 @@
+name: JHRPG
+version: '${version}'
+main: kr.jhrpg.plugin.JhRpgPlugin
+api-version: '1.21'
+softdepend: [BetterModel]
+description: 정현공책RPG
+commands:
+  rpg:
+    description: 정현공책RPG 명령어
+    usage: /rpg help
+  enhance:
+    description: 손에 든 무기 강화 창 열기
+    aliases: [강화]
+  skill:
+    description: 권능(스킬) 장착 창 열기
+    aliases: [스킬, 권능]
+permissions:
+  jhrpg.admin:
+    default: op
