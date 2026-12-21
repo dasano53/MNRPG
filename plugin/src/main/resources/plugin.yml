@@ -17,6 +17,10 @@ commands:
   shop:
     description: 상점 열기
     aliases: [상점]
+  party:
+    description: 파티 (만들기 / 초대 / 수락 / 나가기 / 채팅)
+    usage: /파티 [초대 <이름> | 수락 | 나가기 | 채팅 <말>]
+    aliases: [파티]
   job:
     description: 생활 직업(채광·낚시) 정보
     aliases: [직업]

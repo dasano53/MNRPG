@@ -31,7 +31,8 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
  * 던전 진행: 입장 → 카운트다운 → 웨이브 → 보스 → 보상 → 귀환.
- * 던전마다 동시에 한 판(Run)만 돌고, 같은 던전에 들어온 사람은 그 판에 합류한다.
+ * 던전마다 동시에 한 판(Run)만 돌고, 그 판은 시작한 사람(파티)만 쓴다.
+ * 파티장이 시작하면 접속 중인 파티원이 함께 들어가고, 늦게 온 파티원은 진행 중인 판에 합류한다.
  * 던전 월드(jh_dungeon)는 빈 월드로 만들고 경기장은 코드로 짓는다.
  */
 public final class Dungeons implements Listener, TabExecutor {
@@ -48,6 +49,7 @@ public final class Dungeons implements Listener, TabExecutor {
 
     final class Run {
         final DungeonDef def;
+        final Parties.Party party; // 혼자면 null
         final Set<UUID> players = new LinkedHashSet<>();
         final Map<UUID, Location> returns = new HashMap<>();
         final Set<UUID> mobs = new HashSet<>();
@@ -57,8 +59,9 @@ public final class Dungeons implements Listener, TabExecutor {
         Boss boss;
         final List<ScheduledTask> tasks = new ArrayList<>();
 
-        Run(DungeonDef def) {
+        Run(DungeonDef def, Parties.Party party) {
             this.def = def;
+            this.party = party;
         }
 
         List<Player> online() {
@@ -132,28 +135,49 @@ public final class Dungeons implements Listener, TabExecutor {
             p.sendMessage(msg.message("dungeon-already"));
             return;
         }
-        var profile = plugin.profiles().get(p);
-        if (profile == null || profile.level() < def.minLevel()) {
+        if (!levelOk(p, def)) {
             p.sendMessage(msg.message("dungeon-level", ph("name", def.name()), ph("level", def.minLevel())));
             return;
         }
+        var party = plugin.parties().of(p);
         var run = runs.get(id);
-        if (run != null && run.phase == Phase.CLEAR) {
-            p.sendMessage(msg.message("dungeon-busy"));
+        if (run != null) { // 진행 중인 판: 같은 파티만 합류
+            if (run.phase == Phase.CLEAR) p.sendMessage(msg.message("dungeon-busy"));
+            else if (run.party == null || run.party != party) p.sendMessage(msg.message("dungeon-occupied"));
+            else join(run, p);
             return;
         }
-        boolean fresh = run == null;
-        if (fresh) {
-            run = new Run(def);
-            runs.put(id, run);
+        if (party != null && !party.isLeader(p)) {
+            p.sendMessage(msg.message("dungeon-party-leader"));
+            return;
         }
+        run = new Run(def, party);
+        runs.put(id, run);
+        join(run, p);
+        if (party != null) for (var m : party.online()) {
+            if (m.equals(p)) continue;
+            String reason = byPlayer.containsKey(m.getUniqueId()) ? "다른 던전에 있음"
+                    : !levelOk(m, def) ? "Lv." + def.minLevel() + " 미만" : m.isDead() ? "쓰러져 있음" : null;
+            if (reason == null) join(run, m);
+            else for (var x : party.online()) x.sendMessage(msg.message("dungeon-party-skip", ph("name", m.getName()), ph("reason", reason)));
+        }
+        startCountdown(run);
+    }
+
+    private boolean levelOk(Player p, DungeonDef def) {
+        var profile = plugin.profiles().get(p);
+        return profile != null && profile.level() >= def.minLevel();
+    }
+
+    private void join(Run run, Player p) {
+        var def = run.def;
+        var msg = plugin.config();
         run.players.add(p.getUniqueId());
         run.returns.put(p.getUniqueId(), p.getLocation());
         byPlayer.put(p.getUniqueId(), run);
         p.teleportAsync(playerSpawn(def));
         p.sendMessage(msg.message("dungeon-enter", ph("name", def.name())));
         if (run.boss != null) run.boss.showBar(p);
-        if (fresh) startCountdown(run);
     }
 
     /** 판에서 뺀다. teleport 면 들어오기 전 자리로 돌려보낸다. */

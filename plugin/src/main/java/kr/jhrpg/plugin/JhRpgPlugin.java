@@ -25,6 +25,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Town town;
     private Codex codex;
     private Jobs jobs;
+    private Parties parties;
     private Jobs.JobsConfig jobsConfig;
     private Gear gear;
     private Dungeons dungeons;
@@ -56,6 +57,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         gear = new Gear(this);
         codex = new Codex(this);
         jobs = new Jobs(this);
+        parties = new Parties(this);
         shop = new Shop(this);
         quests = new Quests(this);
         town = new Town(this);
@@ -71,6 +73,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
+        pm.registerEvents(parties, this);
         pm.registerEvents(shop, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
@@ -78,6 +81,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("accessory").setExecutor(gear);
         getCommand("codex").setExecutor(codex);
         getCommand("job").setExecutor(jobs);
+        getCommand("party").setExecutor(parties);
+        getCommand("party").setTabCompleter(parties);
         getCommand("shop").setExecutor(shop);
         pm.registerEvents(fields, this);
         getCommand("dungeon").setExecutor(dungeons);
@@ -154,6 +159,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Town town() { return town; }
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }
+    public Parties parties() { return parties; }
     public Jobs.JobsConfig jobsConfig() { return jobsConfig; }
     public Dungeons dungeons() { return dungeons; }
     public SkillGui skillGui() { return skillGui; }

@@ -123,10 +123,17 @@ public final class Combat implements Listener {
         var cfg = plugin.config();
         var maxHp = e.getEntity().getAttribute(Attribute.MAX_HEALTH);
         double mobHp = maxHp == null ? 10 : maxHp.getValue();
-        long exp = Math.round(mobHp * cfg.expPerMobHealth());
-        long gold = Math.round(mobHp * cfg.goldPerMobHealth());
-        if (gold > 0) profile.addGold(gold);
-        grantExp(killer, exp);
+        // 가까운 파티원과 똑같이 나눈다. 함께한 사람이 많을수록 전체 보상이 조금 늘어난다.
+        var group = plugin.parties().shareGroup(killer, e.getEntity().getLocation());
+        double share = (1 + cfg.party().shareBonus() * (group.size() - 1)) / group.size();
+        long exp = Math.round(mobHp * cfg.expPerMobHealth() * share);
+        long gold = Math.round(mobHp * cfg.goldPerMobHealth() * share);
+        for (var p : group) {
+            var pp = plugin.profiles().get(p);
+            if (pp == null) continue;
+            if (gold > 0) pp.addGold(gold);
+            grantExp(p, exp);
+        }
     }
 
     /** 경험치 지급 + 레벨업 알림/능력치 갱신 */

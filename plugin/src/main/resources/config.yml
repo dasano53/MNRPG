@@ -46,6 +46,14 @@ enhancement:
     - { name: 견고, effect: DEFENSE, per-level: 0.01 }
     - { name: 집중, effect: CRIT, per-level: 0.01 }
 
+# 파티 (/파티)
+party:
+  max-size: 4
+  # 몬스터를 잡으면 이 거리(블록) 안의 파티원과 경험치·골드를 똑같이 나눈다
+  share-range: 32
+  # 함께 나눈 사람 1명당 전체 보상 +10% (4명이면 1.3배를 넷이 나눔)
+  share-bonus: 0.1
+
 # 무기 = 직업. material 은 리소스팩 모델이 생기기 전까지 쓸 바닐라 외형,
 # color: 스킬 이펙트 색. model: 리소스팩 아이템 모델 (packs/rpg, tools/gen_weapons.py 로 생성). 창은 TRIDENT 로 하면 던져져서 IRON_SWORD 사용
 weapons:
@@ -117,6 +125,9 @@ messages:
   dungeon-level: "<red><name> 은(는) Lv.<level> 부터 입장할 수 있습니다."
   dungeon-already: "<red>이미 던전 안에 있습니다. 나가려면 /던전 퇴장"
   dungeon-busy: "<red>보상 정리 중입니다. 잠시 후 다시 입장하세요."
+  dungeon-occupied: "<red>다른 파티가 도전 중입니다. 잠시 후 다시 입장하세요."
+  dungeon-party-leader: "<red>파티에 있을 때는 파티장만 던전을 시작할 수 있습니다."
+  dungeon-party-skip: "<gray>[파티] <name> 님은 함께 들어가지 못했습니다: <reason>"
   dungeon-enter: "<gold><name></gold><white> 에 입장했습니다."
   dungeon-countdown: "<gold><name></gold> <white><sec>초 후 시작합니다"
   dungeon-wave: "<red>웨이브 <wave>/<total></red> <white>적을 모두 처치하세요"

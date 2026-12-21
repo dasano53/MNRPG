@@ -30,7 +30,11 @@ public record RpgConfig(
         Map<WeaponType, WeaponDef> weapons,
         Map<WeaponType, List<SkillDef>> skills,
         Map<String, SkillDef> skillById,
+        PartyRules party,
         Map<String, String> messages) {
+
+    /** 파티: 최대 인원, 처치 보상을 나누는 거리, 함께한 사람 1명당 보상 보너스 비율 */
+    public record PartyRules(int maxSize, double shareRange, double shareBonus) {}
 
     /** color: 스킬 이펙트 색 (0xRRGGBB) */
     public record WeaponDef(Material material, double damage, String model, int color) {}
@@ -146,7 +150,10 @@ public record RpgConfig(
                 formula, enhancement, e.getLong("cost-base", 50),
                 e.getIntegerList("stone-cost").stream().mapToInt(Integer::intValue).map(v -> Math.max(0, v)).toArray(),
                 List.copyOf(nodeEffects), List.copyOf(gearNodeEffects),
-                weapons, skills, Collections.unmodifiableMap(skillById), messages);
+                weapons, skills, Collections.unmodifiableMap(skillById),
+                new PartyRules(Math.max(2, c.getInt("party.max-size", 4)), Math.max(0, c.getDouble("party.share-range", 32)),
+                        Math.max(0, c.getDouble("party.share-bonus", 0.1))),
+                messages);
     }
 
     public Component message(String key, TagResolver... placeholders) {
