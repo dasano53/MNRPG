@@ -23,6 +23,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Shop shop;
     private Quests quests;
     private Town town;
+    private Codex codex;
     private Gear gear;
     private Dungeons dungeons;
     private Fields fields;
@@ -51,6 +52,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         skillGui = new SkillGui(this);
         dungeons = new Dungeons(this);
         gear = new Gear(this);
+        codex = new Codex(this);
         shop = new Shop(this);
         quests = new Quests(this);
         town = new Town(this);
@@ -64,11 +66,13 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(skillGui, this);
         pm.registerEvents(dungeons, this);
         pm.registerEvents(gear, this);
+        pm.registerEvents(codex, this);
         pm.registerEvents(shop, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
         getCommand("quest").setExecutor(quests);
         getCommand("accessory").setExecutor(gear);
+        getCommand("codex").setExecutor(codex);
         getCommand("shop").setExecutor(shop);
         pm.registerEvents(fields, this);
         getCommand("dungeon").setExecutor(dungeons);
@@ -141,6 +145,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Shop shop() { return shop; }
     public Quests quests() { return quests; }
     public Town town() { return town; }
+    public Codex codex() { return codex; }
     public Dungeons dungeons() { return dungeons; }
     public SkillGui skillGui() { return skillGui; }
     public Profiles profiles() { return profiles; }

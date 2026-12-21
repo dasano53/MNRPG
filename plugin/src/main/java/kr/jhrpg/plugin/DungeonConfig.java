@@ -7,7 +7,10 @@ import org.bukkit.entity.EntityType;
 import java.util.*;
 
 /** dungeons.yml(던전·사냥터·몬스터)을 읽은 불변 스냅샷. 잘못된 값은 로드할 때 바로 알려준다. */
-public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldDef> fields, Map<String, MobDef> mobs) {
+public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldDef> fields, Map<String, MobDef> mobs, CodexRules codex) {
+
+    /** 도감: 일반 몬스터 kills 마리 / 보스 bossKills 번 처치로 완성, 완성 항목마다 hp·attack 보너스 */
+    public record CodexRules(int kills, int bossKills, double hp, double attack) {}
 
     public record MobDef(String id, String name, EntityType type, double hp, double damage, double speed,
                          double scale, String model, BossDef boss) {}
@@ -113,8 +116,10 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                     (int) positive(f, "max-mobs", 8, where), positive(f, "respawn", 4, where),
                     List.copyOf(spawns), drops(f.getMapList("drops"), where + ".drops", gearIds)));
         }
+        var cx = new CodexRules(Math.max(1, c.getInt("codex.kills", 30)), Math.max(1, c.getInt("codex.boss-kills", 1)),
+                c.getDouble("codex.bonus.hp", 1), c.getDouble("codex.bonus.attack", 0.005));
         return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(fields),
-                Collections.unmodifiableMap(mobs));
+                Collections.unmodifiableMap(mobs), cx);
     }
 
     /** 드롭표. item: protect_scroll | skill_card(grade 필요) | gear(id 필요, gear.yml 의 장비) */

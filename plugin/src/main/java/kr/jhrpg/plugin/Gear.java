@@ -127,9 +127,9 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         return def == null ? Stats.NONE : itemStats(def, plugin.weapons().enhancement(item));
     }
 
-    /** 입은 방어구(제 부위에 있는 것만) + 끼운 장신구 능력치 합계. 피해 감소는 60% 상한. */
+    /** 입은 방어구(제 부위에 있는 것만) + 끼운 장신구 + 도감 보너스 합계. 피해 감소는 60% 상한. */
     public Stats stats(Player p) {
-        var total = Stats.NONE;
+        var total = plugin.codex().bonus(p);
         for (var item : p.getInventory().getArmorContents()) {
             var def = of(item);
             if (def != null && !def.slot().accessory()) total = total.plus(itemStats(item));

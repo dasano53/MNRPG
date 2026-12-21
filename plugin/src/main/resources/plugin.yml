@@ -17,6 +17,9 @@ commands:
   shop:
     description: 상점 열기
     aliases: [상점]
+  codex:
+    description: 몬스터 도감 열기
+    aliases: [도감]
   quest:
     description: 의뢰 게시판 열기
     aliases: [의뢰, 퀘스트]
