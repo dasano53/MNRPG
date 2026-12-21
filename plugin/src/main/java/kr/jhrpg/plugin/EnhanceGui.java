@@ -69,7 +69,7 @@ public final class EnhanceGui implements Listener {
         s.inventory = plugin.getServer().createInventory(s, 27, Component.text("강화기"));
         // 손에 RPG 무기를 들고 열면 바로 장비 칸에 넣어 준다
         var hand = p.getInventory().getItemInMainHand();
-        if (plugin.weapons().of(hand) != null) {
+        if (enhanceable(hand)) {
             s.equip = hand;
             p.getInventory().setItemInMainHand(null);
         }
@@ -98,6 +98,16 @@ public final class EnhanceGui implements Listener {
         return item;
     }
 
+    private boolean enhanceable(ItemStack item) {
+        return plugin.weapons().of(item) != null || plugin.gear().of(item) != null;
+    }
+
+    /** 무기는 무기 노드, 방어구·장신구는 장비 노드 */
+    private java.util.List<kr.jhrpg.plugin.RpgConfig.NodeDef> effects(ItemStack item) {
+        var cfg = plugin.config();
+        return item != null && plugin.gear().of(item) != null ? cfg.gearNodeEffects() : cfg.nodeEffects();
+    }
+
     private boolean isScroll(ItemStack item) {
         return item != null && !item.isEmpty() && item.getPersistentDataContainer().has(scrollKey);
     }
@@ -115,7 +125,7 @@ public final class EnhanceGui implements Listener {
         if (clicked == p.getInventory()) { // 내 인벤토리 → 칸에 넣기
             var item = e.getCurrentItem();
             if (item == null || item.isEmpty()) return;
-            if (plugin.weapons().of(item) != null && s.equip == null) {
+            if (enhanceable(item) && s.equip == null) {
                 s.equip = item;
                 clicked.setItem(e.getSlot(), null);
             } else if (isScroll(item) && (s.scroll == null || s.scroll.isSimilar(item))) {
@@ -192,7 +202,7 @@ public final class EnhanceGui implements Listener {
         profile.spendGold(cost);
 
         var result = enh.attempt(node, useScroll, rules, ThreadLocalRandom.current());
-        var nodeName = cfg.nodeEffects().get(node).name();
+        var nodeName = effects(s.equip).get(node).name();
         switch (result) {
             case SUCCESS -> {
                 plugin.weapons().setEnhancement(s.equip, enh);
@@ -239,7 +249,7 @@ public final class EnhanceGui implements Listener {
 
         Enhancement enh = s.equip == null ? null : plugin.weapons().enhancement(s.equip);
         for (int i = 0; i < Math.min(NODE_SLOTS.length, rules.nodes()); i++) {
-            var def = cfg.nodeEffects().get(i);
+            var def = effects(s.equip).get(i);
             int level = enh == null ? 0 : enh.node(i);
             var lore = new ArrayList<Component>();
             if (enh == null) {

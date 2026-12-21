@@ -38,6 +38,11 @@ enhancement:
     - { name: 예리함, effect: ATTACK, per-level: 0.05 }
     - { name: 정밀, effect: CRIT, per-level: 0.02 }
     - { name: 공명, effect: SKILL, per-level: 0.05 }
+  # 방어구·장신구 노드. effect: HP(최대 체력 +) / DEFENSE(받는 피해 -) / ATTACK / CRIT
+  gear-node-effects:
+    - { name: 활력, effect: HP, per-level: 2 }
+    - { name: 견고, effect: DEFENSE, per-level: 0.01 }
+    - { name: 집중, effect: CRIT, per-level: 0.01 }
 
 # 무기 = 직업. material 은 리소스팩 모델이 생기기 전까지 쓸 바닐라 외형,
 # color: 스킬 이펙트 색. model: 리소스팩 아이템 모델 (packs/rpg, tools/gen_weapons.py 로 생성). 창은 TRIDENT 로 하면 던져져서 IRON_SWORD 사용
@@ -94,7 +99,7 @@ messages:
   cooldown: "<gray><skill> 재사용 대기 <time>초</gray>"
   enhance-success: "<green><bold>강화 성공!</bold></green> <white><node> +<level></white>"
   enhance-fail: "<gray>강화 실패... <white><node> +<level></white> 유지</gray>"
-  enhance-destroyed: "<dark_red><bold>무기가 파괴되었습니다.</bold></dark_red>"
+  enhance-destroyed: "<dark_red><bold>장비가 파괴되었습니다.</bold></dark_red>"
   enhance-protected: "<aqua>보호권이 파괴를 막았습니다.</aqua>"
   enhance-no-gold: "<red>골드가 부족합니다. (필요 <cost>G)</red>"
   enhance-no-weapon: "<red>강화할 장비를 강화기에 넣어 주세요.</red>"

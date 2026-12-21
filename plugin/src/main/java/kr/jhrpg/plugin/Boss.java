@@ -40,7 +40,8 @@ final class Boss {
     private final BossBar bar;
     private final ScheduledTask brain;
     private double sinceLast;
-    private boolean busy, summoned, enraged, slamNext = true;
+    private boolean busy, summoned, enraged;
+    private int step; // 패턴 순서: 강타 → 돌진 → (낙하)
 
     Boss(JhRpgPlugin plugin, Dungeons dungeons, Dungeons.Run run, LivingEntity entity, MobDef def) {
         this.plugin = plugin;
@@ -110,9 +111,11 @@ final class Boss {
         sinceLast = 0;
         var target = dungeons.nearest(run, entity.getLocation());
         if (target == null) return;
-        if (slamNext || target.getLocation().distance(entity.getLocation()) < 4) slam();
+        int kinds = b.meteorCount() > 0 ? 3 : 2;
+        int next = step++ % kinds;
+        if (next == 2) meteor();
+        else if (next == 0 || target.getLocation().distance(entity.getLocation()) < 4) slam();
         else charge(target);
-        slamNext = !slamNext;
     }
 
     private void freeze(boolean frozen) {
@@ -194,6 +197,48 @@ final class Boss {
                 entity.setVelocity(new Vector());
                 recover(14);
             }
+        }, null, 1L, 2L);
+    }
+
+    /** 낙하: 플레이어 발밑마다(남는 수는 무작위 자리) 원을 예고 → windup 뒤 그 원 안에 피해. 보스는 그동안 계속 움직인다. */
+    private void meteor() {
+        var b = def.boss();
+        busy = true;
+        anim.play("cast");
+        var rnd = ThreadLocalRandom.current();
+        var spots = new java.util.ArrayList<Location>();
+        for (var p : run.online()) {
+            if (spots.size() < b.meteorCount() && p.getWorld().equals(entity.getWorld()) && !p.isDead()) spots.add(p.getLocation());
+        }
+        var c = entity.getLocation();
+        while (spots.size() < b.meteorCount()) {
+            double a = rnd.nextDouble(Math.PI * 2), d = 3 + rnd.nextDouble(8);
+            spots.add(c.clone().add(Math.cos(a) * d, 0, Math.sin(a) * d));
+        }
+        c.getWorld().playSound(c, Sound.ENTITY_EVOKER_PREPARE_ATTACK, 1.5f, 0.7f);
+        int windup = (int) Math.round(b.meteorWindup() * 20);
+        int[] t = {0};
+        entity.getScheduler().runAtFixedRate(plugin, task -> {
+            if (t[0] < windup) {
+                for (var s : spots) warnCircle(s, b.meteorRadius(), t[0] / (double) windup);
+                t[0] += 2;
+                return;
+            }
+            task.cancel();
+            var hit = new HashSet<java.util.UUID>();
+            for (var s : spots) {
+                var w = s.getWorld();
+                w.spawnParticle(Particle.EXPLOSION, s.clone().add(0, 0.5, 0), 1);
+                w.spawnParticle(Particle.SNOWFLAKE, s.clone().add(0, 1, 0), 40, b.meteorRadius() / 2, 0.8, b.meteorRadius() / 2, 0.05);
+                w.playSound(s, Sound.BLOCK_GLASS_BREAK, 1.2f, 0.6f);
+                for (var p : run.online()) {
+                    if (!p.getWorld().equals(w) || hit.contains(p.getUniqueId()) || p.getLocation().distance(s) > b.meteorRadius()) continue;
+                    hit.add(p.getUniqueId());
+                    p.damage(b.meteorDamage(), entity);
+                    p.setFreezeTicks(Math.max(p.getFreezeTicks(), 100)); // 서리: 잠깐 얼어붙는 화면
+                }
+            }
+            recover(6);
         }, null, 1L, 2L);
     }
 

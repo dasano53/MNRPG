@@ -33,6 +33,32 @@ dungeons:
         - {item: gear, id: ash_pendant, chance: 0.08}
         - {item: gear, id: ember_earring, chance: 0.08}
 
+  frost_crypt:
+    name: 서리 묘소
+    min-level: 10
+    arena-x: 300
+    countdown: 5
+    waves:
+      - [[frost_ghoul, 4]]
+      - [[frost_ghoul, 3], [rime_archer, 3]]
+      - [[crypt_knight, 2], [rime_archer, 2]]
+    boss: frost_warden
+    rewards:
+      gold: 900
+      exp: 600
+      drops:
+        - {item: protect_scroll, amount: 3, chance: 0.7}
+        - {item: skill_card, grade: EPIC, chance: 0.25}
+        - {item: skill_card, grade: LEGENDARY, chance: 0.06}
+        # 서리 방어구·장신구 (gear.yml)
+        - {item: gear, id: frost_helm, chance: 0.15}
+        - {item: gear, id: frost_plate, chance: 0.1}
+        - {item: gear, id: frost_legs, chance: 0.12}
+        - {item: gear, id: frost_boots, chance: 0.15}
+        - {item: gear, id: frost_ring, chance: 0.08}
+        - {item: gear, id: frost_pendant, chance: 0.08}
+        - {item: gear, id: frost_earring, chance: 0.08}
+
 # 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
 # spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
 # drops 는 처치할 때마다 굴린다 (던전 drops 와 같은 형식)
@@ -71,6 +97,24 @@ fields:
       - {item: skill_card, grade: EPIC, chance: 0.004}
       - {item: gear, id: wind_pendant, chance: 0.01}
       - {item: gear, id: glass_earring, chance: 0.01}
+  rime_valley:
+    name: 서릿발 골짜기
+    world: world
+    x: -80
+    z: 340
+    radius: 26
+    level: 10
+    max-mobs: 9
+    respawn: 4
+    spawns:
+      - [frost_ghoul, 3]
+      - [rime_archer, 2]
+    drops:
+      - {item: protect_scroll, chance: 0.05}
+      - {item: skill_card, grade: RARE, chance: 0.04}
+      - {item: skill_card, grade: EPIC, chance: 0.008}
+      - {item: gear, id: frost_ring, chance: 0.008}
+      - {item: gear, id: frost_earring, chance: 0.008}
 
 # 몬스터. type 은 바닐라 엔티티 종류, model 은 BetterModel 모델(없으면 바닐라 모습)
 mobs:
@@ -100,6 +144,40 @@ mobs:
       slam: {radius: 5, windup: 1.2, damage: 8}
       charge: {distance: 12, windup: 0.8, damage: 6}
       summon: {mob: ash_wraith, count: 3}
+
+  # ── 서리 묘소 ──
+  frost_ghoul:
+    name: 얼어붙은 시체
+    type: ZOMBIE
+    hp: 80
+    damage: 5
+    speed: 0.24
+  rime_archer:
+    name: 서리 궁수
+    type: STRAY
+    hp: 60
+    damage: 5
+    speed: 0.25
+  crypt_knight:
+    name: 묘소 기사
+    type: WITHER_SKELETON
+    hp: 160
+    damage: 7
+    speed: 0.24
+  frost_warden:
+    name: 서리관 묘지기
+    type: WITHER_SKELETON
+    hp: 1000
+    damage: 9
+    speed: 0.22
+    scale: 1.5
+    # 강타 → 돌진 → 얼음 낙하 순서로 돈다. 50% 에 묘소 기사 소환, 25% 아래 광폭화
+    boss:
+      pattern-interval: 5
+      slam: {radius: 5.5, windup: 1.1, damage: 14}
+      charge: {distance: 14, windup: 0.7, damage: 11}
+      meteor: {count: 5, radius: 2.6, windup: 1.4, damage: 12}
+      summon: {mob: crypt_knight, count: 2}
 
   # ── 사냥터 몬스터 ──
   thorn_spider:

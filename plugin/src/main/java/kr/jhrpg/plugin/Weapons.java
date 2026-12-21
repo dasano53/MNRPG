@@ -93,6 +93,7 @@ public final class Weapons {
         System.arraycopy(nodes, 0, data, 1, nodes.length);
         item.editPersistentDataContainer(pdc -> pdc.set(enhKey, PersistentDataType.INTEGER_ARRAY, data));
         redraw(item, enh);
+        plugin.gear().refresh(item); // 방어구·장신구면 그쪽 설명을 다시 그린다
     }
 
     public Bonus bonus(ItemStack item) {
@@ -157,6 +158,8 @@ public final class Weapons {
             case ATTACK -> String.format("평타 +%.0f%%", value * 100);
             case CRIT -> String.format("치명 +%.0f%%p", value * 100);
             case SKILL -> String.format("스킬 +%.0f%%", value * 100);
+            case HP -> String.format("체력 +%.0f", value);
+            case DEFENSE -> String.format("피해 -%.0f%%", value * 100);
         };
     }
 

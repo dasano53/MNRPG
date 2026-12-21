@@ -14,7 +14,8 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
     public record BossDef(double intervalSec, double slamRadius, double slamWindup, double slamDamage,
                           double chargeDistance, double chargeWindup, double chargeDamage,
-                          String summonMob, int summonCount) {}
+                          String summonMob, int summonCount,
+                          int meteorCount, double meteorRadius, double meteorWindup, double meteorDamage) {}
 
     public record WaveEntry(String mob, int count) {}
 
@@ -53,8 +54,11 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                 boss = new BossDef(b.getDouble("pattern-interval", 6),
                         b.getDouble("slam.radius", 5), b.getDouble("slam.windup", 1.2), b.getDouble("slam.damage", 10),
                         b.getDouble("charge.distance", 10), b.getDouble("charge.windup", 0.8), b.getDouble("charge.damage", 8),
-                        b.getString("summon.mob"), b.getInt("summon.count", 0));
+                        b.getString("summon.mob"), b.getInt("summon.count", 0),
+                        b.getInt("meteor.count", 0), b.getDouble("meteor.radius", 2.5),
+                        b.getDouble("meteor.windup", 1.4), b.getDouble("meteor.damage", 8));
             }
+            if (m.getDouble("hp", 20) > 1024) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한)");
             mobs.put(id, new MobDef(id, m.getString("name", id), type, positive(m, "hp", 20, where),
                     m.getDouble("damage", 2), m.getDouble("speed", 0.25), m.getDouble("scale", 1),
                     m.getString("model"), boss));

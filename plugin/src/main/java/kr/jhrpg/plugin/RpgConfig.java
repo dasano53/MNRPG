@@ -25,6 +25,7 @@ public record RpgConfig(
         Enhancement.Rules enhancement,
         long enhanceCostBase,
         List<NodeDef> nodeEffects,
+        List<NodeDef> gearNodeEffects,
         Map<WeaponType, WeaponDef> weapons,
         Map<WeaponType, List<SkillDef>> skills,
         Map<String, SkillDef> skillById,
@@ -33,7 +34,8 @@ public record RpgConfig(
     /** color: 스킬 이펙트 색 (0xRRGGBB) */
     public record WeaponDef(Material material, double damage, String model, int color) {}
 
-    public enum NodeEffect { ATTACK, CRIT, SKILL }
+    /** 무기 노드: ATTACK/CRIT/SKILL, 방어구·장신구 노드: HP(최대 체력 +)/DEFENSE(받는 피해 -)/ATTACK/CRIT */
+    public enum NodeEffect { ATTACK, CRIT, SKILL, HP, DEFENSE }
 
     public record NodeDef(String name, NodeEffect effect, double perLevel) {}
 
@@ -82,6 +84,16 @@ public record RpgConfig(
         if (nodeEffects.size() != enhancement.nodes())
             throw new IllegalArgumentException("config.yml: enhancement.node-effects 개수(" + nodeEffects.size()
                     + ")가 nodes(" + enhancement.nodes() + ")와 다름");
+        var gearNodeEffects = new ArrayList<NodeDef>();
+        for (var m : c.getMapList("enhancement.gear-node-effects")) {
+            var def = new NodeDef(str(m, "name"), NodeEffect.valueOf(str(m, "effect")), num(m, "per-level", 0));
+            if (def.effect() == NodeEffect.SKILL)
+                throw new IllegalArgumentException("config.yml: enhancement.gear-node-effects 에는 SKILL 을 쓸 수 없음");
+            gearNodeEffects.add(def);
+        }
+        if (gearNodeEffects.size() != enhancement.nodes())
+            throw new IllegalArgumentException("config.yml: enhancement.gear-node-effects 개수(" + gearNodeEffects.size()
+                    + ")가 nodes(" + enhancement.nodes() + ")와 다름");
 
         var weapons = new EnumMap<WeaponType, WeaponDef>(WeaponType.class);
         var skills = new EnumMap<WeaponType, List<SkillDef>>(WeaponType.class);
@@ -125,7 +137,7 @@ public record RpgConfig(
                 new Leveling(c.getDouble("leveling.base"), c.getDouble("leveling.exponent")),
                 c.getDouble("exp-per-mob-health", 1),
                 c.getDouble("gold-per-mob-health", 0.5),
-                formula, enhancement, e.getLong("cost-base", 50), List.copyOf(nodeEffects),
+                formula, enhancement, e.getLong("cost-base", 50), List.copyOf(nodeEffects), List.copyOf(gearNodeEffects),
                 weapons, skills, Collections.unmodifiableMap(skillById), messages);
     }
 

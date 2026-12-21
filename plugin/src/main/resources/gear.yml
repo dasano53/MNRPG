@@ -22,6 +22,11 @@ gear:
   ash_plate:     {name: 잿빛 파수 흉갑, slot: CHEST, material: IRON_CHESTPLATE, hp: 12, defense: 0.08, attack: 0.03}
   ash_legs:      {name: 잿빛 파수 다리갑옷, slot: LEGS, material: IRON_LEGGINGS, hp: 9, defense: 0.06, attack: 0.02}
   ash_boots:     {name: 잿빛 파수 철화, slot: FEET,  material: IRON_BOOTS,      hp: 3, defense: 0.04, attack: 0.01}
+  # ── 서리 방어구 (서리 묘소 드롭, Lv.10~) ──
+  frost_helm:    {name: 서리관 투구,   slot: HEAD,  material: DIAMOND_HELMET,     hp: 10, defense: 0.07, attack: 0.03}
+  frost_plate:   {name: 서리관 흉갑,   slot: CHEST, material: DIAMOND_CHESTPLATE, hp: 20, defense: 0.11, attack: 0.04}
+  frost_legs:    {name: 서리관 다리갑옷, slot: LEGS, material: DIAMOND_LEGGINGS,  hp: 15, defense: 0.09, attack: 0.03}
+  frost_boots:   {name: 서리관 철화,   slot: FEET,  material: DIAMOND_BOOTS,      hp: 6, defense: 0.05, attack: 0.02}
   # ── 장신구 ──
   copper_ring:   {name: 구리 반지,     slot: RING,     material: GOLD_NUGGET,          attack: 0.03}
   ember_ring:    {name: 잿불 반지,     slot: RING,     material: GOLD_NUGGET,          attack: 0.06, crit: 0.02}
@@ -29,6 +34,9 @@ gear:
   ash_pendant:   {name: 잿빛 목걸이,   slot: NECKLACE, material: AMETHYST_SHARD,       hp: 10, defense: 0.03}
   glass_earring: {name: 유리 귀걸이,   slot: EARRING,  material: PRISMARINE_CRYSTALS,  crit: 0.03}
   ember_earring: {name: 잿불 귀걸이,   slot: EARRING,  material: PRISMARINE_CRYSTALS,  crit: 0.05, attack: 0.02}
+  frost_ring:    {name: 서릿결 반지,   slot: RING,     material: GOLD_NUGGET,          attack: 0.09, crit: 0.03}
+  frost_pendant: {name: 서리관 목걸이, slot: NECKLACE, material: AMETHYST_SHARD,       hp: 16, defense: 0.04}
+  frost_earring: {name: 서릿결 귀걸이, slot: EARRING,  material: PRISMARINE_CRYSTALS,  crit: 0.07, attack: 0.03}
 
 # 상점 (/상점). 위에서부터 차례로 칸에 놓인다.
 # item: protect_scroll | skill_card:<등급> | gear:<장비 id> | <바닐라 아이템 이름>

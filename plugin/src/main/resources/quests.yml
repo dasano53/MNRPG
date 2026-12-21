@@ -59,6 +59,38 @@ quests:
       exp: 400
       drops:
         - {item: skill_card, grade: EPIC, chance: 1}
+  grow_ten:
+    name: 서리를 견딜 힘
+    desc: 레벨 10 을 달성하세요.
+    type: level
+    amount: 10
+    requires: [ash_hall]
+    rewards: {gold: 1200}
+  rime_hunt:
+    name: 서릿발 골짜기 정찰
+    desc: 서릿발 골짜기의 얼어붙은 시체를 처치하세요.
+    type: kill
+    target: frost_ghoul
+    amount: 15
+    requires: [grow_ten]
+    min-level: 10
+    rewards:
+      gold: 1500
+      exp: 500
+      drops:
+        - {item: protect_scroll, amount: 2, chance: 1}
+  frost_crypt:
+    name: 서리관 묘지기 토벌
+    desc: 던전 서리 묘소를 클리어하세요.
+    type: dungeon
+    target: frost_crypt
+    amount: 1
+    requires: [rime_hunt]
+    rewards:
+      gold: 3000
+      exp: 1000
+      drops:
+        - {item: gear, id: frost_pendant, chance: 1}
   daily_hunt:
     name: "[일일] 마을 주변 소탕"
     desc: 아무 사냥터 몬스터나 처치하세요.
