@@ -1,0 +1,73 @@
+# 정현공책RPG 퀘스트(의뢰) 설정. 서버에서 /rpg reload 로 다시 읽는다.
+# 마을의 의뢰 게시판지기에게 말을 걸면 받을 수 있는 의뢰 목록이 열린다.
+#
+# type:
+#   kill    target 몬스터(dungeons.yml 의 mobs id, any = 아무 RPG 몬스터)를 amount 마리 처치
+#   level   레벨 amount 달성
+#   dungeon target 던전을 amount 번 클리어
+# requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level: 받을 수 있는 최소 레벨
+# daily: true 면 하루에 한 번씩 다시 받을 수 있다 (서버 시간 기준 자정에 초기화)
+# rewards: 던전 보상과 같은 형식 (gold, exp, drops)
+quests:
+  first_hunt:
+    name: 첫 사냥
+    desc: 바람언덕에서 떠도는 망자를 처치하세요.
+    type: kill
+    target: wandering_corpse
+    amount: 5
+    rewards: {gold: 200, exp: 40}
+  thorn_cleanup:
+    name: 가시덤불 정리
+    desc: 바람언덕의 가시덤불 거미를 처치하세요.
+    type: kill
+    target: thorn_spider
+    amount: 8
+    requires: [first_hunt]
+    rewards:
+      gold: 300
+      exp: 60
+      drops:
+        - {item: gear, id: novice_boots, chance: 1}
+  grow_up:
+    name: 성장의 증명
+    desc: 레벨 5를 달성하세요.
+    type: level
+    amount: 5
+    requires: [first_hunt]
+    rewards:
+      gold: 500
+      drops:
+        - {item: protect_scroll, chance: 1}
+  plateau_patrol:
+    name: 고원 순찰
+    desc: 솔바람 고원의 메마른 망령을 처치하세요.
+    type: kill
+    target: plateau_wraith
+    amount: 10
+    requires: [grow_up]
+    min-level: 5
+    rewards: {gold: 800, exp: 200}
+  ash_hall:
+    name: 잿빛 회랑의 파수꾼
+    desc: 던전 잿빛 회랑을 클리어하세요.
+    type: dungeon
+    target: ash_hall
+    amount: 1
+    requires: [plateau_patrol]
+    rewards:
+      gold: 1500
+      exp: 400
+      drops:
+        - {item: skill_card, grade: EPIC, chance: 1}
+  daily_hunt:
+    name: "[일일] 마을 주변 소탕"
+    desc: 아무 사냥터 몬스터나 처치하세요.
+    type: kill
+    target: any
+    amount: 20
+    daily: true
+    rewards:
+      gold: 400
+      exp: 100
+      drops:
+        - {item: protect_scroll, chance: 0.3}

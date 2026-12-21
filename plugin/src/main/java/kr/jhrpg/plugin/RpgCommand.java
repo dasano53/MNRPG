@@ -43,6 +43,11 @@ public final class RpgCommand implements TabExecutor {
                 case "exp" -> { if (admin) exp(sender, args); else deny(sender); }
                 case "cap" -> { if (admin) cap(sender, args); else deny(sender); }
                 case "reload" -> { if (admin) reload(sender); else deny(sender); }
+                case "town" -> {
+                    if (admin && sender instanceof Player p && args.length >= 2 && args[1].equals("build")) plugin.town().build(p);
+                    else if (admin) sender.sendMessage("사용법: /rpg town build  (마을 중심이 될 자리에 서서)");
+                    else deny(sender);
+                }
                 case "enhance" -> plugin.enhanceGui().open(player(sender));
                 case "gold" -> { if (admin) gold(sender, args); else deny(sender); }
                 case "notice" -> { if (admin) notice(args); else deny(sender); }
@@ -192,7 +197,7 @@ public final class RpgCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         List<String> options = switch (args.length) {
-            case 1 -> List.of("stat", "enhance", "weapon", "exp", "gold", "scroll", "card", "notice", "fx", "fxm", "cap", "reload");
+            case 1 -> List.of("stat", "enhance", "weapon", "exp", "gold", "scroll", "card", "notice", "fx", "fxm", "cap", "reload", "town");
             case 2 -> switch (args[0].toLowerCase()) {
                 case "stat" -> Arrays.stream(Stat.values()).map(Enum::name).toList();
                 case "weapon" -> Arrays.stream(WeaponType.values()).map(Enum::name).toList();

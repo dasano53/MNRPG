@@ -18,6 +18,11 @@ public final class JhRpgPlugin extends JavaPlugin {
     private SkillGui skillGui;
     private DungeonConfig dungeonConfig;
     private GearConfig gearConfig;
+    private QuestConfig questConfig;
+    private Town.TownConfig townConfig;
+    private Shop shop;
+    private Quests quests;
+    private Town town;
     private Gear gear;
     private Dungeons dungeons;
     private Fields fields;
@@ -46,7 +51,9 @@ public final class JhRpgPlugin extends JavaPlugin {
         skillGui = new SkillGui(this);
         dungeons = new Dungeons(this);
         gear = new Gear(this);
-        var shop = new Shop(this);
+        shop = new Shop(this);
+        quests = new Quests(this);
+        town = new Town(this);
         fields = new Fields(this);
 
         var pm = getServer().getPluginManager();
@@ -58,6 +65,9 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(dungeons, this);
         pm.registerEvents(gear, this);
         pm.registerEvents(shop, this);
+        pm.registerEvents(quests, this);
+        pm.registerEvents(town, this);
+        getCommand("quest").setExecutor(quests);
         getCommand("accessory").setExecutor(gear);
         getCommand("shop").setExecutor(shop);
         pm.registerEvents(fields, this);
@@ -105,8 +115,14 @@ public final class JhRpgPlugin extends JavaPlugin {
         saveConfig();
         config = RpgConfig.load(getConfig());
         var gearConfig = GearConfig.load(loadYaml("gear.yml"));
-        dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig.gear().keySet());
-        this.gearConfig = gearConfig; // 둘 다 문제없이 읽혔을 때만 바꾼다
+        var dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig.gear().keySet());
+        var questConfig = QuestConfig.load(loadYaml("quests.yml"), dungeonConfig, gearConfig.gear().keySet());
+        var townConfig = Town.TownConfig.load(loadYaml("town.yml"));
+        // 모두 문제없이 읽혔을 때만 바꾼다
+        this.gearConfig = gearConfig;
+        this.dungeonConfig = dungeonConfig;
+        this.questConfig = questConfig;
+        this.townConfig = townConfig;
     }
 
     /** 데이터 폴더의 yml (없으면 기본 파일을 꺼내 둔다) */
@@ -120,6 +136,13 @@ public final class JhRpgPlugin extends JavaPlugin {
     public DungeonConfig dungeonConfig() { return dungeonConfig; }
     public GearConfig gearConfig() { return gearConfig; }
     public Gear gear() { return gear; }
+    public QuestConfig questConfig() { return questConfig; }
+    public Town.TownConfig townConfig() { return townConfig; }
+    public Shop shop() { return shop; }
+    public Quests quests() { return quests; }
+    public Town town() { return town; }
+    public Dungeons dungeons() { return dungeons; }
+    public SkillGui skillGui() { return skillGui; }
     public Profiles profiles() { return profiles; }
     public Weapons weapons() { return weapons; }
     public Skills skills() { return skills; }

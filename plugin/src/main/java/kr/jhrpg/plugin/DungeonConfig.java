@@ -114,7 +114,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     }
 
     /** 드롭표. item: protect_scroll | skill_card(grade 필요) | gear(id 필요, gear.yml 의 장비) */
-    private static List<Drop> drops(List<Map<?, ?>> list, String where, Set<String> gearIds) {
+    static List<Drop> drops(List<Map<?, ?>> list, String where, Set<String> gearIds) {
         var drops = new ArrayList<Drop>();
         for (var m : list) {
             var item = String.valueOf(m.get("item"));

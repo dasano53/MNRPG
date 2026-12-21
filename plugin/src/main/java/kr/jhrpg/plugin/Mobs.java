@@ -5,6 +5,8 @@ import kr.jhrpg.plugin.DungeonConfig.MobDef;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.EquipmentSlot;
@@ -17,7 +19,15 @@ import java.util.function.Consumer;
 
 /** 설정(MobDef)대로 몬스터를 만들고, 드롭표(Drop)를 굴려 보상을 주는 공용 도구. 던전과 사냥터가 같이 쓴다. */
 final class Mobs {
+    /** 모든 RPG 몬스터에 붙는 몬스터 id (dungeons.yml 의 mobs 키). 의뢰 처치 집계에 쓴다. */
+    static final NamespacedKey MOB_KEY = new NamespacedKey("jhrpg", "mob");
+
     private Mobs() {}
+
+    /** RPG 몬스터면 id, 아니면 null */
+    static String idOf(org.bukkit.entity.Entity e) {
+        return e.getPersistentDataContainer().get(MOB_KEY, PersistentDataType.STRING);
+    }
 
     /** 몬스터 생성. tag 는 소환 직전에 불려서 PDC 표시 등을 붙인다. */
     static LivingEntity spawn(MobDef def, Location at, Consumer<LivingEntity> tag) {
@@ -48,6 +58,7 @@ final class Mobs {
                     if (slot != EquipmentSlot.BODY && slot != EquipmentSlot.SADDLE) eq.setDropChance(slot, 0f);
                 }
             }
+            ent.getPersistentDataContainer().set(MOB_KEY, PersistentDataType.STRING, def.id());
             tag.accept(ent);
         });
     }
@@ -55,6 +66,23 @@ final class Mobs {
     private static void setBase(LivingEntity e, Attribute a, double v) {
         var inst = e.getAttribute(a);
         if (inst != null) inst.setBaseValue(v);
+    }
+
+    /** 골드·경험치·드롭표 보상을 주고 받은 것의 이름 목록을 돌려준다 (던전 클리어, 의뢰 완료) */
+    static List<String> grant(JhRpgPlugin plugin, Player p, DungeonConfig.Rewards r) {
+        var got = new ArrayList<String>();
+        var profile = plugin.profiles().get(p);
+        if (profile == null) return got;
+        if (r.gold() > 0) {
+            profile.addGold(r.gold());
+            got.add(r.gold() + "G");
+        }
+        if (r.exp() > 0) {
+            plugin.combat().grantExp(p, r.exp());
+            got.add("경험치 " + r.exp());
+        }
+        got.addAll(rollDrops(plugin, p, r.drops()));
+        return got;
     }
 
     /** 드롭표를 하나씩 굴려 당첨된 아이템을 인벤토리에 넣는다(넘치면 바닥에). 받은 것의 이름 목록을 돌려준다. */

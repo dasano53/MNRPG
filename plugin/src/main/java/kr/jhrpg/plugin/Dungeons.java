@@ -289,20 +289,9 @@ public final class Dungeons implements Listener, TabExecutor {
     }
 
     private void giveRewards(Player p, DungeonDef def) {
-        var profile = plugin.profiles().get(p);
-        if (profile == null) return;
-        var r = def.rewards();
-        var got = new ArrayList<String>();
-        if (r.gold() > 0) {
-            profile.addGold(r.gold());
-            got.add(r.gold() + "G");
-        }
-        if (r.exp() > 0) {
-            plugin.combat().grantExp(p, r.exp());
-            got.add("경험치 " + r.exp());
-        }
-        got.addAll(Mobs.rollDrops(plugin, p, r.drops()));
+        var got = Mobs.grant(plugin, p, def.rewards());
         p.sendMessage(plugin.config().message("dungeon-reward", ph("list", String.join(", ", got))));
+        plugin.quests().progress(p, QuestConfig.Type.DUNGEON, def.id());
     }
 
     // ── 이벤트 ──
