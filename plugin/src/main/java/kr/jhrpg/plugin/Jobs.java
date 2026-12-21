@@ -202,16 +202,21 @@ public final class Jobs implements Listener, CommandExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player p)) return true;
         var c = cfg();
-        p.sendMessage(Component.text("── 생활 직업 ──", NamedTextColor.GOLD));
+        var body = new java.util.ArrayList<io.papermc.paper.registry.data.dialog.body.DialogBody>();
         for (var job : Job.values()) {
             var d = data(p, job);
             boolean max = d[0] >= c.levelCap();
-            p.sendMessage(Component.text(job.display + " Lv." + d[0], NamedTextColor.YELLOW)
-                    .append(Component.text(max ? "  (최대)" : "  " + d[1] + "/" + c.need(d[0]), NamedTextColor.GRAY))
-                    .append(Component.text(String.format("  강화석 확률 x%.2f", multiplier(d[0])), NamedTextColor.LIGHT_PURPLE)));
+            var icon = ItemStack.of(job == Job.MINING ? Material.IRON_PICKAXE : Material.FISHING_ROD);
+            body.add(Ui.item(icon, java.util.List.of(
+                    Component.text(job.display + " Lv." + d[0], NamedTextColor.YELLOW)
+                            .append(Component.text(max ? "  (최대)" : "  " + d[1] + " / " + c.need(d[0]), NamedTextColor.GRAY)),
+                    Component.text(String.format("강화석 확률 x%.2f", multiplier(d[0])), NamedTextColor.LIGHT_PURPLE),
+                    Component.text(job == Job.MINING ? "광석을 캐면 경험치와 강화석" : "물고기를 낚으면 경험치·강화석·가끔 보호권", NamedTextColor.GRAY))));
         }
-        p.sendMessage(Component.text("광석을 캐거나 물고기를 낚으면 경험치와 강화석을 얻습니다. 보유 강화석 " + countStones(p) + "개",
-                NamedTextColor.GRAY));
+        body.add(Ui.item(stone(1), java.util.List.of(
+                Component.text("보유 강화석 " + countStones(p) + "개", NamedTextColor.LIGHT_PURPLE),
+                Component.text("강화기(/강화)에서 강화할 때 씁니다.", NamedTextColor.GRAY))));
+        plugin.ui().show(p, "생활 직업", body, java.util.List.of(), 1, null);
         return true;
     }
 }

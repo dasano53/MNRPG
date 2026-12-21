@@ -1,5 +1,7 @@
 package kr.jhrpg.plugin;
 
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -87,9 +89,7 @@ public final class Parties implements Listener, TabExecutor {
                 else invite(p, target);
             }
             case "수락", "accept" -> accept(p);
-            case "거절", "deny" -> {
-                if (invites.remove(p.getUniqueId()) != null) say(p, "초대를 거절했습니다.", NamedTextColor.GRAY);
-            }
+            case "거절", "deny" -> deny(p);
             case "나가기", "leave" -> {
                 if (of(p) == null) say(p, "파티에 있지 않습니다.", NamedTextColor.RED);
                 else leave(p);
@@ -145,6 +145,15 @@ public final class Parties implements Listener, TabExecutor {
         say(p, target.getName() + " 님을 초대했습니다.", NamedTextColor.GREEN);
         say(target, p.getName() + " 님이 파티에 초대했습니다. /파티 수락 또는 /파티 거절 (60초)", NamedTextColor.YELLOW);
         target.playSound(target.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.5f);
+        plugin.ui().confirm(target, "파티 초대", List.of(Ui.text(
+                        Component.text(p.getName() + " 님이 파티에 초대했습니다.", NamedTextColor.WHITE),
+                        Component.text("파티원 " + party.members.size() + "명 · 60초 안에 답해 주세요", NamedTextColor.GRAY))),
+                Component.text("수락", NamedTextColor.GREEN), this::accept,
+                Component.text("거절", NamedTextColor.RED), this::deny);
+    }
+
+    private void deny(Player p) {
+        if (invites.remove(p.getUniqueId()) != null) say(p, "초대를 거절했습니다.", NamedTextColor.GRAY);
     }
 
     private void accept(Player p) {
@@ -223,26 +232,66 @@ public final class Parties implements Listener, TabExecutor {
         for (var m : party.online()) m.sendMessage(line);
     }
 
+    /** /파티: 파티 창. 파티원 상태와, 할 수 있는 일(만들기·초대·추방·위임·나가기)을 버튼으로 */
     private void info(Player p) {
         var party = of(p);
+        var buttons = new ArrayList<ActionButton>();
+        var lines = new ArrayList<Component>();
         if (party == null) {
-            say(p, "파티가 없습니다. /파티 만들기 또는 /파티 초대 <이름>", NamedTextColor.GRAY);
+            lines.add(Component.text("파티가 없습니다.", NamedTextColor.GRAY));
+            lines.add(Component.text("파티를 만들거나 다른 사람을 초대하면 던전에 함께 들어가고 처치 보상을 나눕니다.", NamedTextColor.GRAY));
+            buttons.add(plugin.ui().button("파티 만들기", NamedTextColor.GREEN, 150, pl -> { create(pl); info(pl); }));
+            buttons.add(plugin.ui().button("초대하기", NamedTextColor.YELLOW, 150, this::inviteForm));
+            plugin.ui().show(p, "파티", List.of(Ui.text(lines)), buttons, 2, null);
             return;
         }
-        p.sendMessage(Component.text("── 파티 (" + party.members.size() + "/" + plugin.config().party().maxSize() + ") ──", NamedTextColor.AQUA));
+        boolean leader = party.isLeader(p);
+        lines.add(Component.text("파티원 " + party.members.size() + " / " + plugin.config().party().maxSize(), NamedTextColor.AQUA));
         for (var id : party.members) {
             var m = Bukkit.getPlayer(id);
             var profile = m == null ? null : plugin.profiles().get(m);
-            var line = Component.text((party.leader.equals(id) ? "★ " : "  ") + (m == null ? "(접속 끊김)" : m.getName()),
+            var line = Component.text((party.leader.equals(id) ? "★ " : "   ") + (m == null ? "(접속 끊김)" : m.getName()),
                     party.leader.equals(id) ? NamedTextColor.GOLD : NamedTextColor.WHITE);
             if (m != null && profile != null) {
                 var max = m.getAttribute(Attribute.MAX_HEALTH);
                 line = line.append(Component.text("  Lv." + profile.level(), NamedTextColor.YELLOW))
                         .append(Component.text(String.format("  ♥ %.0f/%.0f", m.getHealth(), max == null ? 20 : max.getValue()), NamedTextColor.RED));
             }
-            p.sendMessage(line);
+            lines.add(line);
+            if (leader && m != null && !m.equals(p)) {
+                var name = m.getName();
+                buttons.add(plugin.ui().button(Component.text("위임: " + name, NamedTextColor.GOLD), List.of(), 150, pl -> {
+                    var t = Bukkit.getPlayerExact(name);
+                    if (t != null) promote(pl, t);
+                    info(pl);
+                }));
+                buttons.add(plugin.ui().button(Component.text("추방: " + name, NamedTextColor.RED), List.of(), 150, pl -> {
+                    kick(pl, name);
+                    info(pl);
+                }));
+            }
         }
-        p.sendMessage(Component.text("초대 · 수락 · 나가기 · 추방 · 위임 · 채팅 <말>", NamedTextColor.GRAY));
+        lines.add(Component.text("파티 채팅: /파티 채팅 <말>", NamedTextColor.GRAY));
+        if (leader) buttons.add(plugin.ui().button("초대하기", NamedTextColor.YELLOW, 150, this::inviteForm));
+        buttons.add(plugin.ui().button("파티 나가기", NamedTextColor.RED, 150, pl ->
+                plugin.ui().confirm(pl, "파티 나가기", List.of(Ui.text(Component.text("파티에서 나갈까요?", NamedTextColor.WHITE))),
+                        Component.text("나가기", NamedTextColor.RED), pp -> { if (of(pp) != null) leave(pp); },
+                        Component.text("취소", NamedTextColor.GRAY), this::info)));
+        plugin.ui().show(p, "파티", List.of(Ui.text(lines)), buttons, 2, null);
+    }
+
+    /** 이름을 적어 초대하는 창 */
+    private void inviteForm(Player p) {
+        var input = DialogInput.text("name", Component.text("초대할 플레이어 이름")).maxLength(16).build();
+        var send = plugin.ui().button(Component.text("초대 보내기", NamedTextColor.GREEN), List.of(), 150, (pl, view) -> {
+            var name = view.getText("name");
+            var target = name == null ? null : Bukkit.getPlayerExact(name.trim());
+            if (target == null) say(pl, "접속 중인 플레이어를 찾을 수 없습니다: " + name, NamedTextColor.RED);
+            else invite(pl, target);
+            info(pl);
+        });
+        plugin.ui().show(p, "파티 초대", List.of(Ui.text(Component.text("접속 중인 플레이어 이름을 적어 주세요.", NamedTextColor.GRAY))),
+                List.of(input), List.of(send), 1, this::info);
     }
 
     private static void say(Player p, String text, NamedTextColor color) {

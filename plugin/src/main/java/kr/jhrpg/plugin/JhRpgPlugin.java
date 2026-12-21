@@ -32,6 +32,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Fields fields;
     private Effects effects;
     private Sprites sprites;
+    private Ui ui;
     private Hud hud;
     private FxModels fxModels;
 
@@ -50,6 +51,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         weapons = new Weapons(this);
         effects = new Effects(this);
         sprites = new Sprites(this);
+        ui = new Ui(this);
         fxModels = FxModels.create(this);
         skills = new Skills(this);
         combat = new Combat(this);
@@ -69,14 +71,11 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(profiles, this);
         pm.registerEvents(skills, this);
         pm.registerEvents(combat, this);
-        pm.registerEvents(enhanceGui, this);
-        pm.registerEvents(skillGui, this);
         pm.registerEvents(dungeons, this);
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
         pm.registerEvents(parties, this);
-        pm.registerEvents(shop, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
         getCommand("quest").setExecutor(quests);
@@ -114,7 +113,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     public void onDisable() {
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
-        if (enhanceGui != null) enhanceGui.closeAll(); // 강화기에 넣어 둔 장비를 먼저 돌려준다
         if (profiles != null) profiles.saveAllNow();
         try {
             if (store != null) store.close();
@@ -171,6 +169,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Combat combat() { return combat; }
     public Effects effects() { return effects; }
     public Sprites sprites() { return sprites; }
+
+    public Ui ui() { return ui; }
     public Hud hud() { return hud; }
     public FxModels fxModels() { return fxModels; }
     public EnhanceGui enhanceGui() { return enhanceGui; }

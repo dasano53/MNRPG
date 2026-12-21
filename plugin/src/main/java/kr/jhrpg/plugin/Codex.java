@@ -1,6 +1,7 @@
 package kr.jhrpg.plugin;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import kr.jhrpg.plugin.DungeonConfig.MobDef;
 import kr.jhrpg.plugin.GearConfig.Stats;
 import net.kyori.adventure.text.Component;
@@ -15,10 +16,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -118,13 +115,6 @@ public final class Codex implements Listener, CommandExecutor {
 
     // ── 창 ──
 
-    static final class Screen implements InventoryHolder {
-        Inventory inventory;
-
-        @Override
-        public Inventory getInventory() { return inventory; }
-    }
-
     @Override
     public boolean onCommand(CommandSender sender, Command c, String l, String[] a) {
         if (sender instanceof Player p) open(p);
@@ -133,52 +123,40 @@ public final class Codex implements Listener, CommandExecutor {
 
     @SuppressWarnings("UnstableApiUsage")
     public void open(Player p) {
-        var s = new Screen();
-        s.inventory = plugin.getServer().createInventory(s, 54, Component.text("몬스터 도감"));
+        var rules = cfg().codex();
         var counts = counts(p);
-        int slot = 0;
+        int done = completed(p);
+        var body = new ArrayList<DialogBody>();
+        var head = new ArrayList<Component>();
+        head.add(Weapons.line("도감 완성 " + done + " / " + cfg().mobs().size(), NamedTextColor.GOLD));
+        head.add(Weapons.line(String.format("항목 하나 완성마다 최대 체력 +%.0f, 공격력 +%.1f%%", rules.hp(), rules.attack() * 100), NamedTextColor.GRAY));
+        head.add(Weapons.line("일반 몬스터 " + rules.kills() + "마리, 보스 " + rules.bossKills() + "번 처치로 완성", NamedTextColor.GRAY));
+        head.addAll(Gear.statLines(bonus(p)));
+        body.add(Ui.text(head));
         for (var mob : cfg().mobs().values()) {
-            if (slot >= 45) break;
             int n = counts.getOrDefault(mob.id(), 0), need = need(mob);
+            var desc = new ArrayList<Component>();
             ItemStack icon;
             if (n == 0) {
                 icon = ItemStack.of(Material.GRAY_DYE);
-                icon.editMeta(m -> {
-                    m.displayName(Weapons.line("???", NamedTextColor.DARK_GRAY));
-                    m.lore(List.of(Weapons.line("아직 만나지 못한 몬스터", NamedTextColor.GRAY),
-                            Weapons.line("출현: " + where(mob), NamedTextColor.GRAY)));
-                });
+                icon.editMeta(m -> m.displayName(Weapons.line("???", NamedTextColor.DARK_GRAY)));
+                desc.add(Weapons.line("??? — 아직 만나지 못한 몬스터", NamedTextColor.DARK_GRAY));
+                desc.add(Weapons.line("출현: " + where(mob), NamedTextColor.GRAY));
             } else {
                 var egg = Material.matchMaterial(mob.type().name() + "_SPAWN_EGG");
                 icon = ItemStack.of(egg == null ? Material.BOOK : egg);
-                boolean done = n >= need;
-                if (done) icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
-                icon.editMeta(m -> {
-                    m.displayName(Weapons.line(mob.name() + (mob.boss() != null ? " (보스)" : ""),
-                            done ? NamedTextColor.GOLD : NamedTextColor.WHITE));
-                    var lore = new ArrayList<Component>();
-                    lore.add(Weapons.line("처치 " + Math.min(n, need) + " / " + need, done ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
-                    lore.add(Weapons.line("체력 " + (int) mob.hp() + " · 출현: " + where(mob), NamedTextColor.GRAY));
-                    lore.add(Weapons.line(done ? "완성! 보너스 적용 중" : "완성하면 영구 보너스", done ? NamedTextColor.GOLD : NamedTextColor.DARK_GRAY));
-                    m.lore(lore);
-                });
+                boolean complete = n >= need;
+                if (complete) icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+                var title = mob.name() + (mob.boss() != null ? " (보스)" : "");
+                icon.editMeta(m -> m.displayName(Weapons.line(title, complete ? NamedTextColor.GOLD : NamedTextColor.WHITE)));
+                desc.add(Weapons.line(title, complete ? NamedTextColor.GOLD : NamedTextColor.WHITE)
+                        .append(Weapons.line("   처치 " + Math.min(n, need) + " / " + need, complete ? NamedTextColor.GREEN : NamedTextColor.YELLOW)));
+                desc.add(Weapons.line("체력 " + (int) mob.hp() + " · 출현: " + where(mob), NamedTextColor.GRAY));
+                if (complete) desc.add(Weapons.line("완성! 보너스 적용 중", NamedTextColor.GOLD));
             }
-            s.inventory.setItem(slot++, icon);
+            body.add(Ui.item(icon, desc));
         }
-        var rules = cfg().codex();
-        int done = completed(p);
-        var info = ItemStack.of(Material.WRITABLE_BOOK);
-        info.editMeta(m -> {
-            m.displayName(Weapons.line("도감 완성 " + done + " / " + cfg().mobs().size(), NamedTextColor.GOLD));
-            var lore = new ArrayList<Component>();
-            lore.add(Weapons.line(String.format("항목 하나 완성마다 최대 체력 +%.0f, 공격력 +%.1f%%", rules.hp(), rules.attack() * 100), NamedTextColor.GRAY));
-            lore.add(Weapons.line("일반 몬스터 " + rules.kills() + "마리, 보스 " + rules.bossKills() + "번 처치로 완성", NamedTextColor.GRAY));
-            lore.add(Component.empty());
-            lore.addAll(Gear.statLines(bonus(p)));
-            m.lore(lore);
-        });
-        s.inventory.setItem(49, info);
-        p.openInventory(s.inventory);
+        plugin.ui().show(p, "몬스터 도감", body, List.of(), 1, null);
     }
 
     /** 이 몬스터가 나오는 사냥터·던전 이름들 */
@@ -196,15 +174,5 @@ public final class Codex implements Listener, CommandExecutor {
             if (in) names.add(d.name());
         }
         return names.isEmpty() ? "알 수 없음" : String.join(", ", names);
-    }
-
-    @EventHandler
-    public void onClick(InventoryClickEvent e) {
-        if (e.getView().getTopInventory().getHolder(false) instanceof Screen) e.setCancelled(true);
-    }
-
-    @EventHandler
-    public void onDrag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder(false) instanceof Screen) e.setCancelled(true);
     }
 }

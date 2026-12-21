@@ -1,5 +1,6 @@
 package kr.jhrpg.plugin;
 
+import io.papermc.paper.registry.data.dialog.ActionButton;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.*;
@@ -13,12 +14,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -209,52 +206,23 @@ public final class Town implements Listener {
 
     // ── 던전 안내 창 ──
 
-    static final class DungeonScreen implements InventoryHolder {
-        final List<String> ids = new ArrayList<>();
-        Inventory inventory;
-
-        @Override
-        public Inventory getInventory() { return inventory; }
-    }
-
     private void openDungeons(Player p) {
-        var s = new DungeonScreen();
-        s.inventory = plugin.getServer().createInventory(s, 27, Component.text("던전 안내"));
         var profile = plugin.profiles().get(p);
         int level = profile == null ? 0 : profile.level();
+        var buttons = new ArrayList<ActionButton>();
         for (var d : plugin.dungeonConfig().dungeons().values()) {
-            if (s.ids.size() >= 27) break;
             boolean ok = level >= d.minLevel();
-            var icon = ItemStack.of(ok ? Material.IRON_DOOR : Material.BARRIER);
-            icon.editMeta(m -> {
-                m.displayName(Weapons.line(d.name(), ok ? NamedTextColor.GOLD : NamedTextColor.GRAY));
-                m.lore(List.of(
-                        Weapons.line("입장 Lv." + d.minLevel() + " 이상", ok ? NamedTextColor.GREEN : NamedTextColor.RED),
-                        Weapons.line("웨이브 " + d.waves().size() + "개 + 보스", NamedTextColor.GRAY),
-                        Weapons.line("보상 " + d.rewards().gold() + "G, 경험치 " + d.rewards().exp() + " 외", NamedTextColor.GRAY),
-                        Component.empty(),
-                        Weapons.line(ok ? "클릭하여 입장" : "레벨이 부족합니다", ok ? NamedTextColor.YELLOW : NamedTextColor.RED)));
-            });
-            s.inventory.setItem(s.ids.size(), icon);
-            s.ids.add(d.id());
+            var tip = List.of(
+                    Weapons.line("입장 Lv." + d.minLevel() + " 이상", ok ? NamedTextColor.GREEN : NamedTextColor.RED),
+                    Weapons.line("웨이브 " + d.waves().size() + "개 + 보스", NamedTextColor.GRAY),
+                    Weapons.line("보상 " + d.rewards().gold() + "G, 경험치 " + d.rewards().exp() + " 외", NamedTextColor.GRAY),
+                    Weapons.line(ok ? "누르면 입장" : "레벨이 부족합니다", ok ? NamedTextColor.YELLOW : NamedTextColor.RED));
+            var id = d.id();
+            buttons.add(plugin.ui().button(Weapons.line(d.name() + "  Lv." + d.minLevel(), ok ? NamedTextColor.GOLD : NamedTextColor.DARK_GRAY),
+                    tip, 200, pl -> plugin.dungeons().enter(pl, id)));
         }
-        p.openInventory(s.inventory);
-    }
-
-    @EventHandler
-    public void onClick(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder(false) instanceof DungeonScreen s)) return;
-        e.setCancelled(true);
-        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != s.inventory) return;
-        int slot = e.getRawSlot();
-        if (slot < 0 || slot >= s.ids.size()) return;
-        p.closeInventory();
-        plugin.dungeons().enter(p, s.ids.get(slot));
-    }
-
-    @EventHandler
-    public void onDrag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder(false) instanceof DungeonScreen) e.setCancelled(true);
+        plugin.ui().show(p, "던전 안내", List.of(Ui.text(
+                Weapons.line("파티장이 입장하면 파티원도 함께 들어갑니다.", NamedTextColor.GRAY))), buttons, 1, null);
     }
 
     // ── 안전지대 ──

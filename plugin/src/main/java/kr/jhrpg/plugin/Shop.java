@@ -1,5 +1,6 @@
 package kr.jhrpg.plugin;
 
+import io.papermc.paper.registry.data.dialog.ActionButton;
 import kr.jhrpg.plugin.GearConfig.ShopEntry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -9,12 +10,6 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -23,21 +18,12 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
-/** /상점: gear.yml 의 shop 목록을 골드로 산다. 클릭 1번 = 1묶음 구매. */
-public final class Shop implements Listener, CommandExecutor {
+/** /상점 (Dialog 창): gear.yml 의 shop 목록을 골드로 산다. 목록 → 물건 창(그림·설명) → 구매. */
+public final class Shop implements CommandExecutor {
     private final JhRpgPlugin plugin;
 
     public Shop(JhRpgPlugin plugin) {
         this.plugin = plugin;
-    }
-
-    /** 보여 줄 때 쓴 목록을 들고 있어, 열린 사이에 /rpg reload 되어도 화면과 가격이 어긋나지 않는다 */
-    static final class Screen implements InventoryHolder {
-        List<ShopEntry> entries;
-        Inventory inventory;
-
-        @Override
-        public Inventory getInventory() { return inventory; }
     }
 
     @Override
@@ -46,31 +32,45 @@ public final class Shop implements Listener, CommandExecutor {
         return true;
     }
 
-    public void open(Player p) {
-        var s = new Screen();
-        s.entries = plugin.gearConfig().shop();
-        s.inventory = plugin.getServer().createInventory(s, 54, Component.text("상점"));
-        for (int i = 0; i < s.entries.size(); i++) {
-            var entry = s.entries.get(i);
-            var icon = item(entry.spec(), entry.amount(), false);
-            icon.editMeta(m -> {
-                var lore = new ArrayList<Component>(m.hasLore() ? m.lore() : List.of());
-                lore.add(Component.empty());
-                lore.add(Weapons.line("가격 " + entry.price() + "G", NamedTextColor.GOLD));
-                lore.add(Weapons.line("클릭하여 구매", NamedTextColor.YELLOW));
-                m.lore(lore);
-            });
-            s.inventory.setItem(i, icon);
-        }
-        renderGold(p, s);
-        p.openInventory(s.inventory);
+    private long gold(Player p) {
+        var profile = plugin.profiles().get(p);
+        return profile == null ? 0 : profile.gold();
     }
 
-    private void renderGold(Player p, Screen s) {
-        var profile = plugin.profiles().get(p);
-        var gold = ItemStack.of(Material.GOLD_INGOT);
-        gold.editMeta(m -> m.displayName(Weapons.line("보유 골드 " + (profile == null ? 0 : profile.gold()) + "G", NamedTextColor.GOLD)));
-        s.inventory.setItem(49, gold);
+    private static Component name(ItemStack item) {
+        var meta = item.getItemMeta();
+        return meta != null && meta.hasDisplayName() ? meta.displayName() : Component.translatable(item.translationKey());
+    }
+
+    public void open(Player p) {
+        long gold = gold(p);
+        var buttons = new ArrayList<ActionButton>();
+        for (var entry : plugin.gearConfig().shop()) {
+            var icon = item(entry.spec(), entry.amount(), false);
+            var meta = icon.getItemMeta();
+            var tip = new ArrayList<Component>(meta != null && meta.hasLore() ? meta.lore() : List.of());
+            var label = Component.text().append(name(icon))
+                    .append(Component.text(icon.getAmount() > 1 ? " x" + icon.getAmount() : "", NamedTextColor.GRAY))
+                    .append(Component.text("  " + entry.price() + "G", gold >= entry.price() ? NamedTextColor.GOLD : NamedTextColor.RED))
+                    .build();
+            buttons.add(plugin.ui().button(label, tip, 190, pl -> detail(pl, entry)));
+        }
+        plugin.ui().show(p, "상점", List.of(Ui.text(
+                Weapons.line("보유 골드 " + gold + "G", NamedTextColor.GOLD),
+                Weapons.line("물건을 눌러 자세히 보고 살 수 있습니다.", NamedTextColor.GRAY))), buttons, 2, null);
+    }
+
+    private void detail(Player p, ShopEntry entry) {
+        var icon = item(entry.spec(), entry.amount(), false);
+        long gold = gold(p);
+        var desc = new ArrayList<Component>();
+        desc.add(name(icon).append(Component.text(icon.getAmount() > 1 ? " x" + icon.getAmount() : "", NamedTextColor.GRAY)));
+        desc.add(Weapons.line("가격 " + entry.price() + "G  (보유 " + gold + "G)", gold >= entry.price() ? NamedTextColor.GOLD : NamedTextColor.RED));
+        var buy = plugin.ui().button(Component.text("구매  " + entry.price() + "G", NamedTextColor.YELLOW), List.of(), 160, pl -> {
+            buy(pl, entry);
+            detail(pl, entry);
+        });
+        plugin.ui().show(p, "상점", List.of(Ui.item(icon, desc)), List.of(buy), 1, this::open);
     }
 
     /**
@@ -104,14 +104,7 @@ public final class Shop implements Listener, CommandExecutor {
         return ItemStack.of(Material.matchMaterial(spec), amount);
     }
 
-    @EventHandler
-    public void onClick(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder(false) instanceof Screen s)) return;
-        e.setCancelled(true);
-        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != s.inventory) return;
-        int slot = e.getRawSlot();
-        if (slot < 0 || slot >= s.entries.size()) return;
-        var entry = s.entries.get(slot);
+    private void buy(Player p, ShopEntry entry) {
         var profile = plugin.profiles().get(p);
         if (profile == null) return;
         var item = item(entry.spec(), entry.amount(), true);
@@ -127,14 +120,7 @@ public final class Shop implements Listener, CommandExecutor {
         }
         for (var left : p.getInventory().addItem(item).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
-        var name = item.getItemMeta().hasDisplayName() ? item.getItemMeta().displayName() : Component.translatable(item.translationKey());
         p.sendMessage(plugin.config().message("shop-bought", ph("price", entry.price()))
-                .append(Component.space()).append(name).append(Component.text(" x" + item.getAmount(), NamedTextColor.GRAY)));
-        renderGold(p, s);
-    }
-
-    @EventHandler
-    public void onDrag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder(false) instanceof Screen) e.setCancelled(true);
+                .append(Component.space()).append(name(item)).append(Component.text(" x" + item.getAmount(), NamedTextColor.GRAY)));
     }
 }
