@@ -60,7 +60,7 @@ powers:
     - { id: shield_charge, name: 방패 돌진, grade: COMMON, type: DASH, power: 1.2, range: 5, cooldown: 6, mana: 15, desc: 앞으로 돌진하며 경로의 적을 벤다 }
     - { id: rally, name: 결속의 외침, grade: COMMON, type: HEAL, power: 4, range: 8, cooldown: 20, mana: 30, desc: 주변 아군의 체력을 회복한다 }
     - { id: bulwark, name: 철벽 선언, grade: EPIC, type: GUARD, power: 0.4, range: 8, duration: 6, cooldown: 30, mana: 35, desc: 주변 아군이 받는 피해를 줄인다 }
-    - { id: verdict, name: 심판의 낙인, grade: LEGENDARY, type: SLAM, power: 3.5, range: 5, invuln: 1.5, cooldown: 25, mana: 40, desc: 방패로 땅을 내리쳐 주변을 날려 보낸다 (무적) }
+    - { id: verdict, name: 심판의 마법진, grade: LEGENDARY, type: JUDGMENT, power: 3.5, range: 5, invuln: 1.5, cooldown: 25, mana: 40, desc: 발밑에 성스러운 마법진을 펼쳐 하늘의 빛으로 주변 적을 심판한다 (무적) }
   DAGGER:
     - { id: flurry, name: 난도질, grade: COMMON, type: FLURRY, power: 0.5, hits: 5, range: 3, cooldown: 5, mana: 12, desc: 앞의 적을 빠르게 여러 번 벤다 }
     - { id: shadow_step, name: 그림자 걸음, grade: COMMON, type: DASH, power: 0.8, range: 7, invuln: 0.8, cooldown: 4, mana: 10, desc: 짧게 순간 이동하며 벤다 (무적) }

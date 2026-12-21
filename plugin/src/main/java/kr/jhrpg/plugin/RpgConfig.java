@@ -42,7 +42,7 @@ public record RpgConfig(
         return enhanceCostBase * (level + 1);
     }
 
-    public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD }
+    public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD, JUDGMENT }
 
     /** 권능 등급. COMMON 은 처음부터 알고, 나머지는 스킬 카드로 배운다. */
     public enum Grade {

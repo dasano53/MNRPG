@@ -180,6 +180,7 @@ public final class Skills implements Listener {
             case HEAL -> heal(p, skill, skillMul);
             case LEAP -> leap(p, skill, damage, color);
             case GUARD -> guard(p, skill);
+            case JUDGMENT -> judgment(p, skill, damage, color);
         }
         if (skill.type() != RpgConfig.SkillType.LEAP) plugin.fxModels().play(skill.type(), p.getLocation(), skill.grade(), color);
     }
@@ -289,6 +290,23 @@ public final class Skills implements Listener {
         p.getWorld().playSound(p.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 0.8f);
     }
 
+    /** 발밑에 심판의 마법진을 펼치고, 하늘의 빛줄기가 내리꽂히는 순간(이펙트 0.85초) 범위 안의 적을 친다 */
+    private void judgment(Player p, SkillDef s, double damage, int color) {
+        var center = p.getLocation();
+        plugin.effects().ring(center, s.range(), color, 17);
+        p.getWorld().playSound(center, Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.4f);
+        p.getScheduler().runDelayed(plugin, t -> {
+            for (var target : enemiesNear(center, s.range())) {
+                hit(p, target, damage);
+                target.setVelocity(new Vector(0, 0.5, 0));
+                target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 2, false, true, true));
+            }
+            var w = center.getWorld();
+            w.spawnParticle(Particle.END_ROD, center.clone().add(0, 1.5, 0), 40, 0.3, 1.5, 0.3, 0.05);
+            w.playSound(center, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.2f);
+        }, null, 17L);
+    }
+
     private void guardOne(Player target, double reduction, long ms) {
         plugin.effects().ring(target.getLocation(), 1.6, 0xffd36a, 6);
         plugin.combat().grantGuard(target, reduction, ms);
@@ -311,7 +329,11 @@ public final class Skills implements Listener {
 
     /** PvE 기준: 플레이어, 갑옷 거치대, 죽은 엔티티는 대상에서 뺀다. */
     static List<LivingEntity> enemiesNear(Player p, double r) {
-        return p.getNearbyEntities(r, r, r).stream()
+        return enemiesNear(p.getLocation(), r);
+    }
+
+    static List<LivingEntity> enemiesNear(org.bukkit.Location at, double r) {
+        return at.getWorld().getNearbyEntities(at, r, r, r).stream()
                 .filter(e -> e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof ArmorStand)
                         && !e.isDead())
                 .map(e -> (LivingEntity) e)

@@ -85,8 +85,10 @@ class Model:
                     return found
         return None
 
-    def cube(self, bone, frm, to, tex=0):
-        faces = {f: {"uv": [0, 0, 16, 16], "texture": tex} for f in ("north", "east", "south", "west", "up", "down")}
+    def cube(self, bone, frm, to, tex=0, sides=("north", "east", "south", "west", "up", "down")):
+        """sides 에 없는 면은 텍스처 없음(안 그림) — 평면 문양은 ("up", "down") 만"""
+        faces = {f: {"uv": [0, 0, 16, 16], "texture": tex if f in sides else None}
+                 for f in ("north", "east", "south", "west", "up", "down")}
         e = {"name": "cube", "box_uv": False, "render_order": "default", "locked": False, "export": True,
              "scope": 0, "from": list(frm), "to": list(to), "autouv": 0, "color": 0,
              "origin": [(a + b) / 2 for a, b in zip(frm, to)], "faces": faces, "type": "cube", "uuid": uid()}
@@ -115,7 +117,7 @@ class Model:
             "unhandled_root_fields": {}, "resolution": {"width": 16, "height": 16},
             "elements": self.elements, "groups": self.groups, "outliner": self.outliner,
             "textures": [{"name": f"{tname}.png", "path": "", "folder": "", "namespace": "", "id": str(i),
-                          "group": "", "width": 16, "height": 16, "uv_width": 16, "uv_height": 16,
+                          "group": "", "width": img.width, "height": img.height, "uv_width": 16, "uv_height": 16,
                           "particle": False, "render_mode": "default", "render_sides": "auto", "visible": True,
                           "internal": True, "saved": False, "uuid": uid(), "source": texture_source(img)}
                          for i, (tname, img) in enumerate(self.textures)],
@@ -286,8 +288,112 @@ def guard():
     return m
 
 
+def sigil_texture(kind, size=128, ss=4):
+    """흰색 바닥 문양 텍스처 (크게 그려 줄여서 계단 현상을 없앤다). kind: circle / seal / halo"""
+    from PIL import ImageDraw
+    n = size * ss
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = n / 2
+    W = (255, 255, 255, 255)
+    S = (255, 255, 255, 150)
+
+    def ring(r, w, col=W):
+        d.ellipse((c - r, c - r, c + r, c + r), outline=col, width=int(w))
+
+    def pt(r, deg):
+        a = math.radians(deg)
+        return (c + r * math.sin(a), c - r * math.cos(a))
+
+    def poly(r, k, step, w, off=0, col=W):
+        """k 각 별: 꼭짓점 i 와 i+step 을 잇는다"""
+        for i in range(k):
+            d.line((pt(r, off + 360 * i / k), pt(r, off + 360 * (i + step) / k)), fill=col, width=int(w))
+
+    u = n / 128  # 128px 기준 1px
+    if kind == "circle":
+        ring(62 * u, 2.2 * u)
+        ring(56 * u, 1.2 * u)
+        for i in range(48):                      # 바깥 눈금
+            a = 360 * i / 48
+            d.line((pt(56 * u, a), pt((59.5 if i % 4 else 62) * u, a)), fill=W, width=int(1.2 * u))
+        for i in range(12):                      # 룬 자리: 작은 마름모 + 점
+            a = 360 * i / 12 + 15
+            x, y = pt(50 * u, a)
+            r = 3.2 * u
+            d.polygon([(x, y - r), (x + r, y), (x, y + r), (x - r, y)], outline=W, width=int(u))
+            d.ellipse((x - u, y - u, x + u, y + u), fill=W)
+        ring(44 * u, 1.6 * u)
+        poly(44 * u, 6, 2, 1.6 * u)              # 육망성
+        poly(44 * u, 12, 5, 0.8 * u, col=S)      # 가는 12각 별
+        ring(24 * u, 1.4 * u)
+        ring(20 * u, 0.8 * u, S)
+    elif kind == "seal":
+        ring(60 * u, 2 * u)
+        poly(60 * u, 4, 1, 1.6 * u, off=45)      # 사각
+        poly(60 * u, 4, 1, 1.6 * u)              # 마름모 → 팔각 별
+        ring(42 * u, 1.2 * u, S)
+        for i in range(16):                      # 방사 빛살
+            a = 360 * i / 16
+            d.line((pt(14 * u, a), pt((40 if i % 2 else 34) * u, a)), fill=S if i % 2 else W, width=int(1.2 * u))
+        # 가운데 문장: 아래로 꽂힌 검 모양 십자
+        d.rectangle((c - 2 * u, c - 26 * u, c + 2 * u, c + 22 * u), fill=W)
+        d.rectangle((c - 12 * u, c - 14 * u, c + 12 * u, c - 10 * u), fill=W)
+        d.polygon([(c - 5 * u, c + 20 * u), (c + 5 * u, c + 20 * u), (c, c + 30 * u)], fill=W)
+        ring(9 * u, 1.4 * u)
+    else:  # halo: 퍼지는 충격파 고리
+        for r, a in ((62, 255), (59, 200), (56, 120), (53, 50)):
+            ring(r * u, 2.4 * u, (255, 255, 255, a))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def judgment():
+    """심판의 마법진 (Shift 누르기): 바닥에 성스러운 마법진이 펼쳐지고, 둘레에 빛기둥이 솟고,
+    하늘의 인장에서 심판의 빛줄기가 내리꽂혀 충격파가 퍼진다.
+    텍스처: 0 글로우, 1 마법진, 2 중앙 인장, 3 충격파 고리"""
+    m = Model("jhfx_judgment", 1.6, textures=[("fx", glow_texture()), ("circle", sigil_texture("circle")),
+                                              ("seal", sigil_texture("seal")), ("halo", sigil_texture("halo"))])
+    flat = ("up", "down")
+    R, TOP = 24, 56  # 마법진 반지름(px), 하늘 인장 높이
+
+    circle = m.bone("circle", (0, 0.2, 0))
+    m.cube(circle, (-R, 0.15, -R), (R, 0.25, R), tex=1, sides=flat)
+    m.key(circle, "scale", (0, GONE), (0.2, (1.15, 1, 1.15)), (0.3, ONE), (1.3, ONE), (1.6, GONE))
+    m.key(circle, "rotation", (0, ZERO), (1.6, (0, 90, 0)))
+
+    seal = m.bone("seal", (0, 0.4, 0))
+    m.cube(seal, (-13, 0.35, -13), (13, 0.45, 13), tex=2, sides=flat)
+    m.key(seal, "scale", (0, GONE), (0.1, GONE), (0.3, (1.2, 1, 1.2)), (0.4, ONE), (1.3, ONE), (1.6, GONE))
+    m.key(seal, "rotation", (0, ZERO), (1.6, (0, -150, 0)))
+
+    sky = m.bone("sky", (0, TOP, 0))
+    m.cube(sky, (-14, TOP - 0.05, -14), (14, TOP + 0.05, 14), tex=1, sides=flat)
+    m.key(sky, "scale", (0, GONE), (0.3, GONE), (0.5, (1.1, 1, 1.1)), (0.6, ONE), (1.0, ONE), (1.15, GONE))
+    m.key(sky, "rotation", (0, ZERO), (1.15, (0, 240, 0)))
+
+    for i in range(6):                           # 둘레 빛기둥 (발밑 기준으로 위로 자란다)
+        a = math.radians(60 * i + 30)
+        x, z = (R - 3) * math.sin(a), -(R - 3) * math.cos(a)
+        b = m.bone(f"pillar{i}", (x, 0, z))
+        m.cube(b, (x - 1, 0, z - 1), (x + 1, 30, z + 1))
+        t = 0.25 + 0.05 * i
+        m.key(b, "scale", (0, GONE), (t, GONE), (t + 0.01, (1, 0.01, 1)), (t + 0.15, (1, 1.1, 1)), (t + 0.25, ONE),
+              (1.25, ONE), (1.45, GONE))
+
+    beam = m.bone("beam", (0, TOP, 0))           # 하늘에서 아래로 뻗는 심판의 빛줄기
+    m.cube(beam, (-3, 0, -3), (3, TOP, 3))
+    m.cube(beam, (-1.5, 0, -1.5), (1.5, TOP, 1.5))  # 가운데 심지 (겹쳐서 더 밝게)
+    m.key(beam, "scale", (0, GONE), (0.84, GONE), (0.85, (1, 0.01, 1)), (0.95, ONE), (1.1, (1.6, 1, 1.6)),
+          (1.35, GONE))
+
+    wave = m.bone("wave", (0, 0.6, 0))           # 착탄 충격파
+    m.cube(wave, (-R, 0.55, -R), (R, 0.65, R), tex=3, sides=flat)
+    m.key(wave, "scale", (0, GONE), (0.92, GONE), (0.95, (0.3, 1, 0.3)), (1.25, (1.7, 1, 1.7)), (1.3, GONE))
+    return m
+
+
 def main():
-    made = [f().save() for f in (dash, slam, flurry, volley, heal, leap, guard)]
+    made = [f().save() for f in (dash, slam, flurry, volley, heal, leap, guard, judgment)]
     if SERVER.exists():
         for p in made:
             shutil.copy(p, SERVER / p.name)
