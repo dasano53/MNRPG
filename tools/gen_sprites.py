@@ -20,9 +20,31 @@ YML = ROOT / "plugin/src/main/resources/sprites.yml"
 MAX = 256          # 글리프 한 장 최대 크기 (클라이언트 글꼴 텍스처 한 장 크기)
 ALPHA = 8          # 이보다 옅으면 빈 픽셀로 본다
 SHEET_COLS = 16    # 다시 묶을 때 한 줄의 프레임 수
-# 비스듬히 본 시점(타원)으로 그려진 바닥 원: 프레임에서 이 비율 아래만 잘라 정원으로 편
-# "<이름>-ground" 를 따로 만든다. 게임에서는 땅에 눕혀 깐다 (Sprites.Mode.GROUND).
-GROUND = {"rune-circle": 0.53, "danger-zone": 0.40, "danger-circle-telegraph": 0.50, "quicksand": 0.0}
+# 비스듬히 본 시점으로 그려진 바닥 그림: 프레임에서 위쪽 top 비율을 잘라 내고 세로로 늘린
+# "<이름>-ground" 를 따로 만든다 (stretch=None 이면 정원이 되게 정사각형으로). 게임에서는 땅에 눕혀 깐다.
+GROUND = {
+    "rune-circle": (0.53, None),
+    "danger-zone": (0.40, None),
+    "danger-circle-telegraph": (0.50, None),
+    "donut-safe-zone": (0.40, None),
+    "quicksand": (0.0, None),
+    "sword-whirlwind": (0.10, None),
+    "zephyr-cyclone-spin": (0.28, None),
+    "cone-cleave-telegraph": (0.30, 1.8),     # 오른쪽이 앞(공격 방향)
+    "charge-line-telegraph": (0.08, 1.6),
+}
+# 게임에서 어떻게 세우나 (Sprites.Mode). 적지 않으면 FACING(늘 카메라 정면).
+#   UPRIGHT : 땅에 선 그림 — 세운 채 수평으로만 돈다
+#   ALONG   : 오른쪽으로 나아가는 옆모습 그림 — 공격 방향으로 눕히고 시전자 눈 쪽으로 기울인다
+#   GROUND  : 위에서 본 바닥 그림 — 땅에 붙인다 (-ground 는 자동)
+MODE = {
+    **{n: "UPRIGHT" for n in ["healing-bloom", "ice-crystal", "ice-spikes", "icicle-fall", "lava-vent", "spike-trap",
+                              "rune-trap", "cross-rift-telegraph", "holy-cross-judgement", "sword-blade-storm",
+                              "orbiting-spirit-blades", "cooking-pot-success", "quest-marker", "enchant-item-glow"]},
+    **{n: "ALONG" for n in ["arrow-shot", "fireball", "fireball-throw", "plasma-shot", "ice-lance-throw", "fire-breath",
+                            "dash-strike", "sword-energy-wave", "sword-earth-splitter", "sword-frost-plunge",
+                            "frost-glacier-slash", "sword-slash", "sword-flame-blade", "flame-searing-slash"]},
+}
 # 프레임끼리 붙어 있어 칸 경계가 투명하지 않은 시트: (가로 칸, 세로 칸) 을 직접 적는다
 GRID = {
     "holy-cross-judgement": (9, 8),
@@ -81,8 +103,14 @@ def convert(path):
     name = path.stem.lower()
     out = [write(name, frames)]
     if name in GROUND:
-        top = int(fh * GROUND[name])
-        out.append(write(name + "-ground", [f.crop((0, top, fw, fh)).resize((fw, fw), Image.NEAREST) for f in frames]))
+        frac, stretch = GROUND[name]
+        top = int(fh * frac)
+        gh = fw if stretch is None else max(1, round((fh - top) * stretch))
+        if gh > MAX:  # 늘린 뒤에도 글리프 한 장 크기를 넘지 않게
+            gw, gh = max(1, fw * MAX // gh), MAX
+        else:
+            gw = fw
+        out.append(write(name + "-ground", [f.crop((0, top, fw, fh)).resize((gw, gh), Image.NEAREST) for f in frames]))
     print(f"  {name:22s} 격자 {cols}x{rows} -> 프레임 {len(frames)}개, {fw}x{fh}px")
     return out
 
@@ -109,10 +137,11 @@ def write(name, frames):
 
 def main():
     lines = ["# tools/gen_sprites.py 가 만든다. 직접 고치지 말 것.",
-             "# 이펙트 이름: 프레임 수, 프레임 크기(px)"]
+             "# 이펙트 이름: 프레임 수, 프레임 크기(px), 세우는 방식(Sprites.Mode)"]
     for p in sorted(SRC.glob("*.png")):
         for name, n, w, h in convert(p):
-            lines.append(f"{name}: {{frames: {n}, width: {w}, height: {h}}}")
+            mode = "GROUND" if name.endswith("-ground") else MODE.get(name, "FACING")
+            lines.append(f"{name}: {{frames: {n}, width: {w}, height: {h}, mode: {mode}}}")
     YML.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"완료: {YML.relative_to(ROOT)}")
 

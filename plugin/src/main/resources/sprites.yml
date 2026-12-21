@@ -1,69 +1,74 @@
 # tools/gen_sprites.py 가 만든다. 직접 고치지 말 것.
-# 이펙트 이름: 프레임 수, 프레임 크기(px)
-arrow-shot: {frames: 39, width: 256, height: 51}
-black-hole: {frames: 120, width: 168, height: 123}
-boss-bar-ornate: {frames: 105, width: 242, height: 77}
-boss-bar-phases: {frames: 117, width: 256, height: 86}
-bubble-shield: {frames: 60, width: 61, height: 55}
-button-prompt-pulse: {frames: 45, width: 31, height: 34}
-charge-line-telegraph: {frames: 67, width: 256, height: 89}
-cone-cleave-telegraph: {frames: 66, width: 194, height: 115}
-cooking-pot-success: {frames: 77, width: 56, height: 65}
-crimson-x-slash: {frames: 50, width: 176, height: 156}
-crit-star-number: {frames: 41, width: 110, height: 111}
-cross-rift-telegraph: {frames: 81, width: 201, height: 126}
-danger-circle-telegraph: {frames: 123, width: 189, height: 149}
-danger-circle-telegraph-ground: {frames: 123, width: 189, height: 189}
-danger-zone: {frames: 60, width: 142, height: 69}
-danger-zone-ground: {frames: 60, width: 142, height: 142}
-dash-strike: {frames: 30, width: 210, height: 109}
-donut-safe-zone: {frames: 94, width: 208, height: 147}
-double-slash: {frames: 21, width: 114, height: 95}
-elemental-orb-guard: {frames: 60, width: 80, height: 60}
-enchant-item-glow: {frames: 72, width: 34, height: 77}
-fire-breath: {frames: 45, width: 146, height: 102}
-fireball-throw: {frames: 196, width: 256, height: 172}
-fireball: {frames: 36, width: 115, height: 48}
-flame-searing-slash: {frames: 77, width: 172, height: 141}
-frost-glacier-slash: {frames: 72, width: 232, height: 154}
-healing-bloom: {frames: 98, width: 102, height: 113}
-holy-cross-judgement: {frames: 62, width: 188, height: 194}
-ice-crystal: {frames: 90, width: 49, height: 67}
-ice-lance-throw: {frames: 124, width: 256, height: 106}
-ice-spikes: {frames: 89, width: 256, height: 95}
-icicle-fall: {frames: 74, width: 130, height: 113}
-item-upgrade: {frames: 109, width: 104, height: 102}
-lava-vent: {frames: 60, width: 70, height: 76}
-lucky-clover: {frames: 90, width: 43, height: 56}
-merge-three-gems: {frames: 71, width: 64, height: 58}
-merge-tier-up: {frames: 71, width: 101, height: 59}
-merge-two-potions: {frames: 71, width: 79, height: 65}
-merge-two-swords: {frames: 72, width: 105, height: 59}
-miss-whiff: {frames: 39, width: 73, height: 72}
-mob-bar-mini: {frames: 70, width: 47, height: 28}
-orbiting-spirit-blades: {frames: 60, width: 82, height: 55}
-plasma-shot: {frames: 24, width: 99, height: 50}
-quest-marker: {frames: 60, width: 45, height: 80}
-quicksand: {frames: 72, width: 99, height: 31}
-quicksand-ground: {frames: 72, width: 99, height: 99}
-rune-circle: {frames: 120, width: 112, height: 82}
-rune-circle-ground: {frames: 120, width: 112, height: 112}
-rune-trap: {frames: 80, width: 83, height: 67}
-runestone-orbit: {frames: 90, width: 44, height: 36}
-segmented-shield-bar: {frames: 119, width: 218, height: 60}
-snowflake-burst: {frames: 94, width: 104, height: 104}
-spike-trap: {frames: 68, width: 108, height: 87}
-sunburst: {frames: 120, width: 104, height: 103}
-sword-blade-storm: {frames: 82, width: 232, height: 209}
-sword-combo: {frames: 86, width: 173, height: 108}
-sword-earth-splitter: {frames: 106, width: 256, height: 150}
-sword-energy-wave: {frames: 56, width: 256, height: 120}
-sword-flame-blade: {frames: 89, width: 132, height: 129}
-sword-frost-plunge: {frames: 89, width: 238, height: 98}
-sword-lightning-slash: {frames: 54, width: 201, height: 185}
-sword-slash: {frames: 9, width: 57, height: 37}
-sword-whirlwind: {frames: 37, width: 231, height: 89}
-void-orb: {frames: 96, width: 128, height: 138}
-void-rift-slash: {frames: 57, width: 173, height: 166}
-xp-bar-level-up: {frames: 78, width: 100, height: 84}
-zephyr-cyclone-spin: {frames: 63, width: 216, height: 143}
+# 이펙트 이름: 프레임 수, 프레임 크기(px), 세우는 방식(Sprites.Mode)
+arrow-shot: {frames: 39, width: 256, height: 51, mode: ALONG}
+black-hole: {frames: 120, width: 168, height: 123, mode: FACING}
+boss-bar-ornate: {frames: 105, width: 242, height: 77, mode: FACING}
+boss-bar-phases: {frames: 117, width: 256, height: 86, mode: FACING}
+bubble-shield: {frames: 60, width: 61, height: 55, mode: FACING}
+button-prompt-pulse: {frames: 45, width: 31, height: 34, mode: FACING}
+charge-line-telegraph: {frames: 67, width: 256, height: 89, mode: FACING}
+charge-line-telegraph-ground: {frames: 67, width: 256, height: 131, mode: GROUND}
+cone-cleave-telegraph: {frames: 66, width: 194, height: 115, mode: FACING}
+cone-cleave-telegraph-ground: {frames: 66, width: 194, height: 146, mode: GROUND}
+cooking-pot-success: {frames: 77, width: 56, height: 65, mode: UPRIGHT}
+crimson-x-slash: {frames: 50, width: 176, height: 156, mode: FACING}
+crit-star-number: {frames: 41, width: 110, height: 111, mode: FACING}
+cross-rift-telegraph: {frames: 81, width: 201, height: 126, mode: UPRIGHT}
+danger-circle-telegraph: {frames: 123, width: 189, height: 149, mode: FACING}
+danger-circle-telegraph-ground: {frames: 123, width: 189, height: 189, mode: GROUND}
+danger-zone: {frames: 60, width: 142, height: 69, mode: FACING}
+danger-zone-ground: {frames: 60, width: 142, height: 142, mode: GROUND}
+dash-strike: {frames: 30, width: 210, height: 109, mode: ALONG}
+donut-safe-zone: {frames: 94, width: 208, height: 147, mode: FACING}
+donut-safe-zone-ground: {frames: 94, width: 208, height: 208, mode: GROUND}
+double-slash: {frames: 21, width: 114, height: 95, mode: FACING}
+elemental-orb-guard: {frames: 60, width: 80, height: 60, mode: FACING}
+enchant-item-glow: {frames: 72, width: 34, height: 77, mode: UPRIGHT}
+fire-breath: {frames: 45, width: 146, height: 102, mode: ALONG}
+fireball-throw: {frames: 196, width: 256, height: 172, mode: ALONG}
+fireball: {frames: 36, width: 115, height: 48, mode: ALONG}
+flame-searing-slash: {frames: 77, width: 172, height: 141, mode: ALONG}
+frost-glacier-slash: {frames: 72, width: 232, height: 154, mode: ALONG}
+healing-bloom: {frames: 98, width: 102, height: 113, mode: UPRIGHT}
+holy-cross-judgement: {frames: 62, width: 188, height: 194, mode: UPRIGHT}
+ice-crystal: {frames: 90, width: 49, height: 67, mode: UPRIGHT}
+ice-lance-throw: {frames: 124, width: 256, height: 106, mode: ALONG}
+ice-spikes: {frames: 89, width: 256, height: 95, mode: UPRIGHT}
+icicle-fall: {frames: 74, width: 130, height: 113, mode: UPRIGHT}
+item-upgrade: {frames: 109, width: 104, height: 102, mode: FACING}
+lava-vent: {frames: 60, width: 70, height: 76, mode: UPRIGHT}
+lucky-clover: {frames: 90, width: 43, height: 56, mode: FACING}
+merge-three-gems: {frames: 71, width: 64, height: 58, mode: FACING}
+merge-tier-up: {frames: 71, width: 101, height: 59, mode: FACING}
+merge-two-potions: {frames: 71, width: 79, height: 65, mode: FACING}
+merge-two-swords: {frames: 72, width: 105, height: 59, mode: FACING}
+miss-whiff: {frames: 39, width: 73, height: 72, mode: FACING}
+mob-bar-mini: {frames: 70, width: 47, height: 28, mode: FACING}
+orbiting-spirit-blades: {frames: 60, width: 82, height: 55, mode: UPRIGHT}
+plasma-shot: {frames: 24, width: 99, height: 50, mode: ALONG}
+quest-marker: {frames: 60, width: 45, height: 80, mode: UPRIGHT}
+quicksand: {frames: 72, width: 99, height: 31, mode: FACING}
+quicksand-ground: {frames: 72, width: 99, height: 99, mode: GROUND}
+rune-circle: {frames: 120, width: 112, height: 82, mode: FACING}
+rune-circle-ground: {frames: 120, width: 112, height: 112, mode: GROUND}
+rune-trap: {frames: 80, width: 83, height: 67, mode: UPRIGHT}
+runestone-orbit: {frames: 90, width: 44, height: 36, mode: FACING}
+segmented-shield-bar: {frames: 119, width: 218, height: 60, mode: FACING}
+snowflake-burst: {frames: 94, width: 104, height: 104, mode: FACING}
+spike-trap: {frames: 68, width: 108, height: 87, mode: UPRIGHT}
+sunburst: {frames: 120, width: 104, height: 103, mode: FACING}
+sword-blade-storm: {frames: 82, width: 232, height: 209, mode: UPRIGHT}
+sword-combo: {frames: 86, width: 173, height: 108, mode: FACING}
+sword-earth-splitter: {frames: 106, width: 256, height: 150, mode: ALONG}
+sword-energy-wave: {frames: 56, width: 256, height: 120, mode: ALONG}
+sword-flame-blade: {frames: 89, width: 132, height: 129, mode: ALONG}
+sword-frost-plunge: {frames: 89, width: 238, height: 98, mode: ALONG}
+sword-lightning-slash: {frames: 54, width: 201, height: 185, mode: FACING}
+sword-slash: {frames: 9, width: 57, height: 37, mode: ALONG}
+sword-whirlwind: {frames: 37, width: 231, height: 89, mode: FACING}
+sword-whirlwind-ground: {frames: 37, width: 231, height: 231, mode: GROUND}
+void-orb: {frames: 96, width: 128, height: 138, mode: FACING}
+void-rift-slash: {frames: 57, width: 173, height: 166, mode: FACING}
+xp-bar-level-up: {frames: 78, width: 100, height: 84, mode: FACING}
+zephyr-cyclone-spin: {frames: 63, width: 216, height: 143, mode: FACING}
+zephyr-cyclone-spin-ground: {frames: 63, width: 216, height: 216, mode: GROUND}

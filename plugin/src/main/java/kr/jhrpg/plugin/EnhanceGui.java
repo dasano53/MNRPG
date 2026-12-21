@@ -215,7 +215,7 @@ public final class EnhanceGui implements Listener {
                 p.sendMessage(cfg.message("enhance-success", ph("node", nodeName), ph("level", enh.node(node))));
                 sound(p, Sound.BLOCK_ANVIL_USE, 1.3f);
                 sound(p, Sound.ENTITY_PLAYER_LEVELUP, 1.6f);
-                plugin.sprites().burst(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", 1.4, 1);
+                plugin.sprites().play(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", 1.4, 1, null);
             }
             case FAIL -> {
                 plugin.weapons().setEnhancement(s.equip, enh);

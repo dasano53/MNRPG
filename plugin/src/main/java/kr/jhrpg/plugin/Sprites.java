@@ -6,8 +6,10 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.util.Transformation;
+import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -15,6 +17,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -22,6 +25,7 @@ import java.util.Set;
  * 도트 애니메이션 이펙트 (Leira PixelFX 에서 내보낸 스프라이트 시트).
  * tools/gen_sprites.py 가 시트를 글꼴 jhrpg:fx/<이름> 로 바꿔 두고(프레임 i = U+E000+i),
  * 여기서는 텍스트 디스플레이 하나를 띄워 매 틱 글자를 다음 프레임으로 바꾼다. 셰이더·모델 없이 동작한다.
+ * 그림마다 세우는 방식(Mode)은 sprites.yml 에 적혀 있다.
  */
 public final class Sprites {
     /** 텍스트 디스플레이에서 글꼴 1px 의 크기(블록) */
@@ -30,16 +34,18 @@ public final class Sprites {
     /** 글줄 바닥에서 그림 아래끝까지의 틈(글꼴 px): 글리프 바닥이 줄 기준선(7)에 놓이고 줄 높이는 9 */
     private static final float GAP = 2.5f;
 
-    public record Sheet(int frames, int width, int height) {}
-
     public enum Mode {
-        /** 늘 카메라 정면 (폭발·별) */
+        /** 늘 카메라 정면 (폭발·별·UI). 기준점 = 그림 가운데 */
         FACING,
-        /** 선 채로 수평으로만 돌아 카메라를 본다 (땅에 박히는 이펙트) */
+        /** 땅에 선 그림: 세운 채로 수평으로만 돈다. 기준점 = 그림 아래 가운데 */
         UPRIGHT,
-        /** 땅에 눕혀 깐다 (마법진·장판). "-ground" 시트처럼 위에서 본 그림이어야 한다 */
-        GROUND
+        /** 위에서 본 바닥 그림: 땅에 붙이고, 그림 오른쪽을 기준점의 바라보는 방향(yaw)으로. 기준점 = 그림 가운데 */
+        GROUND,
+        /** 오른쪽으로 나아가는 옆모습 그림: 그림 오른쪽을 기준점의 방향(yaw·pitch)으로 두고, 그 축을 중심으로 보는 사람 눈 쪽으로 돌린다 */
+        ALONG
     }
+
+    public record Sheet(int frames, int width, int height, Mode mode) {}
 
     private final JhRpgPlugin plugin;
     private final Map<String, Sheet> sheets;
@@ -51,7 +57,8 @@ public final class Sprites {
         if (in != null) {
             var yml = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (var id : yml.getKeys(false)) {
-                map.put(id, new Sheet(yml.getInt(id + ".frames"), yml.getInt(id + ".width"), yml.getInt(id + ".height")));
+                var mode = Mode.valueOf(yml.getString(id + ".mode", "FACING").toUpperCase(Locale.ROOT));
+                map.put(id, new Sheet(yml.getInt(id + ".frames"), yml.getInt(id + ".width"), yml.getInt(id + ".height"), mode));
             }
         }
         this.sheets = Collections.unmodifiableMap(map);
@@ -62,12 +69,13 @@ public final class Sprites {
     public Sheet sheet(String id) { return sheets.get(id); }
 
     /**
-     * 한 번 재생하고 사라진다.
-     * @param at    FACING·UPRIGHT 는 그림 아래 가운데, GROUND 는 바닥 원의 가운데
-     * @param width 그림 가로 크기(블록)
-     * @param step  한 틱에 넘길 프레임 수 (1 = 초당 20프레임)
+     * 한 번 재생하고 사라진다. 세우는 방식은 그림마다 정해진 대로(Mode 의 기준점 설명 참고).
+     * @param at     기준점. GROUND·ALONG 은 이 위치가 바라보는 방향으로 그림 오른쪽을 둔다
+     * @param width  그림 가로 크기(블록)
+     * @param step   한 틱에 넘길 프레임 수 (1 = 초당 20프레임)
+     * @param viewer ALONG 을 누구 눈 쪽으로 기울일지 (보통 시전자). null 이면 눕힌다
      */
-    public void play(Location at, String id, double width, int step, Mode mode) {
+    public void play(Location at, String id, double width, int step, Player viewer) {
         var sheet = sheets.get(id);
         if (sheet == null) {
             plugin.getLogger().warning("없는 스프라이트: " + id);
@@ -75,51 +83,83 @@ public final class Sprites {
         }
         var font = Key.key("jhrpg", "fx/" + id);
         float scale = (float) (width / (sheet.width() * PX));
+        float halfH = (GAP + sheet.height() / 2f) * PX * scale; // 글줄 바닥에서 그림 가운데까지(블록)
         var spot = at.clone();
         var tf = new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale), new Quaternionf());
-        if (mode == Mode.GROUND) {
-            // 위를 보게 눕히고(X축 -90°), 그림 가운데가 at 에 오도록 민다. 눕히면 그림의 위쪽(y)이 북쪽(-z)이 된다.
-            float center = (GAP + sheet.height() / 2f) * PX * scale;
-            spot.setYaw(0);
-            spot.setPitch(0);
-            spot.add(0, 0.05, 0); // 바닥 블록과 겹쳐 깜빡이지 않게
-            tf = new Transformation(new Vector3f(0, 0, center), new Quaternionf().rotateX((float) (-Math.PI / 2)),
-                    new Vector3f(scale), new Quaternionf());
+        switch (sheet.mode()) {
+            case FACING -> spot.subtract(0, halfH, 0);
+            case UPRIGHT -> { }
+            case GROUND, ALONG -> {
+                var d = at.getDirection();
+                var dir = sheet.mode() == Mode.GROUND ? new Vector3f((float) d.getX(), 0, (float) d.getZ())
+                        : new Vector3f((float) d.getX(), (float) d.getY(), (float) d.getZ());
+                if (dir.lengthSquared() < 1e-6) dir.set(0, 0, 1);
+                dir.normalize();
+                var normal = sheet.mode() == Mode.GROUND ? new Vector3f(0, 1, 0) : facingNormal(at, dir, viewer);
+                var rot = plane(dir, normal);
+                // 그림 가운데가 기준점에 오도록: 회전된 (0, halfH, 0) 만큼 되돌린다
+                var back = rot.transform(new Vector3f(0, -halfH, 0));
+                if (sheet.mode() == Mode.GROUND) spot.add(0, 0.05, 0); // 바닥 블록과 겹쳐 깜빡이지 않게
+                tf = new Transformation(back, rot, new Vector3f(scale), new Quaternionf());
+            }
         }
+        spot.setYaw(0);
+        spot.setPitch(0);
         var transform = tf;
-        spot.getWorld().spawn(spot, TextDisplay.class, d -> {
-            d.text(frame(font, 0));
-            d.setBillboard(switch (mode) {
+        spot.getWorld().spawn(spot, TextDisplay.class, disp -> {
+            disp.text(frame(font, 0));
+            disp.setBillboard(switch (sheet.mode()) {
                 case FACING -> Display.Billboard.CENTER;
                 case UPRIGHT -> Display.Billboard.VERTICAL;
-                case GROUND -> Display.Billboard.FIXED;
+                case GROUND, ALONG -> Display.Billboard.FIXED;
             });
-            d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
-            d.setShadowed(false);
-            d.setLineWidth(Integer.MAX_VALUE);
-            d.setBrightness(new Display.Brightness(15, 15));
-            d.setViewRange(2f);
-            d.setPersistent(false);
-            d.setTransformation(transform);
+            disp.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            disp.setShadowed(false);
+            disp.setLineWidth(Integer.MAX_VALUE);
+            disp.setBrightness(new Display.Brightness(15, 15));
+            disp.setViewRange(2f);
+            disp.setPersistent(false);
+            disp.setTransformation(transform);
             int[] f = {0};
-            d.getScheduler().runAtFixedRate(plugin, t -> {
+            disp.getScheduler().runAtFixedRate(plugin, t -> {
                 f[0] += Math.max(1, step);
                 if (f[0] >= sheet.frames()) {
                     t.cancel();
-                    d.remove();
+                    disp.remove();
                     return;
                 }
-                d.text(frame(font, f[0]));
-            }, d::remove, 1L, 1L);
+                disp.text(frame(font, f[0]));
+            }, disp::remove, 1L, 1L);
         });
     }
 
-    /** 가운데가 center 에 오도록 재생 (폭발·별처럼 공중에 뜬 이펙트) */
-    public void burst(Location center, String id, double width, int step) {
-        var sheet = sheets.get(id);
-        if (sheet == null) return;
-        double height = width * sheet.height() / sheet.width();
-        play(center.clone().subtract(0, height / 2, 0), id, width, step, Mode.FACING);
+    /**
+     * ALONG 그림 면의 법선: 진행 축(dir)에 수직이면서 보는 사람 눈 쪽.
+     * 눈이 축 위에 가까우면(정면·뒤에서 보면 면이 칼날처럼 얇아진다) 위쪽으로 눕힌다.
+     */
+    private static Vector3f facingNormal(Location at, Vector3f dir, Player viewer) {
+        Vector3f n = null;
+        if (viewer != null && viewer.getWorld().equals(at.getWorld())) {
+            var e = viewer.getEyeLocation().toVector().subtract(at.toVector());
+            var toEye = new Vector3f((float) e.getX(), (float) e.getY(), (float) e.getZ());
+            float len = toEye.length();
+            if (len > 1e-3) {
+                var perp = toEye.sub(new Vector3f(dir).mul(toEye.dot(dir)), new Vector3f());
+                if (perp.length() > 0.35f * len) n = perp.normalize(); // 축과 20° 넘게 벌어져 있을 때만
+            }
+        }
+        if (n == null) {
+            n = new Vector3f(0, 1, 0).sub(new Vector3f(dir).mul(dir.y), new Vector3f());
+            if (n.lengthSquared() < 1e-6) n.set(0, 0, 1);
+            n.normalize();
+        }
+        return n;
+    }
+
+    /** 그림 오른쪽(+x)을 dir 로, 앞면(+z)을 normal 로 두는 회전 */
+    private static Quaternionf plane(Vector3f dir, Vector3f normal) {
+        var up = new Vector3f(normal).cross(dir).normalize(); // 그림 위쪽(+y) = z × x
+        return new Quaternionf().setFromNormalized(new Matrix3f(dir, up, normal));
     }
 
     private static Component frame(Key font, int i) {

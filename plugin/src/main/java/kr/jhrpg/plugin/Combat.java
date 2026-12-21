@@ -106,7 +106,7 @@ public final class Combat implements Listener {
         if (ThreadLocalRandom.current().nextDouble() < cfg.formula().critChance(profile) + bonus.crit() + gear.crit()) {
             damage *= cfg.formula().critMultiplier();
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
-            plugin.sprites().burst(e.getEntity().getLocation().add(0, e.getEntity().getHeight() + 0.6, 0), "crit-star-number", 1.3, 1);
+            plugin.sprites().play(e.getEntity().getLocation().add(0, e.getEntity().getHeight() + 0.6, 0), "crit-star-number", 1.3, 1, null);
         }
         e.setDamage(damage);
         // 평타 베기 궤적: 휘두를 때마다 기울기를 번갈아
@@ -147,7 +147,7 @@ public final class Combat implements Listener {
         if (gained > 0) {
             killer.sendMessage(cfg.message("level-up", ph("level", profile.level())));
             plugin.hud().notice(killer, cfg.message("level-up", ph("level", profile.level())), 4);
-            plugin.sprites().burst(killer.getLocation().add(0, killer.getHeight() + 0.9, 0), "xp-bar-level-up", 2.2, 1);
+            plugin.sprites().play(killer.getLocation().add(0, killer.getHeight() + 0.9, 0), "xp-bar-level-up", 2.2, 1, null);
             killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
             plugin.profiles().applyAttributes(killer);
         }
