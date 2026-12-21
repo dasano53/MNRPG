@@ -172,6 +172,15 @@ public final class Dungeons implements Listener, TabExecutor {
         if (run.players.isEmpty()) reset(run);
     }
 
+    /** 남은 일반 몬스터(소환된 부하 포함)를 없앤다 */
+    private void removeMobs(Run run) {
+        for (var id : run.mobs) {
+            var e = Bukkit.getEntity(id);
+            if (e != null) e.remove();
+        }
+        run.mobs.clear();
+    }
+
     /** 판을 정리한다: 몬스터·보스 제거, 예약 작업 취소 */
     private void reset(Run run) {
         if (run.closed) return;
@@ -179,11 +188,7 @@ public final class Dungeons implements Listener, TabExecutor {
         run.tasks.forEach(ScheduledTask::cancel);
         run.tasks.clear();
         if (run.boss != null) run.boss.remove();
-        for (var id : run.mobs) {
-            var e = Bukkit.getEntity(id);
-            if (e != null) e.remove();
-        }
-        run.mobs.clear();
+        removeMobs(run);
         for (var id : List.copyOf(run.players)) {
             var p = Bukkit.getPlayer(id);
             if (p != null) leave(p, true);
@@ -306,6 +311,7 @@ public final class Dungeons implements Listener, TabExecutor {
 
     private void clear(Run run) {
         run.phase = Phase.CLEAR;
+        removeMobs(run);
         run.notice(plugin.config().message("dungeon-clear"), 6);
         for (var p : run.online()) {
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
