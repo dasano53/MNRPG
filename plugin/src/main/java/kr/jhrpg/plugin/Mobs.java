@@ -68,6 +68,11 @@ final class Mobs {
             if (drop.item().equals("protect_scroll")) {
                 item = plugin.enhanceGui().protectScroll(drop.amount());
                 label = "장비 보호권 x" + drop.amount();
+            } else if (drop.item().equals("gear")) {
+                var def = plugin.gearConfig().gear().get(drop.gear());
+                item = plugin.gear().create(def);
+                item.setAmount(drop.amount());
+                label = def.name();
             } else {
                 var pool = plugin.config().skillById().values().stream().filter(s -> s.grade() == drop.grade()).toList();
                 if (pool.isEmpty()) continue;

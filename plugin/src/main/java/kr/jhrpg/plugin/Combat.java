@@ -69,6 +69,8 @@ public final class Combat implements Listener {
             }
             invulnUntil.remove(p.getUniqueId());
         }
+        var defense = plugin.gear().stats(p).defense();
+        if (defense > 0) e.setDamage(e.getDamage() * (1 - defense));
         var guard = guards.get(p.getUniqueId());
         if (guard != null) {
             if (guard.until() > now) e.setDamage(e.getDamage() * (1 - guard.reduction()));
@@ -98,9 +100,10 @@ public final class Combat implements Listener {
         if (weapon == null || profile == null) return;
         var cfg = plugin.config();
         var bonus = plugin.weapons().bonus(p.getInventory().getItemInMainHand());
+        var gear = plugin.gear().stats(p);
         double damage = cfg.weapons().get(weapon).damage() * cfg.formula().attackMultiplier(profile)
-                * (1 + bonus.attack()) * Math.max(0.2, p.getAttackCooldown());
-        if (ThreadLocalRandom.current().nextDouble() < cfg.formula().critChance(profile) + bonus.crit()) {
+                * (1 + bonus.attack() + gear.attack()) * Math.max(0.2, p.getAttackCooldown());
+        if (ThreadLocalRandom.current().nextDouble() < cfg.formula().critChance(profile) + bonus.crit() + gear.crit()) {
             damage *= cfg.formula().critMultiplier();
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
         }

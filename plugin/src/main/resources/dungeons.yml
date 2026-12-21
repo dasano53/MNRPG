@@ -18,12 +18,20 @@ dungeons:
     rewards:
       gold: 300
       exp: 150
-      # 참가자마다 따로 굴린다. item: protect_scroll | skill_card(grade 필요)
+      # 참가자마다 따로 굴린다. item: protect_scroll | skill_card(grade 필요) | gear(id 필요)
       drops:
         - {item: protect_scroll, amount: 2, chance: 0.6}
         - {item: skill_card, grade: RARE, chance: 0.4}
         - {item: skill_card, grade: EPIC, chance: 0.12}
         - {item: skill_card, grade: LEGENDARY, chance: 0.03}
+        # 잿빛 방어구 (gear.yml)
+        - {item: gear, id: ash_helm, chance: 0.15}
+        - {item: gear, id: ash_plate, chance: 0.1}
+        - {item: gear, id: ash_legs, chance: 0.12}
+        - {item: gear, id: ash_boots, chance: 0.15}
+        - {item: gear, id: ember_ring, chance: 0.08}
+        - {item: gear, id: ash_pendant, chance: 0.08}
+        - {item: gear, id: ember_earring, chance: 0.08}
 
 # 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
 # spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
@@ -44,6 +52,7 @@ fields:
     drops:
       - {item: protect_scroll, chance: 0.02}
       - {item: skill_card, grade: RARE, chance: 0.01}
+      - {item: gear, id: copper_ring, chance: 0.01}
   pine_plateau:
     name: 솔바람 고원
     world: world
@@ -60,6 +69,8 @@ fields:
       - {item: protect_scroll, chance: 0.04}
       - {item: skill_card, grade: RARE, chance: 0.03}
       - {item: skill_card, grade: EPIC, chance: 0.004}
+      - {item: gear, id: wind_pendant, chance: 0.01}
+      - {item: gear, id: glass_earring, chance: 0.01}
 
 # 몬스터. type 은 바닐라 엔티티 종류, model 은 BetterModel 모델(없으면 바닐라 모습)
 mobs:

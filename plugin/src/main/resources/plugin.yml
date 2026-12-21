@@ -14,6 +14,12 @@ commands:
   skill:
     description: 권능(스킬) 장착 창 열기
     aliases: [스킬, 권능]
+  shop:
+    description: 상점 열기
+    aliases: [상점]
+  accessory:
+    description: 장신구 창 열기
+    aliases: [장신구]
   dungeon:
     description: 던전 목록 / 입장 / 퇴장
     usage: /던전 [입장 <id> | 퇴장]

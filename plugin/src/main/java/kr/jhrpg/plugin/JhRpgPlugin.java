@@ -17,6 +17,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private EnhanceGui enhanceGui;
     private SkillGui skillGui;
     private DungeonConfig dungeonConfig;
+    private GearConfig gearConfig;
+    private Gear gear;
     private Dungeons dungeons;
     private Fields fields;
     private Effects effects;
@@ -43,6 +45,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         enhanceGui = new EnhanceGui(this);
         skillGui = new SkillGui(this);
         dungeons = new Dungeons(this);
+        gear = new Gear(this);
+        var shop = new Shop(this);
         fields = new Fields(this);
 
         var pm = getServer().getPluginManager();
@@ -52,6 +56,10 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(enhanceGui, this);
         pm.registerEvents(skillGui, this);
         pm.registerEvents(dungeons, this);
+        pm.registerEvents(gear, this);
+        pm.registerEvents(shop, this);
+        getCommand("accessory").setExecutor(gear);
+        getCommand("shop").setExecutor(shop);
         pm.registerEvents(fields, this);
         getCommand("dungeon").setExecutor(dungeons);
         getCommand("dungeon").setTabCompleter(dungeons);
@@ -96,13 +104,22 @@ public final class JhRpgPlugin extends JavaPlugin {
         getConfig().options().copyDefaults(true);
         saveConfig();
         config = RpgConfig.load(getConfig());
-        var dungeonFile = new java.io.File(getDataFolder(), "dungeons.yml");
-        if (!dungeonFile.exists()) saveResource("dungeons.yml", false);
-        dungeonConfig = DungeonConfig.load(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(dungeonFile));
+        var gearConfig = GearConfig.load(loadYaml("gear.yml"));
+        dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig.gear().keySet());
+        this.gearConfig = gearConfig; // 둘 다 문제없이 읽혔을 때만 바꾼다
+    }
+
+    /** 데이터 폴더의 yml (없으면 기본 파일을 꺼내 둔다) */
+    private org.bukkit.configuration.file.YamlConfiguration loadYaml(String name) {
+        var file = new java.io.File(getDataFolder(), name);
+        if (!file.exists()) saveResource(name, false);
+        return org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
     }
 
     public RpgConfig config() { return config; }
     public DungeonConfig dungeonConfig() { return dungeonConfig; }
+    public GearConfig gearConfig() { return gearConfig; }
+    public Gear gear() { return gear; }
     public Profiles profiles() { return profiles; }
     public Weapons weapons() { return weapons; }
     public Skills skills() { return skills; }

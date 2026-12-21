@@ -66,7 +66,7 @@ public final class Profiles implements Listener {
         var profile = get(p);
         var maxHp = p.getAttribute(Attribute.MAX_HEALTH);
         if (profile == null || maxHp == null) return;
-        maxHp.setBaseValue(plugin.config().formula().maxHp(profile));
+        maxHp.setBaseValue(plugin.config().formula().maxHp(profile) + plugin.gear().stats(p).hp());
         if (p.getHealth() > maxHp.getValue()) p.setHealth(maxHp.getValue());
     }
 

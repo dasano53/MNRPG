@@ -120,5 +120,8 @@ messages:
   dungeon-left: "<gray>던전에서 나왔습니다."
   dungeon-fallen: "<red>던전에서 쓰러져 귀환했습니다."
   dungeon-not-in: "<red>던전 안에 있지 않습니다."
+  shop-bought: "<gold><price>G</gold><white> 에 구매:"
+  shop-no-gold: "<red>골드가 부족합니다. (<price>G 필요)"
+  shop-full: "<red>인벤토리에 빈 칸이 없습니다."
   field-enter: "<green><name></green> <gray>· 권장 Lv.<level>"
   field-loot: "<green>획득</green> <white><list>"

@@ -1,0 +1,50 @@
+# 정현공책RPG 방어구·장신구·상점 설정. 서버에서 /rpg reload 로 다시 읽는다.
+#
+# gear: 장비 하나하나.
+#   slot     HEAD | CHEST | LEGS | FEET (방어구: 그대로 입는다)
+#            RING | NECKLACE | EARRING (장신구: /장신구 창에 끼운다)
+#   material 아이템 모양 (바닐라). 방어구는 그 부위 아이템이어야 입을 수 있다.
+#   능력치   hp(최대 체력 +), defense(받는 피해 % 감소, 0.05 = 5%), attack(평타 % 증가), crit(치명타 확률 +)
+#   방어구의 바닐라 방어력은 없애고 위 능력치만 쓴다. 받는 피해 감소는 모두 합쳐 최대 60%.
+gear:
+  # ── 견습 방어구 (Lv.1~) ──
+  novice_helm:   {name: 견습 투구,   slot: HEAD,  material: LEATHER_HELMET,     hp: 2, defense: 0.02}
+  novice_vest:   {name: 견습 조끼,   slot: CHEST, material: LEATHER_CHESTPLATE, hp: 4, defense: 0.03}
+  novice_pants:  {name: 견습 바지,   slot: LEGS,  material: LEATHER_LEGGINGS,   hp: 3, defense: 0.02}
+  novice_boots:  {name: 견습 장화,   slot: FEET,  material: LEATHER_BOOTS,      hp: 1, defense: 0.02}
+  # ── 순찰대 방어구 (Lv.5~) ──
+  patrol_helm:   {name: 순찰대 투구, slot: HEAD,  material: CHAINMAIL_HELMET,     hp: 4, defense: 0.04}
+  patrol_mail:   {name: 순찰대 사슬갑옷, slot: CHEST, material: CHAINMAIL_CHESTPLATE, hp: 8, defense: 0.06}
+  patrol_greaves: {name: 순찰대 각반, slot: LEGS, material: CHAINMAIL_LEGGINGS,   hp: 6, defense: 0.05}
+  patrol_boots:  {name: 순찰대 군화, slot: FEET,  material: CHAINMAIL_BOOTS,      hp: 2, defense: 0.03}
+  # ── 잿빛 방어구 (던전 드롭) ──
+  ash_helm:      {name: 잿빛 파수 투구, slot: HEAD,  material: IRON_HELMET,     hp: 6, defense: 0.05, attack: 0.02}
+  ash_plate:     {name: 잿빛 파수 흉갑, slot: CHEST, material: IRON_CHESTPLATE, hp: 12, defense: 0.08, attack: 0.03}
+  ash_legs:      {name: 잿빛 파수 다리갑옷, slot: LEGS, material: IRON_LEGGINGS, hp: 9, defense: 0.06, attack: 0.02}
+  ash_boots:     {name: 잿빛 파수 철화, slot: FEET,  material: IRON_BOOTS,      hp: 3, defense: 0.04, attack: 0.01}
+  # ── 장신구 ──
+  copper_ring:   {name: 구리 반지,     slot: RING,     material: GOLD_NUGGET,          attack: 0.03}
+  ember_ring:    {name: 잿불 반지,     slot: RING,     material: GOLD_NUGGET,          attack: 0.06, crit: 0.02}
+  wind_pendant:  {name: 바람결 목걸이, slot: NECKLACE, material: AMETHYST_SHARD,       hp: 6}
+  ash_pendant:   {name: 잿빛 목걸이,   slot: NECKLACE, material: AMETHYST_SHARD,       hp: 10, defense: 0.03}
+  glass_earring: {name: 유리 귀걸이,   slot: EARRING,  material: PRISMARINE_CRYSTALS,  crit: 0.03}
+  ember_earring: {name: 잿불 귀걸이,   slot: EARRING,  material: PRISMARINE_CRYSTALS,  crit: 0.05, attack: 0.02}
+
+# 상점 (/상점). 위에서부터 차례로 칸에 놓인다.
+# item: protect_scroll | skill_card:<등급> | gear:<장비 id> | <바닐라 아이템 이름>
+shop:
+  - {item: protect_scroll, price: 800}
+  - {item: skill_card:RARE, price: 3000}
+  - {item: golden_apple, price: 150}
+  - {item: cooked_beef, amount: 8, price: 60}
+  - {item: gear:novice_helm, price: 200}
+  - {item: gear:novice_vest, price: 320}
+  - {item: gear:novice_pants, price: 260}
+  - {item: gear:novice_boots, price: 160}
+  - {item: gear:patrol_helm, price: 900}
+  - {item: gear:patrol_mail, price: 1500}
+  - {item: gear:patrol_greaves, price: 1200}
+  - {item: gear:patrol_boots, price: 700}
+  - {item: gear:copper_ring, price: 600}
+  - {item: gear:wind_pendant, price: 600}
+  - {item: gear:glass_earring, price: 600}
