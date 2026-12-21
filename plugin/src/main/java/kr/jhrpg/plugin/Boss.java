@@ -201,6 +201,9 @@ final class Boss {
     }
 
     /** 낙하: 플레이어 발밑마다(남는 수는 무작위 자리) 원을 예고 → windup 뒤 그 원 안에 피해. 보스는 그동안 계속 움직인다. */
+    /** icicle-fall 스프라이트에서 고드름이 땅에 닿는 프레임 */
+    private static final int ICICLE_HIT = 24;
+
     private void meteor() {
         var b = def.boss();
         busy = true;
@@ -219,6 +222,10 @@ final class Boss {
         int windup = (int) Math.round(b.meteorWindup() * 20);
         int[] t = {0};
         entity.getScheduler().runAtFixedRate(plugin, task -> {
+            // 고드름이 땅에 닿는 프레임(ICICLE_HIT)이 피해 순간과 겹치게 미리 떨어뜨린다
+            if (t[0] <= windup - ICICLE_HIT && t[0] + 2 > windup - ICICLE_HIT) {
+                for (var s : spots) plugin.sprites().play(s, "icicle-fall", b.meteorRadius() * 2.2, 1, true);
+            }
             if (t[0] < windup) {
                 for (var s : spots) warnCircle(s, b.meteorRadius(), t[0] / (double) windup);
                 t[0] += 2;

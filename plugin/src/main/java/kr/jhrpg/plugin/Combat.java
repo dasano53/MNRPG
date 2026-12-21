@@ -106,6 +106,7 @@ public final class Combat implements Listener {
         if (ThreadLocalRandom.current().nextDouble() < cfg.formula().critChance(profile) + bonus.crit() + gear.crit()) {
             damage *= cfg.formula().critMultiplier();
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
+            plugin.sprites().burst(e.getEntity().getLocation().add(0, e.getEntity().getHeight() + 0.6, 0), "crit-star-number", 1.3, 1);
         }
         e.setDamage(damage);
         // 평타 베기 궤적: 휘두를 때마다 기울기를 번갈아

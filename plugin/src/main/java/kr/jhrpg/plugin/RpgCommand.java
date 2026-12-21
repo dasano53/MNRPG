@@ -56,6 +56,7 @@ public final class RpgCommand implements TabExecutor {
                 case "card" -> { if (admin) card(sender, args); else deny(sender); }
                 case "stone" -> { if (admin) player(sender).getInventory()
                         .addItem(plugin.jobs().stone(args.length >= 2 ? Integer.parseInt(args[1]) : 1)); else deny(sender); }
+                case "sprite" -> { if (admin && sender instanceof Player p) sprite(p, args); else deny(sender); }
                 case "scroll" -> { if (admin) player(sender).getInventory()
                         .addItem(plugin.enhanceGui().protectScroll(args.length >= 2 ? Integer.parseInt(args[1]) : 1)); else deny(sender); }
                 default -> help(sender);
@@ -172,7 +173,7 @@ public final class RpgCommand implements TabExecutor {
     }
 
     private void help(CommandSender sender) {
-        sender.sendMessage(Component.text("/rpg, /rpg stat <스탯> [수], /강화, /rpg weapon <종류>, /rpg exp <수>, /rpg gold <수>, /rpg scroll [수], /rpg cap <레벨>, /rpg reload", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("/rpg, /rpg stat <스탯> [수], /강화, /rpg weapon <종류>, /rpg exp <수>, /rpg gold <수>, /rpg scroll [수], /rpg sprite <이름> [가로] [속도], /rpg cap <레벨>, /rpg reload", NamedTextColor.GRAY));
     }
 
     private static void deny(CommandSender sender) {
@@ -196,13 +197,25 @@ public final class RpgCommand implements TabExecutor {
         return String.join("|", Arrays.stream(values).map(Enum::name).toList());
     }
 
+    /** /rpg sprite <이름> [가로 블록] [틱당 프레임]: 눈앞 3칸에 도트 이펙트 미리보기 */
+    private void sprite(Player p, String[] args) {
+        if (args.length < 2 || plugin.sprites().sheet(args[1]) == null) {
+            p.sendMessage(Component.text("스프라이트: " + String.join(", ", plugin.sprites().ids().stream().sorted().toList()), NamedTextColor.GRAY));
+            return;
+        }
+        double width = args.length >= 3 ? Double.parseDouble(args[2]) : 3;
+        int step = args.length >= 4 ? Integer.parseInt(args[3]) : 1;
+        plugin.sprites().play(Effects.inFront(p, 3, 0), args[1], width, step, true);
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         List<String> options = switch (args.length) {
-            case 1 -> List.of("stat", "enhance", "weapon", "exp", "gold", "scroll", "card", "notice", "fx", "fxm", "cap", "reload", "town");
+            case 1 -> List.of("stat", "enhance", "weapon", "exp", "gold", "scroll", "card", "notice", "fx", "fxm", "sprite", "cap", "reload", "town");
             case 2 -> switch (args[0].toLowerCase()) {
                 case "stat" -> Arrays.stream(Stat.values()).map(Enum::name).toList();
                 case "weapon" -> Arrays.stream(WeaponType.values()).map(Enum::name).toList();
+                case "sprite" -> plugin.sprites().ids().stream().sorted().toList();
                 case "card" -> java.util.stream.Stream.concat(java.util.stream.Stream.of("all"),
                         plugin.config().skillById().keySet().stream()).toList();
                 default -> List.of();

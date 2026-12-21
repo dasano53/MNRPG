@@ -1,0 +1,21 @@
+# tools/gen_sprites.py 가 만든다. 직접 고치지 말 것.
+# 이펙트 이름: 프레임 수, 프레임 크기(px)
+black-hole: {frames: 120, width: 168, height: 123}
+crit-star-number: {frames: 41, width: 110, height: 111}
+fire-breath: {frames: 45, width: 146, height: 102}
+fireball: {frames: 36, width: 115, height: 48}
+ice-crystal: {frames: 90, width: 49, height: 67}
+ice-spikes: {frames: 89, width: 256, height: 95}
+icicle-fall: {frames: 74, width: 130, height: 113}
+merge-three-gems: {frames: 71, width: 64, height: 58}
+merge-tier-up: {frames: 71, width: 101, height: 59}
+merge-two-potions: {frames: 71, width: 79, height: 65}
+merge-two-swords: {frames: 72, width: 105, height: 59}
+miss-whiff: {frames: 39, width: 73, height: 72}
+plasma-shot: {frames: 24, width: 99, height: 50}
+quest-marker: {frames: 60, width: 45, height: 80}
+rune-circle: {frames: 120, width: 112, height: 82}
+runestone-orbit: {frames: 90, width: 44, height: 36}
+snowflake-burst: {frames: 94, width: 104, height: 104}
+sunburst: {frames: 120, width: 104, height: 103}
+void-orb: {frames: 96, width: 128, height: 138}

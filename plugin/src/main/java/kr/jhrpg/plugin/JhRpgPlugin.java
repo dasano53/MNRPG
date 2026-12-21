@@ -31,6 +31,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Dungeons dungeons;
     private Fields fields;
     private Effects effects;
+    private Sprites sprites;
     private Hud hud;
     private FxModels fxModels;
 
@@ -48,6 +49,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         profiles = new Profiles(this, store);
         weapons = new Weapons(this);
         effects = new Effects(this);
+        sprites = new Sprites(this);
         fxModels = FxModels.create(this);
         skills = new Skills(this);
         combat = new Combat(this);
@@ -168,6 +170,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Skills skills() { return skills; }
     public Combat combat() { return combat; }
     public Effects effects() { return effects; }
+    public Sprites sprites() { return sprites; }
     public Hud hud() { return hud; }
     public FxModels fxModels() { return fxModels; }
     public EnhanceGui enhanceGui() { return enhanceGui; }

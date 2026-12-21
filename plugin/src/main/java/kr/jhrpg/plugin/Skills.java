@@ -302,6 +302,7 @@ public final class Skills implements Listener {
                 target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 2, false, true, true));
             }
             var w = center.getWorld();
+            plugin.sprites().burst(center.clone().add(0, 1.2, 0), "sunburst", s.range() * 1.6, 3);
             w.spawnParticle(Particle.END_ROD, center.clone().add(0, 1.5, 0), 40, 0.3, 1.5, 0.3, 0.05);
             w.playSound(center, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.2f);
         }, null, 17L);
