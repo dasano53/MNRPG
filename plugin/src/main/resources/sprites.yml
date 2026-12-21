@@ -15,6 +15,7 @@ miss-whiff: {frames: 39, width: 73, height: 72}
 plasma-shot: {frames: 24, width: 99, height: 50}
 quest-marker: {frames: 60, width: 45, height: 80}
 rune-circle: {frames: 120, width: 112, height: 82}
+rune-circle-ground: {frames: 120, width: 112, height: 112}
 runestone-orbit: {frames: 90, width: 44, height: 36}
 snowflake-burst: {frames: 94, width: 104, height: 104}
 sunburst: {frames: 120, width: 104, height: 103}

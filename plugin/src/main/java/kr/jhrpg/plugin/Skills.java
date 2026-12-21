@@ -294,6 +294,7 @@ public final class Skills implements Listener {
     private void judgment(Player p, SkillDef s, double damage, int color) {
         var center = p.getLocation();
         plugin.effects().ring(center, s.range(), color, 17);
+        plugin.sprites().play(center, "rune-circle-ground", s.range() * 2.2, 4, Sprites.Mode.GROUND);
         p.getWorld().playSound(center, Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.4f);
         p.getScheduler().runDelayed(plugin, t -> {
             for (var target : enemiesNear(center, s.range())) {

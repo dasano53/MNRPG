@@ -27,7 +27,19 @@ public final class Sprites {
     /** 텍스트 디스플레이에서 글꼴 1px 의 크기(블록) */
     private static final float PX = 0.025f;
 
+    /** 글줄 바닥에서 그림 아래끝까지의 틈(글꼴 px): 글리프 바닥이 줄 기준선(7)에 놓이고 줄 높이는 9 */
+    private static final float GAP = 2.5f;
+
     public record Sheet(int frames, int width, int height) {}
+
+    public enum Mode {
+        /** 늘 카메라 정면 (폭발·별) */
+        FACING,
+        /** 선 채로 수평으로만 돌아 카메라를 본다 (땅에 박히는 이펙트) */
+        UPRIGHT,
+        /** 땅에 눕혀 깐다 (마법진·장판). "-ground" 시트처럼 위에서 본 그림이어야 한다 */
+        GROUND
+    }
 
     private final JhRpgPlugin plugin;
     private final Map<String, Sheet> sheets;
@@ -51,12 +63,11 @@ public final class Sprites {
 
     /**
      * 한 번 재생하고 사라진다.
-     * @param bottom  그림 아래 가운데가 놓일 자리
-     * @param width   그림 가로 크기(블록)
-     * @param step    한 틱에 넘길 프레임 수 (1 = 초당 20프레임)
-     * @param upright true 면 세로로 선 채 수평으로만 돌아 카메라를 본다 (땅에 박히는 이펙트), false 면 늘 정면
+     * @param at    FACING·UPRIGHT 는 그림 아래 가운데, GROUND 는 바닥 원의 가운데
+     * @param width 그림 가로 크기(블록)
+     * @param step  한 틱에 넘길 프레임 수 (1 = 초당 20프레임)
      */
-    public void play(Location bottom, String id, double width, int step, boolean upright) {
+    public void play(Location at, String id, double width, int step, Mode mode) {
         var sheet = sheets.get(id);
         if (sheet == null) {
             plugin.getLogger().warning("없는 스프라이트: " + id);
@@ -64,16 +75,32 @@ public final class Sprites {
         }
         var font = Key.key("jhrpg", "fx/" + id);
         float scale = (float) (width / (sheet.width() * PX));
-        bottom.getWorld().spawn(bottom, TextDisplay.class, d -> {
+        var spot = at.clone();
+        var tf = new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale), new Quaternionf());
+        if (mode == Mode.GROUND) {
+            // 위를 보게 눕히고(X축 -90°), 그림 가운데가 at 에 오도록 민다. 눕히면 그림의 위쪽(y)이 북쪽(-z)이 된다.
+            float center = (GAP + sheet.height() / 2f) * PX * scale;
+            spot.setYaw(0);
+            spot.setPitch(0);
+            spot.add(0, 0.05, 0); // 바닥 블록과 겹쳐 깜빡이지 않게
+            tf = new Transformation(new Vector3f(0, 0, center), new Quaternionf().rotateX((float) (-Math.PI / 2)),
+                    new Vector3f(scale), new Quaternionf());
+        }
+        var transform = tf;
+        spot.getWorld().spawn(spot, TextDisplay.class, d -> {
             d.text(frame(font, 0));
-            d.setBillboard(upright ? Display.Billboard.VERTICAL : Display.Billboard.CENTER);
+            d.setBillboard(switch (mode) {
+                case FACING -> Display.Billboard.CENTER;
+                case UPRIGHT -> Display.Billboard.VERTICAL;
+                case GROUND -> Display.Billboard.FIXED;
+            });
             d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
             d.setShadowed(false);
             d.setLineWidth(Integer.MAX_VALUE);
             d.setBrightness(new Display.Brightness(15, 15));
             d.setViewRange(2f);
             d.setPersistent(false);
-            d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale), new Quaternionf()));
+            d.setTransformation(transform);
             int[] f = {0};
             d.getScheduler().runAtFixedRate(plugin, t -> {
                 f[0] += Math.max(1, step);
@@ -92,7 +119,7 @@ public final class Sprites {
         var sheet = sheets.get(id);
         if (sheet == null) return;
         double height = width * sheet.height() / sheet.width();
-        play(center.clone().subtract(0, height / 2, 0), id, width, step, false);
+        play(center.clone().subtract(0, height / 2, 0), id, width, step, Mode.FACING);
     }
 
     private static Component frame(Key font, int i) {

@@ -205,7 +205,8 @@ public final class RpgCommand implements TabExecutor {
         }
         double width = args.length >= 3 ? Double.parseDouble(args[2]) : 3;
         int step = args.length >= 4 ? Integer.parseInt(args[3]) : 1;
-        plugin.sprites().play(Effects.inFront(p, 3, 0), args[1], width, step, true);
+        plugin.sprites().play(Effects.inFront(p, 3, 0), args[1], width, step,
+                args[1].endsWith("-ground") ? Sprites.Mode.GROUND : Sprites.Mode.UPRIGHT);
     }
 
     @Override

@@ -224,7 +224,7 @@ final class Boss {
         entity.getScheduler().runAtFixedRate(plugin, task -> {
             // 고드름이 땅에 닿는 프레임(ICICLE_HIT)이 피해 순간과 겹치게 미리 떨어뜨린다
             if (t[0] <= windup - ICICLE_HIT && t[0] + 2 > windup - ICICLE_HIT) {
-                for (var s : spots) plugin.sprites().play(s, "icicle-fall", b.meteorRadius() * 2.2, 1, true);
+                for (var s : spots) plugin.sprites().play(s, "icicle-fall", b.meteorRadius() * 2.2, 1, Sprites.Mode.UPRIGHT);
             }
             if (t[0] < windup) {
                 for (var s : spots) warnCircle(s, b.meteorRadius(), t[0] / (double) windup);

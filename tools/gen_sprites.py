@@ -20,6 +20,9 @@ YML = ROOT / "plugin/src/main/resources/sprites.yml"
 MAX = 256          # 글리프 한 장 최대 크기 (클라이언트 글꼴 텍스처 한 장 크기)
 ALPHA = 8          # 이보다 옅으면 빈 픽셀로 본다
 SHEET_COLS = 16    # 다시 묶을 때 한 줄의 프레임 수
+# 비스듬히 본 시점(타원)으로 그려진 바닥 원: 프레임에서 이 비율 아래만 잘라 정원으로 편
+# "<이름>-ground" 를 따로 만든다. 게임에서는 땅에 눕혀 깐다 (Sprites.Mode.GROUND).
+GROUND = {"rune-circle": 0.53}
 
 
 def empty_line(px, fixed, length, vertical):
@@ -68,13 +71,24 @@ def convert(path):
         fw, fh = max(1, int(fw * s)), max(1, int(fh * s))
         frames = [f.resize((fw, fh), Image.LANCZOS) for f in frames]
 
+    name = path.stem.lower()
+    out = [write(name, frames)]
+    if name in GROUND:
+        top = int(fh * GROUND[name])
+        out.append(write(name + "-ground", [f.crop((0, top, fw, fh)).resize((fw, fw), Image.NEAREST) for f in frames]))
+    print(f"  {name:22s} 격자 {cols}x{rows} -> 프레임 {len(frames)}개, {fw}x{fh}px")
+    return out
+
+
+def write(name, frames):
+    """프레임들을 한 장으로 묶고 글꼴 jhrpg:fx/<name> 을 만든다"""
+    fw, fh = frames[0].size
     n = len(frames)
     sc = min(SHEET_COLS, n)
     sr = math.ceil(n / sc)
     sheet = Image.new("RGBA", (sc * fw, sr * fh))
     for i, f in enumerate(frames):
         sheet.paste(f, ((i % sc) * fw, (i // sc) * fh))
-    name = path.stem.lower()
     (PACK / "textures/font/fx").mkdir(parents=True, exist_ok=True)
     (PACK / "font/fx").mkdir(parents=True, exist_ok=True)
     sheet.save(PACK / f"textures/font/fx/{name}.png", optimize=True)
@@ -83,7 +97,6 @@ def convert(path):
     font = {"providers": [{"type": "bitmap", "file": f"jhrpg:font/fx/{name}.png",
                            "height": fh, "ascent": fh, "chars": chars}]}
     (PACK / f"font/fx/{name}.json").write_text(json.dumps(font, ensure_ascii=True, indent=1), encoding="utf-8")
-    print(f"  {name:22s} 격자 {cols}x{rows} -> 프레임 {n}개, {fw}x{fh}px")
     return name, n, fw, fh
 
 
@@ -91,8 +104,8 @@ def main():
     lines = ["# tools/gen_sprites.py 가 만든다. 직접 고치지 말 것.",
              "# 이펙트 이름: 프레임 수, 프레임 크기(px)"]
     for p in sorted(SRC.glob("*.png")):
-        name, n, w, h = convert(p)
-        lines.append(f"{name}: {{frames: {n}, width: {w}, height: {h}}}")
+        for name, n, w, h in convert(p):
+            lines.append(f"{name}: {{frames: {n}, width: {w}, height: {h}}}")
     YML.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"완료: {YML.relative_to(ROOT)}")
 
