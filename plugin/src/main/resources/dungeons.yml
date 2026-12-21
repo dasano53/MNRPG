@@ -1,4 +1,4 @@
-# 정현공책RPG 던전 설정. 서버에서 /rpg reload 로 다시 읽는다.
+# 정현공책RPG 던전·사냥터 설정. 서버에서 /rpg reload 로 다시 읽는다.
 #
 # 진행: /던전 입장 <id>  →  카운트다운  →  웨이브를 모두 처치  →  보스  →  보상 후 귀환
 # 던전 월드(jh_dungeon)는 처음 쓸 때 자동으로 만들고 경기장도 자동으로 짓는다.
@@ -24,6 +24,42 @@ dungeons:
         - {item: skill_card, grade: RARE, chance: 0.4}
         - {item: skill_card, grade: EPIC, chance: 0.12}
         - {item: skill_card, grade: LEGENDARY, chance: 0.03}
+
+# 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
+# spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
+# drops 는 처치할 때마다 굴린다 (던전 drops 와 같은 형식)
+fields:
+  wind_hill:
+    name: 바람언덕
+    world: world
+    x: 40
+    z: 240
+    radius: 28
+    level: 1
+    max-mobs: 10
+    respawn: 3
+    spawns:
+      - [thorn_spider, 2]
+      - [wandering_corpse, 3]
+    drops:
+      - {item: protect_scroll, chance: 0.02}
+      - {item: skill_card, grade: RARE, chance: 0.01}
+  pine_plateau:
+    name: 솔바람 고원
+    world: world
+    x: 40
+    z: 320
+    radius: 26
+    level: 5
+    max-mobs: 9
+    respawn: 4
+    spawns:
+      - [plateau_archer, 2]
+      - [plateau_wraith, 2]
+    drops:
+      - {item: protect_scroll, chance: 0.04}
+      - {item: skill_card, grade: RARE, chance: 0.03}
+      - {item: skill_card, grade: EPIC, chance: 0.004}
 
 # 몬스터. type 은 바닐라 엔티티 종류, model 은 BetterModel 모델(없으면 바닐라 모습)
 mobs:
@@ -53,3 +89,29 @@ mobs:
       slam: {radius: 5, windup: 1.2, damage: 8}
       charge: {distance: 12, windup: 0.8, damage: 6}
       summon: {mob: ash_wraith, count: 3}
+
+  # ── 사냥터 몬스터 ──
+  thorn_spider:
+    name: 가시덤불 거미
+    type: SPIDER
+    hp: 14
+    damage: 2
+    speed: 0.28
+  wandering_corpse:
+    name: 떠도는 망자
+    type: ZOMBIE
+    hp: 18
+    damage: 2
+    speed: 0.23
+  plateau_archer:
+    name: 고원 해골 궁수
+    type: SKELETON
+    hp: 30
+    damage: 3
+    speed: 0.25
+  plateau_wraith:
+    name: 메마른 망령
+    type: HUSK
+    hp: 40
+    damage: 4
+    speed: 0.25

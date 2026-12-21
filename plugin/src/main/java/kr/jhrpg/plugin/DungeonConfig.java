@@ -6,8 +6,8 @@ import org.bukkit.entity.EntityType;
 
 import java.util.*;
 
-/** dungeons.yml 을 읽은 불변 스냅샷. 잘못된 값은 로드할 때 바로 알려준다. */
-public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, MobDef> mobs) {
+/** dungeons.yml(던전·사냥터·몬스터)을 읽은 불변 스냅샷. 잘못된 값은 로드할 때 바로 알려준다. */
+public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldDef> fields, Map<String, MobDef> mobs) {
 
     public record MobDef(String id, String name, EntityType type, double hp, double damage, double speed,
                          double scale, String model, BossDef boss) {}
@@ -24,6 +24,14 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, MobDef
 
     public record DungeonDef(String id, String name, int minLevel, int arenaX, int countdownSec,
                              List<List<WaveEntry>> waves, String boss, Rewards rewards) {}
+
+    public record FieldSpawn(String mob, int weight) {}
+
+    /** 사냥터: 본 월드의 원형 구역. 플레이어가 근처에 있으면 max-mobs 까지 respawn 초마다 한 마리씩 채운다. */
+    public record FieldDef(String id, String name, String world, int x, int z, int radius, int level,
+                           int maxMobs, double respawnSec, List<FieldSpawn> spawns, List<Drop> drops) {
+        public int totalWeight() { return spawns.stream().mapToInt(FieldSpawn::weight).sum(); }
+    }
 
     public static DungeonConfig load(FileConfiguration c) {
         var mobs = new LinkedHashMap<String, MobDef>();
@@ -75,20 +83,47 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, MobDef
             if (boss == null || !mobs.containsKey(boss)) throw new IllegalArgumentException(where + ".boss 없는 몬스터: " + boss);
             if (mobs.get(boss).boss() == null) throw new IllegalArgumentException(where + ".boss 몬스터에 boss: 설정이 없음");
 
-            var drops = new ArrayList<Drop>();
-            for (var m : d.getMapList("rewards.drops")) {
-                var item = String.valueOf(m.get("item"));
-                RpgConfig.Grade grade = null;
-                if (item.equals("skill_card")) grade = RpgConfig.Grade.valueOf(String.valueOf(m.get("grade")));
-                else if (!item.equals("protect_scroll")) throw new IllegalArgumentException(where + ".rewards.drops 알 수 없는 item: " + item);
-                drops.add(new Drop(item, grade, m.get("amount") == null ? 1 : ((Number) m.get("amount")).intValue(),
-                        m.get("chance") == null ? 1 : ((Number) m.get("chance")).doubleValue()));
-            }
+            var drops = drops(d.getMapList("rewards.drops"), where + ".rewards.drops");
             dungeons.put(id, new DungeonDef(id, d.getString("name", id), d.getInt("min-level", 1), d.getInt("arena-x", 0),
                     d.getInt("countdown", 5), List.copyOf(waves), boss,
-                    new Rewards(d.getLong("rewards.gold"), d.getLong("rewards.exp"), List.copyOf(drops))));
+                    new Rewards(d.getLong("rewards.gold"), d.getLong("rewards.exp"), drops)));
         }
-        return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(mobs));
+
+        var fields = new LinkedHashMap<String, FieldDef>();
+        var fs = c.getConfigurationSection("fields"); // 사냥터는 없어도 된다
+        if (fs != null) for (var id : fs.getKeys(false)) {
+            var f = fs.getConfigurationSection(id);
+            var where = "dungeons.yml: fields." + id;
+            var spawns = new ArrayList<FieldSpawn>();
+            for (var e : f.getList("spawns", List.of())) {
+                var pair = (List<?>) e;
+                var mob = pair.get(0).toString();
+                if (!mobs.containsKey(mob)) throw new IllegalArgumentException(where + ".spawns 에 없는 몬스터: " + mob);
+                if (mobs.get(mob).boss() != null) throw new IllegalArgumentException(where + ".spawns 에 보스는 넣을 수 없음: " + mob);
+                spawns.add(new FieldSpawn(mob, pair.size() > 1 ? Integer.parseInt(pair.get(1).toString()) : 1));
+            }
+            if (spawns.isEmpty()) throw new IllegalArgumentException(where + ".spawns 가 비어 있음");
+            fields.put(id, new FieldDef(id, f.getString("name", id), f.getString("world", "world"),
+                    f.getInt("x"), f.getInt("z"), (int) positive(f, "radius", 24, where), f.getInt("level", 1),
+                    (int) positive(f, "max-mobs", 8, where), positive(f, "respawn", 4, where),
+                    List.copyOf(spawns), drops(f.getMapList("drops"), where + ".drops")));
+        }
+        return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(fields),
+                Collections.unmodifiableMap(mobs));
+    }
+
+    /** 드롭표. item: protect_scroll | skill_card(grade 필요) */
+    private static List<Drop> drops(List<Map<?, ?>> list, String where) {
+        var drops = new ArrayList<Drop>();
+        for (var m : list) {
+            var item = String.valueOf(m.get("item"));
+            RpgConfig.Grade grade = null;
+            if (item.equals("skill_card")) grade = RpgConfig.Grade.valueOf(String.valueOf(m.get("grade")));
+            else if (!item.equals("protect_scroll")) throw new IllegalArgumentException(where + " 알 수 없는 item: " + item);
+            drops.add(new Drop(item, grade, m.get("amount") == null ? 1 : ((Number) m.get("amount")).intValue(),
+                    m.get("chance") == null ? 1 : ((Number) m.get("chance")).doubleValue()));
+        }
+        return List.copyOf(drops);
     }
 
     private static ConfigurationSection section(FileConfiguration c, String key) {

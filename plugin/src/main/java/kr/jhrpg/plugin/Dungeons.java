@@ -7,7 +7,6 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.*;
-import org.bukkit.attribute.Attribute;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -18,11 +17,11 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
+import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.generator.ChunkGenerator;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.*;
@@ -254,33 +253,7 @@ public final class Dungeons implements Listener, TabExecutor {
     }
 
     LivingEntity spawnMob(Run run, MobDef def, Location at) {
-        @SuppressWarnings("unchecked")
-        var cls = (Class<? extends LivingEntity>) def.type().getEntityClass();
-        var e = at.getWorld().spawn(at, cls, ent -> {
-            ent.customName(Component.text(def.name(), def.boss() != null ? NamedTextColor.DARK_RED : NamedTextColor.RED));
-            ent.setCustomNameVisible(def.boss() == null);
-            setBase(ent, Attribute.MAX_HEALTH, def.hp());
-            ent.setHealth(def.hp());
-            setBase(ent, Attribute.ATTACK_DAMAGE, def.damage());
-            setBase(ent, Attribute.MOVEMENT_SPEED, def.speed());
-            setBase(ent, Attribute.FOLLOW_RANGE, 48);
-            if (def.scale() != 1) setBase(ent, Attribute.SCALE, def.scale());
-            if (def.boss() != null) setBase(ent, Attribute.KNOCKBACK_RESISTANCE, 0.9);
-            ent.setRemoveWhenFarAway(false);
-            ent.setPersistent(false);
-            ent.setCanPickupItems(false);
-            if (ent instanceof Zombie z) {
-                z.setAdult();
-                z.setShouldBurnInDay(false);
-            }
-            if (ent instanceof AbstractSkeleton s) s.setShouldBurnInDay(false);
-            if (ent instanceof Mob mob && mob.getEquipment() != null) {
-                var eq = mob.getEquipment();
-                if (ent instanceof Zombie) eq.clear();
-                for (var slot : org.bukkit.inventory.EquipmentSlot.values()) {
-                    if (slot != org.bukkit.inventory.EquipmentSlot.BODY && slot != org.bukkit.inventory.EquipmentSlot.SADDLE) eq.setDropChance(slot, 0f);
-                }
-            }
+        var e = Mobs.spawn(def, at, ent -> {
             var pdc = ent.getPersistentDataContainer();
             pdc.set(runKey, PersistentDataType.STRING, run.def.id());
             pdc.set(mobKey, PersistentDataType.STRING, def.id());
@@ -288,11 +261,6 @@ public final class Dungeons implements Listener, TabExecutor {
         run.mobs.add(e.getUniqueId());
         if (e instanceof Mob mob) mob.setTarget(nearest(run, e.getLocation()));
         return e;
-    }
-
-    private static void setBase(LivingEntity e, Attribute a, double v) {
-        var inst = e.getAttribute(a);
-        if (inst != null) inst.setBaseValue(v);
     }
 
     Player nearest(Run run, Location from) {
@@ -333,25 +301,7 @@ public final class Dungeons implements Listener, TabExecutor {
             plugin.combat().grantExp(p, r.exp());
             got.add("경험치 " + r.exp());
         }
-        var rnd = ThreadLocalRandom.current();
-        for (var drop : r.drops()) {
-            if (rnd.nextDouble() >= drop.chance()) continue;
-            ItemStack item;
-            String label;
-            if (drop.item().equals("protect_scroll")) {
-                item = plugin.enhanceGui().protectScroll(drop.amount());
-                label = "장비 보호권 x" + drop.amount();
-            } else {
-                var pool = plugin.config().skillById().values().stream().filter(s -> s.grade() == drop.grade()).toList();
-                if (pool.isEmpty()) continue;
-                var skill = pool.get(rnd.nextInt(pool.size()));
-                item = plugin.skills().card(skill);
-                item.setAmount(drop.amount());
-                label = "[" + drop.grade().displayName + "] " + skill.name() + " 권능 카드";
-            }
-            for (var left : p.getInventory().addItem(item).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
-            got.add(label);
-        }
+        got.addAll(Mobs.rollDrops(plugin, p, r.drops()));
         p.sendMessage(plugin.config().message("dungeon-reward", ph("list", String.join(", ", got))));
     }
 
@@ -380,6 +330,11 @@ public final class Dungeons implements Listener, TabExecutor {
     public void onTarget(EntityTargetEvent e) {
         if (e.getTarget() == null || !e.getEntity().getPersistentDataContainer().has(runKey)) return;
         if (!(e.getTarget() instanceof Player)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTransform(EntityTransformEvent e) {
+        if (e.getEntity().getPersistentDataContainer().has(runKey)) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)

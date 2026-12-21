@@ -18,6 +18,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private SkillGui skillGui;
     private DungeonConfig dungeonConfig;
     private Dungeons dungeons;
+    private Fields fields;
     private Effects effects;
     private Hud hud;
     private FxModels fxModels;
@@ -42,6 +43,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         enhanceGui = new EnhanceGui(this);
         skillGui = new SkillGui(this);
         dungeons = new Dungeons(this);
+        fields = new Fields(this);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(profiles, this);
@@ -50,6 +52,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(enhanceGui, this);
         pm.registerEvents(skillGui, this);
         pm.registerEvents(dungeons, this);
+        pm.registerEvents(fields, this);
         getCommand("dungeon").setExecutor(dungeons);
         getCommand("dungeon").setTabCompleter(dungeons);
         var cmd = new RpgCommand(this);
@@ -65,6 +68,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         });
 
         hud = new Hud(this);
+        fields.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> profiles.saveAllAsync(), 5, 5, TimeUnit.MINUTES);
 
@@ -75,6 +79,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
+        if (fields != null) fields.shutdown();
         if (enhanceGui != null) enhanceGui.closeAll(); // 강화기에 넣어 둔 장비를 먼저 돌려준다
         if (profiles != null) profiles.saveAllNow();
         try {
