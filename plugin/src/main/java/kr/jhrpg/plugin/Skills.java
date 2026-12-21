@@ -196,8 +196,7 @@ public final class Skills implements Listener {
             fx.slash(end, p.getYaw(), -0.8f, 2.2, color, 120, 6);
         }
         var flat = p.getLocation().getDirection().setY(0).normalize();
-        plugin.sprites().play(chest.clone().add(flat.clone().multiply(s.range() / 2)).setDirection(flat),
-                "dash-strike", Math.max(3.5, Math.abs(s.range())), 1, p);
+        plugin.sprites().play(chest.clone().setDirection(flat), "dash-strike", Math.max(3.5, Math.abs(s.range())), 1, p);
         var dir = p.getLocation().getDirection().setY(0).normalize();
         var from = p.getLocation().toVector();
         var to = from.clone().add(dir.clone().multiply(s.range()));

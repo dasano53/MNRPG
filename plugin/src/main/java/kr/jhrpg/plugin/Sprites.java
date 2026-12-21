@@ -41,7 +41,8 @@ public final class Sprites {
         UPRIGHT,
         /** 위에서 본 바닥 그림: 땅에 붙이고, 그림 오른쪽을 기준점의 바라보는 방향(yaw)으로. 기준점 = 그림 가운데 */
         GROUND,
-        /** 오른쪽으로 나아가는 옆모습 그림: 그림 오른쪽을 기준점의 방향(yaw·pitch)으로 두고, 그 축을 중심으로 보는 사람 눈 쪽으로 돌린다 */
+        /** 오른쪽으로 나아가는 옆모습 그림: 그림 오른쪽을 기준점의 방향(yaw·pitch)으로 두고, 그 축을 중심으로 보는 사람 눈 쪽으로 돌린다.
+         *  기준점 = 그림 왼쪽 끝 가운데 (시전자 몸에서 앞으로 뻗어 나간다) */
         ALONG
     }
 
@@ -97,8 +98,9 @@ public final class Sprites {
                 dir.normalize();
                 var normal = sheet.mode() == Mode.GROUND ? new Vector3f(0, 1, 0) : facingNormal(at, dir, viewer);
                 var rot = plane(dir, normal);
-                // 그림 가운데가 기준점에 오도록: 회전된 (0, halfH, 0) 만큼 되돌린다
-                var back = rot.transform(new Vector3f(0, -halfH, 0));
+                // 글줄은 가로 가운데 정렬이고 세로는 바닥 기준: GROUND 는 그림 가운데, ALONG 은 왼쪽 끝 가운데가 기준점에 오게 옮긴다
+                float shiftX = sheet.mode() == Mode.ALONG ? (float) width / 2 : 0;
+                var back = rot.transform(new Vector3f(shiftX, -halfH, 0));
                 if (sheet.mode() == Mode.GROUND) spot.add(0, 0.05, 0); // 바닥 블록과 겹쳐 깜빡이지 않게
                 tf = new Transformation(back, rot, new Vector3f(scale), new Quaternionf());
             }

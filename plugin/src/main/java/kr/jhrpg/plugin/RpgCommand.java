@@ -205,11 +205,14 @@ public final class RpgCommand implements TabExecutor {
         }
         double width = args.length >= 3 ? Double.parseDouble(args[2]) : 3;
         int step = args.length >= 4 ? Integer.parseInt(args[3]) : 1;
-        // 바라보는 방향 3블록 앞 발 높이 (방향 있는 그림은 바라보는 쪽으로, 바닥 그림은 땅에)
-        var flat = p.getLocation().getDirection().setY(0).normalize();
-        var at = p.getLocation().add(flat.clone().multiply(3)).setDirection(p.getLocation().getDirection());
+        // 방향 있는 그림은 가슴 높이에서 바라보는 쪽으로 뻗고, 나머지는 3블록 앞 (바닥 그림은 땅에)
+        var look = p.getLocation().getDirection();
         var sheet = plugin.sprites().sheet(args[1]);
-        if (sheet.mode() == Sprites.Mode.ALONG || sheet.mode() == Sprites.Mode.FACING) at.add(0, 1.2, 0);
+        var at = switch (sheet.mode()) {
+            case ALONG -> p.getLocation().add(0, 1.2, 0).add(look.clone().multiply(0.4)).setDirection(look);
+            case FACING -> p.getLocation().add(look.clone().setY(0).normalize().multiply(3)).add(0, 1.2, 0);
+            default -> p.getLocation().add(look.clone().setY(0).normalize().multiply(3)).setDirection(look);
+        };
         plugin.sprites().play(at, args[1], width, step, p);
     }
 
