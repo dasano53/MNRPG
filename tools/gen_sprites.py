@@ -22,7 +22,14 @@ ALPHA = 8          # 이보다 옅으면 빈 픽셀로 본다
 SHEET_COLS = 16    # 다시 묶을 때 한 줄의 프레임 수
 # 비스듬히 본 시점(타원)으로 그려진 바닥 원: 프레임에서 이 비율 아래만 잘라 정원으로 편
 # "<이름>-ground" 를 따로 만든다. 게임에서는 땅에 눕혀 깐다 (Sprites.Mode.GROUND).
-GROUND = {"rune-circle": 0.53}
+GROUND = {"rune-circle": 0.53, "danger-zone": 0.40, "danger-circle-telegraph": 0.50, "quicksand": 0.0}
+# 프레임끼리 붙어 있어 칸 경계가 투명하지 않은 시트: (가로 칸, 세로 칸) 을 직접 적는다
+GRID = {
+    "holy-cross-judgement": (9, 8),
+    "frost-glacier-slash": (8, 10),
+    "void-rift-slash": (8, 8),
+    "segmented-shield-bar": (7, 19),
+}
 
 
 def empty_line(px, fixed, length, vertical):
@@ -53,7 +60,7 @@ def grid(im):
 
 def convert(path):
     im = Image.open(path).convert("RGBA")
-    cols, rows = grid(im)
+    cols, rows = GRID.get(path.stem.lower()) or grid(im)
     cw, ch = im.width // cols, im.height // rows
     frames = [im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)) for r in range(rows) for c in range(cols)]
     while frames and frames[-1].getchannel("A").point(lambda a: 255 if a > ALPHA else 0).getbbox() is None:

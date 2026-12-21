@@ -1,0 +1,13 @@
+{
+ "providers": [
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/fx/sword-slash.png",
+   "height": 37,
+   "ascent": 37,
+   "chars": [
+    "\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008"
+   ]
+  }
+ ]
+}

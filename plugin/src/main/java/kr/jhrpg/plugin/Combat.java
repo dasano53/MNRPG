@@ -147,6 +147,7 @@ public final class Combat implements Listener {
         if (gained > 0) {
             killer.sendMessage(cfg.message("level-up", ph("level", profile.level())));
             plugin.hud().notice(killer, cfg.message("level-up", ph("level", profile.level())), 4);
+            plugin.sprites().burst(killer.getLocation().add(0, killer.getHeight() + 0.9, 0), "xp-bar-level-up", 2.2, 1);
             killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
             plugin.profiles().applyAttributes(killer);
         }

@@ -1,0 +1,14 @@
+{
+ "providers": [
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/fx/dash-strike.png",
+   "height": 109,
+   "ascent": 109,
+   "chars": [
+    "\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009\ue00a\ue00b\ue00c\ue00d\ue00e\ue00f",
+    "\ue010\ue011\ue012\ue013\ue014\ue015\ue016\ue017\ue018\ue019\ue01a\ue01b\ue01c\ue01d\u0000\u0000"
+   ]
+  }
+ ]
+}

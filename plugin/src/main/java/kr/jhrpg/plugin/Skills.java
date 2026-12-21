@@ -195,6 +195,8 @@ public final class Skills implements Listener {
             var end = chest.clone().add(p.getLocation().getDirection().setY(0).normalize().multiply(s.range()));
             fx.slash(end, p.getYaw(), -0.8f, 2.2, color, 120, 6);
         }
+        plugin.sprites().burst(chest.clone().add(p.getLocation().getDirection().setY(0).normalize().multiply(s.range() / 2)),
+                "dash-strike", 3.5, 1);
         var dir = p.getLocation().getDirection().setY(0).normalize();
         var from = p.getLocation().toVector();
         var to = from.clone().add(dir.clone().multiply(s.range()));
@@ -208,6 +210,7 @@ public final class Skills implements Listener {
 
     private void slam(Player p, SkillDef s, double damage, int color) {
         plugin.effects().ring(p.getLocation(), s.range(), color, 6);
+        plugin.sprites().play(p.getLocation(), "sword-whirlwind", s.range() * 2.2, 1, Sprites.Mode.UPRIGHT);
         plugin.effects().slash(Effects.inFront(p, 0.6, 1.4), p.getYaw(), (float) (Math.PI / 2), Math.max(2, s.range() * 0.6), color, 160, 6);
         for (var target : enemiesNear(p, s.range())) {
             hit(p, target, damage);
@@ -231,6 +234,7 @@ public final class Skills implements Listener {
                         : p.getEyeLocation().add(p.getLocation().getDirection().multiply(1.5));
                 float roll = (float) rnd.nextDouble(0.5, 1.4) * (rnd.nextBoolean() ? 1 : -1);
                 plugin.effects().slash(at, p.getYaw(), roll, 1.4, color, 140, 3);
+                plugin.sprites().burst(at, "double-slash", 1.8, 1);
                 if (target != null) {
                     hit(p, target, damage);
                     target.setNoDamageTicks(0); // 다단히트가 무적 시간에 막히지 않게
@@ -274,6 +278,7 @@ public final class Skills implements Listener {
             if (ticks[0] > 5 && (p.isOnGround() || ticks[0] > 60)) {
                 task.cancel();
                 slam(p, s, damage, color);
+                plugin.sprites().play(p.getLocation(), "sword-blade-storm", s.range() * 1.6, 1, Sprites.Mode.UPRIGHT);
                 plugin.fxModels().play(RpgConfig.SkillType.LEAP, p.getLocation(), s.grade(), color);
             } else if (ticks[0] > 8) {
                 p.setVelocity(p.getVelocity().setY(Math.min(p.getVelocity().getY(), -0.8)));
@@ -295,6 +300,7 @@ public final class Skills implements Listener {
         var center = p.getLocation();
         plugin.effects().ring(center, s.range(), color, 17);
         plugin.sprites().play(center, "rune-circle-ground", s.range() * 2.2, 4, Sprites.Mode.GROUND);
+        plugin.sprites().play(center, "holy-cross-judgement", s.range() * 1.3, 1, Sprites.Mode.UPRIGHT);
         p.getWorld().playSound(center, Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.4f);
         p.getScheduler().runDelayed(plugin, t -> {
             for (var target : enemiesNear(center, s.range())) {
@@ -303,7 +309,6 @@ public final class Skills implements Listener {
                 target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 2, false, true, true));
             }
             var w = center.getWorld();
-            plugin.sprites().burst(center.clone().add(0, 1.2, 0), "sunburst", s.range() * 1.6, 3);
             w.spawnParticle(Particle.END_ROD, center.clone().add(0, 1.5, 0), 40, 0.3, 1.5, 0.3, 0.05);
             w.playSound(center, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.2f);
         }, null, 17L);
@@ -311,14 +316,16 @@ public final class Skills implements Listener {
 
     private void guardOne(Player target, double reduction, long ms) {
         plugin.effects().ring(target.getLocation(), 1.6, 0xffd36a, 6);
+        plugin.sprites().burst(target.getLocation().add(0, 1, 0), "bubble-shield", 2.0, 1);
         plugin.combat().grantGuard(target, reduction, ms);
         target.getWorld().spawnParticle(Particle.ENCHANT, target.getLocation().add(0, 1, 0), 30, 0.5, 0.8, 0.5);
         target.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, (int) (ms / 50), 0, false, false, true));
     }
 
-    private static void healOne(Player target, double amount) {
+    private void healOne(Player target, double amount) {
         var max = target.getAttribute(Attribute.MAX_HEALTH);
         if (max == null) return;
+        plugin.sprites().play(target.getLocation(), "healing-bloom", 1.4, 1, Sprites.Mode.UPRIGHT);
         target.setHealth(Math.min(max.getValue(), target.getHealth() + amount));
         target.getWorld().spawnParticle(Particle.HEART, target.getLocation().add(0, 2, 0), 4, 0.4, 0.3, 0.4);
     }

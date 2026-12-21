@@ -130,6 +130,7 @@ final class Boss {
         anim.play("slam");
         entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1.5f, 0.5f);
         int windup = (int) Math.round(b.slamWindup() * 20);
+        danger(entity.getLocation(), b.slamRadius(), windup);
         int[] t = {0};
         entity.getScheduler().runAtFixedRate(plugin, task -> {
             var c = entity.getLocation();
@@ -220,6 +221,7 @@ final class Boss {
         }
         c.getWorld().playSound(c, Sound.ENTITY_EVOKER_PREPARE_ATTACK, 1.5f, 0.7f);
         int windup = (int) Math.round(b.meteorWindup() * 20);
+        for (var s : spots) danger(s, b.meteorRadius(), windup);
         int[] t = {0};
         entity.getScheduler().runAtFixedRate(plugin, task -> {
             // 고드름이 땅에 닿는 프레임(ICICLE_HIT)이 피해 순간과 겹치게 미리 떨어뜨린다
@@ -273,6 +275,14 @@ final class Boss {
     }
 
     /** 원형 예고: 테두리 + 안쪽이 progress 만큼 차오른다 */
+    /** 바닥 위험 장판: 예고 시간(ticks) 동안 한 번 재생되도록 빠르기를 맞춘다 */
+    private void danger(Location c, double r, int ticks) {
+        var sheet = plugin.sprites().sheet("danger-zone-ground");
+        if (sheet == null) return;
+        int step = Math.max(1, (int) Math.ceil(sheet.frames() / (double) Math.max(1, ticks)));
+        plugin.sprites().play(c, "danger-zone-ground", r * 2.1, step, Sprites.Mode.GROUND);
+    }
+
     private void warnCircle(Location c, double r, double progress) {
         var w = c.getWorld();
         int n = (int) (r * 10);
