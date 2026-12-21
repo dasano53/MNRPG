@@ -68,7 +68,7 @@ public record GearConfig(Map<String, GearDef> gear, List<ShopEntry> shop) {
 
     private static void validate(String spec, Map<String, GearDef> gear) {
         var where = "gear.yml: shop item " + spec;
-        if (spec.equals("protect_scroll")) return;
+        if (spec.equals("protect_scroll") || spec.equals("enhance_stone")) return;
         if (spec.startsWith("skill_card:")) {
             try {
                 RpgConfig.Grade.valueOf(spec.substring(11));

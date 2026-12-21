@@ -42,6 +42,7 @@ gear:
 # item: protect_scroll | skill_card:<등급> | gear:<장비 id> | <바닐라 아이템 이름>
 shop:
   - {item: protect_scroll, price: 800}
+  - {item: enhance_stone, price: 150}
   - {item: skill_card:RARE, price: 3000}
   - {item: golden_apple, price: 150}
   - {item: cooked_beef, amount: 8, price: 60}

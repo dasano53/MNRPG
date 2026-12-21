@@ -54,6 +54,8 @@ public final class RpgCommand implements TabExecutor {
                 case "fxm" -> { if (admin && sender instanceof Player p) fxm(p, args); else deny(sender); }
                 case "fx" -> { if (admin && sender instanceof Player p) fx(p, args); else deny(sender); }
                 case "card" -> { if (admin) card(sender, args); else deny(sender); }
+                case "stone" -> { if (admin) player(sender).getInventory()
+                        .addItem(plugin.jobs().stone(args.length >= 2 ? Integer.parseInt(args[1]) : 1)); else deny(sender); }
                 case "scroll" -> { if (admin) player(sender).getInventory()
                         .addItem(plugin.enhanceGui().protectScroll(args.length >= 2 ? Integer.parseInt(args[1]) : 1)); else deny(sender); }
                 default -> help(sender);

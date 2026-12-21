@@ -17,6 +17,9 @@ commands:
   shop:
     description: 상점 열기
     aliases: [상점]
+  job:
+    description: 생활 직업(채광·낚시) 정보
+    aliases: [직업]
   codex:
     description: 몬스터 도감 열기
     aliases: [도감]

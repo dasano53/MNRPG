@@ -24,6 +24,7 @@ public record RpgConfig(
         StatFormula formula,
         Enhancement.Rules enhancement,
         long enhanceCostBase,
+        int[] stoneCost,
         List<NodeDef> nodeEffects,
         List<NodeDef> gearNodeEffects,
         Map<WeaponType, WeaponDef> weapons,
@@ -42,6 +43,11 @@ public record RpgConfig(
     /** 노드 i 를 현재 레벨에서 1회 시도하는 비용 */
     public long enhanceCost(int level) {
         return enhanceCostBase * (level + 1);
+    }
+
+    /** 노드 i 를 현재 레벨에서 1회 시도할 때 드는 강화석 */
+    public int stoneCost(int level) {
+        return stoneCost.length == 0 ? 0 : stoneCost[Math.min(level, stoneCost.length - 1)];
     }
 
     public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD, JUDGMENT }
@@ -137,7 +143,9 @@ public record RpgConfig(
                 new Leveling(c.getDouble("leveling.base"), c.getDouble("leveling.exponent")),
                 c.getDouble("exp-per-mob-health", 1),
                 c.getDouble("gold-per-mob-health", 0.5),
-                formula, enhancement, e.getLong("cost-base", 50), List.copyOf(nodeEffects), List.copyOf(gearNodeEffects),
+                formula, enhancement, e.getLong("cost-base", 50),
+                e.getIntegerList("stone-cost").stream().mapToInt(Integer::intValue).map(v -> Math.max(0, v)).toArray(),
+                List.copyOf(nodeEffects), List.copyOf(gearNodeEffects),
                 weapons, skills, Collections.unmodifiableMap(skillById), messages);
     }
 

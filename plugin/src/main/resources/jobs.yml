@@ -1,0 +1,38 @@
+# 생활 직업 (채광·낚시) — 강화석을 모으는 길
+# 강화 1회에 드는 강화석 수는 config.yml 의 enhancement.stone-cost 로 정한다.
+
+# 직업 레벨 상한과, 다음 레벨까지 필요한 경험치 = exp-per-level * 현재 레벨
+level-cap: 30
+exp-per-level: 40
+# 직업 레벨 1당 강화석·보호권 확률이 이만큼(비율) 오른다. 0.04 = Lv.11 에서 기본 확률의 1.4배
+chance-per-level: 0.04
+
+mining:
+  # 광석 블록: exp(직업 경험치), stone(강화석 나올 확률), amount(나올 때 개수)
+  ores:
+    COAL_ORE: {exp: 2, stone: 0.15}
+    DEEPSLATE_COAL_ORE: {exp: 2, stone: 0.15}
+    COPPER_ORE: {exp: 2, stone: 0.15}
+    DEEPSLATE_COPPER_ORE: {exp: 2, stone: 0.15}
+    IRON_ORE: {exp: 4, stone: 0.30}
+    DEEPSLATE_IRON_ORE: {exp: 4, stone: 0.30}
+    REDSTONE_ORE: {exp: 4, stone: 0.25}
+    DEEPSLATE_REDSTONE_ORE: {exp: 4, stone: 0.25}
+    LAPIS_ORE: {exp: 5, stone: 0.35}
+    DEEPSLATE_LAPIS_ORE: {exp: 5, stone: 0.35}
+    GOLD_ORE: {exp: 6, stone: 0.40}
+    DEEPSLATE_GOLD_ORE: {exp: 6, stone: 0.40}
+    EMERALD_ORE: {exp: 12, stone: 1.0, amount: 2}
+    DEEPSLATE_EMERALD_ORE: {exp: 12, stone: 1.0, amount: 2}
+    DIAMOND_ORE: {exp: 15, stone: 1.0, amount: 2}
+    DEEPSLATE_DIAMOND_ORE: {exp: 15, stone: 1.0, amount: 2}
+    NETHER_QUARTZ_ORE: {exp: 3, stone: 0.15}
+    NETHER_GOLD_ORE: {exp: 3, stone: 0.15}
+    ANCIENT_DEBRIS: {exp: 30, stone: 1.0, amount: 3}
+
+fishing:
+  # 물고기를 낚을 때마다
+  exp: 6
+  stone: 0.30
+  # 장비 보호권을 낚을 확률
+  scroll: 0.01

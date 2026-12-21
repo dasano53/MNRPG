@@ -1,0 +1,217 @@
+package kr.jhrpg.plugin;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+
+import static kr.jhrpg.plugin.RpgConfig.ph;
+
+/**
+ * 생활 직업 (/직업): 채광·낚시로 직업 경험치와 강화석을 얻는다.
+ * - 직업 레벨·경험치는 플레이어 PDC jhrpg:job_<직업> = [레벨, 경험치].
+ * - 직업 레벨이 오를수록 강화석·보호권이 나올 확률이 오른다.
+ * - 강화석은 강화기에서 골드와 함께 쓴다 (EnhanceGui).
+ */
+public final class Jobs implements Listener, CommandExecutor {
+    public enum Job {
+        MINING("채광"), FISHING("낚시");
+        final String display;
+        Job(String display) { this.display = display; }
+    }
+
+    public record OreDef(int exp, double stone, int amount) {}
+
+    public record JobsConfig(int levelCap, int expPerLevel, double chancePerLevel, Map<Material, OreDef> ores,
+                             int fishExp, double fishStone, double fishScroll) {
+        static JobsConfig load(FileConfiguration c) {
+            var ores = new EnumMap<Material, OreDef>(Material.class);
+            var sec = c.getConfigurationSection("mining.ores");
+            if (sec != null) for (var name : sec.getKeys(false)) {
+                var m = Material.matchMaterial(name);
+                if (m == null || !m.isBlock()) throw new IllegalArgumentException("jobs.yml: 블록이 아님: " + name);
+                var o = sec.getConfigurationSection(name);
+                if (o == null) throw new IllegalArgumentException("jobs.yml: " + name + " 형식 잘못됨");
+                ores.put(m, new OreDef(o.getInt("exp", 1), chance(o.getDouble("stone", 0), name), Math.max(1, o.getInt("amount", 1))));
+            }
+            int cap = c.getInt("level-cap", 30), per = c.getInt("exp-per-level", 40);
+            if (cap < 1 || per < 1) throw new IllegalArgumentException("jobs.yml: level-cap, exp-per-level 은 1 이상");
+            return new JobsConfig(cap, per, Math.max(0, c.getDouble("chance-per-level", 0.04)), Map.copyOf(ores),
+                    c.getInt("fishing.exp", 6), chance(c.getDouble("fishing.stone", 0.2), "fishing.stone"),
+                    chance(c.getDouble("fishing.scroll", 0.01), "fishing.scroll"));
+        }
+
+        private static double chance(double v, String where) {
+            if (v < 0 || v > 1) throw new IllegalArgumentException("jobs.yml: " + where + " 확률은 0~1");
+            return v;
+        }
+
+        /** 다음 레벨까지 필요한 경험치 */
+        int need(int level) { return expPerLevel * level; }
+    }
+
+    private final JhRpgPlugin plugin;
+    private final NamespacedKey stoneKey;
+    private final Map<Job, NamespacedKey> jobKeys = new EnumMap<>(Job.class);
+
+    public Jobs(JhRpgPlugin plugin) {
+        this.plugin = plugin;
+        this.stoneKey = new NamespacedKey(plugin, "enhance_stone");
+        for (var j : Job.values()) jobKeys.put(j, new NamespacedKey(plugin, "job_" + j.name().toLowerCase(Locale.ROOT)));
+    }
+
+    private JobsConfig cfg() { return plugin.jobsConfig(); }
+
+    // ── 강화석 ──
+
+    @SuppressWarnings("UnstableApiUsage")
+    public ItemStack stone(int amount) {
+        var item = ItemStack.of(Material.AMETHYST_SHARD, amount);
+        item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        item.editPersistentDataContainer(pdc -> pdc.set(stoneKey, PersistentDataType.BOOLEAN, true));
+        item.editMeta(meta -> {
+            meta.displayName(Component.text("강화석", NamedTextColor.LIGHT_PURPLE).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+            meta.lore(Weapons.lines(NamedTextColor.GRAY, "강화기에서 골드와 함께 쓰는 재료.", "채광·낚시로 얻는다 (/직업)."));
+        });
+        return item;
+    }
+
+    private boolean isStone(ItemStack item) {
+        return item != null && !item.isEmpty() && item.getPersistentDataContainer().has(stoneKey);
+    }
+
+    /** 인벤토리의 강화석 수 */
+    public int countStones(Player p) {
+        int n = 0;
+        for (var item : p.getInventory().getStorageContents()) if (isStone(item)) n += item.getAmount();
+        return n;
+    }
+
+    /** 강화석 n개를 인벤토리에서 꺼낸다. 모자라면 아무것도 꺼내지 않고 false. */
+    public boolean takeStones(Player p, int n) {
+        if (countStones(p) < n) return false;
+        var inv = p.getInventory();
+        var contents = inv.getStorageContents();
+        for (int i = 0; i < contents.length && n > 0; i++) {
+            var item = contents[i];
+            if (!isStone(item)) continue;
+            int take = Math.min(n, item.getAmount());
+            item.setAmount(item.getAmount() - take);
+            n -= take;
+        }
+        inv.setStorageContents(contents);
+        return true;
+    }
+
+    // ── 레벨 ──
+
+    private int[] data(Player p, Job job) {
+        var d = p.getPersistentDataContainer().get(jobKeys.get(job), PersistentDataType.INTEGER_ARRAY);
+        return d == null || d.length < 2 ? new int[]{1, 0} : d;
+    }
+
+    public int level(Player p, Job job) { return data(p, job)[0]; }
+
+    /** 직업 레벨에 따른 확률 배율 */
+    private double multiplier(int level) { return 1 + cfg().chancePerLevel() * (level - 1); }
+
+    private void addExp(Player p, Job job, int exp) {
+        var d = data(p, job);
+        int level = d[0], cur = d[1] + exp;
+        var c = cfg();
+        boolean up = false;
+        while (level < c.levelCap() && cur >= c.need(level)) {
+            cur -= c.need(level);
+            level++;
+            up = true;
+        }
+        if (level >= c.levelCap()) cur = 0;
+        p.getPersistentDataContainer().set(jobKeys.get(job), PersistentDataType.INTEGER_ARRAY, new int[]{level, cur});
+        if (up) {
+            plugin.hud().notice(p, plugin.config().message("job-levelup", ph("job", job.display), ph("level", level)), 3);
+            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f);
+        }
+    }
+
+    private void reward(Player p, Job job, double stoneChance, int amount, ItemStack extra) {
+        var rnd = ThreadLocalRandom.current();
+        double mul = multiplier(level(p, job));
+        if (rnd.nextDouble() < stoneChance * mul) {
+            give(p, stone(amount));
+            p.sendActionBar(plugin.config().message("job-stone", ph("count", amount)));
+            p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.3f);
+        }
+        if (extra != null) {
+            give(p, extra);
+            p.sendMessage(plugin.config().message("job-scroll"));
+            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.6f);
+        }
+    }
+
+    private static void give(Player p, ItemStack item) {
+        for (var left : p.getInventory().addItem(item).values()) p.getWorld().dropItem(p.getLocation(), left);
+    }
+
+    // ── 이벤트 ──
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        var p = e.getPlayer();
+        var ore = cfg().ores().get(e.getBlock().getType());
+        if (ore == null || p.getGameMode() == GameMode.CREATIVE) return;
+        // 섬세한 손길로 캔 광석은 다시 놓고 캘 수 있으니 보상하지 않는다
+        if (p.getInventory().getItemInMainHand().containsEnchantment(Enchantment.SILK_TOUCH)) return;
+        addExp(p, Job.MINING, ore.exp());
+        reward(p, Job.MINING, ore.stone(), ore.amount(), null);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFish(PlayerFishEvent e) {
+        if (e.getState() != PlayerFishEvent.State.CAUGHT_FISH) return;
+        var p = e.getPlayer();
+        var c = cfg();
+        addExp(p, Job.FISHING, c.fishExp());
+        boolean scroll = ThreadLocalRandom.current().nextDouble() < c.fishScroll() * multiplier(level(p, Job.FISHING));
+        reward(p, Job.FISHING, c.fishStone(), 1, scroll ? plugin.enhanceGui().protectScroll(1) : null);
+    }
+
+    // ── /직업 ──
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player p)) return true;
+        var c = cfg();
+        p.sendMessage(Component.text("── 생활 직업 ──", NamedTextColor.GOLD));
+        for (var job : Job.values()) {
+            var d = data(p, job);
+            boolean max = d[0] >= c.levelCap();
+            p.sendMessage(Component.text(job.display + " Lv." + d[0], NamedTextColor.YELLOW)
+                    .append(Component.text(max ? "  (최대)" : "  " + d[1] + "/" + c.need(d[0]), NamedTextColor.GRAY))
+                    .append(Component.text(String.format("  강화석 확률 x%.2f", multiplier(d[0])), NamedTextColor.LIGHT_PURPLE)));
+        }
+        p.sendMessage(Component.text("광석을 캐거나 물고기를 낚으면 경험치와 강화석을 얻습니다. 보유 강화석 " + countStones(p) + "개",
+                NamedTextColor.GRAY));
+        return true;
+    }
+}

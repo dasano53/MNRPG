@@ -33,6 +33,8 @@ enhancement:
   destroy-chance: 0.1
   # 1회 시도 비용 = cost-base * (그 노드의 현재 레벨 + 1) 골드
   cost-base: 50
+  # 1회 시도에 드는 강화석 (노드 레벨 0,1,2,... 마다). 강화석은 채광·낚시로 얻는다 (jobs.yml)
+  stone-cost: [1, 1, 1, 2, 2, 2, 3, 3]
   # 노드 순서대로의 효과. effect: ATTACK(평타 공격력 %) / CRIT(치명 확률 %p) / SKILL(스킬 위력 %)
   node-effects:
     - { name: 예리함, effect: ATTACK, per-level: 0.05 }
@@ -102,6 +104,7 @@ messages:
   enhance-destroyed: "<dark_red><bold>장비가 파괴되었습니다.</bold></dark_red>"
   enhance-protected: "<aqua>보호권이 파괴를 막았습니다.</aqua>"
   enhance-no-gold: "<red>골드가 부족합니다. (필요 <cost>G)</red>"
+  enhance-no-stone: "<red>강화석이 부족합니다. (필요 <count>개, /직업)</red>"
   enhance-no-weapon: "<red>강화할 장비를 강화기에 넣어 주세요.</red>"
   skill-learned: "<gold>권능 습득!</gold> <white><skill></white> <gray>(/스킬 에서 장착)</gray>"
   skill-known: "<gray>이미 알고 있는 권능입니다.</gray>"
@@ -130,6 +133,9 @@ messages:
   shop-full: "<red>인벤토리에 빈 칸이 없습니다."
   codex-new: "<aqua>[도감]</aqua> <white><name></white> <gray>등록!"
   codex-complete: "<gold>[도감 완성]</gold> <white><name></white> <gray>· 완성 <count>개, 영구 보너스가 올랐습니다."
+  job-stone: "<light_purple>강화석 +<count></light_purple>"
+  job-scroll: "<aqua>[낚시]</aqua> <white>장비 보호권</white><gray>을 낚았습니다!"
+  job-levelup: "<gold>[직업]</gold> <white><job></white> <yellow>Lv.<level></yellow> <gray>달성"
   quest-accept: "<yellow>[의뢰]</yellow> <white><name></white> <gray>수락"
   quest-abandon: "<gray>[의뢰] <name> 포기"
   quest-progress: "<yellow>[의뢰]</yellow> <white><name></white> <aqua><now>/<max>"

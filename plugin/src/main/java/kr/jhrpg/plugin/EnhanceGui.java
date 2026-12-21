@@ -188,9 +188,15 @@ public final class EnhanceGui implements Listener {
             return;
         }
         long cost = cfg.enhanceCost(level);
+        int stones = cfg.stoneCost(level);
         var profile = plugin.profiles().get(p);
         if (profile == null || profile.gold() < cost) {
             p.sendMessage(cfg.message("enhance-no-gold", ph("cost", cost)));
+            sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
+            return;
+        }
+        if (!plugin.jobs().takeStones(p, stones)) {
+            p.sendMessage(cfg.message("enhance-no-stone", ph("count", stones)));
             sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
             return;
         }
@@ -240,6 +246,7 @@ public final class EnhanceGui implements Listener {
 
         var profile = plugin.profiles().get(s.player);
         long gold = profile == null ? 0 : profile.gold();
+        int owned = plugin.jobs().countStones(s.player);
 
         inv.setItem(EQUIP_SLOT, s.equip != null ? s.equip
                 : placeholder(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "장비 칸", "내 인벤토리의 장비를 클릭해 넣기"));
@@ -271,6 +278,9 @@ public final class EnhanceGui implements Listener {
                     }
                     long cost = cfg.enhanceCost(level);
                     lore.add(line("비용 " + cost + "G", gold >= cost ? NamedTextColor.GOLD : NamedTextColor.RED));
+                    int stones = cfg.stoneCost(level);
+                    if (stones > 0) lore.add(line("강화석 " + stones + "개 (보유 " + owned + ")",
+                            owned >= stones ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.RED));
                     lore.add(Component.empty());
                     lore.add(line(enh.attemptsLeft() > 0 ? "▶ 클릭하여 강화" : "남은 강화 기회가 없습니다.",
                             enh.attemptsLeft() > 0 ? NamedTextColor.YELLOW : NamedTextColor.RED));
@@ -290,7 +300,8 @@ public final class EnhanceGui implements Listener {
             meta.displayName(line("보유 " + gold + "G", NamedTextColor.GOLD));
             meta.lore(Weapons.lines(NamedTextColor.GRAY,
                     enh == null ? "장비를 넣어 주세요" : "남은 강화 기회 " + enh.attemptsLeft() + "/" + rules.attempts(),
-                    "성공: 노드 +1  실패: 기회와 골드만 소모",
+                    "보유 강화석 " + owned + "개 (채광·낚시, /직업)",
+                    "성공: 노드 +1  실패: 기회와 재료만 소모",
                     "노드마다 최대 +" + rules.maxLevel() + ", +" + rules.destroyFrom() + " 부터 실패 시 파괴 위험"));
         });
         inv.setItem(INFO_SLOT, info);

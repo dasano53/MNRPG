@@ -74,11 +74,12 @@ public final class Shop implements Listener, CommandExecutor {
     }
 
     /**
-     * 상점/드롭 공용 아이템 만들기. spec: protect_scroll | skill_card:<등급> | gear:<id> | 바닐라 아이템.
+     * 상점/드롭 공용 아이템 만들기. spec: protect_scroll | enhance_stone | skill_card:<등급> | gear:<id> | 바닐라 아이템.
      * forReal=false 면 진열용(스킬 카드는 어떤 권능이 나올지 모르니 대표 그림만).
      */
     ItemStack item(String spec, int amount, boolean forReal) {
         if (spec.equals("protect_scroll")) return plugin.enhanceGui().protectScroll(amount);
+        if (spec.equals("enhance_stone")) return plugin.jobs().stone(amount);
         if (spec.startsWith("gear:")) {
             var item = plugin.gear().create(plugin.gearConfig().gear().get(spec.substring(5)));
             item.setAmount(amount);

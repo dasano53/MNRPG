@@ -24,6 +24,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Quests quests;
     private Town town;
     private Codex codex;
+    private Jobs jobs;
+    private Jobs.JobsConfig jobsConfig;
     private Gear gear;
     private Dungeons dungeons;
     private Fields fields;
@@ -53,6 +55,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         dungeons = new Dungeons(this);
         gear = new Gear(this);
         codex = new Codex(this);
+        jobs = new Jobs(this);
         shop = new Shop(this);
         quests = new Quests(this);
         town = new Town(this);
@@ -67,12 +70,14 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(dungeons, this);
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);
+        pm.registerEvents(jobs, this);
         pm.registerEvents(shop, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
         getCommand("quest").setExecutor(quests);
         getCommand("accessory").setExecutor(gear);
         getCommand("codex").setExecutor(codex);
+        getCommand("job").setExecutor(jobs);
         getCommand("shop").setExecutor(shop);
         pm.registerEvents(fields, this);
         getCommand("dungeon").setExecutor(dungeons);
@@ -122,11 +127,13 @@ public final class JhRpgPlugin extends JavaPlugin {
         var dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig.gear().keySet());
         var questConfig = QuestConfig.load(loadYaml("quests.yml"), dungeonConfig, gearConfig.gear().keySet());
         var townConfig = Town.TownConfig.load(loadYaml("town.yml"));
+        var jobsConfig = Jobs.JobsConfig.load(loadYaml("jobs.yml"));
         // 모두 문제없이 읽혔을 때만 바꾼다
         this.gearConfig = gearConfig;
         this.dungeonConfig = dungeonConfig;
         this.questConfig = questConfig;
         this.townConfig = townConfig;
+        this.jobsConfig = jobsConfig;
     }
 
     /** 데이터 폴더의 yml (없으면 기본 파일을 꺼내 둔다) */
@@ -146,6 +153,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Quests quests() { return quests; }
     public Town town() { return town; }
     public Codex codex() { return codex; }
+    public Jobs jobs() { return jobs; }
+    public Jobs.JobsConfig jobsConfig() { return jobsConfig; }
     public Dungeons dungeons() { return dungeons; }
     public SkillGui skillGui() { return skillGui; }
     public Profiles profiles() { return profiles; }
