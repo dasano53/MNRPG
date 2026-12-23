@@ -3,25 +3,25 @@ package kr.jhrpg.plugin;
 import com.destroystokyo.paper.event.player.PlayerArmorChangeEvent;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import kr.jhrpg.plugin.GearConfig.GearDef;
 import kr.jhrpg.plugin.GearConfig.Slot;
 import kr.jhrpg.plugin.GearConfig.Stats;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -31,7 +31,7 @@ import java.util.Map;
  * - 능력치 합계는 필요할 때마다 계산한다 (갑옷 4칸 + 장신구 3칸이라 싸다).
  */
 public final class Gear implements Listener, org.bukkit.command.CommandExecutor {
-    private static final Map<Slot, Integer> GUI_SLOTS = Map.of(Slot.RING, 11, Slot.NECKLACE, 13, Slot.EARRING, 15);
+    private static final List<Slot> ACCESSORY_SLOTS = List.of(Slot.RING, Slot.NECKLACE, Slot.EARRING);
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey gearKey, accKey;
@@ -163,7 +163,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             }
         }
         var out = new EnumMap<Slot, ItemStack>(Slot.class);
-        for (var slot : GUI_SLOTS.keySet()) {
+        for (var slot : ACCESSORY_SLOTS) {
             var raw = pdc.get(slotKey(slot), PersistentDataType.BYTE_ARRAY);
             if (raw == null) continue;
             var item = ItemStack.deserializeBytes(raw);
@@ -175,7 +175,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
 
     private void saveAccessories(Player p, Map<Slot, ItemStack> acc) {
         var pdc = p.getPersistentDataContainer();
-        for (var slot : GUI_SLOTS.keySet()) {
+        for (var slot : ACCESSORY_SLOTS) {
             var item = acc.get(slot);
             if (item == null) pdc.remove(slotKey(slot));
             else pdc.set(slotKey(slot), PersistentDataType.BYTE_ARRAY, item.serializeAsBytes());
@@ -183,14 +183,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         plugin.profiles().applyAttributes(p);
     }
 
-    // ── /장신구 창 ──
-
-    static final class Screen implements InventoryHolder {
-        Inventory inventory;
-
-        @Override
-        public Inventory getInventory() { return inventory; }
-    }
+    // ── /장신구 창 (Dialog): 칸 고르기 → 인벤토리의 장신구 목록에서 끼우기·빼기 ──
 
     @Override
     public boolean onCommand(org.bukkit.command.CommandSender sender, org.bukkit.command.Command c, String l, String[] a) {
@@ -199,81 +192,101 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
     }
 
     public void open(Player p) {
-        var s = new Screen();
-        s.inventory = plugin.getServer().createInventory(s, 27, Component.text("장신구"));
-        render(p, s);
-        p.openInventory(s.inventory);
-    }
-
-    @SuppressWarnings("UnstableApiUsage")
-    private void render(Player p, Screen s) {
-        var inv = s.inventory;
-        inv.clear();
         var acc = accessories(p);
-        for (var e : GUI_SLOTS.entrySet()) {
-            var worn = acc.get(e.getKey());
-            ItemStack icon;
-            if (worn != null) icon = worn.clone();
-            else {
-                icon = ItemStack.of(org.bukkit.Material.GRAY_STAINED_GLASS_PANE);
-                icon.editMeta(m -> {
-                    m.displayName(Weapons.line(e.getKey().displayName + " 칸 (비어 있음)", NamedTextColor.GRAY));
-                    m.lore(Weapons.lines(NamedTextColor.DARK_GRAY, "아래 인벤토리의 " + e.getKey().displayName + "를 클릭하면 낍니다."));
-                });
-            }
-            inv.setItem(e.getValue(), icon);
+        var body = new ArrayList<DialogBody>();
+        var buttons = new ArrayList<ActionButton>();
+        for (var slot : ACCESSORY_SLOTS) {
+            var worn = acc.get(slot);
+            body.add(slotBody(slot, worn));
+            int owned = owned(p, slot).size();
+            var label = Weapons.line(slot.displayName + (worn == null ? " 끼우기" : " 바꾸기"),
+                            worn == null && owned == 0 ? NamedTextColor.DARK_GRAY : NamedTextColor.YELLOW)
+                    .append(Weapons.line("  (" + owned + ")", NamedTextColor.GRAY));
+            buttons.add(plugin.ui().button(label, List.of(Weapons.line("인벤토리에 있는 " + slot.displayName + " " + owned + "개", NamedTextColor.GRAY)),
+                    120, pl -> openSlot(pl, slot)));
         }
-        var total = stats(p);
-        var info = ItemStack.of(org.bukkit.Material.BOOK);
-        info.editMeta(m -> {
-            m.displayName(Weapons.line("장비 능력치 합계", NamedTextColor.GOLD));
-            var lore = statLines(total);
-            m.lore(lore.isEmpty() ? Weapons.lines(NamedTextColor.GRAY, "장비 능력치가 없습니다.") : lore);
-        });
-        inv.setItem(22, info);
+        var total = new ArrayList<Component>();
+        total.add(Weapons.line("장비 능력치 합계 (방어구·장신구·도감)", NamedTextColor.GOLD));
+        var stats = statLines(stats(p));
+        total.addAll(stats.isEmpty() ? List.of(Weapons.line("장비 능력치가 없습니다.", NamedTextColor.GRAY)) : stats);
+        body.add(Ui.text(total));
+        plugin.ui().show(p, "장신구", body, buttons, ACCESSORY_SLOTS.size(), null);
     }
 
-    @EventHandler
-    public void onClick(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder(false) instanceof Screen s)) return;
-        e.setCancelled(true); // 모든 이동은 직접 처리한다 (복제 방지)
-        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() == null) return;
-        var acc = accessories(p);
-        if (e.getClickedInventory() == s.inventory) {
-            // 위 칸 클릭: 빼기
-            for (var entry : GUI_SLOTS.entrySet()) {
-                if (entry.getValue() != e.getRawSlot()) continue;
-                var worn = acc.remove(entry.getKey());
-                if (worn == null) return;
-                if (p.getInventory().firstEmpty() < 0) {
-                    acc.put(entry.getKey(), worn); // 인벤토리가 꽉 차면 그대로 둔다
-                    p.sendMessage(Component.text("인벤토리에 빈 칸이 없습니다.", NamedTextColor.RED));
-                    return;
-                }
-                p.getInventory().addItem(worn);
-                saveAccessories(p, acc);
-                p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1f, 0.8f);
-                render(p, s);
-            }
+    private void openSlot(Player p, Slot slot) {
+        var worn = accessories(p).get(slot);
+        var buttons = new ArrayList<ActionButton>();
+        if (worn != null) buttons.add(plugin.ui().button("빼기", NamedTextColor.RED, 200, pl -> {
+            unequip(pl, slot);
+            openSlot(pl, slot);
+        }));
+        var owned = owned(p, slot);
+        owned.forEach((index, item) -> buttons.add(plugin.ui().button(item.getItemMeta().displayName(), item.getItemMeta().lore(), 200, pl -> {
+            equip(pl, slot, index, item);
+            open(pl);
+        })));
+        plugin.ui().show(p, slot.displayName, List.of(slotBody(slot, worn), Ui.text(owned.isEmpty()
+                        ? Weapons.line("인벤토리에 " + slot.displayName + " 종류가 없습니다.", NamedTextColor.GRAY)
+                        : Weapons.line("끼울 " + slot.displayName + " 종류를 고르세요. 마우스를 올리면 능력치가 보입니다.", NamedTextColor.GRAY))),
+                buttons, 1, this::open);
+    }
+
+    private DialogBody slotBody(Slot slot, ItemStack worn) {
+        if (worn == null) {
+            var empty = ItemStack.of(Material.GRAY_STAINED_GLASS_PANE);
+            empty.editMeta(m -> m.displayName(Weapons.line(slot.displayName + " 칸", NamedTextColor.GRAY)));
+            return Ui.item(empty, List.of(Weapons.line(slot.displayName + ": 비어 있음", NamedTextColor.GRAY)));
+        }
+        var lines = new ArrayList<Component>();
+        lines.add(Weapons.line(slot.displayName + ": ", NamedTextColor.GRAY).append(worn.getItemMeta().displayName()));
+        lines.addAll(statLines(itemStats(worn)));
+        return Ui.item(worn, lines);
+    }
+
+    /** 인벤토리에 있는 이 부위 장신구: 인벤토리 칸 번호 → 그때의 아이템 */
+    private Map<Integer, ItemStack> owned(Player p, Slot slot) {
+        var out = new java.util.LinkedHashMap<Integer, ItemStack>();
+        var contents = p.getInventory().getStorageContents();
+        for (int i = 0; i < contents.length; i++) {
+            var def = of(contents[i]);
+            if (def == null || def.slot() != slot) continue;
+            var shown = contents[i].asOne();
+            refresh(shown); // 이름·설명을 지금 설정으로
+            out.put(i, shown);
+        }
+        return out;
+    }
+
+    /** 창을 띄운 뒤 인벤토리가 바뀌었을 수 있으니, 그 칸에 아직 같은 장신구가 있을 때만 끼운다 (복제 방지) */
+    private void equip(Player p, Slot slot, int index, ItemStack shown) {
+        var inv = p.getInventory();
+        var current = inv.getItem(index);
+        var one = current == null || current.isEmpty() ? null : current.asOne();
+        if (one != null) refresh(one);
+        if (one == null || !one.isSimilar(shown)) {
+            p.sendMessage(Component.text("그 장신구가 인벤토리에 없습니다. 다시 골라 주세요.", NamedTextColor.RED));
             return;
         }
-        // 아래 인벤토리 클릭: 장신구면 끼우기 (원래 끼던 것은 그 자리로 돌려준다)
-        var clicked = e.getCurrentItem();
-        var def = of(clicked);
-        if (def == null || !def.slot().accessory()) return;
-        var one = clicked.asOne();
-        clicked.setAmount(clicked.getAmount() - 1);
-        var old = acc.put(def.slot(), one);
-        if (old != null) {
-            for (var left : p.getInventory().addItem(old).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
-        }
+        inv.setItem(index, current.getAmount() > 1 ? current.asQuantity(current.getAmount() - 1) : null);
+        var acc = accessories(p);
+        var old = acc.put(slot, one);
         saveAccessories(p, acc);
+        if (old != null) {
+            for (var left : inv.addItem(old).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+        }
         p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 1.2f);
-        render(p, s);
     }
 
-    @EventHandler
-    public void onDrag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder(false) instanceof Screen) e.setCancelled(true);
+    private void unequip(Player p, Slot slot) {
+        var acc = accessories(p);
+        var worn = acc.remove(slot);
+        if (worn == null) return;
+        if (p.getInventory().firstEmpty() < 0) {
+            p.sendMessage(Component.text("인벤토리에 빈 칸이 없습니다.", NamedTextColor.RED));
+            return;
+        }
+        saveAccessories(p, acc);
+        p.getInventory().addItem(worn);
+        p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1f, 0.8f);
     }
 }
