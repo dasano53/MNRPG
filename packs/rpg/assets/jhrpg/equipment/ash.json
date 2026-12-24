@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "jhrpg:ash"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "jhrpg:ash"
+      }
+    ]
+  }
+}

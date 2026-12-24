@@ -2,12 +2,14 @@ package kr.jhrpg.plugin;
 
 import com.destroystokyo.paper.event.player.PlayerArmorChangeEvent;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Equippable;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import kr.jhrpg.plugin.GearConfig.GearDef;
 import kr.jhrpg.plugin.GearConfig.Slot;
 import kr.jhrpg.plugin.GearConfig.Stats;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -64,7 +66,14 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().build());
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay()
                 .addHiddenComponents(DataComponentTypes.UNBREAKABLE, DataComponentTypes.ATTRIBUTE_MODIFIERS).build());
-        if (def.slot().accessory()) item.setData(DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key("jhrpg:accessory/" + def.id()));
+        if (def.slot().accessory()) item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:accessory/" + def.id()));
+        else if (def.look() != null) {
+            item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:armor/" + def.id()));
+            var worn = Equippable.equippable(def.material().getEquipmentSlot());
+            // 투구는 입은 그림을 정하지 않아야 아이템 모델(입체 투구)이 머리에 그대로 보인다
+            if (def.slot() != Slot.HEAD) worn.assetId(Key.key("jhrpg:" + def.look()));
+            item.setData(DataComponentTypes.EQUIPPABLE, worn.build());
+        }
         item.editMeta(meta -> meta.setUnbreakable(true));
         var cfg = plugin.config();
         var enh = plugin.weapons().enhancement(item);
@@ -86,10 +95,12 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         });
     }
 
-    /** 강화 수치를 남긴 채 다음 등급 장신구로 바꾼다 */
-    void promote(ItemStack item, GearDef next) {
+    /** 강화 수치를 남긴 채 다음 등급 장비로 바꾼 아이템 */
+    ItemStack promote(ItemStack old, GearDef next) {
+        var item = old.withType(next.material());
         item.editPersistentDataContainer(pdc -> pdc.set(gearKey, PersistentDataType.STRING, next.id()));
         plugin.weapons().refund(item);
+        return item;
     }
 
     static java.util.List<Component> statLines(Stats s) {

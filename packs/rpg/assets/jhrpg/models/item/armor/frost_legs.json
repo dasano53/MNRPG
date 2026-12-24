@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "jhrpg:item/armor/frost_legs"
+  }
+}

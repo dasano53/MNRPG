@@ -16,7 +16,7 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
 import static kr.jhrpg.plugin.Weapons.line;
 
 /**
- * 최종 무기·장신구 제작 창 (/제작). gear.yml 에서 craft: true 인 등급을 만든다.
+ * 최종 장비 제작 창 (/제작). gear.yml 에서 craft: true 인 등급을 만든다.
  * 바로 아래 등급의 같은 장비를 주 손에 들고 만들며, 그 장비가 바뀌므로 강화 수치가 이어진다.
  */
 @SuppressWarnings("UnstableApiUsage")
@@ -59,7 +59,7 @@ public final class Craft {
             buttons.add(plugin.ui().button(line(up.to(), color), tip, 134, pl -> open(pl, base)));
         }
         plugin.ui().show(p, Board.Art.FORGE, List.of(Ui.text(
-                line(tier.name() + " 장비", color).append(line("  보스 재료를 모아 만드는 최종 무기와 장신구", NamedTextColor.WHITE)),
+                line(tier.name() + " 장비", color).append(line("  보스 재료를 모아 만드는 최종 장비", NamedTextColor.WHITE)),
                 line("마우스를 올리면 필요한 재료가 보입니다.", NamedTextColor.GRAY))), buttons, 3, null);
     }
 
@@ -75,8 +75,7 @@ public final class Craft {
         boolean can = held && plugin.weapons().missing(p, tier) == null;
         var tips = tier.cost().keySet().stream().map(plugin.gearConfig().parts()::get)
                 .map(part -> line(part.name() + ": " + part.from(), TextColor.color(part.color()))).toList();
-        var result = base.clone();
-        up.apply().accept(result);
+        var result = up.apply().apply(base.clone());
         plugin.ui().show(p, Board.Art.FORGE_ITEM, result, List.of(Ui.text(info)), List.of(),
                 List.of(plugin.ui().button(line("제작하기", can ? TextColor.color(tier.color()) : NamedTextColor.GRAY), tips, 150, pl -> craft(pl, base))),
                 1, this::open);
@@ -103,7 +102,7 @@ public final class Craft {
         if (!Weapons.single(p)) return;
         plugin.weapons().pay(p, tier);
         var item = p.getInventory().getItemInMainHand();
-        up.apply().accept(item);
+        item = up.apply().apply(item);
         p.getInventory().setItemInMainHand(item);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 0.7f);
         p.getWorld().playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 0.8f);

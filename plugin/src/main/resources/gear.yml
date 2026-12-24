@@ -8,31 +8,37 @@
 #   level    이 레벨이 되어야 능력치가 붙는다 (없으면 1)
 #   방어구의 바닐라 방어력은 없애고 위 능력치만 쓴다. 받는 피해 감소는 모두 합쳐 최대 60%.
 gear:
+  # 방어구: tier 는 아래 weapon-tiers 의 등급(레벨과 이름 색이 따른다), look 은 입은 모습(리소스팩 equipment/<look>). 그림은 tools/gen_armor.py
   # ── 견습 방어구 (Lv.1~) ──
-  novice_helm:   {name: 견습 투구,   slot: HEAD,  material: LEATHER_HELMET,     hp: 2, defense: 0.02}
-  novice_vest:   {name: 견습 조끼,   slot: CHEST, material: LEATHER_CHESTPLATE, hp: 4, defense: 0.03}
-  novice_pants:  {name: 견습 바지,   slot: LEGS,  material: LEATHER_LEGGINGS,   hp: 3, defense: 0.02}
-  novice_boots:  {name: 견습 장화,   slot: FEET,  material: LEATHER_BOOTS,      hp: 1, defense: 0.02}
-  # ── 순찰대 방어구 (Lv.5~) ──
-  patrol_helm:   {name: 순찰대 투구, slot: HEAD,  material: CHAINMAIL_HELMET, level: 5, hp: 4, defense: 0.04}
-  patrol_mail:   {name: 순찰대 사슬갑옷, slot: CHEST, material: CHAINMAIL_CHESTPLATE, level: 5, hp: 8, defense: 0.06}
-  patrol_greaves: {name: 순찰대 각반, slot: LEGS, material: CHAINMAIL_LEGGINGS, level: 5, hp: 6, defense: 0.05}
-  patrol_boots:  {name: 순찰대 군화, slot: FEET,  material: CHAINMAIL_BOOTS, level: 5, hp: 2, defense: 0.03}
+  novice_helm: {name: 견습 모자, tier: novice, look: novice, slot: HEAD, material: LEATHER_HELMET, hp: 2, defense: 0.02}
+  novice_vest: {name: 견습 조끼, tier: novice, look: novice, slot: CHEST, material: LEATHER_CHESTPLATE, hp: 4, defense: 0.03}
+  novice_pants: {name: 견습 바지, tier: novice, look: novice, slot: LEGS, material: LEATHER_LEGGINGS, hp: 3, defense: 0.02}
+  novice_boots: {name: 견습 장화, tier: novice, look: novice, slot: FEET, material: LEATHER_BOOTS, hp: 1, defense: 0.02}
+  # ── 순찰대 방어구 (상점, Lv.5~) ──
+  patrol_helm: {name: 순찰대 투구, tier: novice, look: patrol, slot: HEAD, material: CHAINMAIL_HELMET, level: 5, hp: 4, defense: 0.04}
+  patrol_mail: {name: 순찰대 사슬갑옷, tier: novice, look: patrol, slot: CHEST, material: CHAINMAIL_CHESTPLATE, level: 5, hp: 8, defense: 0.06}
+  patrol_greaves: {name: 순찰대 각반, tier: novice, look: patrol, slot: LEGS, material: CHAINMAIL_LEGGINGS, level: 5, hp: 6, defense: 0.05}
+  patrol_boots: {name: 순찰대 군화, tier: novice, look: patrol, slot: FEET, material: CHAINMAIL_BOOTS, level: 5, hp: 2, defense: 0.03}
   # ── 잿빛 방어구 (잿빛 회랑 드롭, Lv.5~) ──
-  ash_helm:      {name: 잿빛 파수 투구, slot: HEAD,  material: IRON_HELMET, level: 5, hp: 6, defense: 0.05, attack: 0.02}
-  ash_plate:     {name: 잿빛 파수 흉갑, slot: CHEST, material: IRON_CHESTPLATE, level: 5, hp: 12, defense: 0.08, attack: 0.03}
-  ash_legs:      {name: 잿빛 파수 다리갑옷, slot: LEGS, material: IRON_LEGGINGS, level: 5, hp: 9, defense: 0.06, attack: 0.02}
-  ash_boots:     {name: 잿빛 파수 철화, slot: FEET,  material: IRON_BOOTS, level: 5, hp: 3, defense: 0.04, attack: 0.01}
+  ash_helm: {name: 잿빛 파수 투구, tier: ash, look: ash, slot: HEAD, material: IRON_HELMET, hp: 6, defense: 0.05, attack: 0.02}
+  ash_plate: {name: 잿빛 파수 흉갑, tier: ash, look: ash, slot: CHEST, material: IRON_CHESTPLATE, hp: 12, defense: 0.08, attack: 0.03}
+  ash_legs: {name: 잿빛 파수 다리갑옷, tier: ash, look: ash, slot: LEGS, material: IRON_LEGGINGS, hp: 9, defense: 0.06, attack: 0.02}
+  ash_boots: {name: 잿빛 파수 철화, tier: ash, look: ash, slot: FEET, material: IRON_BOOTS, hp: 3, defense: 0.04, attack: 0.01}
   # ── 서리 방어구 (서리 묘소 드롭, Lv.10~) ──
-  frost_helm:    {name: 서리관 투구,   slot: HEAD,  material: DIAMOND_HELMET, level: 10, hp: 10, defense: 0.07, attack: 0.03}
-  frost_plate:   {name: 서리관 흉갑,   slot: CHEST, material: DIAMOND_CHESTPLATE, level: 10, hp: 20, defense: 0.11, attack: 0.04}
-  frost_legs:    {name: 서리관 다리갑옷, slot: LEGS, material: DIAMOND_LEGGINGS, level: 10, hp: 15, defense: 0.09, attack: 0.03}
-  frost_boots:   {name: 서리관 철화,   slot: FEET,  material: DIAMOND_BOOTS, level: 10, hp: 6, defense: 0.05, attack: 0.02}
+  frost_helm: {name: 서리관 투구, tier: frost, look: frost, slot: HEAD, material: DIAMOND_HELMET, hp: 10, defense: 0.07, attack: 0.03}
+  frost_plate: {name: 서리관 흉갑, tier: frost, look: frost, slot: CHEST, material: DIAMOND_CHESTPLATE, hp: 20, defense: 0.11, attack: 0.04}
+  frost_legs: {name: 서리관 다리갑옷, tier: frost, look: frost, slot: LEGS, material: DIAMOND_LEGGINGS, hp: 15, defense: 0.09, attack: 0.03}
+  frost_boots: {name: 서리관 철화, tier: frost, look: frost, slot: FEET, material: DIAMOND_BOOTS, hp: 6, defense: 0.05, attack: 0.02}
   # ── 군주 방어구 (잿불 왕좌·토벌 드롭, Lv.18~) ──
-  lord_helm:     {name: 군주의 투구,   slot: HEAD,  material: NETHERITE_HELMET,     level: 18, hp: 14, defense: 0.08, attack: 0.05}
-  lord_plate:    {name: 군주의 흉갑,   slot: CHEST, material: NETHERITE_CHESTPLATE, level: 18, hp: 28, defense: 0.13, attack: 0.06}
-  lord_legs:     {name: 군주의 다리갑옷, slot: LEGS, material: NETHERITE_LEGGINGS,  level: 18, hp: 21, defense: 0.1, attack: 0.05}
-  lord_boots:    {name: 군주의 철화,   slot: FEET,  material: NETHERITE_BOOTS,      level: 18, hp: 9, defense: 0.06, attack: 0.03}
+  lord_helm: {name: 군주의 투구, tier: lord, look: lord, slot: HEAD, material: NETHERITE_HELMET, hp: 14, defense: 0.08, attack: 0.05}
+  lord_plate: {name: 군주의 흉갑, tier: lord, look: lord, slot: CHEST, material: NETHERITE_CHESTPLATE, hp: 28, defense: 0.13, attack: 0.06}
+  lord_legs: {name: 군주의 다리갑옷, tier: lord, look: lord, slot: LEGS, material: NETHERITE_LEGGINGS, hp: 21, defense: 0.1, attack: 0.05}
+  lord_boots: {name: 군주의 철화, tier: lord, look: lord, slot: FEET, material: NETHERITE_BOOTS, hp: 9, defense: 0.06, attack: 0.03}
+  # ── 혈월 방어구 (제작 전용, Lv.30~) ──
+  blood_helm: {name: 혈월의 투구, tier: blood, look: blood, slot: HEAD, material: NETHERITE_HELMET, hp: 20, defense: 0.1, attack: 0.07}
+  blood_plate: {name: 혈월의 흉갑, tier: blood, look: blood, slot: CHEST, material: NETHERITE_CHESTPLATE, hp: 40, defense: 0.16, attack: 0.09}
+  blood_legs: {name: 혈월의 다리갑옷, tier: blood, look: blood, slot: LEGS, material: NETHERITE_LEGGINGS, hp: 30, defense: 0.12, attack: 0.07}
+  blood_boots: {name: 혈월의 철화, tier: blood, look: blood, slot: FEET, material: NETHERITE_BOOTS, hp: 13, defense: 0.07, attack: 0.04}
   # ── 장신구 (tier: 아래 weapon-tiers 의 등급. 레벨과 이름 색이 등급을 따른다. 그림은 리소스팩 accessory/<id>, tools/gen_accessories.py) ──
   copper_ring:   {name: 구리 반지,     tier: novice, slot: RING,     material: GOLD_NUGGET,         attack: 0.03}
   wind_pendant:  {name: 바람결 목걸이, tier: novice, slot: NECKLACE, material: AMETHYST_SHARD,      hp: 6}
@@ -80,6 +86,13 @@ weapon-tiers:
     gold: 40000
     color: "#ff3355"
     names: {AXE: 대낫}
+
+# 방어구가 그 등급으로 올라올 때 드는 재료·골드 (한 부위마다). 방식은 아래 장신구와 같다.
+armor-costs:
+  ash:   {cost: {ash: 2}, gold: 600}
+  frost: {cost: {frost: 3}, gold: 1800}
+  lord:  {cost: {lord: 4}, gold: 4500}
+  blood: {cost: {lord: 8, frost_crown: 1, ember_heart: 1, stone_heart: 1}, gold: 12000}
 
 # 장신구가 그 등급으로 올라올 때 드는 재료·골드. 같은 부위의 아래 등급 장신구를 손에 들고 올린다.
 # 무기처럼 강화 창(/강화)에서 승급하고, craft 등급은 제작 창(/제작)에서 만든다.

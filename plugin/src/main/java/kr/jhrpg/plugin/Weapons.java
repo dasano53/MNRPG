@@ -101,8 +101,8 @@ public final class Weapons {
         return i < tiers.size() ? tiers.get(i) : null;
     }
 
-    /** 무기·장신구가 다음 등급으로 올라가는 길. change: 능력치 변화 설명, apply: 아이템을 실제로 바꾸는 일 */
-    record Upgrade(Tier tier, String from, String to, List<Component> change, java.util.function.Consumer<ItemStack> apply) {}
+    /** 장비가 다음 등급으로 올라가는 길. change: 능력치 변화 설명, apply: 다음 등급으로 바꾼 아이템을 돌려주는 일 */
+    record Upgrade(Tier tier, String from, String to, List<Component> change, java.util.function.UnaryOperator<ItemStack> apply) {}
 
     /** 더 오를 등급이 없거나 등급이 없는 아이템이면 null. tier.craft() 면 강화 창이 아니라 제작 창에서 올린다. */
     Upgrade upgrade(ItemStack item) {
@@ -112,7 +112,10 @@ public final class Weapons {
             var next = next(now);
             double base = plugin.config().weapons().get(type).damage();
             return next == null ? null : new Upgrade(next, now.weaponName(type), next.weaponName(type),
-                    List.of(line(String.format("공격력 %.1f ▶ %.1f", base * now.power(), base * next.power()), NamedTextColor.GREEN)), i -> promote(i, next));
+                    List.of(line(String.format("공격력 %.1f ▶ %.1f", base * now.power(), base * next.power()), NamedTextColor.GREEN)), i -> {
+                promote(i, next);
+                return i;
+            });
         }
         var def = plugin.gear().of(item);
         var next = def == null ? null : plugin.gearConfig().next(def);

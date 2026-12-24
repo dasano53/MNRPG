@@ -145,7 +145,7 @@ public final class EnhanceGui {
     private List<ActionButton> craftButton() {
         var tier = plugin.craft().tier();
         return tier == null ? List.of() : List.of(plugin.ui().button(line(tier.name() + " 장비 제작", TextColor.color(tier.color())),
-                List.of(line("보스 재료를 모아 최종 무기·장신구를 만듭니다.", NamedTextColor.GRAY)), 134, plugin.craft()::open));
+                List.of(line("보스 재료를 모아 최종 장비를 만듭니다.", NamedTextColor.GRAY)), 134, plugin.craft()::open));
     }
 
     // ── 승급 ──
@@ -158,7 +158,7 @@ public final class EnhanceGui {
         return tip;
     }
 
-    /** 누른 순간 손에 든 무기·장신구를 다음 등급으로 올린다 */
+    /** 누른 순간 손에 든 장비를 다음 등급으로 올린다 */
     private void promote(Player p) {
         var up = plugin.weapons().upgrade(p.getInventory().getItemInMainHand());
         if (up == null || up.tier().craft()) {
@@ -176,7 +176,7 @@ public final class EnhanceGui {
         if (!Weapons.single(p)) return;
         plugin.weapons().pay(p, tier);
         var item = p.getInventory().getItemInMainHand();
-        up.apply().accept(item);
+        item = up.apply().apply(item);
         p.getInventory().setItemInMainHand(item);
         sound(p, Sound.BLOCK_ANVIL_USE, 0.8f);
         sound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.2f);
