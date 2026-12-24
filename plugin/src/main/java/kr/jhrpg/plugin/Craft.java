@@ -101,6 +101,7 @@ public final class Craft {
         }
         if (!Weapons.single(p)) return;
         plugin.weapons().pay(p, tier);
+        plugin.smith().worked(p, 100);
         var item = p.getInventory().getItemInMainHand();
         item = up.apply().apply(item);
         p.getInventory().setItemInMainHand(item);

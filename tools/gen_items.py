@@ -30,6 +30,8 @@ CORES = {
     "frost_crown": {"W": (250, 253, 255), "Y": (202, 220, 244), "O": (120, 146, 200), "G": (104, 212, 250), "g": (30, 104, 206), "K": (22, 30, 58)},
     "ember_heart": {"W": (255, 238, 132), "Y": (92, 62, 74), "O": (54, 34, 46), "G": (254, 98, 34), "g": (176, 18, 46), "K": (20, 10, 16)},
     "stone_heart": {"W": (226, 255, 190), "Y": (140, 146, 136), "O": (82, 90, 84), "G": (120, 214, 90), "g": (36, 128, 72), "K": (22, 30, 26)},
+    "refine_stone": {"W": (244, 255, 250), "G": (143, 240, 208), "g": (48, 150, 140), "K": (16, 34, 40)},
+    "engrave_stone": {"W": (255, 250, 214), "Y": (96, 84, 104), "O": (58, 48, 70), "G": (255, 215, 106), "g": (206, 128, 34), "K": (20, 16, 28)},
     "lord": {"W": (255, 206, 104), "G": (255, 232, 140), "g": (255, 120, 30), "K": (20, 10, 16)},
 }
 
@@ -116,6 +118,8 @@ def grid(*rows):
 
 # 보스가 주는 제작 재료. 나머지는 core() 모양
 SHAPES = {
+    "refine_stone": ("....WW....", "...WWGG...", "..WWGGGg..", ".WWGGGGgg.", "WWGGGGGGgg", "gGGGGGGggg", ".gGGGGggg.", "..gGGggg..", "...gggg...", "....gg...."),
+    "engrave_stone": ("..YYYYYYO.", ".YYYYYYYOO", "YYYGGGYYOO", "YYGYWYGYOO", "YYYYWYYYOO", "YYGWWWGYOO", "YYYYWYYYOO", "YYYGWgYYOO", "YYYYgYYOOO", ".YYYYYOOO.", "..OOOOOO.."),
     "frost_crown": ("W.....W.....W", "Y..W..W..W..Y", "YY.Y..Y..Y.YO", "YYYYYYYYYYYOO", "YGgYYYGYYYGgO", "YggYYGWgYYggO", "YYYYYYgYYYYOO", "OOOOOOOOOOOOO", ".YYYYYYYYYYO."),
     "ember_heart": (".YY...YYO.", "YGGY.YGgOO", "YGWGYGGGgO", "GWWGGGGYgg", "GWGGYGGgYg", "YGGYGGgggO", ".YGGGgYgO.", "..YGGggO..", "...YGgO...", "....gO...."),
     "stone_heart": ("...YYYY...", ".YYYYYYYO.", "YYGYYYYGOO", "YYYGWWgYOO", "YYGWWGGgOO", "YOGWGGGgOO", "YYYGGggOOO", "YYgYggYgOO", ".YYYOYOOO.", "...OOOO..."),

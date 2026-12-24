@@ -16,6 +16,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Combat combat;
     private EnhanceGui enhanceGui;
     private Craft craft;
+    private Rolls rolls;
+    private Smith smith;
     private SkillGui skillGui;
     private DungeonConfig dungeonConfig;
     private GearConfig gearConfig;
@@ -67,6 +69,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         combat = new Combat(this);
         enhanceGui = new EnhanceGui(this);
         craft = new Craft(this);
+        rolls = new Rolls(this);
+        smith = new Smith(this);
         skillGui = new SkillGui(this);
         dungeons = new Dungeons(this);
         gear = new Gear(this);
@@ -92,6 +96,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
         pm.registerEvents(cooking, this);
+        pm.registerEvents(smith, this);
         pm.registerEvents(parties, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
@@ -104,6 +109,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("codex").setExecutor(codex);
         getCommand("job").setExecutor(jobs);
         getCommand("cook").setExecutor(cooking);
+        getCommand("smith").setExecutor(smith);
         getCommand("party").setExecutor(parties);
         getCommand("party").setTabCompleter(parties);
         getCommand("shop").setExecutor(shop);
@@ -158,6 +164,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         // 업데이트로 새로 생긴 설정 항목을 기존 config.yml 에 채워 넣는다 (사용자가 바꾼 값은 유지)
         getConfig().options().copyDefaults(true);
         saveConfig();
+        reloadConfig(); // 방금 채운 항목은 다시 읽어야 '적힌 값'이 된다 (안 그러면 getInt(키, 기본) 이 기본만 돌려준다)
         var rpgConfig = RpgConfig.load(getConfig());
         var gearConfig = GearConfig.load(loadYaml("gear.yml"));
         var dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig);
@@ -217,4 +224,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     MobModels mobModels() { return mobModels; }
     public EnhanceGui enhanceGui() { return enhanceGui; }
     public Craft craft() { return craft; }
+    Rolls rolls() { return rolls; }
+    Smith smith() { return smith; }
 }

@@ -23,6 +23,7 @@ dungeons:
       exp: 150
       # 참가자마다 따로 굴린다. item: protect_scroll | skill_card(grade 필요) | gear(id 필요) | core(id = gear.yml 의 materials)
       drops:
+        - {item: core, id: refine_stone, amount: 1, chance: 0.3}
         # 무기 승급 정수
         - {item: core, id: ash, amount: 1, chance: 1}
         - {item: core, id: ash, amount: 1, chance: 0.4}
@@ -54,6 +55,7 @@ dungeons:
       gold: 900
       exp: 600
       drops:
+        - {item: core, id: refine_stone, amount: 1, chance: 0.5}
         # 무기 승급 정수
         - {item: core, id: frost, amount: 1, chance: 1}
         - {item: core, id: frost, amount: 1, chance: 0.5}
@@ -85,6 +87,7 @@ dungeons:
       gold: 1800
       exp: 1200
       drops:
+        - {item: core, id: refine_stone, amount: 1, chance: 0.7}
         # 무기 승급 정수
         - {item: core, id: lord, amount: 1, chance: 1}
         - {item: core, id: lord, amount: 1, chance: 0.5}
@@ -116,6 +119,8 @@ dungeons:
       gold: 4000
       exp: 4500
       drops:
+        - {item: core, id: refine_stone, amount: 2, chance: 0.7}
+        - {item: core, id: engrave_stone, amount: 1, chance: 0.08}
         - {item: core, id: lord, amount: 3, chance: 1}
         - {item: core, id: lord, amount: 2, chance: 0.5}
         # 혈월 제작 재료: 보스마다 돌지 않아도 조금씩 모인다
@@ -148,6 +153,8 @@ dungeons:
       gold: 2500
       exp: 1800
       drops:
+        - {item: core, id: refine_stone, amount: 2, chance: 1}
+        - {item: core, id: engrave_stone, amount: 1, chance: 0.2}
         # 무기 승급 정수
         - {item: core, id: lord, amount: 3, chance: 1}
         - {item: core, id: stone_heart, chance: 0.4}   # 최종 무기 제작 재료
@@ -175,6 +182,8 @@ dungeons:
       gold: 7000
       exp: 8000
       drops:
+        - {item: core, id: refine_stone, amount: 3, chance: 1}
+        - {item: core, id: engrave_stone, amount: 1, chance: 0.35}
         - {item: core, id: lord, amount: 6, chance: 1}
         - {item: core, id: frost_crown, chance: 0.35}
         - {item: core, id: ember_heart, chance: 0.35}

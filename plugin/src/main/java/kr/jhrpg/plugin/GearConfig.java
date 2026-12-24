@@ -32,8 +32,8 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
     /** level: 이 레벨부터 능력치가 붙는다. tier: 장비 등급 (없으면 null). look: 방어구의 입은 모습(리소스팩 equipment/<look>), 없으면 바닐라 모습 */
     public record GearDef(String id, String name, Slot slot, Material material, int level, Stats stats, Tier tier, String look) {}
 
-    /** 승급·제작 재료. from: 얻는 곳 */
-    public record Part(String id, String name, String from, int color) {}
+    /** 승급·제작·세공 재료. from: 얻는 곳, use: 쓰임새 설명 */
+    public record Part(String id, String name, String from, String use, int color) {}
 
     /**
      * 무기 등급 (낮은 것부터). power: 기본 공격력 배율, cost(재료 id → 개수)/gold: 바로 아래 등급에서 올라올 때 드는 것.
@@ -65,7 +65,11 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
         var parts = new LinkedHashMap<String, Part>();
         var ps = c.getConfigurationSection("materials");
         if (ps != null) for (var id : ps.getKeys(false))
-            parts.put(id, new Part(id, ps.getString(id + ".name", id), ps.getString(id + ".from", ""), color(ps.getString(id + ".color"), "gear.yml: materials." + id)));
+            parts.put(id, new Part(id, ps.getString(id + ".name", id), ps.getString(id + ".from", ""),
+                    ps.getString(id + ".use", "장비 승급(/강화)과 제작(/제작)에 쓰는 재료."), color(ps.getString(id + ".color"), "gear.yml: materials." + id)));
+
+        for (var kind : Rolls.Kind.values())
+            if (!parts.containsKey(kind.stone)) throw new IllegalArgumentException("gear.yml: materials." + kind.stone + " 없음 (" + kind.display + "에 쓰는 재료)");
 
         var tiers = new ArrayList<Tier>();
         var ts = c.getConfigurationSection("weapon-tiers");

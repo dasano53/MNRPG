@@ -48,6 +48,25 @@ enhancement:
     - { name: 견고, effect: DEFENSE, per-level: 0.01 }
     - { name: 집중, effect: CRIT, per-level: 0.01 }
 
+# 대장간 (/대장간): 세공·각인·분해·의뢰. 드는 재료는 gear.yml 의 materials 에 있는 refine_stone, engrave_stone 1개씩
+smithing:
+  # 세공: 옵션 lines 줄이 무작위로 붙는다. 같은 장비를 다시 세공할 때마다 골드가 gold-step 배로 오른다 (gold-max 까지)
+  refine: { lines: 2, gold: 300, gold-step: 1.2, gold-max: 4000 }
+  # 각인: 강화 노드 하나가 최대 단계인 장비에만
+  engrave: { lines: 1, gold: 8000 }
+  # 옵션마다 [가장 낮은 값, 가장 높은 값]. 무기: ATTACK CRIT SKILL COOLDOWN(권능 재사용 대기 감소) / 방어구·장신구: HP DEFENSE ATTACK CRIT
+  refine-weapon: { ATTACK: [0.02, 0.1], CRIT: [0.01, 0.05], SKILL: [0.02, 0.1] }
+  refine-gear: { HP: [1, 6], DEFENSE: [0.005, 0.02], ATTACK: [0.01, 0.04], CRIT: [0.005, 0.02] }
+  engrave-weapon: { ATTACK: [0.08, 0.2], CRIT: [0.04, 0.1], SKILL: [0.08, 0.2], COOLDOWN: [0.05, 0.15] }
+  engrave-gear: { HP: [5, 15], DEFENSE: [0.015, 0.04], ATTACK: [0.03, 0.08], CRIT: [0.015, 0.04] }
+  # 분해하면 나오는 세공석 (gear.yml 의 등급 id: 개수). 없는 등급은 분해할 수 없다
+  salvage: { ash: 1, frost: 2, lord: 3, blood: 6 }
+  # 대장장이 레벨 1당 강화 성공률. 0.003 = Lv.30 에서 +8.7%p
+  success-per-level: 0.003
+  # 의뢰한 도움이 이어지는 시간(초)과 대장장이와의 거리(블록)
+  help-seconds: 180
+  help-range: 12
+
 # 파티 (/파티)
 party:
   max-size: 4
@@ -187,6 +206,7 @@ messages:
   codex-complete: "<gold>[도감 완성]</gold> <white><name></white> <gray>· 완성 <count>개, 영구 보너스가 올랐습니다."
   job-stone: "<light_purple>강화석 +<count></light_purple>"
   job-scroll: "<aqua>[낚시]</aqua> <white>장비 보호권</white><gray>을 낚았습니다!"
+  job-gem: "<aqua>[채광]</aqua> <white>세공석</white><gray>을 캐냈습니다!"
   job-levelup: "<gold>[직업]</gold> <white><job></white> <yellow>Lv.<level></yellow> <gray>달성"
   cook-hint: "<yellow>초록 칸에서 <white>좌클릭</white> 또는 <white>Shift</white>"
   cook-done: "<gold>[요리]</gold>"

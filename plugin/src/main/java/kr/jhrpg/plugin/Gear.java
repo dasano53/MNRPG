@@ -85,12 +85,12 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             var lore = new ArrayList<Component>();
             lore.add(Weapons.line(def.slot().displayName + (def.slot().accessory() ? " · 장신구 (/장신구)" : " · 방어구") + (def.level() > 1 ? " · Lv." + def.level() + " 부터" : ""), Weapons.LABEL));
             lore.add(Weapons.DIVIDER);
-            var s = itemStats(def, enh);
-            if (s.hp() != 0) lore.add(Weapons.stat("golden_apple", Weapons.line(String.format("최대 체력 +%.0f", s.hp()), NamedTextColor.WHITE)));
-            if (s.defense() != 0) lore.add(Weapons.stat("iron_chestplate", Weapons.line(String.format("받는 피해 -%.0f%%", s.defense() * 100), NamedTextColor.WHITE)));
-            if (s.attack() != 0) lore.add(Weapons.stat("iron_sword", Weapons.line(String.format("공격력 +%.0f%%", s.attack() * 100), NamedTextColor.WHITE)));
-            if (s.crit() != 0) lore.add(Weapons.stat("nether_star", Weapons.line(String.format("치명타 확률 +%.0f%%", s.crit() * 100), NamedTextColor.WHITE)));
-            lore.addAll(plugin.weapons().enhanceLines(enh, cfg.gearNodeEffects()));
+            var s = itemStats(item, def);
+            if (s.hp() != 0) lore.add(Weapons.stat("golden_apple", Weapons.line("최대 체력 +" + Weapons.num(s.hp()), NamedTextColor.WHITE)));
+            if (s.defense() != 0) lore.add(Weapons.stat("iron_chestplate", Weapons.line("받는 피해 -" + Weapons.num(s.defense() * 100) + "%", NamedTextColor.WHITE)));
+            if (s.attack() != 0) lore.add(Weapons.stat("iron_sword", Weapons.line("공격력 +" + Weapons.num(s.attack() * 100) + "%", NamedTextColor.WHITE)));
+            if (s.crit() != 0) lore.add(Weapons.stat("nether_star", Weapons.line("치명타 확률 +" + Weapons.num(s.crit() * 100) + "%", NamedTextColor.WHITE)));
+            lore.addAll(plugin.weapons().enhanceLines(item, enh, cfg.gearNodeEffects()));
             meta.lore(lore);
         });
     }
@@ -105,10 +105,10 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
 
     static java.util.List<Component> statLines(Stats s) {
         var out = new ArrayList<Component>();
-        if (s.hp() != 0) out.add(Weapons.line(String.format("최대 체력 +%.0f", s.hp()), NamedTextColor.RED));
-        if (s.defense() != 0) out.add(Weapons.line(String.format("받는 피해 -%.0f%%", s.defense() * 100), NamedTextColor.AQUA));
-        if (s.attack() != 0) out.add(Weapons.line(String.format("공격력 +%.0f%%", s.attack() * 100), NamedTextColor.YELLOW));
-        if (s.crit() != 0) out.add(Weapons.line(String.format("치명타 확률 +%.0f%%", s.crit() * 100), NamedTextColor.LIGHT_PURPLE));
+        if (s.hp() != 0) out.add(Weapons.line("최대 체력 +" + Weapons.num(s.hp()), NamedTextColor.RED));
+        if (s.defense() != 0) out.add(Weapons.line("받는 피해 -" + Weapons.num(s.defense() * 100) + "%", NamedTextColor.AQUA));
+        if (s.attack() != 0) out.add(Weapons.line("공격력 +" + Weapons.num(s.attack() * 100) + "%", NamedTextColor.YELLOW));
+        if (s.crit() != 0) out.add(Weapons.line("치명타 확률 +" + Weapons.num(s.crit() * 100) + "%", NamedTextColor.LIGHT_PURPLE));
         return out;
     }
 
@@ -121,9 +121,12 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
 
     // ── 능력치 ──
 
-    /** 장비 기본 능력치 + 강화 노드 */
-    private Stats itemStats(GearDef def, kr.jhrpg.core.Enhancement enh) {
-        double hp = 0, defense = 0, attack = 0, crit = 0;
+    /** 장비 기본 능력치 + 강화 노드 + 세공·각인 */
+    private Stats itemStats(ItemStack item, GearDef def) {
+        var enh = plugin.weapons().enhancement(item);
+        var rolls = plugin.rolls();
+        double hp = rolls.sum(item, RpgConfig.NodeEffect.HP), defense = rolls.sum(item, RpgConfig.NodeEffect.DEFENSE);
+        double attack = rolls.sum(item, RpgConfig.NodeEffect.ATTACK), crit = rolls.sum(item, RpgConfig.NodeEffect.CRIT);
         var effects = plugin.config().gearNodeEffects();
         for (int i = 0; i < effects.size(); i++) {
             double v = effects.get(i).perLevel() * enh.node(i);
@@ -140,7 +143,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
 
     private Stats itemStats(ItemStack item) {
         var def = of(item);
-        return def == null ? Stats.NONE : itemStats(def, plugin.weapons().enhancement(item));
+        return def == null ? Stats.NONE : itemStats(item, def);
     }
 
     /** 입은 방어구(제 부위에 있고 착용 레벨이 되는 것만) + 끼운 장신구 + 도감 보너스 + 음식 버프 합계. 피해 감소는 60% 상한. */

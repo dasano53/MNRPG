@@ -57,7 +57,7 @@ gear:
   blood_earring: {name: 혈월의 귀걸이, tier: blood,  slot: EARRING,  material: PRISMARINE_CRYSTALS, crit: 0.13, attack: 0.08}
 
 # 무기 승급·제작 재료. from 은 아이템 설명에 나오는 얻는 곳. 그림은 리소스팩 core/<id> (tools/gen_items.py)
-# 드롭은 dungeons.yml 의 {item: core, id: <재료 id>}
+# 드롭은 dungeons.yml 의 {item: core, id: <재료 id>}. use 는 쓰임새 설명 (없으면 승급·제작 재료)
 materials:
   ash:         {name: 잿빛 정수, from: 잿빛 회랑, color: "#b9b2c8"}
   frost:       {name: 서리 정수, from: 서리 묘소, color: "#7fdcff"}
@@ -65,6 +65,8 @@ materials:
   frost_crown: {name: 묘지기의 서리관, from: 서리 묘소의 보스, color: "#cfe4ff"}
   ember_heart: {name: 바르칸의 불심장, from: 잿불 왕좌의 보스, color: "#ff6a3c"}
   stone_heart: {name: 오르둔의 심핵, from: 거상 토벌, color: "#8fe07a"}
+  refine_stone: {name: 세공석, from: "장비 분해, 채광, 던전", use: 대장간(/대장간)에서 장비를 세공할 때 쓰는 돌., color: "#8ff0d0"}
+  engrave_stone: {name: 각인석, from: "토벌, 달그림자 사당", use: 끝까지 강화한 장비에 각인할 때 쓰는 돌., color: "#ffd76a"}
 
 # 무기 등급 (낮은 것부터). 강화 창에서 재료와 골드를 내고 다음 등급으로 승급한다. 강화 수치는 그대로 남는다.
 #   level        이 레벨 아래에서는 견습 무기만큼만 세다   power 기본 공격력 배율

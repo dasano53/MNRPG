@@ -17,6 +17,11 @@ public final class Enhancement {
         public double successAt(int level) {
             return successChance[Math.min(level, successChance.length - 1)];
         }
+
+        /** 모든 단계의 성공 확률을 bonus 만큼 올린 규칙 */
+        public Rules boosted(double bonus) {
+            return new Rules(attempts, nodes, maxLevel, destroyFrom, Arrays.stream(successChance).map(c -> Math.min(1, c + bonus)).toArray(), destroyChance);
+        }
     }
 
     public enum Result { SUCCESS, FAIL, DESTROYED, NO_ATTEMPTS, MAXED }

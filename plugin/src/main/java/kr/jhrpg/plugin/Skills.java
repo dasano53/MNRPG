@@ -166,11 +166,12 @@ public final class Skills implements Listener {
             return;
         }
         profile.setMana(profile.mana() - skill.mana());
-        cooldowns.start(key, (long) (skill.cooldownSec() * 1000));
+        var bonus = plugin.weapons().bonus(p.getInventory().getItemInMainHand());
+        cooldowns.start(key, (long) (skill.cooldownSec() * 1000 * (1 - bonus.cooldown())));
         if (skill.invulnSec() > 0) plugin.combat().grantInvuln(p, (long) (skill.invulnSec() * 1000));
 
         double skillMul = cfg.formula().skillMultiplier(profile)
-                * (1 + plugin.weapons().bonus(p.getInventory().getItemInMainHand()).skill());
+                * (1 + bonus.skill());
         double damage = plugin.weapons().damage(p) * skill.power() * skillMul;
         int color = cfg.weapons().get(weapon).color();
         switch (skill.type()) {

@@ -32,6 +32,7 @@ public record RpgConfig(
         Map<WeaponType, List<SkillDef>> skills,
         Map<String, SkillDef> skillById,
         PartyRules party,
+        Smithing smithing,
         Map<String, String> messages) {
 
     /** 파티: 최대 인원, 처치 보상을 나누는 거리, 함께한 사람 1명당 보상 보너스 비율 */
@@ -41,7 +42,45 @@ public record RpgConfig(
     public record WeaponDef(Material material, double damage, String model, int color) {}
 
     /** 무기 노드: ATTACK/CRIT/SKILL, 방어구·장신구 노드: HP(최대 체력 +)/DEFENSE(받는 피해 -)/ATTACK/CRIT */
-    public enum NodeEffect { ATTACK, CRIT, SKILL, HP, DEFENSE }
+    public enum NodeEffect { ATTACK, CRIT, SKILL, HP, DEFENSE, /** 권능 재사용 대기 감소. 세공·각인에만 쓴다 */ COOLDOWN }
+
+    /** 세공·각인 하나의 규칙. weapon/gear: 옵션마다 {가장 낮은 값, 가장 높은 값} */
+    public record RollRules(int lines, long gold, double goldStep, long goldMax, Map<NodeEffect, double[]> weapon, Map<NodeEffect, double[]> gear) {
+        static RollRules load(FileConfiguration c, String name) {
+            var s = "smithing." + name + ".";
+            long gold = c.getLong(s + "gold");
+            return new RollRules(Math.max(1, c.getInt(s + "lines", 1)), gold, Math.max(1, c.getDouble(s + "gold-step", 1)), c.getLong(s + "gold-max", gold),
+                    pool(c, "smithing." + name + "-weapon", EnumSet.of(NodeEffect.ATTACK, NodeEffect.CRIT, NodeEffect.SKILL, NodeEffect.COOLDOWN)),
+                    pool(c, "smithing." + name + "-gear", EnumSet.of(NodeEffect.HP, NodeEffect.DEFENSE, NodeEffect.ATTACK, NodeEffect.CRIT)));
+        }
+
+        private static Map<NodeEffect, double[]> pool(FileConfiguration c, String key, EnumSet<NodeEffect> allowed) {
+            var s = c.getConfigurationSection(key);
+            if (s == null || s.getKeys(false).isEmpty()) throw new IllegalArgumentException("config.yml: " + key + " 없음");
+            var out = new EnumMap<NodeEffect, double[]>(NodeEffect.class);
+            for (var id : s.getKeys(false)) {
+                var range = s.getDoubleList(id);
+                var effect = allowed.stream().filter(e -> e.name().equals(id)).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("config.yml: " + key + " 에 쓸 수 없는 효과: " + id));
+                if (range.size() != 2 || range.get(0) > range.get(1)) throw new IllegalArgumentException("config.yml: " + key + "." + id + " 는 [낮은 값, 높은 값]");
+                out.put(effect, new double[]{range.get(0), range.get(1)});
+            }
+            return Collections.unmodifiableMap(out);
+        }
+    }
+
+    /** 대장간. salvage: 장비 등급 id → 분해하면 나오는 세공석 */
+    public record Smithing(RollRules refine, RollRules engrave, Map<String, Integer> salvage,
+                           double successPerLevel, int helpSeconds, double helpRange) {
+        static Smithing load(FileConfiguration c) {
+            var salvage = new HashMap<String, Integer>();
+            var s = c.getConfigurationSection("smithing.salvage");
+            if (s != null) for (var id : s.getKeys(false)) salvage.put(id, Math.max(0, s.getInt(id)));
+            return new Smithing(RollRules.load(c, "refine"), RollRules.load(c, "engrave"), Map.copyOf(salvage),
+                    Math.max(0, c.getDouble("smithing.success-per-level", 0.003)), Math.max(30, c.getInt("smithing.help-seconds", 180)),
+                    Math.max(4, c.getDouble("smithing.help-range", 12)));
+        }
+    }
 
     public record NodeDef(String name, NodeEffect effect, double perLevel) {}
 
@@ -159,6 +198,7 @@ public record RpgConfig(
                 weapons, skills, Collections.unmodifiableMap(skillById),
                 new PartyRules(Math.max(2, c.getInt("party.max-size", 4)), Math.max(0, c.getDouble("party.share-range", 32)),
                         Math.max(0, c.getDouble("party.share-bonus", 0.1))),
+                Smithing.load(c),
                 messages);
     }
 

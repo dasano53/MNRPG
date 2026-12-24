@@ -27,8 +27,8 @@ import java.util.List;
  */
 public final class Weapons {
     /** 강화로 붙는 보너스. 강화 안 된 무기는 NONE */
-    public record Bonus(double attack, double crit, double skill) {
-        public static final Bonus NONE = new Bonus(0, 0, 0);
+    public record Bonus(double attack, double crit, double skill, double cooldown) {
+        public static final Bonus NONE = new Bonus(0, 0, 0, 0);
     }
 
     private final JhRpgPlugin plugin;
@@ -172,7 +172,7 @@ public final class Weapons {
         item.editPersistentDataContainer(pdc -> pdc.set(coreKey, PersistentDataType.STRING, part.id()));
         item.editMeta(meta -> {
             meta.displayName(line(part.name(), TextColor.color(part.color())));
-            meta.lore(lines(NamedTextColor.GRAY, "장비 승급(/강화)과 제작(/제작)에 쓰는 재료.", "얻는 곳: " + part.from()));
+            meta.lore(lines(NamedTextColor.GRAY, part.use(), "얻는 곳: " + part.from()));
         });
         return item;
     }
@@ -214,8 +214,14 @@ public final class Weapons {
 
     /** 재료와 골드를 꺼낸다. missing 이 null 일 때만 부른다. */
     void pay(Player p, Tier tier) {
+        takeParts(p, tier.cost());
+        plugin.profiles().get(p).spendGold(tier.gold());
+    }
+
+    /** 재료를 꺼낸다. 개수는 부르는 쪽에서 먼저 확인한다. */
+    void takeParts(Player p, java.util.Map<String, Integer> parts) {
         var contents = p.getInventory().getStorageContents();
-        tier.cost().forEach((id, need) -> {
+        parts.forEach((id, need) -> {
             int n = need;
             for (var item : contents) {
                 if (n == 0) break;
@@ -226,7 +232,6 @@ public final class Weapons {
             }
         });
         p.getInventory().setStorageContents(contents);
-        plugin.profiles().get(p).spendGold(tier.gold());
     }
 
     public Enhancement enhancement(ItemStack item) {
@@ -251,10 +256,7 @@ public final class Weapons {
 
     public Bonus bonus(ItemStack item) {
         if (of(item) == null) return Bonus.NONE;
-        return bonus(enhancement(item));
-    }
-
-    public Bonus bonus(Enhancement enh) {
+        var enh = enhancement(item);
         double attack = 0, crit = 0, skill = 0;
         var effects = plugin.config().nodeEffects();
         for (int i = 0; i < effects.size(); i++) {
@@ -265,7 +267,9 @@ public final class Weapons {
                 case SKILL -> skill += v;
             }
         }
-        return new Bonus(attack, crit, skill);
+        var rolls = plugin.rolls();
+        return new Bonus(attack + rolls.sum(item, NodeEffect.ATTACK), crit + rolls.sum(item, NodeEffect.CRIT),
+                skill + rolls.sum(item, NodeEffect.SKILL), rolls.sum(item, NodeEffect.COOLDOWN));
     }
 
     public static int total(Enhancement enh) {
@@ -295,7 +299,7 @@ public final class Weapons {
             lore.add(line("무기" + (tier.level() > 1 ? " · Lv." + tier.level() + " 부터 제 힘을 냄" : ""), LABEL));
             lore.add(DIVIDER);
             lore.add(stat("iron_sword", line(String.format("공격력 %.1f", def.damage() * tier.power()), NamedTextColor.WHITE)));
-            lore.addAll(enhanceLines(enh, cfg.nodeEffects()));
+            lore.addAll(enhanceLines(item, enh, cfg.nodeEffects()));
             lore.add(DIVIDER);
             lore.add(line("권능  F · ⇧F · Q · ⇧Q   (장착: /스킬)", LABEL));
             meta.lore(lore);
@@ -313,8 +317,8 @@ public final class Weapons {
         return Component.empty().decoration(TextDecoration.ITALIC, false).append(Ui.sprite(sprite)).append(Component.text(" ")).append(text);
     }
 
-    /** 구분선 + 강화 노드 + 남은 기회 */
-    List<Component> enhanceLines(Enhancement enh, List<RpgConfig.NodeDef> effects) {
+    /** 구분선 + 강화 노드 + 남은 기회 + 세공·각인 */
+    List<Component> enhanceLines(ItemStack item, Enhancement enh, List<RpgConfig.NodeDef> effects) {
         var rules = plugin.config().enhancement();
         var out = new ArrayList<Component>();
         out.add(DIVIDER);
@@ -328,6 +332,7 @@ public final class Weapons {
         }
         out.add(line("강화 기회  ", LABEL).append(line(enh.attemptsLeft() + "/" + rules.attempts(),
                 enh.attemptsLeft() > 0 ? NamedTextColor.WHITE : NamedTextColor.RED)));
+        for (var kind : Rolls.Kind.values()) out.addAll(plugin.rolls().lines(item, kind));
         return out;
     }
 
@@ -345,12 +350,19 @@ public final class Weapons {
 
     static String effectText(NodeEffect effect, double value) {
         return switch (effect) {
-            case ATTACK -> String.format("평타 +%.0f%%", value * 100);
-            case CRIT -> String.format("치명 +%.0f%%p", value * 100);
-            case SKILL -> String.format("스킬 +%.0f%%", value * 100);
-            case HP -> String.format("체력 +%.0f", value);
-            case DEFENSE -> String.format("피해 -%.0f%%", value * 100);
+            case ATTACK -> "평타 +" + num(value * 100) + "%";
+            case CRIT -> "치명 +" + num(value * 100) + "%p";
+            case SKILL -> "스킬 +" + num(value * 100) + "%";
+            case HP -> "체력 +" + num(value);
+            case DEFENSE -> "피해 -" + num(value * 100) + "%";
+            case COOLDOWN -> "권능 대기 -" + num(value * 100) + "%";
         };
+    }
+
+    /** 소수 첫째 자리까지, 딱 떨어지면 정수로 */
+    static String num(double v) {
+        var s = String.format(java.util.Locale.ROOT, "%.1f", v);
+        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
     }
 
     static Component line(String text, TextColor color) {

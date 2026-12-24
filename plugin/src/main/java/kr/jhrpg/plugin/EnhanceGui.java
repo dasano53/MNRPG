@@ -87,7 +87,7 @@ public final class EnhanceGui {
 
     public void open(Player p) {
         var cfg = plugin.config();
-        var rules = cfg.enhancement();
+        var rules = plugin.smith().rules(p);
         var item = p.getInventory().getItemInMainHand();
         if (!enhanceable(item)) {
             plugin.ui().show(p, Board.Art.FORGE, List.of(Ui.text(
@@ -111,6 +111,8 @@ public final class EnhanceGui {
         }
         info.add(line("기회 " + enh.attemptsLeft() + "/" + rules.attempts(), enh.attemptsLeft() > 0 ? NamedTextColor.GREEN : NamedTextColor.RED)
                 .append(line("  ·  " + gold + "G  ·  강화석 " + stones + "  ·  보호권 " + scrolls, NamedTextColor.WHITE)));
+        var skill = plugin.smith().bonusLine(p);
+        if (skill != null) info.add(skill);
         var body = List.of(Ui.text(info));
 
         var inputs = new ArrayList<DialogInput>();
@@ -124,8 +126,9 @@ public final class EnhanceGui {
             boolean max = level >= rules.maxLevel();
             boolean can = !max && enh.attemptsLeft() > 0;
             var tip = tip(p, item, i, scrolls > 0);
-            var label = line(def.name() + " +" + level + (max ? " (최대)" : " ▶ +" + (level + 1)),
-                    can ? NamedTextColor.YELLOW : NamedTextColor.GRAY);
+            boolean danger = can && level >= rules.destroyFrom() && scrolls == 0; // 보호권을 깜빡하고 누르지 않게 버튼에 바로 적는다
+            var label = line(def.name() + " +" + level + (max ? " (최대)" : " ▶ +" + (level + 1)) + (danger ? " 파괴 위험" : ""),
+                    danger ? NamedTextColor.RED : can ? NamedTextColor.YELLOW : NamedTextColor.GRAY);
             int node = i;
             buttons.add(plugin.ui().button(label, tip, 134, (pl, view) -> {
                 enhance(pl, node, Boolean.TRUE.equals(view.getBoolean("scroll")));
@@ -138,6 +141,9 @@ public final class EnhanceGui {
                     promoteTip(p, up), 134, this::promote));
         }
         if (up != null) buttons.addAll(craftButton());
+        buttons.add(plugin.ui().button(line("세공·각인·의뢰", NamedTextColor.AQUA), List.of(
+                line("장비에 무작위 옵션을 붙이거나 분해합니다.", NamedTextColor.WHITE),
+                line("대장장이에게 도움을 부탁할 수도 있습니다.", NamedTextColor.GRAY)), 134, plugin.smith()::open));
         plugin.ui().show(p, Board.Art.FORGE_ITEM, item, body, inputs, buttons, nodes, null);
     }
 
@@ -175,6 +181,7 @@ public final class EnhanceGui {
         }
         if (!Weapons.single(p)) return;
         plugin.weapons().pay(p, tier);
+        plugin.smith().worked(p, 20);
         var item = p.getInventory().getItemInMainHand();
         item = up.apply().apply(item);
         p.getInventory().setItemInMainHand(item);
@@ -190,7 +197,7 @@ public final class EnhanceGui {
     /** 노드 버튼 설명: 지금·다음 효과, 확률, 비용 */
     private List<Component> tip(Player p, ItemStack item, int node, boolean scroll) {
         var cfg = plugin.config();
-        var rules = cfg.enhancement();
+        var rules = plugin.smith().rules(p);
         var def = effects(item).get(node);
         int level = plugin.weapons().enhancement(item).node(node);
         var profile = plugin.profiles().get(p);
@@ -222,7 +229,7 @@ public final class EnhanceGui {
             return;
         }
         var cfg = plugin.config();
-        var rules = cfg.enhancement();
+        var rules = plugin.smith().rules(p);
         var def = effects(before).get(node);
         int old = plugin.weapons().enhancement(before).node(node);
         var name = before.getItemMeta().displayName();
@@ -257,7 +264,7 @@ public final class EnhanceGui {
     /** 재료를 쓰고 강화한다. 조건이 모자라 시도하지 못했으면 null. */
     private Enhancement.Result attempt(Player p, int node, boolean wantScroll) {
         var cfg = plugin.config();
-        var rules = cfg.enhancement();
+        var rules = plugin.smith().rules(p);
         var item = p.getInventory().getItemInMainHand();
         if (!enhanceable(item)) {
             p.sendMessage(cfg.message("enhance-no-weapon"));
@@ -289,6 +296,7 @@ public final class EnhanceGui {
         profile.spendGold(cost);
 
         var result = enh.attempt(node, useScroll, rules, ThreadLocalRandom.current());
+        plugin.smith().worked(p, 4 + 2 * level);
         var nodeName = effects(item).get(node).name();
         switch (result) {
             case SUCCESS -> {

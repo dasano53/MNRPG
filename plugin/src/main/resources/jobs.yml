@@ -8,6 +8,8 @@ exp-per-level: 40
 chance-per-level: 0.04
 
 mining:
+  # 광석을 캘 때 세공석이 나올 확률 = 이 값 * 그 광석의 stone (귀한 광석일수록 잘 나온다)
+  refine-stone: 0.05
   # 광석 블록: exp(직업 경험치), stone(강화석 나올 확률), amount(나올 때 개수)
   ores:
     COAL_ORE: {exp: 2, stone: 0.15}
