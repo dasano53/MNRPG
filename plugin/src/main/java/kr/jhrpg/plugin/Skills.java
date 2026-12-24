@@ -181,6 +181,8 @@ public final class Skills implements Listener {
             case LEAP -> leap(p, skill, damage, color);
             case GUARD -> guard(p, skill);
             case JUDGMENT -> judgment(p, skill, damage, color);
+            case FISSURE -> fissure(p, skill, damage);
+            case SWORDFALL -> swordfall(p, skill, damage);
         }
         if (skill.type() != RpgConfig.SkillType.LEAP) plugin.fxModels().play(skill.type(), p.getLocation(), skill.grade(), color);
     }
@@ -312,6 +314,54 @@ public final class Skills implements Listener {
             w.spawnParticle(Particle.END_ROD, center.clone().add(0, 1.5, 0), 40, 0.3, 1.5, 0.3, 0.05);
             w.playSound(center, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.2f);
         }, null, 17L);
+    }
+
+    /** 땅을 내리쳐 바라보는 쪽으로 불의 균열을 달리게 한다. 이펙트가 지나가는 순간 맞는다 (바르칸의 모델) */
+    private void fissure(Player p, SkillDef s, double damage) {
+        var start = Boss.ground(p.getLocation());
+        start.setPitch(0);
+        var dir = start.getDirection();
+        double scale = s.range() / Boss.FISSURE_LENGTH, perTick = Boss.FISSURE_PER_TICK * scale;
+        plugin.fxModels().play("jhfx_ember_fissure", start, (float) scale);
+        start.getWorld().playSound(start, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1f, 0.7f);
+        start.getWorld().playSound(start, Sound.ITEM_FIRECHARGE_USE, 1f, 0.6f);
+        var from = start.toVector();
+        var done = new java.util.HashSet<java.util.UUID>();
+        double[] front = {0};
+        p.getScheduler().runAtFixedRate(plugin, task -> {
+            front[0] = Math.min(s.range(), front[0] + perTick);
+            var to = from.clone().add(dir.clone().multiply(front[0]));
+            for (var target : enemiesNear(start, s.range() + 2)) {
+                if (distanceToSegment(target.getLocation().toVector(), from, to) > 1.8 || !done.add(target.getUniqueId())) continue;
+                hit(p, target, damage);
+                target.setVelocity(new Vector(0, 0.45, 0));
+                target.setFireTicks(Math.max(target.getFireTicks(), 60));
+            }
+            if (front[0] >= s.range()) task.cancel();
+        }, null, 1L, 1L);
+    }
+
+    /** 앞쪽 가장 가까운 적(없으면 5칸 앞)에게 거대한 검을 떨어뜨린다. 꽂히는 순간 범위 피해 */
+    private void swordfall(Player p, SkillDef s, double damage) {
+        var target = enemiesNear(p, 14).stream().filter(e -> inFront(p, e))
+                .min(java.util.Comparator.comparingDouble(e -> e.getLocation().distanceSquared(p.getLocation()))).orElse(null);
+        var at = Boss.ground(target != null ? target.getLocation() : Effects.inFront(p, 5, 0));
+        at.setYaw(p.getYaw());
+        at.setPitch(0);
+        plugin.fxModels().play("jhfx_ember_sword", at, (float) (s.range() / 2.4));
+        plugin.effects().ring(at, s.range(), 0xff6a2a, Boss.SWORD_HIT);
+        at.getWorld().playSound(at, Sound.ITEM_TRIDENT_THUNDER, 0.6f, 1.6f);
+        p.getScheduler().runDelayed(plugin, t -> {
+            for (var e : enemiesNear(at, s.range())) {
+                hit(p, e, damage);
+                e.setVelocity(new Vector(0, 0.5, 0));
+                e.setFireTicks(Math.max(e.getFireTicks(), 80));
+            }
+            var w = at.getWorld();
+            w.spawnParticle(Particle.FLAME, at.clone().add(0, 0.5, 0), 60, s.range() / 2, 0.4, s.range() / 2, 0.06);
+            w.playSound(at, Sound.BLOCK_ANVIL_LAND, 0.8f, 0.5f);
+            w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.8f);
+        }, null, Boss.SWORD_HIT);
     }
 
     private void guardOne(Player target, double reduction, long ms) {

@@ -112,7 +112,7 @@ public final class Combat implements Listener {
         // 평타 베기 궤적: 휘두를 때마다 기울기를 번갈아
         swingFlip = !swingFlip;
         plugin.effects().slash(Effects.inFront(p, 0.4, 1.3), p.getYaw(), swingFlip ? 0.9f : -0.9f,
-                1.9, cfg.weapons().get(weapon).color(), 120, 5);
+                1.9, cfg.weapons().get(weapon).color(), 120, 3, 4);
     }
 
     @EventHandler

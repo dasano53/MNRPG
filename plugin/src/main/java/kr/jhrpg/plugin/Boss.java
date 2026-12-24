@@ -234,7 +234,7 @@ final class Boss {
     }
 
     /** jhfx_ember_sword 모델에서 검이 땅에 꽂히는 틱 (gen_ember_lord.py 의 SWORD_LAND) */
-    private static final int SWORD_HIT = 10;
+    static final int SWORD_HIT = 10;
 
     /** 검의 비: 플레이어 발밑으로 거대한 검이 떨어진다. 2단계에서는 세 자루 더 */
     private void swords() {
@@ -294,7 +294,7 @@ final class Boss {
     }
 
     /** jhfx_ember_fissure 모델: 길이 14칸, 균열이 한 틱에 나아가는 칸 (gen_ember_lord.py 의 blocks, step) */
-    private static final double FISSURE_LENGTH = 14, FISSURE_PER_TICK = 0.05 / 0.035;
+    static final double FISSURE_LENGTH = 14, FISSURE_PER_TICK = 0.05 / 0.035;
 
     /** 균열 참격: 대상 쪽 길을 예고 → 내려치면 균열이 앞으로 달려 나간다. 2단계에서는 세 갈래 */
     private void fissure(Player target) {
@@ -469,7 +469,7 @@ final class Boss {
     }
 
     /** 뛰고 있어도 예고와 이펙트는 경기장 바닥 높이에 그린다 */
-    private Location ground(Location at) {
+    static Location ground(Location at) {
         for (int i = 0; i < 4 && at.getBlock().isPassable() && at.clone().subtract(0, 1, 0).getBlock().isPassable(); i++) at.subtract(0, 1, 0);
         at.setY(at.getBlock().isPassable() ? at.getBlockY() : at.getBlockY() + 1);
         return at;

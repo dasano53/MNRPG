@@ -94,8 +94,8 @@ HP_BASE = 0xE000      # hp_0..hp_20
 MP_BASE = 0xE020      # mp_0..mp_20
 SLOT_BASE = 0xE040    # 장착 칸 틀 4개 (F, ⇧F, Q, ⇧Q)
 SLOT_DIM = 0xE044     # 쿨타임 어둡게 덮개
-ICON_BASE = 0xE050    # 스킬 종류 아이콘 (DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD)
-SLOT_EMPTY = 0xE057
+ICON_BASE = 0xE050    # 스킬 종류 아이콘
+ICONS = ["DASH", "SLAM", "FLURRY", "VOLLEY", "HEAL", "LEAP", "GUARD", "JUDGMENT", "FISSURE", "SWORDFALL"]  # RpgConfig.SkillType 순서
 BANNER = 0xE060       # 상단 알림 틀
 SPACE = {0xF800 + i: -(1 << i) for i in range(10)} | {0xF810 + i: (1 << i) for i in range(10)}
 
@@ -184,6 +184,16 @@ def icon(kind):
     elif kind == "GUARD":
         d.polygon([(8, 1), (14, 3), (13, 10), (8, 15), (3, 10), (2, 3)], outline=W, fill=None)
         d.polygon([(8, 4), (11, 5), (10, 9), (8, 12), (6, 9), (5, 5)], fill=W)
+    elif kind == "JUDGMENT":
+        d.ellipse([1, 9, 14, 14], outline=W); d.polygon([(7, 0), (8, 0), (10, 11), (5, 11)], fill=W)
+    elif kind == "FISSURE":
+        for x, h in ((0, 4), (4, 7), (8, 10), (12, 14)):
+            d.polygon([(x, 14), (x + 2, 14 - h), (x + 3, 14)], fill=W)
+        d.line([0, 15, 15, 15], fill=W)
+    elif kind == "SWORDFALL":
+        d.rectangle([7, 0, 8, 3], fill=W); d.rectangle([4, 4, 11, 5], fill=W)
+        d.polygon([(6, 6), (9, 6), (9, 11), (8, 14), (7, 14), (6, 11)], fill=W)
+        d.line([1, 11, 3, 14], fill=W); d.line([14, 11, 12, 14], fill=W)
     return img
 
 
@@ -227,7 +237,7 @@ def main():
     for i, label in enumerate(["F", "^F", "Q", "^Q"]):
         previews.append(glyph(slot_frame(label), f"slot_{i}", SLOT_BASE + i, 15))
     glyph(slot_dim(), "slot_dim", SLOT_DIM, 15)
-    for i, kind in enumerate(["DASH", "SLAM", "FLURRY", "VOLLEY", "HEAL", "LEAP", "GUARD"]):
+    for i, kind in enumerate(ICONS):
         previews.append(glyph(icon(kind), f"icon_{kind.lower()}", ICON_BASE + i, 12))
     previews.append(glyph(banner(), "banner", BANNER, -4))
     providers.append({"type": "space", "advances": {chr(k): v for k, v in SPACE.items()}})

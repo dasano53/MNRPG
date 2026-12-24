@@ -13,7 +13,7 @@ final class Glyphs {
 
     static final int HP_BASE = 0xE000, MP_BASE = 0xE020;   // +0..+20
     static final int SLOT_BASE = 0xE040, SLOT_DIM = 0xE044;
-    static final int ICON_BASE = 0xE050;                   // RpgConfig.SkillType 순서 (DASH..GUARD)
+    static final int ICON_BASE = 0xE050;                   // RpgConfig.SkillType 순서 (DASH..SWORDFALL)
     static final int BANNER = 0xE060;
 
     static final int BAR_ADV = 81, SLOT_ADV = 23, ICON_ADV = 17;

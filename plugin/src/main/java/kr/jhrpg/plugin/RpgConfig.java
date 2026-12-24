@@ -54,7 +54,7 @@ public record RpgConfig(
         return stoneCost.length == 0 ? 0 : stoneCost[Math.min(level, stoneCost.length - 1)];
     }
 
-    public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD, JUDGMENT }
+    public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD, JUDGMENT, FISSURE, SWORDFALL }
 
     /** 권능 등급. COMMON 은 처음부터 알고, 나머지는 스킬 카드로 배운다. */
     public enum Grade {

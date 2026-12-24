@@ -58,6 +58,8 @@ party:
 # color: 스킬 이펙트 색. model: 리소스팩 아이템 모델 (packs/rpg, tools/gen_weapons.py 로 생성). 창은 TRIDENT 로 하면 던져져서 IRON_SWORD 사용
 weapons:
   SWORD: { material: IRON_SWORD, model: jhrpg:weapon/sword, color: "#ffc233", damage: 6 }
+  # 느리고 묵직하다: 도끼 아이템이라 공격 속도가 검의 60%쯤
+  GREATSWORD: { material: NETHERITE_AXE, model: jhrpg:weapon/greatsword, color: "#ff7a2a", damage: 11 }
   DAGGER: { material: IRON_SWORD, model: jhrpg:weapon/dagger, color: "#c07bff", damage: 4 }
   SPEAR: { material: IRON_SWORD, model: jhrpg:weapon/spear, color: "#5ff0e6", damage: 7 }
   AXE: { material: IRON_AXE, model: jhrpg:weapon/axe, color: "#ff6a4a", damage: 9 }
@@ -68,6 +70,7 @@ weapons:
 # 키: [1] F  [2] Shift+F  [3] Q  [4] Shift+Q  (RPG 무기를 들고 있을 때)
 # grade: COMMON(일반, 처음부터 앎) / RARE(희귀) / EPIC(영웅) / LEGENDARY(전설) — 희귀 이상은 스킬 카드 필요
 # type: DASH(돌진 베기) / SLAM(주변 강타) / FLURRY(연속 베기) / VOLLEY(화살 여러 발) / HEAL(주변 회복)
+#       FISSURE(앞으로 달리는 균열) / SWORDFALL(거대한 검 낙하, range = 폭발 반지름)
 #       LEAP(뛰어올라 내려찍기) / GUARD(주변 아군 받는 피해 power 비율만큼 감소, duration 초)
 # power: 스킬 계수(무기 공격력 * power * 스킬 배율), cooldown: 초, mana: 마나 소모, invuln: 시전 후 무적 초
 powers:
@@ -76,6 +79,11 @@ powers:
     - { id: rally, name: 결속의 외침, grade: COMMON, type: HEAL, power: 4, range: 8, cooldown: 20, mana: 30, desc: 주변 아군의 체력을 회복한다 }
     - { id: bulwark, name: 철벽 선언, grade: EPIC, type: GUARD, power: 0.4, range: 8, duration: 6, cooldown: 30, mana: 35, desc: 주변 아군이 받는 피해를 줄인다 }
     - { id: verdict, name: 심판의 마법진, grade: LEGENDARY, type: JUDGMENT, power: 3.5, range: 5, invuln: 1.5, cooldown: 25, mana: 40, desc: 발밑에 성스러운 마법진을 펼쳐 하늘의 빛으로 주변 적을 심판한다 (무적) }
+  GREATSWORD:
+    - { id: ember_fissure, name: 균열 참격, grade: COMMON, type: FISSURE, power: 1.6, range: 10, cooldown: 8, mana: 20, desc: 땅을 내리쳐 불의 균열을 앞으로 달리게 한다 }
+    - { id: blazing_rush, name: 업화 돌진, grade: COMMON, type: DASH, power: 1.5, range: 5, cooldown: 7, mana: 18, desc: 대검을 앞세워 돌진하며 크게 벤다 }
+    - { id: ember_dive, name: 잿불 낙하, grade: EPIC, type: LEAP, power: 2.6, range: 5, invuln: 0.8, cooldown: 16, mana: 30, desc: 뛰어올라 대검으로 내려찍는다 (무적) }
+    - { id: lords_blade, name: 군주의 검, grade: LEGENDARY, type: SWORDFALL, power: 4.8, range: 5, cooldown: 28, mana: 45, desc: 앞의 적에게 거대한 잿불 검을 떨어뜨린다 }
   DAGGER:
     - { id: flurry, name: 난도질, grade: COMMON, type: FLURRY, power: 0.5, hits: 5, range: 3, cooldown: 5, mana: 12, desc: 앞의 적을 빠르게 여러 번 벤다 }
     - { id: shadow_step, name: 그림자 걸음, grade: COMMON, type: DASH, power: 0.8, range: 7, invuln: 0.8, cooldown: 4, mana: 10, desc: 짧게 순간 이동하며 벤다 (무적) }
