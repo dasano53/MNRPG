@@ -10,7 +10,7 @@ import java.util.*;
 public record QuestConfig(Map<String, QuestDef> quests) {
 
     /** DAILY: 일일 의뢰 완료하기 */
-    public enum Type { KILL, LEVEL, DUNGEON, MINE, FISH, COOK, HERB, DAILY }
+    public enum Type { KILL, LEVEL, DUNGEON, MINE, FISH, COOK, HERB, ENHANCE, REFINE, DAILY }
 
     /** target 이 이것이면 종류를 가리지 않는다 */
     static final String ANY = "any";
@@ -30,7 +30,7 @@ public record QuestConfig(Map<String, QuestDef> quests) {
             try {
                 type = Type.valueOf(q.getString("type", "").toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException(where + ".type 잘못됨 (kill | level | dungeon | mine | fish | cook | daily)");
+                throw new IllegalArgumentException(where + ".type 잘못됨 " + java.util.Arrays.toString(Type.values()).toLowerCase(Locale.ROOT));
             }
             var target = q.getString("target");
             switch (type) {

@@ -9,6 +9,8 @@
 #   fish    물고기 amount 마리 낚기
 #   cook    요리 amount 번 (한꺼번에 여러 개 만들면 그만큼)
 #   herb    약초 amount 개 캐기 (cooking.yml 의 herbs)
+#   enhance 장비 강화 amount 번 (성공하지 않아도)
+#   refine  장비 세공 amount 번
 #   daily   일일 의뢰를 amount 개 완료
 # requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level, max-level: 받을 수 있는 레벨 범위 (넘으면 목록에서 사라진다)
 # daily: true 면 하루에 한 번씩 다시 받을 수 있다 (서버 시간 기준 자정에 초기화)
@@ -44,6 +46,58 @@ quests:
       gold: 500
       drops:
         - {item: protect_scroll, chance: 1}
+  # ── 안내: 강해지는 방법을 하나씩 알려 준다 ──
+  guide_mine:
+    name: "[안내] 강화석을 찾아서"
+    desc: 상인 미르에게서 곡괭이를 사서 쇠울림 광산의 광석을 캐세요. 캘 때 가끔 장비를 강화하는 강화석이 나옵니다.
+    type: mine
+    amount: 15
+    requires: [first_hunt]
+    rewards:
+      gold: 200
+      exp: 60
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 1}
+  guide_enhance:
+    name: "[안내] 첫 강화"
+    desc: 무기를 손에 들고 /강화 를 여세요. 옵션 하나를 끝까지(+8) 올리면 나중에 각인도 할 수 있습니다.
+    type: enhance
+    amount: 3
+    requires: [guide_mine]
+    rewards:
+      gold: 500
+      exp: 80
+      drops:
+        - {item: core, id: refine_stone, amount: 2, chance: 1}
+  guide_refine:
+    name: "[안내] 무작위의 돌"
+    desc: 장비를 들고 /대장간 에서 세공하면 무작위 옵션 두 줄이 붙습니다. 세공석은 안 쓰는 장비를 분해해도 나옵니다.
+    type: refine
+    amount: 1
+    requires: [guide_enhance]
+    rewards:
+      gold: 500
+      exp: 100
+      drops:
+        - {item: core, id: refine_stone, amount: 2, chance: 1}
+  guide_herb:
+    name: "[안내] 꽃을 캐는 법"
+    desc: 들판에 핀 꽃을 우클릭하고 잠깐 서 있으면 약초를 얻습니다. 색마다 다른 능력치를 올려 줍니다.
+    type: herb
+    amount: 5
+    requires: [first_hunt]
+    rewards: {gold: 200, exp: 60}
+  guide_cook:
+    name: "[안내] 약초 한 줌"
+    desc: 밭에서 감자 3개를 캐서 화덕(훈연기)을 우클릭하세요. 요리 창 아래에서 약초를 고르면 음식에 버프가 붙습니다.
+    type: cook
+    amount: 1
+    requires: [guide_herb]
+    rewards:
+      gold: 300
+      exp: 80
+      drops:
+        - {item: core, id: herb_ember, amount: 6, chance: 1}
   plateau_patrol:
     name: 고원 순찰
     desc: 솔바람 고원의 메마른 망령을 처치하세요.

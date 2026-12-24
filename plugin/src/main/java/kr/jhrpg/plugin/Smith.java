@@ -244,6 +244,7 @@ public final class Smith implements Listener, CommandExecutor {
         plugin.rolls().reroll(item, kind, skill(p) / plugin.jobsConfig().levelCap(), ThreadLocalRandom.current());
         p.getInventory().setItemInMainHand(item);
         worked(p, kind == Kind.REFINE ? 10 : 50);
+        if (kind == Kind.REFINE) plugin.quests().progress(p, QuestConfig.Type.REFINE, null, 1);
         boolean great = plugin.rolls().get(item, kind).stream().anyMatch(r -> r.grade() == RpgConfig.Grade.LEGENDARY);
         p.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.8f, 1.2f);
         p.playSound(p.getLocation(), great ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.9f, 1.2f);

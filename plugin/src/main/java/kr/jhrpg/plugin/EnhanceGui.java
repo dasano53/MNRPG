@@ -297,6 +297,7 @@ public final class EnhanceGui {
 
         var result = enh.attempt(node, useScroll, rules, ThreadLocalRandom.current());
         plugin.smith().worked(p, 4 + 2 * level);
+        plugin.quests().progress(p, QuestConfig.Type.ENHANCE, null, 1);
         var nodeName = effects(item).get(node).name();
         switch (result) {
             case SUCCESS -> {

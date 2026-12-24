@@ -134,3 +134,8 @@ shop:
   - {item: gear:copper_ring, price: 600}
   - {item: gear:wind_pendant, price: 600}
   - {item: gear:glass_earring, price: 600}
+  # 생활 직업 도구와, 대륙에서 구하기 어려운 요리 재료
+  - {item: iron_pickaxe, price: 200}
+  - {item: fishing_rod, price: 100}
+  - {item: bowl, amount: 4, price: 20}
+  - {item: honey_bottle, price: 60}
