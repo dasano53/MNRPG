@@ -17,13 +17,17 @@ import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
- * 보스 하나의 두뇌: 체력바, 패턴(대지 강타 / 돌진), 50% 부하 소환, 25% 광폭화.
+ * 보스 하나의 두뇌: 체력바, 패턴(설정의 patterns 순서), 50% 부하 소환, 2단계 변신, 25% 광폭화.
  * 패턴은 바닥에 붉은 예고를 먼저 그리고 windup 뒤에 판정한다 — 피할 수 있어야 한다.
  */
 final class Boss {
@@ -36,12 +40,12 @@ final class Boss {
     private final Dungeons.Run run;
     private final LivingEntity entity;
     private final MobDef def;
-    private final FxModels.Animator anim;
+    private FxModels.Animator anim; // 2단계에서 갈아입는다
     private final BossBar bar;
     private final ScheduledTask brain;
     private double sinceLast;
-    private boolean busy, summoned, enraged;
-    private int step; // 패턴 순서: 강타 → 돌진 → (낙하)
+    private boolean busy, summoned, enraged, phase2;
+    private int step; // 다음에 쓸 패턴 순번
 
     Boss(JhRpgPlugin plugin, Dungeons dungeons, Dungeons.Run run, LivingEntity entity, MobDef def) {
         this.plugin = plugin;
@@ -106,16 +110,26 @@ final class Boss {
             mob.setTarget(dungeons.nearest(run, entity.getLocation()));
         }
         if (busy) return;
+        if (!phase2 && b.phase2() != null && hp <= b.phase2().at()) {
+            transform();
+            return;
+        }
         sinceLast += TICK / 20.0;
         if (sinceLast < b.intervalSec() * (enraged ? 0.5 : 1)) return;
         sinceLast = 0;
         var target = dungeons.nearest(run, entity.getLocation());
         if (target == null) return;
-        int kinds = b.meteorCount() > 0 ? 3 : 2;
-        int next = step++ % kinds;
-        if (next == 2) meteor();
-        else if (next == 0 || target.getLocation().distance(entity.getLocation()) < 4) slam();
-        else charge(target);
+        switch (b.patterns().get(step++ % b.patterns().size())) {
+            case SLAM -> slam();
+            case CHARGE -> {
+                if (target.getLocation().distance(entity.getLocation()) < 4) slam();
+                else charge(target);
+            }
+            case METEOR -> meteor();
+            case FISSURE -> fissure(target);
+            case RING -> ring();
+            case SWORDS -> swords();
+        }
     }
 
     private void freeze(boolean frozen) {
@@ -170,10 +184,10 @@ final class Boss {
         int windup = (int) Math.round(b.chargeWindup() * 20);
         entity.getWorld().playSound(start, Sound.ENTITY_RAVAGER_STEP, 1.5f, 0.6f);
         int[] t = {0};
-        var hit = new HashSet<java.util.UUID>();
+        var hit = new HashSet<UUID>();
         entity.getScheduler().runAtFixedRate(plugin, task -> {
             if (t[0] < windup) {
-                warnLine(start, path, b.chargeDistance());
+                warnLine(start, path, b.chargeDistance(), 1);
                 t[0] += 2;
                 return;
             }
@@ -201,54 +215,229 @@ final class Boss {
         }, null, 1L, 2L);
     }
 
-    /** 낙하: 플레이어 발밑마다(남는 수는 무작위 자리) 원을 예고 → windup 뒤 그 원 안에 피해. 보스는 그동안 계속 움직인다. */
     /** icicle-fall 스프라이트에서 고드름이 땅에 닿는 프레임 */
     private static final int ICICLE_HIT = 24;
 
+    /** 얼음 낙하. 보스는 그동안 계속 움직인다 */
     private void meteor() {
         var b = def.boss();
-        busy = true;
         anim.play("cast");
+        rain(b.meteorCount(), b.meteorRadius(), b.meteorWindup(), b.meteorDamage(), ICICLE_HIT, 6,
+                s -> plugin.sprites().play(s, "icicle-fall", b.meteorRadius() * 2.2, 1, null),
+                s -> {
+                    var w = s.getWorld();
+                    w.spawnParticle(Particle.EXPLOSION, s.clone().add(0, 0.5, 0), 1);
+                    w.spawnParticle(Particle.SNOWFLAKE, s.clone().add(0, 1, 0), 40, b.meteorRadius() / 2, 0.8, b.meteorRadius() / 2, 0.05);
+                    w.playSound(s, Sound.BLOCK_GLASS_BREAK, 1.2f, 0.6f);
+                },
+                p -> p.setFreezeTicks(Math.max(p.getFreezeTicks(), 100))); // 서리: 잠깐 얼어붙는 화면
+    }
+
+    /** jhfx_ember_sword 모델에서 검이 땅에 꽂히는 틱 (gen_ember_lord.py 의 SWORD_LAND) */
+    private static final int SWORD_HIT = 10;
+
+    /** 검의 비: 플레이어 발밑으로 거대한 검이 떨어진다. 2단계에서는 세 자루 더 */
+    private void swords() {
+        var s = def.boss().swords();
+        freeze(true);
+        anim.play("swords");
+        rain(s.count() + (phase2 ? 3 : 0), s.radius(), s.windup(), s.damage(), SWORD_HIT, 16,
+                at -> plugin.fxModels().play("jhfx_ember_sword", at, (float) (s.radius() / 2.4)),
+                at -> {
+                    ember(at.clone().add(0, 0.5, 0), 25, s.radius() / 2);
+                    at.getWorld().playSound(at, Sound.BLOCK_ANVIL_LAND, 1f, 0.5f);
+                    at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.1f);
+                },
+                p -> p.setFireTicks(Math.max(p.getFireTicks(), 40)));
+    }
+
+    /**
+     * 플레이어 발밑마다(남는 수는 무작위 자리) 원을 예고 → windup 뒤 그 원 안에 피해.
+     * drop 은 떨어지는 그림이 땅에 닿는 순간이 피해와 겹치도록 lead 틱 먼저 부른다.
+     */
+    private void rain(int count, double radius, double windupSec, double damage, int lead, long rest,
+                      Consumer<Location> drop, Consumer<Location> impact, Consumer<Player> onHit) {
+        busy = true;
         var rnd = ThreadLocalRandom.current();
-        var spots = new java.util.ArrayList<Location>();
+        var spots = new ArrayList<Location>();
         for (var p : run.online()) {
-            if (spots.size() < b.meteorCount() && p.getWorld().equals(entity.getWorld()) && !p.isDead()) spots.add(p.getLocation());
+            if (spots.size() < count && p.getWorld().equals(entity.getWorld()) && !p.isDead()) spots.add(ground(p.getLocation()));
         }
         var c = entity.getLocation();
-        while (spots.size() < b.meteorCount()) {
+        while (spots.size() < count) {
             double a = rnd.nextDouble(Math.PI * 2), d = 3 + rnd.nextDouble(8);
             spots.add(c.clone().add(Math.cos(a) * d, 0, Math.sin(a) * d));
         }
         c.getWorld().playSound(c, Sound.ENTITY_EVOKER_PREPARE_ATTACK, 1.5f, 0.7f);
-        int windup = (int) Math.round(b.meteorWindup() * 20);
-        for (var s : spots) danger(s, b.meteorRadius(), windup);
+        int windup = (int) Math.round(windupSec * 20);
+        for (var s : spots) danger(s, radius, windup);
         int[] t = {0};
         entity.getScheduler().runAtFixedRate(plugin, task -> {
-            // 고드름이 땅에 닿는 프레임(ICICLE_HIT)이 피해 순간과 겹치게 미리 떨어뜨린다
-            if (t[0] <= windup - ICICLE_HIT && t[0] + 2 > windup - ICICLE_HIT) {
-                for (var s : spots) plugin.sprites().play(s, "icicle-fall", b.meteorRadius() * 2.2, 1, null);
-            }
+            if (t[0] <= windup - lead && t[0] + 2 > windup - lead) spots.forEach(drop);
             if (t[0] < windup) {
-                for (var s : spots) warnCircle(s, b.meteorRadius(), t[0] / (double) windup);
+                for (var s : spots) warnCircle(s, radius, t[0] / (double) windup);
                 t[0] += 2;
                 return;
             }
             task.cancel();
-            var hit = new HashSet<java.util.UUID>();
+            var hit = new HashSet<UUID>();
             for (var s : spots) {
-                var w = s.getWorld();
-                w.spawnParticle(Particle.EXPLOSION, s.clone().add(0, 0.5, 0), 1);
-                w.spawnParticle(Particle.SNOWFLAKE, s.clone().add(0, 1, 0), 40, b.meteorRadius() / 2, 0.8, b.meteorRadius() / 2, 0.05);
-                w.playSound(s, Sound.BLOCK_GLASS_BREAK, 1.2f, 0.6f);
-                for (var p : run.online()) {
-                    if (!p.getWorld().equals(w) || hit.contains(p.getUniqueId()) || p.getLocation().distance(s) > b.meteorRadius()) continue;
-                    hit.add(p.getUniqueId());
-                    p.damage(b.meteorDamage(), entity);
-                    p.setFreezeTicks(Math.max(p.getFreezeTicks(), 100)); // 서리: 잠깐 얼어붙는 화면
+                impact.accept(s);
+                for (var p : targets()) {
+                    if (p.getLocation().distance(s) > radius || !hit.add(p.getUniqueId())) continue;
+                    p.damage(damage, entity);
+                    onHit.accept(p);
                 }
             }
-            recover(6);
+            recover(rest);
         }, null, 1L, 2L);
+    }
+
+    /** jhfx_ember_fissure 모델: 길이 14칸, 균열이 한 틱에 나아가는 칸 (gen_ember_lord.py 의 blocks, step) */
+    private static final double FISSURE_LENGTH = 14, FISSURE_PER_TICK = 0.05 / 0.035;
+
+    /** 균열 참격: 대상 쪽 길을 예고 → 내려치면 균열이 앞으로 달려 나간다. 2단계에서는 세 갈래 */
+    private void fissure(Player target) {
+        var f = def.boss().fissure();
+        busy = true;
+        freeze(true);
+        var start = entity.getLocation();
+        var dir = target.getLocation().toVector().subtract(start.toVector()).setY(0);
+        if (dir.lengthSquared() < 1e-4) dir = start.getDirection().setY(0);
+        dir.normalize();
+        start.setDirection(dir);
+        entity.teleport(start);
+        anim.play("fissure");
+        start.getWorld().playSound(start, Sound.ENTITY_WARDEN_SONIC_CHARGE, 1.2f, 0.7f);
+        var dirs = new ArrayList<Vector>();
+        for (double deg : phase2 ? new double[]{-30, 0, 30} : new double[]{0}) dirs.add(dir.clone().rotateAroundY(Math.toRadians(deg)));
+        int windup = (int) Math.round(f.windup() * 20);
+        int[] t = {0};
+        double speed = FISSURE_PER_TICK * f.length() / FISSURE_LENGTH;
+        var hit = new HashSet<UUID>();
+        entity.getScheduler().runAtFixedRate(plugin, task -> {
+            if (t[0] < windup) {
+                for (var d : dirs) warnLine(start, d, f.length(), f.width());
+                t[0] += 2;
+                return;
+            }
+            if (t[0] - windup < 2) {
+                for (var d : dirs) plugin.fxModels().play("jhfx_ember_fissure", start.clone().setDirection(d), (float) (f.length() / FISSURE_LENGTH));
+                start.getWorld().playSound(start, Sound.ENTITY_GENERIC_EXPLODE, 1.3f, 0.6f);
+                start.getWorld().playSound(start, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.5f, 0.6f);
+            }
+            double back = (t[0] - windup) * speed - 0.5, front = (t[0] - windup + 2) * speed;
+            for (var p : targets()) {
+                var off = p.getLocation().toVector().subtract(start.toVector());
+                if (hit.contains(p.getUniqueId()) || Math.abs(off.getY()) > 3) continue;
+                for (var d : dirs) {
+                    double along = off.dot(d), aside = Math.abs(off.getX() * d.getZ() - off.getZ() * d.getX());
+                    if (along < back || along > Math.min(front, f.length()) || aside > f.width()) continue;
+                    hit.add(p.getUniqueId());
+                    p.damage(f.damage(), entity);
+                    p.setVelocity(new Vector(0, 0.75, 0));
+                    p.setFireTicks(Math.max(p.getFireTicks(), 40));
+                    break;
+                }
+            }
+            for (var d : dirs) ember(start.clone().add(d.clone().multiply(Math.min(front, f.length()))).add(0, 0.5, 0), 6, 0.6);
+            t[0] += 2;
+            if (front >= f.length()) {
+                task.cancel();
+                recover(14);
+            }
+        }, null, 1L, 2L);
+    }
+
+    /** jhfx_ember_ring / core 모델의 바깥 반지름(칸). core 는 고리의 안쪽 절반 */
+    private static final double RING_RADIUS = 9;
+    /** 2단계: 고리가 터진 뒤 안쪽이 터지기까지 */
+    private static final int CORE_DELAY = 26;
+
+    /** 불의 고리: 바깥 고리가 터지므로 보스 곁으로 파고들어야 한다. 2단계에서는 이어서 안쪽도 터진다 */
+    private void ring() {
+        var r = def.boss().ring();
+        busy = true;
+        freeze(true);
+        anim.play("ring");
+        var c = ground(entity.getLocation());
+        c.setPitch(0);
+        double inner = r.radius() / 2;
+        float scale = (float) (r.radius() / RING_RADIUS);
+        c.getWorld().playSound(c, Sound.BLOCK_BEACON_POWER_SELECT, 1.5f, 0.5f);
+        int windup = (int) Math.round(r.windup() * 20);
+        int[] t = {0};
+        entity.getScheduler().runAtFixedRate(plugin, task -> {
+            if (t[0] < windup) {
+                double progress = t[0] / (double) windup;
+                circle(c, inner);
+                circle(c, r.radius());
+                circle(c, inner + inner * progress);
+                t[0] += 2;
+                return;
+            }
+            if (t[0] - windup < 2) blast(c, "jhfx_ember_ring", scale, inner, r.radius(), r.damage());
+            if (phase2 && t[0] - windup < CORE_DELAY) {
+                warnCircle(c, inner, (t[0] - windup) / (double) CORE_DELAY);
+                t[0] += 2;
+                return;
+            }
+            task.cancel();
+            if (phase2) blast(c, "jhfx_ember_core", scale, 0, inner, r.damage());
+            recover(16);
+        }, null, 1L, 2L);
+    }
+
+    /** 반지름 from~to 고리 안의 플레이어에게 피해 + 위로 띄우기 */
+    private void blast(Location c, String model, float scale, double from, double to, double damage) {
+        plugin.fxModels().play(model, c, scale);
+        c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 0.7f);
+        c.getWorld().playSound(c, Sound.ITEM_FIRECHARGE_USE, 1.4f, 0.6f);
+        for (var p : targets()) {
+            var off = p.getLocation().toVector().subtract(c.toVector());
+            double d = Math.hypot(off.getX(), off.getZ());
+            if (d < from || d > to || Math.abs(off.getY()) > 3) continue;
+            p.damage(damage, entity);
+            p.setVelocity(new Vector(0, 0.8, 0));
+            p.setFireTicks(Math.max(p.getFireTicks(), 60));
+        }
+    }
+
+    /** 1단계 모델의 transform 에서 갑옷이 터지는 틱, 2단계 모델의 emerge 길이 (gen_ember_lord.py) */
+    private static final int ARMOR_BREAK = 37, EMERGE = 28;
+
+    /** 2단계: 무릎 꿇고 버티다 갑옷이 터지며 다른 모델로 바뀐다. 그동안은 무적 */
+    private void transform() {
+        phase2 = true;
+        busy = true;
+        freeze(true);
+        entity.setInvulnerable(true);
+        anim.play("transform");
+        var w = entity.getWorld();
+        w.playSound(entity.getLocation(), Sound.ENTITY_WARDEN_ROAR, 1.5f, 0.6f);
+        entity.getScheduler().runDelayed(plugin, t -> {
+            var c = ground(entity.getLocation());
+            c.setPitch(0);
+            anim.close();
+            anim = plugin.fxModels().attach(entity, def.boss().phase2().model());
+            anim.play("emerge");
+            bar.color(BossBar.Color.YELLOW);
+            run.notice(plugin.config().message("dungeon-phase2", ph("boss", def.name())), 3);
+            plugin.fxModels().play("jhfx_ember_core", c, 0.8f);
+            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.6f, 0.5f);
+            ember(c.clone().add(0, 2, 0), 120, 1.5);
+            for (var p : targets()) { // 피해 없이 밀어내기만
+                var away = p.getLocation().toVector().subtract(c.toVector()).setY(0);
+                if (away.length() > 6) continue;
+                if (away.lengthSquared() < 1e-4) away = new Vector(0, 0, 1);
+                p.setVelocity(away.normalize().multiply(1.3).setY(0.5));
+            }
+            entity.getScheduler().runDelayed(plugin, t2 -> {
+                entity.setInvulnerable(false);
+                sinceLast = 0;
+                recover(1);
+            }, null, EMERGE);
+        }, null, ARMOR_BREAK);
     }
 
     private void summon() {
@@ -274,7 +463,23 @@ final class Boss {
         }, null, ticks);
     }
 
-    /** 원형 예고: 테두리 + 안쪽이 progress 만큼 차오른다 */
+    /** 이 판에서 맞을 수 있는 플레이어 */
+    private List<Player> targets() {
+        return run.online().stream().filter(p -> p.getWorld().equals(entity.getWorld()) && !p.isDead()).toList();
+    }
+
+    /** 뛰고 있어도 예고와 이펙트는 경기장 바닥 높이에 그린다 */
+    private Location ground(Location at) {
+        for (int i = 0; i < 4 && at.getBlock().isPassable() && at.clone().subtract(0, 1, 0).getBlock().isPassable(); i++) at.subtract(0, 1, 0);
+        at.setY(at.getBlock().isPassable() ? at.getBlockY() : at.getBlockY() + 1);
+        return at;
+    }
+
+    private static void ember(Location at, int count, double spread) {
+        at.getWorld().spawnParticle(Particle.FLAME, at, count, spread, 0.4, spread, 0.06);
+        at.getWorld().spawnParticle(Particle.LAVA, at, count / 5, spread, 0.2, spread);
+    }
+
     /** 바닥 위험 장판: 예고 시간(ticks) 동안 한 번 재생되도록 빠르기를 맞춘다 */
     private void danger(Location c, double r, int ticks) {
         var sheet = plugin.sprites().sheet("danger-zone-ground");
@@ -283,25 +488,24 @@ final class Boss {
         plugin.sprites().play(c, "danger-zone-ground", r * 2.1, step, null);
     }
 
+    /** 원형 예고: 테두리 + 안쪽이 progress 만큼 차오른다 */
     private void warnCircle(Location c, double r, double progress) {
-        var w = c.getWorld();
-        int n = (int) (r * 10);
+        circle(c, r);
+        circle(c, r * progress);
+    }
+
+    private void circle(Location c, double r) {
+        int n = (int) (r * 9) + 1;
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2 * i / n;
-            w.spawnParticle(Particle.DUST, c.getX() + Math.cos(a) * r, c.getY() + 0.15, c.getZ() + Math.sin(a) * r, 1, WARN_DUST);
-        }
-        double fill = r * progress;
-        int m = (int) (fill * 8) + 1;
-        for (int i = 0; i < m; i++) {
-            double a = Math.PI * 2 * i / m;
-            w.spawnParticle(Particle.DUST, c.getX() + Math.cos(a) * fill, c.getY() + 0.15, c.getZ() + Math.sin(a) * fill, 1, WARN_DUST);
+            c.getWorld().spawnParticle(Particle.DUST, c.getX() + Math.cos(a) * r, c.getY() + 0.15, c.getZ() + Math.sin(a) * r, 1, WARN_DUST);
         }
     }
 
-    /** 직선 예고: 폭 2칸짜리 길의 양쪽 선 */
-    private void warnLine(Location start, Vector dir, double length) {
+    /** 직선 예고: 가운데에서 half 칸씩 떨어진 양쪽 선 */
+    private void warnLine(Location start, Vector dir, double length, double half) {
         var w = start.getWorld();
-        var side = new Vector(-dir.getZ(), 0, dir.getX()).multiply(1.0);
+        var side = new Vector(-dir.getZ(), 0, dir.getX()).multiply(half);
         for (double d = 0; d <= length; d += 0.5) {
             var p = start.clone().add(dir.clone().multiply(d)).add(0, 0.15, 0);
             w.spawnParticle(Particle.DUST, p.clone().add(side), 1, WARN_DUST);

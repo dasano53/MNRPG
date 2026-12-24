@@ -59,6 +59,31 @@ dungeons:
         - {item: gear, id: frost_pendant, chance: 0.08}
         - {item: gear, id: frost_earring, chance: 0.08}
 
+  ember_throne:
+    name: 잿불 왕좌
+    min-level: 15
+    arena-x: 600
+    countdown: 5
+    waves:
+      - [[cinder_soldier, 5]]
+      - [[cinder_soldier, 3], [cinder_knight, 2]]
+      - [[cinder_knight, 4]]
+    boss: ember_lord
+    rewards:
+      gold: 1800
+      exp: 1200
+      drops:
+        - {item: protect_scroll, amount: 4, chance: 0.8}
+        - {item: skill_card, grade: EPIC, chance: 0.4}
+        - {item: skill_card, grade: LEGENDARY, chance: 0.12}
+        # 전용 장비가 생길 때까지는 서리 장비를 더 잘 준다
+        - {item: gear, id: frost_helm, chance: 0.2}
+        - {item: gear, id: frost_plate, chance: 0.16}
+        - {item: gear, id: frost_legs, chance: 0.18}
+        - {item: gear, id: frost_boots, chance: 0.2}
+        - {item: gear, id: ember_ring, chance: 0.12}
+        - {item: gear, id: ember_earring, chance: 0.12}
+
 # 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
 # spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
 # drops 는 처치할 때마다 굴린다 (던전 drops 와 같은 형식)
@@ -185,6 +210,37 @@ mobs:
       charge: {distance: 14, windup: 0.7, damage: 11}
       meteor: {count: 5, radius: 2.6, windup: 1.4, damage: 12}
       summon: {mob: crypt_knight, count: 2}
+
+  # ── 잿불 왕좌 ──
+  cinder_soldier:
+    name: 재투성이 병사
+    type: HUSK
+    hp: 120
+    damage: 7
+    speed: 0.25
+  cinder_knight:
+    name: 잿불 기사
+    type: WITHER_SKELETON
+    hp: 200
+    damage: 9
+    speed: 0.25
+  ember_lord:
+    name: 잿불 군주 바르칸
+    type: ZOMBIE
+    hp: 1024
+    damage: 10
+    speed: 0.23
+    scale: 1.8
+    model: jhboss_ember_lord
+    # 균열 참격 → 불의 고리 → 검의 비. windup 은 모델 동작의 타격 시각과 맞춰져 있으니 바꾸면 어긋난다
+    # (tools/gen_ember_lord.py 의 HIT). 2단계: 균열 세 갈래, 고리 뒤에 안쪽도 폭발, 검 세 자루 추가
+    boss:
+      pattern-interval: 3.5
+      patterns: [fissure, ring, swords]
+      fissure: {length: 14, width: 1.6, windup: 1.1, damage: 16}
+      ring: {radius: 9, windup: 1.3, damage: 18}
+      swords: {count: 4, radius: 2.4, windup: 1.5, damage: 15}
+      phase2: {model: jhboss_ember_lord2, at: 0.5}
 
   # ── 사냥터 몬스터 ──
   thorn_spider:

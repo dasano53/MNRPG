@@ -49,7 +49,7 @@ def texture_source(img=None):
 class Model:
     def __init__(self, name, length=None, textures=None, out=None):
         """length 만 주면 "play" 애니메이션 하나. 여러 개는 anim(name, length, loop) 으로 만든다.
-        textures: [(이름, PIL 이미지)] — 없으면 흰 글로우 하나."""
+        textures: [(이름, PIL 이미지[, uv 폭, uv 높이])] — 없으면 흰 글로우 하나."""
         self.name, self.out = name, out or OUT
         self.textures = textures or [("fx", glow_texture())]
         self.anims = []
@@ -85,13 +85,18 @@ class Model:
                     return found
         return None
 
-    def cube(self, bone, frm, to, tex=0, sides=("north", "east", "south", "west", "up", "down")):
-        """sides 에 없는 면은 텍스처 없음(안 그림) — 평면 문양은 ("up", "down") 만"""
+    def cube(self, bone, frm, to, tex=0, sides=("north", "east", "south", "west", "up", "down"), uv=None, emit=0):
+        """sides 에 없는 면은 텍스처 없음(안 그림) — 평면 문양은 ("up", "down") 만.
+        uv: {면: [u0, v0, u1, v1] 또는 {"uv": .., "rotation": ..}} — 주면 거기 있는 면만 그린다. emit: 0~15 자체 발광"""
         faces = {f: {"uv": [0, 0, 16, 16], "texture": tex if f in sides else None}
                  for f in ("north", "east", "south", "west", "up", "down")}
+        if uv is not None:
+            faces = {f: {"uv": [0, 0, 0, 0], "texture": None} if f not in uv else
+                     {**(uv[f] if isinstance(uv[f], dict) else {"uv": uv[f]}), "texture": tex} for f in faces}
         e = {"name": "cube", "box_uv": False, "render_order": "default", "locked": False, "export": True,
              "scope": 0, "from": list(frm), "to": list(to), "autouv": 0, "color": 0,
-             "origin": [(a + b) / 2 for a, b in zip(frm, to)], "faces": faces, "type": "cube", "uuid": uid()}
+             "origin": [(a + b) / 2 for a, b in zip(frm, to)], "faces": faces, "type": "cube", "uuid": uid(),
+             "light_emission": emit}
         self.elements.append(e)
         self._node(bone)["children"].append(e["uuid"])
 
@@ -117,10 +122,10 @@ class Model:
             "unhandled_root_fields": {}, "resolution": {"width": 16, "height": 16},
             "elements": self.elements, "groups": self.groups, "outliner": self.outliner,
             "textures": [{"name": f"{tname}.png", "path": "", "folder": "", "namespace": "", "id": str(i),
-                          "group": "", "width": img.width, "height": img.height, "uv_width": 16, "uv_height": 16,
+                          "group": "", "width": img.width, "height": img.height, "uv_width": uvs[0] if uvs else 16, "uv_height": uvs[1] if uvs else 16,
                           "particle": False, "render_mode": "default", "render_sides": "auto", "visible": True,
                           "internal": True, "saved": False, "uuid": uid(), "source": texture_source(img)}
-                         for i, (tname, img) in enumerate(self.textures)],
+                         for i, (tname, img, *uvs) in enumerate(self.textures)],
             "animations": [{"uuid": uid(), "name": a["name"], "loop": a["loop"], "override": False,
                             "length": a["length"], "snapping": 20, "selected": False,
                             "anim_time_update": "", "blend_weight": "", "start_delay": "", "loop_delay": "",

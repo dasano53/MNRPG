@@ -18,7 +18,23 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public record BossDef(double intervalSec, double slamRadius, double slamWindup, double slamDamage,
                           double chargeDistance, double chargeWindup, double chargeDamage,
                           String summonMob, int summonCount,
-                          int meteorCount, double meteorRadius, double meteorWindup, double meteorDamage) {}
+                          int meteorCount, double meteorRadius, double meteorWindup, double meteorDamage,
+                          List<Pattern> patterns, Fissure fissure, Ring ring, Swords swords, Phase2 phase2) {}
+
+    /** 보스 공격 종류. patterns 에 적은 순서대로 돌아가며 쓴다 */
+    public enum Pattern { SLAM, CHARGE, METEOR, FISSURE, RING, SWORDS }
+
+    /** 앞으로 달려 나가는 균열. width 는 길 가운데에서 가장자리까지 */
+    public record Fissure(double length, double width, double windup, double damage) {}
+
+    /** 고리 모양 불기둥. 반지름의 절반 안쪽은 안전하다 */
+    public record Ring(double radius, double windup, double damage) {}
+
+    /** 발밑으로 떨어지는 검 */
+    public record Swords(int count, double radius, double windup, double damage) {}
+
+    /** 체력 비율이 at 이하가 되면 model 로 갈아입고 공격이 강해진다 */
+    public record Phase2(String model, double at) {}
 
     public record WaveEntry(String mob, int count) {}
 
@@ -59,7 +75,14 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                         b.getDouble("charge.distance", 10), b.getDouble("charge.windup", 0.8), b.getDouble("charge.damage", 8),
                         b.getString("summon.mob"), b.getInt("summon.count", 0),
                         b.getInt("meteor.count", 0), b.getDouble("meteor.radius", 2.5),
-                        b.getDouble("meteor.windup", 1.4), b.getDouble("meteor.damage", 8));
+                        b.getDouble("meteor.windup", 1.4), b.getDouble("meteor.damage", 8),
+                        patterns(b, where),
+                        new Fissure(b.getDouble("fissure.length", 14), b.getDouble("fissure.width", 1.6),
+                                b.getDouble("fissure.windup", 1.1), b.getDouble("fissure.damage", 10)),
+                        new Ring(b.getDouble("ring.radius", 9), b.getDouble("ring.windup", 1.3), b.getDouble("ring.damage", 10)),
+                        new Swords(b.getInt("swords.count", 4), b.getDouble("swords.radius", 2.4),
+                                b.getDouble("swords.windup", 1.5), b.getDouble("swords.damage", 10)),
+                        b.getString("phase2.model") == null ? null : new Phase2(b.getString("phase2.model"), b.getDouble("phase2.at", 0.5)));
             }
             if (m.getDouble("hp", 20) > 1024) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한)");
             mobs.put(id, new MobDef(id, m.getString("name", id), type, positive(m, "hp", 20, where),
@@ -120,6 +143,19 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                 c.getDouble("codex.bonus.hp", 1), c.getDouble("codex.bonus.attack", 0.005));
         return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(fields),
                 Collections.unmodifiableMap(mobs), cx);
+    }
+
+    /** patterns 를 적지 않으면 강타 → 돌진 (→ 낙하: meteor.count 가 있을 때) */
+    private static List<Pattern> patterns(ConfigurationSection b, String where) {
+        var names = b.getStringList("patterns");
+        if (names.isEmpty()) {
+            return b.getInt("meteor.count", 0) > 0 ? List.of(Pattern.SLAM, Pattern.CHARGE, Pattern.METEOR) : List.of(Pattern.SLAM, Pattern.CHARGE);
+        }
+        try {
+            return names.stream().map(n -> Pattern.valueOf(n.toUpperCase(Locale.ROOT))).toList();
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(where + ".boss.patterns 잘못됨: " + names + " (가능: " + Arrays.toString(Pattern.values()) + ")");
+        }
     }
 
     /** 드롭표. item: protect_scroll | skill_card(grade 필요) | gear(id 필요, gear.yml 의 장비) */

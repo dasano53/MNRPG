@@ -28,10 +28,15 @@ public class FxModels {
     /** speed: 재생 속도 (1 = 보통). 확인용으로 느리게 볼 때 쓴다 */
     public void play(SkillType type, Location at, Grade grade, int color, float speed) {}
 
+    /** 색이 칠해진 이펙트 모델을 이름으로 재생한다 (보스 공격 등). at 의 수평 방향이 모델의 앞 */
+    public void play(String model, Location at, float scale) {}
+
     /** 엔티티에 씌운 모델의 애니메이션을 재생한다 (모델이 없으면 아무것도 안 함) */
     public interface Animator {
         Animator NONE = anim -> {};
         void play(String animation);
+        /** 모델을 벗긴다 (다른 모델로 갈아입힐 때) */
+        default void close() {}
     }
 
     /** 엔티티에 BetterModel 모델을 씌운다. 없으면 바닐라 모습 그대로. */
@@ -64,18 +69,35 @@ public class FxModels {
                 return Animator.NONE;
             }
             var tracker = renderer.create(kr.toxicity.model.api.bukkit.platform.BukkitAdapter.adapt(entity));
-            return anim -> tracker.animate(anim, kr.toxicity.model.api.animation.AnimationModifier.DEFAULT_WITH_PLAY_ONCE);
+            return new Animator() {
+                @Override
+                public void play(String anim) {
+                    tracker.animate(anim, kr.toxicity.model.api.animation.AnimationModifier.DEFAULT_WITH_PLAY_ONCE);
+                }
+
+                @Override
+                public void close() {
+                    tracker.close();
+                }
+            };
+        }
+
+        @Override
+        public void play(String model, Location at, float scale) {
+            play(model, at, scale, 0xFFFFFF, 1f);
         }
 
         @Override
         public void play(SkillType type, Location at, Grade grade, int color, float speed) {
-            var name = "jhfx_" + type.name().toLowerCase(Locale.ROOT);
+            play("jhfx_" + type.name().toLowerCase(Locale.ROOT), at, scale(grade), color, speed);
+        }
+
+        private void play(String name, Location at, float s, int color, float speed) {
             var renderer = kr.toxicity.model.api.BetterModel.modelOrNull(name);
             if (renderer == null) return;
             var loc = at.clone();
             loc.setPitch(0);
             var tracker = renderer.create(kr.toxicity.model.api.bukkit.platform.BukkitAdapter.adapt(loc));
-            float s = scale(grade);
             tracker.scaler(kr.toxicity.model.api.tracker.ModelScaler.value(s));
             for (var p : loc.getWorld().getPlayers()) {
                 if (p.getLocation().distanceSquared(loc) <= VIEW * VIEW) {

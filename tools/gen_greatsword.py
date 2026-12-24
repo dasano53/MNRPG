@@ -322,7 +322,8 @@ def render(qs, m, t, size, scale, bg=(58, 60, 70)):
         z = o[2] + a[2] * s + b[2] * r
         ok = (s >= 0) & (s < 1) & (r >= 0) & (r < 1) & (z > zb[y0:y1, x0:x1])
         c = tex[np.clip((r * tex.shape[0]).astype(int), 0, tex.shape[0] - 1), np.clip((s * tex.shape[1]).astype(int), 0, tex.shape[1] - 1)]
-        img[y0:y1, x0:x1][ok] = (c * k)[ok]
+        if c.shape[-1] == 4: ok &= c[..., 3] > 127           # 투명한 칸은 건너뛴다
+        img[y0:y1, x0:x1][ok] = (c[..., :3] * k)[ok]
         zb[y0:y1, x0:x1][ok] = z[ok]
     return Image.fromarray(img.clip(0, 255).astype(np.uint8))
 

@@ -134,6 +134,7 @@ messages:
   dungeon-boss: "<dark_red><bold><boss></bold></dark_red><white> 이(가) 깨어났습니다!"
   dungeon-summon: "<red><boss></red><white> 이(가) 부하를 불러냅니다!"
   dungeon-enrage: "<dark_red><boss></dark_red><white> 이(가) 광폭해집니다!"
+  dungeon-phase2: "<gold><bold><boss></bold></gold><red>의 갑옷이 깨지고 불씨가 드러났습니다!</red>"
   dungeon-clear: "<gold><bold>던전 클리어!</bold></gold> <white>잠시 후 돌아갑니다"
   dungeon-reward: "<gold>보상</gold> <white><list>"
   dungeon-left: "<gray>던전에서 나왔습니다."
