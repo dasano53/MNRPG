@@ -219,6 +219,7 @@ mobs:
     damage: 6
     speed: 0.25
     model: jhmob_cinder_soldier
+    slash: "#ff8a4a"   # 평타 궤적 색 (없으면 흰빛)
   cinder_knight:
     name: 잿불 기사
     type: WITHER_SKELETON
@@ -226,6 +227,7 @@ mobs:
     damage: 8
     speed: 0.25
     model: jhmob_cinder_knight
+    slash: "#ff8a4a"   # 평타 궤적 색 (없으면 흰빛)
   ember_lord:
     name: 잿불 군주 바르칸
     type: ZOMBIE

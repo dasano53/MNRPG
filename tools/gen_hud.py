@@ -21,7 +21,7 @@ J = PACK / "jhrpg"
 
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
 
 
 def save(img, path):
@@ -55,6 +55,13 @@ def slash_layers(size=64):
                 if k > 0.72 and t > 0.15:
                     core.putpixel((x, y), (255, 255, 255, min(255, int(a * 1.0))))
     return body, core
+
+
+def soft_slash_layers():
+    """몬스터용 베기: 같은 모양을 훨씬 옅게, 흰 심 없이 (아이템 색으로는 투명도를 바꿀 수 없어 그림을 따로 둔다)"""
+    body, core = slash_layers()
+    body.putalpha(body.getchannel("A").point(lambda a: int(a * 0.4)))
+    return body, Image.new("RGBA", core.size, (0, 0, 0, 0))
 
 
 def ring_layers(size=64):
@@ -220,6 +227,7 @@ def banner():
 def main():
     previews = []
     previews.append(write_fx("slash", slash_layers()))
+    previews.append(write_fx("slash_soft", soft_slash_layers()))
     previews.append(write_fx("ring", ring_layers()))
 
     providers = []

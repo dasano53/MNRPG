@@ -41,12 +41,21 @@ public final class Effects {
 
     /** life: 나타나서 사라질 때까지의 틱. 휘두르는 시간(ticks)보다 1 이상 커야 끝까지 돈다 */
     public void slash(Location center, float yawDeg, float roll, double radius, int color, float sweepDeg, int ticks, int life) {
+        slash("jhrpg:fx/slash", center, yawDeg, roll, radius, color, sweepDeg, ticks, life);
+    }
+
+    /** 몬스터의 평타 궤적: 플레이어 것(4틱)보다 옅고 짧다(3틱) */
+    public void mobSlash(Location center, float yawDeg, float roll, double radius, int color) {
+        slash("jhrpg:fx/slash_soft", center, yawDeg, roll, radius, color, 120, 2, 3);
+    }
+
+    private void slash(String model, Location center, float yawDeg, float roll, double radius, int color, float sweepDeg, int ticks, int life) {
         float s = (float) (radius / SLASH_R);
         float yaw = (float) Math.toRadians(yawDeg);
         float half = (float) Math.toRadians(sweepDeg / 2);
         var start = new Transformation(new Vector3f(), rot(yaw + half, roll), new Vector3f(s * 0.75f), new Quaternionf());
         var end = new Transformation(new Vector3f(), rot(yaw - half, roll), new Vector3f(s), new Quaternionf());
-        play(center, "jhrpg:fx/slash", color, start, end, ticks, life);
+        play(center, model, color, start, end, ticks, life);
     }
 
     /** 플레이어 발 기준 앞으로 forward, 위로 up 만큼 떨어진 지점 (수평 방향만 본다) */

@@ -2,20 +2,23 @@ package kr.jhrpg.plugin;
 
 import kr.jhrpg.plugin.DungeonConfig.MobDef;
 import org.bukkit.Particle;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityRemoveEvent;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * 일반 몬스터의 3D 모델 (dungeons.yml 의 mobs.<id>.model). 보스 모델은 Boss 가 직접 다룬다.
+ * 일반 몬스터의 3D 모델(dungeons.yml 의 mobs.<id>.model)과 평타 베기 궤적(slash 색). 보스는 Boss 가 직접 다룬다.
  * 모델에 있어야 하는 동작: idle, walk (BetterModel 이 알아서 재생) / spawn, attack, death (여기서 재생)
  */
 final class MobModels implements Listener {
@@ -39,6 +42,20 @@ final class MobModels implements Listener {
     public void onAttack(EntityDamageByEntityEvent e) {
         var anim = models.get(e.getDamager().getUniqueId());
         if (anim != null) anim.play("attack");
+        if (e.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK && e.getDamager() instanceof LivingEntity mob) slash(mob, e.getEntity());
+    }
+
+    /** 모델의 attack 동작에서 칼이 내려오는 순간에 맞춰 맞은 대상 쪽으로 옅은 궤적을 그린다 */
+    private void slash(LivingEntity mob, Entity victim) {
+        var id = Mobs.idOf(mob);
+        var def = id == null ? null : plugin.dungeonConfig().mobs().get(id);
+        if (def == null || def.boss() != null) return;
+        var to = victim.getLocation().toVector().subtract(mob.getLocation().toVector()).setY(0);
+        if (to.lengthSquared() < 1e-4) return;
+        var at = mob.getLocation().setDirection(to);
+        at.add(to.normalize().multiply(0.5)).add(0, mob.getHeight() * 0.6, 0);
+        float roll = ThreadLocalRandom.current().nextBoolean() ? 0.7f : -0.7f;
+        mob.getScheduler().runDelayed(plugin, t -> plugin.effects().mobSlash(at, at.getYaw(), roll, 1.6 * def.scale(), def.slashColor()), null, 2L);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

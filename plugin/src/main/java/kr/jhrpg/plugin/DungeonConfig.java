@@ -13,7 +13,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public record CodexRules(int kills, int bossKills, double hp, double attack) {}
 
     public record MobDef(String id, String name, EntityType type, double hp, double damage, double speed,
-                         double scale, String model, BossDef boss) {}
+                         double scale, String model, int slashColor, BossDef boss) {}
 
     public record BossDef(double intervalSec, double slamRadius, double slamWindup, double slamDamage,
                           double chargeDistance, double chargeWindup, double chargeDamage,
@@ -87,7 +87,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
             if (m.getDouble("hp", 20) > 1024) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한)");
             mobs.put(id, new MobDef(id, m.getString("name", id), type, positive(m, "hp", 20, where),
                     m.getDouble("damage", 2), m.getDouble("speed", 0.25), m.getDouble("scale", 1),
-                    m.getString("model"), boss));
+                    m.getString("model"), color(m.getString("slash", "#dfe6ee"), where + ".slash"), boss));
         }
         for (var mob : mobs.values()) {
             if (mob.boss() != null && mob.boss().summonMob() != null && !mobs.containsKey(mob.boss().summonMob()))
@@ -143,6 +143,11 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                 c.getDouble("codex.bonus.hp", 1), c.getDouble("codex.bonus.attack", 0.005));
         return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(fields),
                 Collections.unmodifiableMap(mobs), cx);
+    }
+
+    private static int color(String hex, String where) {
+        if (!hex.matches("#[0-9a-fA-F]{6}")) throw new IllegalArgumentException(where + " 는 #RRGGBB 형식: " + hex);
+        return Integer.parseInt(hex.substring(1), 16);
     }
 
     /** patterns 를 적지 않으면 강타 → 돌진 (→ 낙하: meteor.count 가 있을 때) */
