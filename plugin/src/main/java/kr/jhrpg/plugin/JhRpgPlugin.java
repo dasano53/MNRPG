@@ -81,6 +81,9 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(parties, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
+        var menu = new Menu(this);
+        pm.registerEvents(menu, this);
+        getCommand("menu").setExecutor(menu);
         getCommand("quest").setExecutor(quests);
         getCommand("accessory").setExecutor(gear);
         getCommand("codex").setExecutor(codex);

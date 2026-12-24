@@ -109,9 +109,12 @@ SPACE = {0xF800 + i: -(1 << i) for i in range(10)} | {0xF810 + i: (1 << i) for i
 
 BAR_W, BAR_H = 80, 9
 SLOT = 22
-FRAME_DARK = (24, 22, 30, 235)
-GOLD = (214, 172, 84, 255)
-GOLD_D = (130, 96, 40, 255)
+# 색은 창 그림(emblems.py)의 갈색 판·금테와 맞춘다
+FRAME_DARK = (29, 23, 20, 240)
+INK = (13, 10, 9, 255)
+GOLD_L = (246, 222, 160, 255)
+GOLD = (196, 158, 92, 255)
+GOLD_D = (112, 84, 48, 255)
 
 # 3x5 픽셀 글자 (키 표시용)
 TINY = {
@@ -131,16 +134,23 @@ def tiny_text(img, x, y, text, color):
 
 
 def bar(fill, base, glow):
-    """체력/마나 막대: 금테 + 어두운 바탕 + fill/20 만큼 채움"""
+    """체력/마나 막대: 금테 + 어두운 바탕 + fill/20 만큼 채움 (아래쪽은 어둡게, 네 칸마다 눈금)"""
     img = Image.new("RGBA", (BAR_W, BAR_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, BAR_W - 1, BAR_H - 1], fill=FRAME_DARK, outline=GOLD_D)
+    d.rectangle([1, 1, BAR_W - 2, BAR_H - 2], outline=INK)
+    d.line([3, 0, BAR_W - 4, 0], fill=GOLD)
+    for x in (0, BAR_W - 1):                          # 양 끝 가운데의 금 장식
+        d.line([x, 3, x, BAR_H - 4], fill=GOLD_L)
     d.point([(0, 0), (BAR_W - 1, 0), (0, BAR_H - 1), (BAR_W - 1, BAR_H - 1)], fill=(0, 0, 0, 0))
     inner = BAR_W - 4
     w = round(inner * fill / 20)
     if w > 0:
         d.rectangle([2, 2, 1 + w, BAR_H - 3], fill=base)
         d.line([2, 2, 1 + w, 2], fill=glow)          # 윗줄 하이라이트
+        d.line([2, BAR_H - 3, 1 + w, BAR_H - 3], fill=tuple(round(c * 0.6) for c in base[:3]) + (255,))
+        for x in range(2 + inner // 4, 2 + w, inner // 4):
+            d.line([x, 3, x, BAR_H - 4], fill=tuple(round(c * 0.75) for c in base[:3]) + (255,))
     return img
 
 
@@ -148,11 +158,15 @@ def slot_frame(label):
     img = Image.new("RGBA", (SLOT, SLOT), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, SLOT - 1, SLOT - 1], fill=FRAME_DARK, outline=GOLD_D)
-    d.rectangle([1, 1, SLOT - 2, SLOT - 2], outline=(60, 54, 70, 255))
-    for (x, y) in [(0, 0), (SLOT - 1, 0), (0, SLOT - 1), (SLOT - 1, SLOT - 1)]:
-        img.putpixel((x, y), GOLD)                    # 금색 모서리
+    d.rectangle([1, 1, SLOT - 2, SLOT - 2], outline=INK)
+    for sx in (0, SLOT - 1):                          # 꺾인 금색 모서리
+        for sy in (0, SLOT - 1):
+            ix, iy = (1 if sx == 0 else -1), (1 if sy == 0 else -1)
+            d.line([sx, sy, sx + ix * 4, sy], fill=GOLD)
+            d.line([sx, sy, sx, sy + iy * 4], fill=GOLD)
+            img.putpixel((sx, sy), GOLD_L)
     # 왼쪽 아래 키 표시
-    d.rectangle([1, SLOT - 8, 3 + 4 * len(label), SLOT - 2], fill=(10, 10, 14, 255))
+    d.rectangle([1, SLOT - 8, 3 + 4 * len(label), SLOT - 2], fill=INK)
     tiny_text(img, 2, SLOT - 7, label, GOLD)
     return img
 
@@ -213,11 +227,11 @@ def banner():
     for x in range(w):
         edge = min(x, w - 1 - x)
         a = int(200 * min(1, edge / 40))
-        d.line([x, 3, x, h - 4], fill=(16, 14, 22, a))
+        d.line([x, 3, x, h - 4], fill=FRAME_DARK[:3] + (a,))
     for x in range(20, w - 20):
         edge = min(x - 20, w - 21 - x)
         a = int(255 * min(1, edge / 30))
-        img.putpixel((x, 2), GOLD[:3] + (a,))
+        img.putpixel((x, 2), GOLD_L[:3] + (a,))
         img.putpixel((x, h - 3), GOLD_D[:3] + (a,))
     # 가운데 위아래 마름모 장식
     for cx, cy in [(w // 2, 2), (w // 2, h - 3)]:

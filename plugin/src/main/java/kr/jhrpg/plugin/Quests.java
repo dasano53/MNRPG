@@ -279,8 +279,9 @@ public final class Quests implements Listener, CommandExecutor {
         var done = read(p, doneKey);
         var state = state(p, q, active, done);
         var body = new ArrayList<DialogBody>();
-        body.add(Ui.text(title(q, state), Component.empty(), Weapons.line(q.desc(), NamedTextColor.WHITE)));
-        body.add(Ui.text(goal(p, q, state, active, 20), status(p, q, state, done)));
+        body.add(Ui.text(title(q, state), Weapons.line(q.desc(), NamedTextColor.WHITE),
+                goal(p, q, state, active, 16).append(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)).append(status(p, q, state, done)),
+                rewardLine(q)));
         body.addAll(rewardBody(q));
         var buttons = new ArrayList<ActionButton>();
         switch (state) {
@@ -311,16 +312,20 @@ public final class Quests implements Listener, CommandExecutor {
                 folded ? pl -> openFolded(pl, state) : this::open);
     }
 
-    /** 상세 창의 보상: 골드·경험치는 글로, 아이템은 그림으로 */
-    private List<DialogBody> rewardBody(QuestDef q) {
+    /** 상세 창의 보상 중 골드·경험치 */
+    private static Component rewardLine(QuestDef q) {
         var r = q.rewards();
         var money = new ArrayList<Component>();
         if (r.gold() > 0) money.add(Weapons.line(r.gold() + "G", NamedTextColor.GOLD));
         if (r.exp() > 0) money.add(Weapons.line("경험치 " + r.exp(), NamedTextColor.GREEN));
+        return Weapons.line("보상  ", NamedTextColor.GRAY)
+                .append(Component.join(JoinConfiguration.separator(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)), money));
+    }
+
+    /** 상세 창의 보상 중 아이템은 그림으로 */
+    private List<DialogBody> rewardBody(QuestDef q) {
         var out = new ArrayList<DialogBody>();
-        out.add(Ui.text(Weapons.line("──── 보상 ────", NamedTextColor.GOLD),
-                Component.join(JoinConfiguration.separator(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)), money)));
-        for (var d : r.drops()) {
+        for (var d : q.rewards().drops()) {
             ItemStack item;
             Component name;
             switch (d.item()) {

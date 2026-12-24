@@ -8,6 +8,7 @@ import kr.jhrpg.plugin.RpgConfig.NodeEffect;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -135,18 +136,51 @@ public final class Weapons {
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));
 
             var lore = new ArrayList<Component>();
-            lore.add(line("공격력 " + (int) def.damage(), NamedTextColor.GRAY));
-            lore.add(line("권능 장착: /스킬  ·  F / ⇧F / Q / ⇧Q", NamedTextColor.AQUA));
-            lore.add(Component.empty());
-            var effects = cfg.nodeEffects();
-            for (int i = 0; i < effects.size(); i++) {
-                lore.add(line(effects.get(i).name() + " " + stars(enh.node(i), cfg.enhancement().maxLevel())
-                        + "  " + effectText(effects.get(i).effect(), effects.get(i).perLevel() * enh.node(i)),
-                        enh.node(i) > 0 ? NamedTextColor.YELLOW : NamedTextColor.DARK_GRAY));
-            }
-            lore.add(line("남은 강화 기회 " + enh.attemptsLeft() + "/" + cfg.enhancement().attempts(), NamedTextColor.GRAY));
+            lore.add(line("무기", LABEL));
+            lore.add(DIVIDER);
+            lore.add(stat("iron_sword", line("공격력 " + (int) def.damage(), NamedTextColor.WHITE)));
+            lore.addAll(enhanceLines(enh, cfg.nodeEffects()));
+            lore.add(DIVIDER);
+            lore.add(line("권능  F · ⇧F · Q · ⇧Q   (장착: /스킬)", LABEL));
             meta.lore(lore);
         });
+    }
+
+    // ── 아이템 설명 (무기·방어구·장신구 공용) ──
+
+    static final TextColor LABEL = TextColor.color(0xA89070);
+    static final Component DIVIDER = Component.text(" ".repeat(36), TextColor.color(0x685236))
+            .decoration(TextDecoration.ITALIC, false).decorate(TextDecoration.STRIKETHROUGH);
+
+    /** 작은 그림 + 능력치 한 줄 */
+    static Component stat(String sprite, Component text) {
+        return Component.empty().decoration(TextDecoration.ITALIC, false).append(Ui.sprite(sprite)).append(Component.text(" ")).append(text);
+    }
+
+    /** 구분선 + 강화 노드 + 남은 기회 */
+    List<Component> enhanceLines(Enhancement enh, List<RpgConfig.NodeDef> effects) {
+        var rules = plugin.config().enhancement();
+        var out = new ArrayList<Component>();
+        out.add(DIVIDER);
+        for (int i = 0; i < effects.size(); i++) {
+            int level = enh.node(i);
+            var e = effects.get(i);
+            var row = line(e.name() + "  ", level > 0 ? NamedTextColor.GOLD : NamedTextColor.GRAY)
+                    .append(line("★".repeat(level), NamedTextColor.YELLOW))
+                    .append(line("☆".repeat(Math.max(0, rules.maxLevel() - level)), NamedTextColor.DARK_GRAY));
+            out.add(level > 0 ? row.append(line("  " + effectText(e.effect(), e.perLevel() * level), NamedTextColor.WHITE)) : row);
+        }
+        out.add(line("강화 기회  ", LABEL).append(line(enh.attemptsLeft() + "/" + rules.attempts(),
+                enh.attemptsLeft() > 0 ? NamedTextColor.WHITE : NamedTextColor.RED)));
+        return out;
+    }
+
+    /** 가지고 있던 장비의 이름·설명을 지금 형식으로 다시 그린다 (접속할 때) */
+    void refreshInventory(Player p) {
+        for (var item : p.getInventory()) {
+            if (of(item) != null) redraw(item, enhancement(item));
+            else if (item != null) plugin.gear().refresh(item);
+        }
     }
 
     static String stars(int level, int max) {
@@ -163,7 +197,7 @@ public final class Weapons {
         };
     }
 
-    static Component line(String text, NamedTextColor color) {
+    static Component line(String text, TextColor color) {
         return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
     }
 

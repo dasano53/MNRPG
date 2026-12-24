@@ -72,17 +72,14 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             if (total > 0) name = name.append(Component.text(" +" + total, NamedTextColor.YELLOW));
             meta.displayName(name.decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
             var lore = new ArrayList<Component>();
-            lore.add(Weapons.line(def.slot().displayName + (def.slot().accessory() ? " · 장신구 (/장신구)" : " · 방어구"), NamedTextColor.GRAY));
-            lore.addAll(statLines(itemStats(def, enh)));
-            lore.add(Component.empty());
-            var effects = cfg.gearNodeEffects();
-            for (int i = 0; i < effects.size(); i++) {
-                var e = effects.get(i);
-                lore.add(Weapons.line(e.name() + " " + Weapons.stars(enh.node(i), cfg.enhancement().maxLevel())
-                        + "  " + Weapons.effectText(e.effect(), e.perLevel() * enh.node(i)),
-                        enh.node(i) > 0 ? NamedTextColor.YELLOW : NamedTextColor.DARK_GRAY));
-            }
-            lore.add(Weapons.line("남은 강화 기회 " + enh.attemptsLeft() + "/" + cfg.enhancement().attempts(), NamedTextColor.GRAY));
+            lore.add(Weapons.line(def.slot().displayName + (def.slot().accessory() ? " · 장신구 (/장신구)" : " · 방어구"), Weapons.LABEL));
+            lore.add(Weapons.DIVIDER);
+            var s = itemStats(def, enh);
+            if (s.hp() != 0) lore.add(Weapons.stat("golden_apple", Weapons.line(String.format("최대 체력 +%.0f", s.hp()), NamedTextColor.WHITE)));
+            if (s.defense() != 0) lore.add(Weapons.stat("iron_chestplate", Weapons.line(String.format("받는 피해 -%.0f%%", s.defense() * 100), NamedTextColor.WHITE)));
+            if (s.attack() != 0) lore.add(Weapons.stat("iron_sword", Weapons.line(String.format("공격력 +%.0f%%", s.attack() * 100), NamedTextColor.WHITE)));
+            if (s.crit() != 0) lore.add(Weapons.stat("nether_star", Weapons.line(String.format("치명타 확률 +%.0f%%", s.crit() * 100), NamedTextColor.WHITE)));
+            lore.addAll(plugin.weapons().enhanceLines(enh, cfg.gearNodeEffects()));
             meta.lore(lore);
         });
     }
@@ -237,6 +234,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             empty.editMeta(m -> m.displayName(Weapons.line(slot.displayName + " 칸", NamedTextColor.GRAY)));
             return Ui.item(empty, List.of(Weapons.line(slot.displayName + ": 비어 있음", NamedTextColor.GRAY)));
         }
+        refresh(worn); // 예전에 끼운 장신구의 설명도 지금 형식으로
         var lines = new ArrayList<Component>();
         lines.add(Weapons.line(slot.displayName + ": ", NamedTextColor.GRAY).append(worn.getItemMeta().displayName()));
         lines.add(oneLine(statLines(itemStats(worn))));

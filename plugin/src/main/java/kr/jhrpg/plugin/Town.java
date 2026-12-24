@@ -205,7 +205,7 @@ public final class Town implements Listener {
 
     // ── 던전 안내 창 ──
 
-    private void openDungeons(Player p) {
+    void openDungeons(Player p) {
         var profile = plugin.profiles().get(p);
         int level = profile == null ? 0 : profile.level();
         var buttons = new ArrayList<ActionButton>();

@@ -15,8 +15,10 @@ import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.object.ObjectContents;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.time.Duration;
 import java.util.List;
@@ -35,10 +37,19 @@ public final class Ui {
     private static final int TEXT_WIDTH = 380;
 
     private final JhRpgPlugin plugin;
+    private final NamespacedKey largeArtKey;
 
     public Ui(JhRpgPlugin plugin) {
         this.plugin = plugin;
+        this.largeArtKey = new NamespacedKey(plugin, "large_art");
     }
+
+    /** 긴 창에도 문양을 넣을지 (GUI 배율이 낮은 사람용, 플레이어마다 저장) */
+    boolean largeArt(Player p) { return p.getPersistentDataContainer().getOrDefault(largeArtKey, PersistentDataType.BOOLEAN, false); }
+
+    void setLargeArt(Player p, boolean on) { p.getPersistentDataContainer().set(largeArtKey, PersistentDataType.BOOLEAN, on); }
+
+    private int maxContent(Player p) { return largeArt(p) ? Board.LARGE : Board.SAFE; }
 
     // ── 버튼 ──
 
@@ -101,7 +112,7 @@ public final class Ui {
      */
     void show(Player p, Board.Art art, ItemStack medal, List<? extends DialogBody> body, List<? extends DialogInput> inputs,
               List<ActionButton> buttons, int columns, Consumer<Player> back) {
-        var frame = Board.frame(art, medal, body, inputs, buttons.size(), columns);
+        var frame = Board.frame(art, medal, body, inputs, buttons.size(), columns, maxContent(p));
         var exit = back == null
                 ? ActionButton.builder(Component.text("닫기")).width(120).build()
                 : button(Component.text("◀ 뒤로"), List.of(), 120, back);
@@ -124,7 +135,7 @@ public final class Ui {
     /** 예/아니오 창 */
     void confirm(Player p, Board.Art art, List<? extends DialogBody> body,
                  Component yes, Consumer<Player> onYes, Component no, Consumer<Player> onNo) {
-        var frame = Board.frame(art, null, body, List.of(), 0, 1); // 예/아니오 버튼은 창 아래쪽에 따로 놓인다
+        var frame = Board.frame(art, null, body, List.of(), 0, 1, maxContent(p)); // 예/아니오 버튼은 창 아래쪽에 따로 놓인다
         var base = DialogBase.builder(frame.title()).canCloseWithEscape(true).pause(false).body(frame.body()).build();
         var type = DialogType.confirmation(button(yes, List.of(), 120, onYes), button(no, List.of(), 120, onNo));
         p.showDialog(Dialog.create(f -> f.empty().base(base).type(type)));
