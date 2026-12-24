@@ -195,6 +195,7 @@ messages:
   cook-no-items: "<red>재료가 부족합니다."
   food-expired: "<gray><name> 의 버프가 끝났습니다."
   quest-accept: "<yellow>[의뢰]</yellow> <white><name></white> <gray>수락"
+  quest-repeat: "<yellow>[의뢰]</yellow> <gray>새로 받을 수 있는 일일·주간 의뢰가</gray> <white><count>개</white> <gray>있습니다. (/의뢰)"
   quest-abandon: "<gray>[의뢰] <name> 포기"
   quest-progress: "<yellow>[의뢰]</yellow> <white><name></white> <aqua><now>/<max>"
   quest-ready: "<green>의뢰 완료!</green> <white><name></white> <gray>· 게시판에서 보상 받기"

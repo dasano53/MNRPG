@@ -1,5 +1,6 @@
 package kr.jhrpg.plugin;
 
+import kr.jhrpg.core.Repeat;
 import kr.jhrpg.plugin.DungeonConfig.Rewards;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -8,10 +9,16 @@ import java.util.*;
 /** quests.yml 을 읽은 불변 스냅샷. 다른 설정(몬스터·던전·장비) id 를 확인해야 해서 그것들을 받은 뒤 읽는다. */
 public record QuestConfig(Map<String, QuestDef> quests) {
 
-    public enum Type { KILL, LEVEL, DUNGEON }
+    /** DAILY: 일일 의뢰 완료하기 */
+    public enum Type { KILL, LEVEL, DUNGEON, MINE, FISH, COOK, DAILY }
+
+    /** target 이 이것이면 종류를 가리지 않는다 */
+    static final String ANY = "any";
 
     public record QuestDef(String id, String name, String desc, Type type, String target, int amount,
-                           List<String> requires, int minLevel, boolean daily, Rewards rewards) {}
+                           List<String> requires, int minLevel, int maxLevel, Repeat repeat, Rewards rewards) {
+        boolean repeats() { return repeat != Repeat.NONE; }
+    }
 
     public static QuestConfig load(FileConfiguration c, DungeonConfig dungeons, GearConfig gears) {
         var quests = new LinkedHashMap<String, QuestDef>();
@@ -23,26 +30,32 @@ public record QuestConfig(Map<String, QuestDef> quests) {
             try {
                 type = Type.valueOf(q.getString("type", "").toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException(where + ".type 잘못됨 (kill | level | dungeon)");
+                throw new IllegalArgumentException(where + ".type 잘못됨 (kill | level | dungeon | mine | fish | cook | daily)");
             }
             var target = q.getString("target");
             switch (type) {
                 case KILL -> {
-                    if (target == null || !(target.equals("any") || dungeons.mobs().containsKey(target)))
+                    if (target == null || !(target.equals(ANY) || dungeons.mobs().containsKey(target)))
                         throw new IllegalArgumentException(where + ".target 없는 몬스터: " + target);
                 }
                 case DUNGEON -> {
-                    if (target == null || !dungeons.dungeons().containsKey(target))
+                    if (target == null || !(target.equals(ANY) || dungeons.dungeons().containsKey(target)))
                         throw new IllegalArgumentException(where + ".target 없는 던전: " + target);
                 }
-                case LEVEL -> target = null;
+                default -> target = ANY;
             }
             int amount = q.getInt("amount", 1);
             if (amount <= 0) throw new IllegalArgumentException(where + ".amount 는 1 이상");
+            boolean daily = q.getBoolean("daily"), weekly = q.getBoolean("weekly");
+            if (daily && weekly) throw new IllegalArgumentException(where + " daily 와 weekly 는 함께 쓸 수 없음");
+            var repeat = daily ? Repeat.DAILY : weekly ? Repeat.WEEKLY : Repeat.NONE;
+            if (type == Type.LEVEL && repeat != Repeat.NONE) throw new IllegalArgumentException(where + " 레벨 의뢰는 반복할 수 없음");
+            int minLevel = q.getInt("min-level", 1), maxLevel = q.getInt("max-level", Integer.MAX_VALUE);
+            if (maxLevel < minLevel) throw new IllegalArgumentException(where + ".max-level 이 min-level 보다 작음");
             var rewards = new Rewards(q.getLong("rewards.gold"), q.getLong("rewards.exp"),
                     DungeonConfig.drops(q.getMapList("rewards.drops"), where + ".rewards.drops", gears));
             quests.put(id, new QuestDef(id, q.getString("name", id), q.getString("desc", ""), type, target, amount,
-                    List.copyOf(q.getStringList("requires")), q.getInt("min-level", 1), q.getBoolean("daily"), rewards));
+                    List.copyOf(q.getStringList("requires")), minLevel, maxLevel, repeat, rewards));
         }
         for (var q : quests.values()) {
             for (var r : q.requires()) {

@@ -378,6 +378,7 @@ public final class Cooking implements Listener, CommandExecutor {
         for (int left = s.food.amount() * s.batch; left > 0; left -= 16) give(p, item.asQuantity(Math.min(16, left)));
         plugin.hud().hideNotice(p);
         plugin.jobs().addExp(p, Job.COOKING, (int) Math.round(s.food.exp() * s.batch * quality.power));
+        plugin.quests().progress(p, QuestConfig.Type.COOK, null, s.batch);
         p.showTitle(Title.title(Component.empty(), switch (quality) {
             case NORMAL -> line("요리 완성", NamedTextColor.WHITE);
             case GOOD -> line("좋은 요리!", NamedTextColor.GREEN);

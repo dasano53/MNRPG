@@ -199,6 +199,7 @@ public final class Jobs implements Listener, CommandExecutor {
         if (p.getInventory().getItemInMainHand().containsEnchantment(Enchantment.SILK_TOUCH)) return;
         addExp(p, Job.MINING, ore.exp());
         reward(p, Job.MINING, ore.stone(), ore.amount(), null);
+        plugin.quests().progress(p, QuestConfig.Type.MINE, null, 1);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -209,6 +210,7 @@ public final class Jobs implements Listener, CommandExecutor {
         addExp(p, Job.FISHING, c.fishExp());
         boolean scroll = ThreadLocalRandom.current().nextDouble() < c.fishScroll() * multiplier(level(p, Job.FISHING));
         reward(p, Job.FISHING, c.fishStone(), 1, scroll ? plugin.enhanceGui().protectScroll(1) : null);
+        plugin.quests().progress(p, QuestConfig.Type.FISH, null, 1);
     }
 
     // ── /직업 ──

@@ -4,9 +4,14 @@
 # type:
 #   kill    target 몬스터(dungeons.yml 의 mobs id, any = 아무 RPG 몬스터)를 amount 마리 처치
 #   level   레벨 amount 달성
-#   dungeon target 던전을 amount 번 클리어
-# requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level: 받을 수 있는 최소 레벨
+#   dungeon target 던전(any = 아무 던전)을 amount 번 클리어
+#   mine    광석(jobs.yml 의 ores)을 amount 개 캐기
+#   fish    물고기 amount 마리 낚기
+#   cook    요리 amount 번 (한꺼번에 여러 개 만들면 그만큼)
+#   daily   일일 의뢰를 amount 개 완료
+# requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level, max-level: 받을 수 있는 레벨 범위 (넘으면 목록에서 사라진다)
 # daily: true 면 하루에 한 번씩 다시 받을 수 있다 (서버 시간 기준 자정에 초기화)
+# weekly: true 면 한 주에 한 번씩 다시 받을 수 있다 (월요일 0시에 초기화)
 # rewards: 던전 보상과 같은 형식 (gold, exp, drops)
 quests:
   first_hunt:
@@ -91,6 +96,7 @@ quests:
       exp: 1000
       drops:
         - {item: gear, id: frost_pendant, chance: 1}
+  # ── 일일 ──
   daily_hunt:
     name: "[일일] 마을 주변 소탕"
     desc: 아무 사냥터 몬스터나 처치하세요.
@@ -98,8 +104,140 @@ quests:
     target: any
     amount: 20
     daily: true
+    max-level: 9
     rewards:
       gold: 400
       exp: 100
       drops:
-        - {item: protect_scroll, chance: 0.3}
+        - {item: protect_scroll, amount: 1, chance: 0.3}
+  daily_hunt_10:
+    name: "[일일] 변방 소탕"
+    desc: 몬스터를 처치하세요. 레벨에 맞는 사냥터가 빠릅니다.
+    type: kill
+    target: any
+    amount: 40
+    daily: true
+    min-level: 10
+    max-level: 19
+    rewards:
+      gold: 1200
+      exp: 900
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 0.5}
+  daily_hunt_20:
+    name: "[일일] 정예 소탕"
+    desc: 몬스터를 처치하세요. 레벨에 맞는 사냥터가 빠릅니다.
+    type: kill
+    target: any
+    amount: 60
+    daily: true
+    min-level: 20
+    rewards:
+      gold: 3000
+      exp: 4000
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 1}
+  daily_dungeon:
+    name: "[일일] 던전 한 바퀴"
+    desc: 아무 던전이나 한 번 클리어하세요.
+    type: dungeon
+    target: any
+    amount: 1
+    daily: true
+    min-level: 5
+    rewards:
+      gold: 800
+      exp: 600
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 0.5}
+        - {item: skill_card, grade: RARE, chance: 0.3}
+  daily_mine:
+    name: "[일일] 대장간의 부탁"
+    desc: 광석을 캐 오세요. 쇠울림 광산에 많습니다.
+    type: mine
+    amount: 30
+    daily: true
+    rewards:
+      gold: 500
+      exp: 150
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 0.3}
+  daily_fish:
+    name: "[일일] 은파항의 밥상"
+    desc: 물고기를 낚으세요.
+    type: fish
+    amount: 10
+    daily: true
+    rewards:
+      gold: 500
+      exp: 150
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 0.3}
+  daily_cook:
+    name: "[일일] 순찰대 도시락"
+    desc: 음식을 만드세요. (/요리)
+    type: cook
+    amount: 5
+    daily: true
+    rewards:
+      gold: 400
+      exp: 150
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 0.2}
+  # ── 주간 ──
+  weekly_hunt:
+    name: "[주간] 토벌대의 장부"
+    desc: 한 주 동안 몬스터를 많이 처치하세요.
+    type: kill
+    target: any
+    amount: 300
+    weekly: true
+    min-level: 5
+    rewards:
+      gold: 6000
+      exp: 5000
+      drops:
+        - {item: protect_scroll, amount: 3, chance: 1}
+        - {item: skill_card, grade: EPIC, chance: 0.5}
+  weekly_dungeon:
+    name: "[주간] 던전 원정"
+    desc: 한 주 동안 던전을 여러 번 클리어하세요.
+    type: dungeon
+    target: any
+    amount: 7
+    weekly: true
+    min-level: 10
+    rewards:
+      gold: 8000
+      exp: 7000
+      drops:
+        - {item: protect_scroll, amount: 3, chance: 1}
+        - {item: core, id: frost, amount: 3, chance: 1}
+        - {item: skill_card, grade: EPIC, chance: 1}
+  weekly_raid:
+    name: "[주간] 거상 토벌"
+    desc: 잠든 거상의 뜰 토벌에 성공하세요.
+    type: dungeon
+    target: colossus_garden
+    amount: 2
+    weekly: true
+    min-level: 15
+    rewards:
+      gold: 10000
+      exp: 8000
+      drops:
+        - {item: core, id: stone_heart, amount: 1, chance: 1}
+        - {item: core, id: lord, amount: 3, chance: 1}
+  weekly_daily:
+    name: "[주간] 부지런한 모험가"
+    desc: 일일 의뢰를 여러 개 완료하세요.
+    type: daily
+    amount: 15
+    weekly: true
+    min-level: 5
+    rewards:
+      gold: 7000
+      exp: 5000
+      drops:
+        - {item: protect_scroll, amount: 5, chance: 1}
+        - {item: skill_card, grade: LEGENDARY, chance: 0.25}

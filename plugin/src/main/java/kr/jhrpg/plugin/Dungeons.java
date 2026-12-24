@@ -364,7 +364,7 @@ public final class Dungeons implements Listener, TabExecutor {
     private List<String> giveRewards(Player p, DungeonDef def) {
         var got = Mobs.grant(plugin, p, def.rewards());
         p.sendMessage(plugin.config().message("dungeon-reward", ph("list", String.join(", ", got))));
-        plugin.quests().progress(p, QuestConfig.Type.DUNGEON, def.id());
+        plugin.quests().progress(p, QuestConfig.Type.DUNGEON, def.id(), 1);
         return got;
     }
 

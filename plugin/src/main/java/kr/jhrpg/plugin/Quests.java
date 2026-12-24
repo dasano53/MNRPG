@@ -2,6 +2,7 @@ package kr.jhrpg.plugin;
 
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import kr.jhrpg.core.Repeat;
 import kr.jhrpg.plugin.QuestConfig.QuestDef;
 import kr.jhrpg.plugin.QuestConfig.Type;
 import net.kyori.adventure.text.Component;
@@ -18,11 +19,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.time.LocalDate;
 import java.util.*;
+import java.util.function.Consumer;
 
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
@@ -32,7 +35,8 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
  *   jhrpg:quest_active = "id=진행도;..."   jhrpg:quest_done = "id=완료한 날(epochDay);..."
  */
 public final class Quests implements Listener, CommandExecutor {
-    enum State { LOCKED, AVAILABLE, ACTIVE, READY, DONE }
+    /** HIDDEN: 레벨이 높아져 더는 보여 주지 않는 의뢰 */
+    enum State { HIDDEN, LOCKED, AVAILABLE, ACTIVE, READY, DONE }
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey activeKey, doneKey;
@@ -85,7 +89,8 @@ public final class Quests implements Listener, CommandExecutor {
     State state(Player p, QuestDef q, Map<String, Integer> active, Map<String, Integer> done) {
         if (active.containsKey(q.id())) return progressOf(p, q, active) >= q.amount() ? State.READY : State.ACTIVE;
         var doneDay = done.get(q.id());
-        if (doneDay != null && (!q.daily() || doneDay >= today())) return State.DONE;
+        if (doneDay != null && !q.repeat().resetSince(doneDay, today())) return State.DONE;
+        if (level(p) > q.maxLevel()) return State.HIDDEN;
         if (level(p) < q.minLevel()) return State.LOCKED;
         for (var r : q.requires()) if (!done.containsKey(r)) return State.LOCKED;
         return State.AVAILABLE;
@@ -93,16 +98,16 @@ public final class Quests implements Listener, CommandExecutor {
 
     // ── 진행 ──
 
-    /** 처치/클리어가 일어났을 때 맞는 진행 중 의뢰를 1 올린다 */
-    public void progress(Player p, Type type, String target) {
+    /** 처치·클리어·채집 등이 일어났을 때 맞는 진행 중 의뢰를 count 만큼 올린다 */
+    public void progress(Player p, Type type, String target, int count) {
         var active = read(p, activeKey);
         if (active.isEmpty()) return;
         boolean changed = false;
         for (var entry : active.entrySet()) {
             var q = defs().get(entry.getKey());
             if (q == null || q.type() != type || entry.getValue() >= q.amount()) continue;
-            if (!(q.target().equals(target) || (type == Type.KILL && q.target().equals("any")))) continue;
-            int now = entry.getValue() + 1;
+            if (!q.target().equals(target) && !q.target().equals(QuestConfig.ANY)) continue;
+            int now = Math.min(q.amount(), entry.getValue() + count);
             entry.setValue(now);
             changed = true;
             if (now >= q.amount()) {
@@ -119,7 +124,19 @@ public final class Quests implements Listener, CommandExecutor {
     public void onKill(EntityDeathEvent e) {
         var killer = e.getEntity().getKiller();
         var id = Mobs.idOf(e.getEntity());
-        if (killer != null && id != null) progress(killer, Type.KILL, id);
+        if (killer != null && id != null) progress(killer, Type.KILL, id, 1);
+    }
+
+    /** 들어왔을 때 받을 수 있는 일일·주간 의뢰를 알린다 */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        var p = e.getPlayer();
+        p.getScheduler().runDelayed(plugin, t -> {
+            var active = read(p, activeKey);
+            var done = read(p, doneKey);
+            long n = defs().values().stream().filter(q -> q.repeats() && state(p, q, active, done) == State.AVAILABLE).count();
+            if (n > 0) p.sendMessage(plugin.config().message("quest-repeat", ph("count", n)));
+        }, null, 80L);
     }
 
     // ── 게시판 창 ──
@@ -140,11 +157,16 @@ public final class Quests implements Listener, CommandExecutor {
             case READY -> "emerald";
             case DONE -> "book";
             case LOCKED -> "barrier";
-            case AVAILABLE -> q.daily() ? "clock_00" : "writable_book";
+            case HIDDEN -> "barrier";
+            case AVAILABLE -> q.repeats() ? "clock_00" : "writable_book";
             case ACTIVE -> switch (q.type()) {
                 case KILL -> "iron_sword";
                 case LEVEL -> "experience_bottle";
                 case DUNGEON -> "trial_key";
+                case MINE -> "iron_pickaxe";
+                case FISH -> "fishing_rod";
+                case COOK -> "cooked_beef";
+                case DAILY -> "clock_00";
             };
         };
         return Ui.sprite(item);
@@ -179,26 +201,48 @@ public final class Quests implements Listener, CommandExecutor {
             case KILL -> q.amount() + "마리 처치";
             case DUNGEON -> q.amount() + "회 클리어";
             case LEVEL -> "Lv." + q.amount() + " 달성";
+            case MINE -> "광석 " + q.amount() + "개 캐기";
+            case FISH -> "물고기 " + q.amount() + "마리 낚기";
+            case COOK -> "요리 " + q.amount() + "번 하기";
+            case DAILY -> "일일 의뢰 " + q.amount() + "개 완료";
         };
     }
 
     private Component status(Player p, QuestDef q, State state, Map<String, Integer> done) {
         return switch (state) {
+            case HIDDEN -> Component.empty();
             case LOCKED -> Weapons.line(lockReason(p, q, done), NamedTextColor.RED);
-            case AVAILABLE -> Weapons.line(q.daily() ? "매일 받을 수 있는 의뢰" : "받을 수 있는 의뢰", NamedTextColor.YELLOW);
+            case AVAILABLE -> Weapons.line(switch (q.repeat()) {
+                case DAILY -> "매일 받을 수 있는 의뢰";
+                case WEEKLY -> "매주 받을 수 있는 의뢰";
+                case NONE -> "받을 수 있는 의뢰";
+            }, NamedTextColor.YELLOW);
             case ACTIVE -> Weapons.line("진행 중", NamedTextColor.GRAY);
             case READY -> Weapons.line("조건 달성! 보상을 받으세요", NamedTextColor.GREEN);
-            case DONE -> Weapons.line(q.daily() ? "오늘 완료함 (내일 다시)" : "완료함", NamedTextColor.DARK_GRAY);
+            case DONE -> Weapons.line(switch (q.repeat()) {
+                case DAILY -> "오늘 완료함 (내일 다시)";
+                case WEEKLY -> "이번 주 완료함 (월요일에 다시)";
+                case NONE -> "완료함";
+            }, NamedTextColor.DARK_GRAY);
         };
     }
 
-    /** 게시판: 지금 할 수 있는 의뢰만. 완료 가능한 것부터 보여 주고, 잠긴 것과 끝낸 것은 따로 묶는다. */
-    public void open(Player p) {
+    /** 게시판: 지금 할 수 있는 의뢰만. 완료 가능한 것부터 보여 주고, 일일·주간과 잠긴 것, 끝낸 것은 따로 묶는다. */
+    public void open(Player p) { board(p, false); }
+
+    private void board(Player p, boolean repeats) {
         var active = read(p, activeKey);
         var done = read(p, doneKey);
         var byState = new EnumMap<State, List<QuestDef>>(State.class);
         for (var s : State.values()) byState.put(s, new ArrayList<>());
-        for (var q : defs().values()) byState.get(state(p, q, active, done)).add(q);
+        var ready = new ArrayList<QuestDef>(); // 접어 둔 일일·주간 가운데 보상 대기·새 의뢰
+        var fresh = new ArrayList<QuestDef>();
+        for (var q : defs().values()) {
+            var s = state(p, q, active, done);
+            if (q.repeats() == repeats) byState.get(s).add(q);
+            if (q.repeats() && s == State.READY) ready.add(q);
+            if (q.repeats() && s == State.AVAILABLE) fresh.add(q);
+        }
 
         var buttons = new ArrayList<ActionButton>();
         var summary = new ArrayList<Component>();
@@ -213,11 +257,26 @@ public final class Quests implements Listener, CommandExecutor {
         }
         var head = summary.isEmpty() ? Weapons.line("지금 할 수 있는 의뢰가 없습니다.", NamedTextColor.GRAY)
                 : Component.join(JoinConfiguration.separator(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)), summary);
-        for (var s : List.of(State.LOCKED, State.DONE)) {
+        if (repeats) {
+            if (ready.size() > 1) buttons.add(allButton("보상 모두 받기", NamedTextColor.GREEN, ready, State.READY));
+            if (fresh.size() > 1) buttons.add(allButton("모두 수락하기", NamedTextColor.YELLOW, fresh, State.AVAILABLE));
+            for (var q : byState.get(State.DONE)) buttons.add(questButton(p, q, State.DONE, active, done));
+        } else {
+            var count = !ready.isEmpty() ? "  보상 " + ready.size() : !fresh.isEmpty() ? "  새 의뢰 " + fresh.size() : "";
+            buttons.add(plugin.ui().button("일일·주간 의뢰" + count, ready.isEmpty() ? FOLD_COLOR : NamedTextColor.GREEN, BUTTON_WIDTH, pl -> board(pl, true)));
+        }
+        for (var s : repeats ? List.<State>of() : List.of(State.LOCKED, State.DONE)) {
             int n = byState.get(s).size();
             if (n > 0) buttons.add(plugin.ui().button(foldTitle(s) + " " + n + "개 보기", FOLD_COLOR, BUTTON_WIDTH, pl -> openFolded(pl, s)));
         }
-        plugin.ui().show(p, Board.Art.QUEST_BOARD, List.of(Ui.text(head)), buttons, 2, null);
+        plugin.ui().show(p, Board.Art.QUEST_BOARD, List.of(Ui.text(head)), buttons, 2, repeats ? this::open : null);
+    }
+
+    private ActionButton allButton(String label, TextColor color, List<QuestDef> quests, State expected) {
+        return plugin.ui().button(label, color, BUTTON_WIDTH, pl -> {
+            for (var q : quests) act(pl, q.id(), expected);
+            board(pl, true);
+        });
     }
 
     private static final int BUTTON_WIDTH = 200;
@@ -248,7 +307,7 @@ public final class Quests implements Listener, CommandExecutor {
         out.addAll(rewardLines(q));
         out.add(divider);
         out.add(status(p, q, state, done).color(switch (state) {
-            case LOCKED -> TextColor.color(0xE0705A);
+            case HIDDEN, LOCKED -> TextColor.color(0xE0705A);
             case READY -> TextColor.color(0x9CCB6A);
             case AVAILABLE -> TIP_HEAD;
             case ACTIVE -> TIP_TEXT;
@@ -263,7 +322,7 @@ public final class Quests implements Listener, CommandExecutor {
         var done = read(p, doneKey);
         var buttons = new ArrayList<ActionButton>();
         for (var q : defs().values())
-            if (state(p, q, active, done) == fold) buttons.add(questButton(p, q, fold, active, done));
+            if (!q.repeats() && state(p, q, active, done) == fold) buttons.add(questButton(p, q, fold, active, done));
         plugin.ui().show(p, fold == State.LOCKED ? Board.Art.QUEST_LOCKED : Board.Art.QUEST_DONE, List.of(Ui.text(Weapons.line(
                 fold == State.LOCKED ? "마우스를 올리면 여는 조건이 보입니다." : "이미 보상을 받은 의뢰입니다.", NamedTextColor.GRAY))),
                 buttons, 2, this::open);
@@ -275,6 +334,7 @@ public final class Quests implements Listener, CommandExecutor {
             open(p);
             return;
         }
+        Consumer<Player> back = pl -> board(pl, q.repeats());
         var active = read(p, activeKey);
         var done = read(p, doneKey);
         var state = state(p, q, active, done);
@@ -287,29 +347,31 @@ public final class Quests implements Listener, CommandExecutor {
         switch (state) {
             case AVAILABLE -> buttons.add(plugin.ui().button("수락하기", NamedTextColor.YELLOW, 150, pl -> {
                 act(pl, id, State.AVAILABLE);
-                open(pl);
+                back.accept(pl);
             }));
             case READY -> buttons.add(plugin.ui().button("보상 받기", NamedTextColor.GREEN, 150, pl -> {
                 act(pl, id, State.READY);
-                open(pl);
+                back.accept(pl);
             }));
             case ACTIVE -> buttons.add(plugin.ui().button("포기하기", NamedTextColor.RED, 150, pl ->
                     plugin.ui().confirm(pl, Board.Art.QUEST_ABANDON, List.of(Ui.text(Weapons.line("'" + q.name() + "' 의뢰를 포기할까요? 진행도가 사라집니다.", NamedTextColor.WHITE))),
                             Weapons.line("포기", NamedTextColor.RED), pp -> {
                                 act(pp, id, State.ACTIVE);
-                                open(pp);
+                                back.accept(pp);
                             },
                             Weapons.line("취소", NamedTextColor.GRAY), pp -> detail(pp, id))));
             default -> { }
         }
-        boolean folded = state == State.LOCKED || state == State.DONE;
+        boolean folded = !q.repeats() && (state == State.LOCKED || state == State.DONE);
         var art = switch (q.type()) {
             case KILL -> Board.Art.QUEST_KILL;
             case LEVEL -> Board.Art.QUEST_LEVEL;
             case DUNGEON -> Board.Art.QUEST_DUNGEON;
+            case MINE, FISH, COOK -> Board.Art.JOBS;
+            case DAILY -> Board.Art.QUEST_BOARD;
         };
         plugin.ui().show(p, art, body, buttons, 1,
-                folded ? pl -> openFolded(pl, state) : this::open);
+                folded ? pl -> openFolded(pl, state) : back);
     }
 
     /** 상세 창의 보상 중 골드·경험치 */
@@ -386,6 +448,7 @@ public final class Quests implements Listener, CommandExecutor {
                 var got = Mobs.grant(plugin, p, q.rewards());
                 p.sendMessage(plugin.config().message("quest-complete", ph("name", q.name()), ph("list", String.join(", ", got))));
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.2f);
+                if (q.repeat() == Repeat.DAILY) progress(p, Type.DAILY, q.id(), 1);
             }
             default -> { }
         }
