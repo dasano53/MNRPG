@@ -276,13 +276,19 @@ def legs(s, img):
 
 def boots(s, img):
     for side, f in faces(img, 0, 16, 4, 12, 4).items():
-        if side != "top": boot(f, s, 0 if s in ("novice", "patrol") else 1)
+        if side != "top": boot(f, s, 0 if s in ("novice", "patrol") else 1, side)
 
 
-def boot(f, s, high):
+# 신발 목이 바지 위로 계단지게 솟는 높이 (바깥 면 8단: 뒤 → 앞)
+CUFF = {"novice": (0, 0, 0.5, 1, 1, 0.5, 0, 0), "patrol": (0, 0.5, 1, 2, 2, 1, 0.5, 0), "ash": (1, 2.5, 2.5, 1, 1, 1.5, 1.5, 0), "frost": (0, 1, 0, 2, 3, 1, 2, 0),
+        "lord": (3, 2.5, 2, 1, 0.5, 1, 1.5, 0.5), "blood": (3.5, 3, 2, 1.5, 0.5, 0, 1, 2)}
+
+
+def boot(f, s, high, side):
     main, cloth, trim, gem = LOOK[s]
     x, y, ax = f.x, f.y, np.abs(f.x)
-    top = 7.6 - high
+    step = np.clip(((x + 2) * 2).astype(int), 0, 7); cuff = np.array(CUFF[s])
+    top = 7.6 - high - {"right": cuff[step], "back": np.where(x > 0, cuff[0] * (step - 3) / 4, 0), "front": np.where(ax < 1, 1.2 * high, 0)}.get(side, 0)
     f.plate(y > top, main if s != "patrol" else WOOD, 0.3, 0.75); f.plate((y > top) & (y < top + 1.4), trim if s != "blood" else VOID, 0.45, 0.85)
     f.plate(y > 10.8, SOOT if s in ("novice", "patrol", "ash") else main, 0.2, 0.6)
     if s == "blood": f.fill(np.abs(y - top - 1.6) < 0.3, trim, 0.62)

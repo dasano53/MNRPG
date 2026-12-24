@@ -44,6 +44,22 @@ public class FxModels {
         return Animator.NONE;
     }
 
+    /** 플레이어 몸에 붙인 장식 */
+    public interface Outfit {
+        Outfit NONE = new Outfit() {
+            public void pose(float bodyYaw, boolean sneaking) {}
+            public void close() {}
+        };
+        /** 몸통이 향하는 방향과 웅크린 자세를 맞춘다 */
+        void pose(float bodyYaw, boolean sneaking);
+        void close();
+    }
+
+    /** 플레이어에게 장식 모델을 붙인다 (몸은 그대로 보인다). model 이 null 이면 남아 있던 것만 치운다 */
+    public Outfit dress(org.bukkit.entity.Player player, String model) {
+        return Outfit.NONE;
+    }
+
     static float scale(Grade grade) {
         return switch (grade) {
             case COMMON, RARE -> 1f;
@@ -73,6 +89,43 @@ public class FxModels {
                 @Override
                 public void play(String anim) {
                     tracker.animate(anim, kr.toxicity.model.api.animation.AnimationModifier.DEFAULT_WITH_PLAY_ONCE);
+                }
+
+                @Override
+                public void close() {
+                    if (!tracker.isClosed()) tracker.close();
+                }
+            };
+        }
+
+        @Override
+        public Outfit dress(org.bukkit.entity.Player player, String model) {
+            var entity = kr.toxicity.model.api.bukkit.platform.BukkitAdapter.adapt(player);
+            // BetterModel 은 모델을 플레이어 데이터에 저장해 다시 들어올 때 되살린다: 예전 장식이 겹치지 않게 먼저 치운다
+            kr.toxicity.model.api.BetterModel.registry(entity).ifPresent(r -> java.util.List.copyOf(r.trackers()).stream()
+                    .map(kr.toxicity.model.api.tracker.Tracker::name).filter(n -> n.startsWith("jharmor_")).forEach(r::remove));
+            if (model == null) return Outfit.NONE;
+            var renderer = kr.toxicity.model.api.BetterModel.modelOrNull(model);
+            if (renderer == null) {
+                plugin.getLogger().warning("BetterModel 모델 없음: " + model);
+                return Outfit.NONE;
+            }
+            // 기본값은 원래 몸을 숨기므로 끈다
+            var tracker = renderer.create(entity, new kr.toxicity.model.api.tracker.TrackerModifier(false, false, true),
+                    t -> t.hideOption(kr.toxicity.model.api.tracker.EntityHideOption.FALSE));
+            var facing = new java.util.concurrent.atomic.AtomicReference<>(new kr.toxicity.model.api.tracker.ModelRotation(0, player.getBodyYaw()));
+            tracker.rotation(facing::get);
+            return new Outfit() {
+                private boolean sneaking;
+
+                @Override
+                public void pose(float bodyYaw, boolean sneak) {
+                    facing.set(new kr.toxicity.model.api.tracker.ModelRotation(0, bodyYaw));
+                    if (sneak == sneaking) return;
+                    sneaking = sneak;
+                    if (sneak) tracker.animate("sneak", kr.toxicity.model.api.animation.AnimationModifier.builder().start(1).end(1)
+                            .type(kr.toxicity.model.api.animation.AnimationIterator.Type.LOOP).build());
+                    else tracker.stopAnimation("sneak");
                 }
 
                 @Override

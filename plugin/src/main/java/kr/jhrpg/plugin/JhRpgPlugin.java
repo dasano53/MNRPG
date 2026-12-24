@@ -39,6 +39,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Hud hud;
     private FxModels fxModels;
     private MobModels mobModels;
+    private ArmorModels armorModels;
     private Continent continent;
     private Progress progress;
 
@@ -61,6 +62,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         ui = new Ui(this);
         fxModels = FxModels.create(this);
         mobModels = new MobModels(this);
+        armorModels = new ArmorModels(this);
         skills = new Skills(this);
         combat = new Combat(this);
         enhanceGui = new EnhanceGui(this);
@@ -85,6 +87,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(combat, this);
         pm.registerEvents(dungeons, this);
         pm.registerEvents(mobModels, this);
+        pm.registerEvents(armorModels, this);
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
@@ -126,6 +129,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         hud = new Hud(this);
         continent.start();
         fields.start();
+        armorModels.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> profiles.saveAllAsync(), 5, 5, TimeUnit.MINUTES);
 
@@ -135,6 +139,7 @@ public final class JhRpgPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (armorModels != null) armorModels.shutdown();
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
         if (continent != null) continent.shutdown();
