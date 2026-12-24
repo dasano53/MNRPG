@@ -58,10 +58,11 @@ def slash_layers(size=64):
 
 
 def soft_slash_layers():
-    """몬스터용 베기: 같은 모양을 훨씬 옅게, 흰 심 없이 (아이템 색으로는 투명도를 바꿀 수 없어 그림을 따로 둔다)"""
+    """몬스터용 베기: 같은 모양을 조금 옅게, 흰 심은 희미하게 (아이템 색으로는 투명도를 바꿀 수 없어 그림을 따로 둔다)"""
     body, core = slash_layers()
-    body.putalpha(body.getchannel("A").point(lambda a: int(a * 0.4)))
-    return body, Image.new("RGBA", core.size, (0, 0, 0, 0))
+    for img, k in ((body, 0.8), (core, 0.4)):
+        img.putalpha(img.getchannel("A").point(lambda a: int(a * k)))
+    return body, core
 
 
 def ring_layers(size=64):

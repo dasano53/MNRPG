@@ -55,7 +55,7 @@ final class MobModels implements Listener {
         var at = mob.getLocation().setDirection(to);
         at.add(to.normalize().multiply(0.5)).add(0, mob.getHeight() * 0.6, 0);
         float roll = ThreadLocalRandom.current().nextBoolean() ? 0.7f : -0.7f;
-        mob.getScheduler().runDelayed(plugin, t -> plugin.effects().mobSlash(at, at.getYaw(), roll, 1.6 * def.scale(), def.slashColor()), null, 2L);
+        mob.getScheduler().runDelayed(plugin, t -> plugin.effects().mobSlash(at, at.getYaw(), roll, 2.0 * def.scale(), def.slashColor()), null, 2L);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

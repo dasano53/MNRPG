@@ -1,4 +1,5 @@
-"""정현공책RPG 바르칸의 부하 모델 생성기: 재투성이 병사, 잿불 기사. 재질·대검은 gen_ember_lord.py 와 같다.
+"""정현공책RPG 바르칸의 부하 모델 생성기: 재투성이 병사, 잿불 기사. 재질은 gen_ember_lord.py 와 같다.
+잿불 대검은 바르칸만 든다: 부하의 무기는 불씨가 거의 없는 낡은 것으로 따로 만든다.
 
 사용법 (MNSEVER 폴더에서):  python tools/gen_ember_minions.py [--preview]
 출력: models/boss/jhmob_cinder_{soldier,knight}.bbmodel  →  서버 BetterModel/models 에도 복사
@@ -77,7 +78,14 @@ def minion(kind):
         if side == "r":
             w = bone("weapon", (6.8, 13, 0), parent=fo)
             if knight:
-                m.sword(w, (6.8, 13, 0), 0.6)
+                # 낡은 한손 도끼. 휘두르면 -Z 쪽이 앞서므로 날을 그쪽에 둔다
+                box(w, (6.8, 17, 0), (1.1, 19, 1.3), "leather")
+                for y in (11.2, 14.8): box(w, (6.8, y, 0), (1.5, 0.8, 1.7), "horn")
+                box(w, (6.8, 7.3, 0), (1.7, 1.4, 1.9), "plate"); box(w, (6.8, 27, 0), (1.5, 1.4, 1.7), "plate")
+                box(w, (6.8, 23.6, -0.2), (1.9, 4, 2.6), "plate")
+                box(w, (6.8, 23.6, -2.4), (1.2, 4.6, 2.4), "plate"); box(w, (6.8, 23.4, -4.2), (0.9, 6.8, 1.8), "plate")
+                box(w, (6.8, 23.8, -5.5), (0.5, 7.6, 1), "horn"); box(w, (6.8, 19.7, -4.6), (0.6, 1.4, 1.6), "plate")
+                box(w, (6.8, 23.8, 2), (1, 1.8, 2.2), "plate")
             else:                                                             # 금 간 불씨 검, 끝이 부러졌다
                 box(w, (6.8, 13, 0), (1.2, 6, 1.2), "leather"); box(w, (6.8, 9.6, 0), (1.8, 1.4, 1.8), "brass")
                 box(w, (6.8, 16.4, 0), (6.4, 1.4, 1.8), "brass")
