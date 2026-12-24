@@ -1,5 +1,11 @@
 package kr.jhrpg.plugin;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
@@ -28,6 +34,8 @@ public final class Combat implements Listener {
     /** 스킬이 직접 넣는 데미지는 평타 계산을 다시 거치지 않게 표시 */
     private boolean applyingSkillDamage;
     private boolean swingFlip;
+    /** 방금 계산한 평타가 치명타였는지 (같은 이벤트의 showDamage 가 읽고 지운다) */
+    private boolean crit;
     /** 무적기: 플레이어 → 무적이 끝나는 시각(ms) */
     private final Map<UUID, Long> invulnUntil = new ConcurrentHashMap<>();
     /** 방호: 플레이어 → (감소 비율, 끝나는 시각) */
@@ -84,6 +92,7 @@ public final class Combat implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent e) {
+        crit = false;
         if (applyingSkillDamage) return;
 
         // 스킬 화살
@@ -106,13 +115,46 @@ public final class Combat implements Listener {
         if (ThreadLocalRandom.current().nextDouble() < cfg.formula().critChance(profile) + bonus.crit() + gear.crit()) {
             damage *= cfg.formula().critMultiplier();
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
-            plugin.sprites().play(e.getEntity().getLocation().add(0, e.getEntity().getHeight() + 0.6, 0), "crit-star-number", 1.3, 1, null);
+            crit = true;
         }
         e.setDamage(damage);
         // 평타 베기 궤적: 휘두를 때마다 기울기를 번갈아
         swingFlip = !swingFlip;
         plugin.effects().slash(Effects.inFront(p, 0.4, 1.3), p.getYaw(), swingFlip ? 0.9f : -0.9f,
                 1.9, cfg.weapons().get(weapon).color(), 120, 3, 4);
+    }
+
+    /** 플레이어가 준 실제 피해와 남은 체력을 맞은 대상 위에 잠깐 띄운다 */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void showDamage(EntityDamageByEntityEvent e) {
+        boolean wasCrit = crit;
+        crit = false;
+        boolean byPlayer = e.getDamager() instanceof Player
+                || e.getDamager() instanceof AbstractArrow arrow && arrow.getShooter() instanceof Player;
+        if (!byPlayer || !(e.getEntity() instanceof LivingEntity target) || target instanceof Player || target instanceof ArmorStand) return;
+        double dealt = e.getFinalDamage();
+        if (dealt <= 0) return;
+        var max = target.getAttribute(Attribute.MAX_HEALTH);
+        double left = Math.max(0, target.getHealth() - dealt);
+        var text = Component.text(String.format(wasCrit ? "%.0f!" : "%.0f", dealt),
+                        wasCrit ? NamedTextColor.GOLD : NamedTextColor.WHITE, TextDecoration.BOLD)
+                .append(Component.newline())
+                .append(Component.text(String.format("%.0f / %.0f", Math.ceil(left), max == null ? target.getHealth() : max.getValue()), NamedTextColor.RED)
+                        .decoration(TextDecoration.BOLD, false));
+        var rnd = ThreadLocalRandom.current();
+        var at = target.getLocation().add(rnd.nextDouble(-0.4, 0.4), target.getHeight() + 0.5, rnd.nextDouble(-0.4, 0.4));
+        var display = at.getWorld().spawn(at, TextDisplay.class, d -> {
+            d.text(text);
+            d.setBillboard(Display.Billboard.CENTER);
+            d.setBackgroundColor(org.bukkit.Color.fromARGB(0));
+            d.setShadowed(true);
+            d.setSeeThrough(true);
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setPersistent(false);
+            d.setTeleportDuration(12);
+        });
+        display.getScheduler().runDelayed(plugin, t -> display.teleportAsync(at.clone().add(0, 0.7, 0)), null, 2L);
+        display.getScheduler().runDelayed(plugin, t -> display.remove(), null, 16L);
     }
 
     @EventHandler

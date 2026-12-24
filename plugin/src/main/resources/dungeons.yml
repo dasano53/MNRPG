@@ -215,13 +215,13 @@ mobs:
   cinder_soldier:
     name: 재투성이 병사
     type: HUSK
-    hp: 80
+    hp: 60
     damage: 6
     speed: 0.25
   cinder_knight:
     name: 잿불 기사
     type: WITHER_SKELETON
-    hp: 140
+    hp: 110
     damage: 8
     speed: 0.25
   ember_lord:
