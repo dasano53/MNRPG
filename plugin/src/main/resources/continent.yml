@@ -1,0 +1,36 @@
+# 대륙 월드(jh_land)의 지명. tools/gen_continent.py 가 이 자리를 평평하게 다듬어 지도를 그리고,
+# 플러그인은 이 자리에 건물을 짓고 들어온 사람에게 이름을 알린다. 좌표를 바꾸면 지도를 다시 그려야 한다.
+#
+# x, z: 월드 좌표 / y: 평평한 땅의 높이 / flat: 평평한 반지름 / radius: 이름을 알리는 반지름
+# kind: capital(수도) port(항구) village(산마을) mine(광산) lighthouse(등대) shrine(정자)
+#       ash·frost·ember·moss(그 테마의 던전 입구) field(사냥터, 이름은 dungeons.yml 의 fields 가 알린다)
+places:
+  capital: {name: 수도 하늘마루, kind: capital, x: -384, y: 64, z: 24, flat: 150, radius: 200}
+  port: {name: 은파항, kind: port, x: 400, y: 64, z: -56, flat: 46, radius: 70}
+  hamlet: {name: 구름마루 산마을, kind: village, x: -770, y: 88, z: -160, flat: 40, radius: 60}
+  mine: {name: 쇠울림 광산, kind: mine, x: -220, y: 72, z: 285, flat: 34, radius: 60}
+  lighthouse: {name: 새벽 등대섬, kind: lighthouse, x: 640, y: 67, z: 40, flat: 14, radius: 50}
+  shrine: {name: 달맞이 벚꽃섬, kind: shrine, x: 440, y: 68, z: 220, flat: 24, radius: 80}
+  ash_gate: {name: 잿빛 회랑, kind: ash, level: 1, x: -20, y: 68, z: 190, flat: 22, radius: 34}
+  frost_gate: {name: 서리 묘소, kind: frost, level: 10, x: -470, y: 92, z: -440, flat: 22, radius: 34}
+  ember_gate: {name: 잿불 왕좌, kind: ember, level: 15, x: 700, y: 104, z: -215, flat: 24, radius: 40}
+  moss_gate: {name: 잠든 거상의 뜰, kind: moss, level: 15, x: 410, y: 66, z: 465, flat: 26, radius: 44}
+  wind_hill: {name: 바람언덕, kind: field, x: -110, y: 70, z: 10, flat: 26, radius: 0}
+  pine_plateau: {name: 솔바람 고원, kind: field, x: 130, y: 84, z: -260, flat: 30, radius: 0}
+  rime_valley: {name: 서릿발 골짜기, kind: field, x: -540, y: 80, z: -320, flat: 30, radius: 0}
+  red_canyon: {name: 붉은 협곡, kind: field, x: -830, y: 66, z: 370, flat: 26, radius: 0}
+  cinder_waste: {name: 재의 들판, kind: field, x: 560, y: 74, z: -250, flat: 30, radius: 0}
+
+# 길: 지명 id 또는 [x, z] 를 잇는다
+roads:
+  - [capital, [-160, 24], wind_hill, [30, 0], [120, -40], [260, -60], port]
+  - [wind_hill, [-60, 100], ash_gate]
+  - [[30, 0], [70, -120], pine_plateau]
+  - [pine_plateau, [300, -210], [420, -230], cinder_waste, ember_gate]
+  - [port, [410, -150], [420, -230]]
+  - [capital, [-600, 24], [-690, -40], hamlet]
+  - [hamlet, [-700, -260], rime_valley, frost_gate]
+  - [capital, [-384, 190], [-300, 250], mine]
+  - [[-384, 190], [-560, 270], [-720, 330], red_canyon]
+  - [port, [462, -40], [462, 70], [450, 140], shrine, [450, 330], moss_gate]
+  - [[462, 10], [540, 24], [610, 44], lighthouse]

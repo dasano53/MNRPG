@@ -35,7 +35,7 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
  */
 public final class Town implements Listener {
 
-    public enum Role { SHOP, ENHANCE, DUNGEON, SKILL, QUEST, ACCESSORY }
+    public enum Role { SHOP, ENHANCE, DUNGEON, SKILL, QUEST, ACCESSORY, WILD }
 
     public record NpcDef(String name, Role role, Villager.Profession profession) {}
 
@@ -124,6 +124,32 @@ public final class Town implements Listener {
         spawnNpcs(world, c, village.build());
         world.setSpawnLocation(arrival(world, c));
         admin.sendMessage(Component.text(c.name() + " 을(를) 지었습니다. 월드 스폰도 여기로 옮겼습니다.", NamedTextColor.GREEN));
+    }
+
+    /** 새로 생긴 월드에 town.yml 의 자리대로 짓는다. 마을을 다른 월드에 두기로 했으면 아무것도 하지 않는다 */
+    void buildAt(World w) {
+        var c = cfg();
+        if (c.world().equals(w.getName())) build(Bukkit.getConsoleSender(), new Location(w, c.x(), c.y(), c.z()));
+    }
+
+    /** 던전 입구에 서는 안내인 */
+    void spawnGuide(Location at, String name) {
+        at.getChunk();
+        npc(at, new NpcDef(name, Role.DUNGEON, Villager.Profession.CARTOGRAPHER));
+    }
+
+    /** 마을에서 다시 시작할 자리. 마을이 없으면 null */
+    Location home() {
+        var c = cfg();
+        var w = Bukkit.getWorld(c.world());
+        return w == null ? null : arrival(w, c);
+    }
+
+    /** 침대가 없으면 마을에서 되살아난다 (던전에서 쓰러지면 Dungeons 가 자리를 바꾼다) */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent e) {
+        var home = home();
+        if (home != null && !e.isBedSpawn() && !e.isAnchorSpawn()) e.setRespawnLocation(home);
     }
 
     /** 분수 남쪽, 분수를 바라보는 자리 */
@@ -223,20 +249,24 @@ public final class Town implements Listener {
             var ring = center.clone().add(Math.cos(a) * (c.radius() - 4), 0, Math.sin(a) * (c.radius() - 4));
             ring.setDirection(center.toVector().subtract(ring.toVector())); // 광장 가운데를 본다
             var at = stands.getOrDefault(def.role(), ring);
-            w.spawn(at, Villager.class, v -> {
-                v.setAI(false);
-                v.setInvulnerable(true);
-                v.setSilent(true);
-                v.setCollidable(false);
-                v.setPersistent(true);
-                v.setRemoveWhenFarAway(false);
-                v.setProfession(def.profession());
-                v.setVillagerLevel(5); // 직업 옷이 다 보이게
-                v.customName(Component.text(def.name(), NamedTextColor.GOLD));
-                v.setCustomNameVisible(true);
-                v.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, def.role().name());
-            });
+            npc(at, def);
         }
+    }
+
+    private void npc(Location at, NpcDef def) {
+        at.getWorld().spawn(at, Villager.class, v -> {
+            v.setAI(false);
+            v.setInvulnerable(true);
+            v.setSilent(true);
+            v.setCollidable(false);
+            v.setPersistent(true);
+            v.setRemoveWhenFarAway(false);
+            v.setProfession(def.profession());
+            v.setVillagerLevel(5); // 직업 옷이 다 보이게
+            v.customName(Component.text(def.name(), NamedTextColor.GOLD));
+            v.setCustomNameVisible(true);
+            v.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, def.role().name());
+        });
     }
 
     // ── NPC ──
@@ -255,6 +285,10 @@ public final class Town implements Listener {
             case SKILL -> plugin.skillGui().open(p);
             case QUEST -> plugin.quests().open(p);
             case ACCESSORY -> plugin.gear().open(p);
+            case WILD -> {
+                p.teleportAsync(Bukkit.getWorlds().getFirst().getSpawnLocation());
+                p.sendMessage(Component.text("야생 월드로 왔습니다. 메뉴의 마을을 누르면 돌아옵니다.", NamedTextColor.GOLD));
+            }
         }
     }
 

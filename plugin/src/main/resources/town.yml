@@ -5,16 +5,16 @@
 #   - 아래 npcs 를 자기 건물 앞에 세우고, 월드 스폰을 광장으로 바꾼다
 # safe-radius(최소 radius + 24) 안에서는 몬스터가 생기지 않고, 플레이어가 피해를 받지 않고, 관리자만 블록을 바꾼다.
 #
-# NPC role: shop(상점) | enhance(강화기) | dungeon(던전 안내) | skill(권능 장착) | quest(퀘스트 게시판) | accessory(장신구)
+# NPC role: shop(상점) | enhance(강화기) | dungeon(던전 안내) | skill(권능 장착) | quest(퀘스트 게시판) | accessory(장신구) | wild(야생 월드로 이동)
 # profession: 바닐라 주민 직업 (겉모습만)
 town:
-  name: 정현 마을
-  world: world
-  x: 48
+  name: 수도 하늘마루
+  world: jh_land
+  x: -384
   y: 65
-  z: 162
+  z: 24
   radius: 11
-  safe-radius: 26
+  safe-radius: 202
   npcs:
     - {name: 상인 미르, role: shop, profession: FARMER}
     - {name: 대장장이 단, role: enhance, profession: WEAPONSMITH}
@@ -22,3 +22,4 @@ town:
     - {name: 권능의 스승 예린, role: skill, profession: LIBRARIAN}
     - {name: 의뢰 게시판지기 보람, role: quest, profession: CLERIC}
     - {name: 세공사 소담, role: accessory, profession: TOOLSMITH}
+    - {name: 야생 길잡이 솔, role: wild, profession: SHEPHERD}

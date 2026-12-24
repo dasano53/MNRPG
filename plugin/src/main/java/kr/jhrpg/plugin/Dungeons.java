@@ -445,8 +445,9 @@ public final class Dungeons implements Listener, TabExecutor {
 
     // ── 월드·경기장 ──
 
-    private static Location mainSpawn() {
-        return Bukkit.getWorlds().getFirst().getSpawnLocation();
+    private Location mainSpawn() {
+        var home = plugin.town().home();
+        return home != null ? home : Bukkit.getWorlds().getFirst().getSpawnLocation();
     }
 
     World world() {

@@ -1,0 +1,805 @@
+package kr.jhrpg.plugin;
+
+import kr.jhrpg.plugin.Continent.Place;
+import org.bukkit.block.data.BlockData;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 대륙의 건물: 성벽 수도, 항구, 산마을, 광산, 등대, 정자, 던전 입구.
+ * 난수 대신 좌표로 뽑은 값만 쓰므로 언제 그려도 같다. 수도 한가운데(반지름 36)는 비워 두고 Village 가 짓는다.
+ */
+final class Landmarks {
+    /** 던전 입구 안내인이 설 자리 */
+    record Gate(double x, int y, double z, float yaw, String name) {}
+
+    /** 앞면 가운데가 (ox, oz) 이고 (fx, fz) 를 바라보는 자리. u = 앞에서 봐서 옆, v = 안쪽으로 */
+    private record Frame(int ox, int oz, int fx, int fz) {
+        int x(int u, int v) { return ox - fx * v - fz * u; }
+        int z(int u, int v) { return oz - fz * v + fx * u; }
+        String front() { return name(fx, fz); }
+        String back() { return name(-fx, -fz); }
+        /** u 가 커지는 쪽 */
+        String right() { return name(-fz, fx); }
+        String left() { return name(fz, -fx); }
+        private static String name(int x, int z) { return x > 0 ? "east" : x < 0 ? "west" : z > 0 ? "south" : "north"; }
+    }
+
+    /** 집 한 채의 재료 */
+    private record Look(String beam, String wall, String upper, String roof, String ridge, String base, String wood) {}
+
+    private static final Look[] TOWN = {
+            new Look("dark_oak_log", "stone_bricks", "calcite", "deepslate_tile_stairs", "deepslate_tiles", "cobblestone", "dark_oak"),
+            new Look("spruce_log", "cobblestone", "smooth_sandstone", "brick_stairs", "bricks", "stone_bricks", "spruce"),
+            new Look("dark_oak_log", "mud_bricks", "birch_planks", "dark_oak_stairs", "dark_oak_planks", "cobblestone", "dark_oak"),
+            new Look("spruce_log", "stone_bricks", "calcite", "mangrove_stairs", "mangrove_planks", "cobblestone", "spruce"),
+            new Look("dark_oak_log", "bricks", "smooth_sandstone", "deepslate_brick_stairs", "deepslate_bricks", "stone_bricks", "dark_oak")};
+    private static final Look HARBOR = new Look("spruce_log", "cobblestone", "birch_planks", "warped_stairs", "warped_planks", "stone_bricks", "spruce");
+    private static final Look HILL = new Look("spruce_log", "cobblestone", "stripped_spruce_log", "spruce_stairs", "spruce_planks", "cobblestone", "spruce");
+
+    private final Continent land;
+    private final Canvas c = new Canvas();
+
+    private Landmarks(Continent land) { this.land = land; }
+
+    static Canvas draw(Continent land) {
+        var l = new Landmarks(land);
+        for (var p : land.places.values()) {
+            switch (p.kind()) {
+                case "capital" -> l.capital(p);
+                case "port" -> l.port(p);
+                case "village" -> l.hamlet(p);
+                case "mine" -> l.mine(p);
+                case "lighthouse" -> l.lighthouse(p);
+                case "shrine" -> l.shrine(p);
+                case "ash", "frost", "ember", "moss" -> l.gate(p);
+                default -> {}
+            }
+        }
+        l.lamps();
+        l.c.connect();
+        return l.c;
+    }
+
+    // ── 붓 ──
+
+    private void set(int x, int y, int z, String spec) { c.set(x, y, z, spec); }
+
+    private void set(Frame f, int u, int v, int y, String spec) { c.set(f.x(u, v), y, f.z(u, v), spec); }
+
+    private void box(Frame f, int u0, int u1, int v0, int v1, int y0, int y1, String spec) {
+        for (int u = u0; u <= u1; u++) for (int v = v0; v <= v1; v++) for (int y = y0; y <= y1; y++) set(f, u, v, y, spec);
+    }
+
+    /** 땅에 닿을 때까지 밑을 받친다 */
+    private void foot(int x, int y, int z, String spec) {
+        for (int i = y; i > y - 14; i--) {
+            set(x, i, z, spec);
+            if (i <= land.top(x, z)) break;
+        }
+    }
+
+    private static double rnd(int x, int y, int z) { return Continent.rand(x, y, z); }
+
+    private static String brick(int x, int y, int z) {
+        double r = rnd(x, y, z);
+        return r < 0.62 ? "stone_bricks" : r < 0.74 ? "cracked_stone_bricks" : r < 0.84 ? "mossy_stone_bricks" : r < 0.93 ? "andesite" : "cobblestone";
+    }
+
+    private static String slate(int x, int y, int z) {
+        double r = rnd(x, y, z);
+        return r < 0.6 ? "deepslate_bricks" : r < 0.78 ? "cracked_deepslate_bricks" : r < 0.9 ? "deepslate_tiles" : "cobbled_deepslate";
+    }
+
+    private void lamp(int x, int y, int z, String post) {
+        set(x, y, z, "stone_brick_wall");
+        for (int i = 1; i <= 3; i++) set(x, y + i, z, post);
+        set(x, y + 4, z, "lantern[hanging=false]");
+        c.take(x, z);
+    }
+
+    // ── 집 ──
+
+    private boolean free(Frame f, int half, int depth) {
+        for (int u = -half - 1; u <= half + 1; u++) for (int v = -1; v <= depth; v++) if (c.taken(f.x(u, v), f.z(u, v))) return false;
+        return true;
+    }
+
+    /** 앞에서 본 너비(홀수)·깊이·층수. y = 발 디디는 높이 */
+    private void house(Frame f, int width, int depth, int floors, int y, Look k, int seed) {
+        int half = width / 2, back = depth - 1, eave = y + floors * 4;
+        boolean gable = seed % 3 != 0; // 용마루가 앞뒤로 뻗는 집 / 길과 나란한 집
+        for (int u = -half - 1; u <= half + 1; u++) for (int v = -1; v <= depth; v++) c.take(f.x(u, v), f.z(u, v));
+        for (int u = -half; u <= half; u++) for (int v = 0; v <= back; v++) {
+            foot(f.x(u, v), y - 1, f.z(u, v), k.base);
+            boolean su = Math.abs(u) == half, sv = v == 0 || v == back;
+            for (int s = 0; s < floors; s++) {
+                int b = y + s * 4;
+                set(f, u, v, b - 1, su || sv ? k.base : k.wood + "_planks");
+                for (int i = 0; i < 4; i++) {
+                    if (!su && !sv) { set(f, u, v, b + i, "air"); continue; }
+                    boolean post = su && sv || sv && width > 7 && Math.abs(u) == half / 2 + 1 && s > 0 || su && depth > 8 && v == back / 2 && s > 0;
+                    String wall = s == 0 ? k.wall : k.upper;
+                    if (post) set(f, u, v, b + i, k.beam);
+                    else if (i == 3) set(f, u, v, b + i, k.beam + "[axis=" + axis(su ? f.front() : f.right()) + "]");
+                    else set(f, u, v, b + i, wall);
+                    boolean window = !post && i > 0 && i < 3 && (su ? v % 3 == 1 : v == 0 && s == 0 ? Math.abs(u) == 2 || width > 9 && Math.abs(u) == 4 : Math.abs(u) % 2 == (s == 0 ? 1 : 0));
+                    if (window) set(f, u, v, b + i, "glass_pane");
+                }
+            }
+        }
+        // 위층 창 밑 꽃상자
+        if (floors > 1) for (int u = -half + 1; u < half; u++) if (Math.abs(u) % 2 == 0 && !(width > 7 && Math.abs(u) == half / 2 + 1)) set(f, u, -1, y + 4, k.wood + "_trapdoor[half=top,open=true,facing=" + f.front() + "]");
+        for (int i = 0; i < 2; i++) set(f, 0, 0, y + i, k.wood + "_door[half=" + (i == 0 ? "lower" : "upper") + ",facing=" + f.back() + "]");
+        for (int e : new int[]{-1, 1}) set(f, e, -1, y + 2, "wall_torch[facing=" + f.front() + "]");
+        roof(f, half, -1, depth, eave, k, gable);
+        // 세간: 층마다 등불 하나, 1층에 살림살이
+        for (int s = 0; s < floors; s++) set(f, 0, back / 2, y + s * 4 + 3, "lantern[hanging=true]");
+        String[] goods = {"barrel", "crafting_table", "bookshelf", "loom", "composter", "hay_block", "cauldron", "smoker"};
+        for (int n = 0; n < 3; n++) set(f, (n - 1) * (half - 1), back - 1, y, goods[(seed + n * 3) % goods.length]);
+        if (seed % 2 == 0) for (int i = y; i < eave + half + 2; i++) set(f, half - 1, back + (gable ? 0 : 1), i, "bricks"); // 굴뚝
+        if (seed % 4 == 0) set(f, half - 1, back, eave + half + 2, "campfire[lit=true]");
+    }
+
+    private static String axis(String side) { return side.equals("north") || side.equals("south") ? "z" : "x"; }
+
+    /** 박공지붕. along: 용마루가 v 방향, 아니면 u 방향 */
+    private void roof(Frame f, int half, int v0, int v1, int y, Look k, boolean along) {
+        int a0 = along ? -half - 1 : v0, a1 = along ? half + 1 : v1, b0 = along ? v0 : -half - 1, b1 = along ? v1 : half + 1;
+        for (int b = b0; b <= b1; b++) for (int a = a0; a <= a1; a++) {
+            int i = Math.min(a - a0, a1 - a), h = y - 1 + i;
+            int u = along ? a : b, v = along ? b : a;
+            boolean mid = a - a0 == a1 - a;
+            String up = along ? a - a0 < a1 - a ? f.right() : f.left() : a - a0 < a1 - a ? f.back() : f.front();
+            set(f, u, v, h, mid ? k.ridge : k.roof + "[facing=" + up + "]");
+            boolean wall = b == b0 + 1 || b == b1 - 1; // 박공벽
+            if (wall && i > 0) for (int q = y; q < h; q++) set(f, u, v, q, (q - y) % 3 == 1 && mid ? "glass_pane" : k.upper);
+            else if (b > b0 && b < b1 && i > 0) for (int q = y; q < h; q++) set(f, u, v, q, "air");
+            if (mid) set(f, u, v, h + 1, k.ridge.replace("_planks", "").replace("bricks", "brick").replace("tiles", "tile") + "_slab");
+        }
+    }
+
+    /** 둥근 탑과 고깔지붕 */
+    private void tower(int x, int z, double r, int y, int height, boolean dark, String cone, String trim) {
+        int e = (int) Math.ceil(r) + 1;
+        for (int a = -e; a <= e; a++) for (int b = -e; b <= e; b++) {
+            double d = Math.hypot(a, b);
+            if (d > r + 1.2) continue;
+            c.take(x + a, z + b);
+            for (int i = -1; i < height; i++) {
+                double rr = r + (i < 2 || i >= height - 3 ? 0.9 : 0);
+                if (d > rr) continue;
+                boolean shell = d > r - 1.1;
+                String m = dark ? slate(x + a, y + i, z + b) : brick(x + a, y + i, z + b);
+                if (i == height - 3 && d > r - 0.2) m = trim;
+                boolean slit = shell && i % 7 == 4 && (a == 0 || b == 0);
+                if (shell || i % 7 == 6 || i < 0) set(x + a, y + i, z + b, slit ? "glass_pane" : m);
+                else set(x + a, y + i, z + b, i % 7 == 5 && a == 0 && b == 0 ? "lantern[hanging=true]" : "air");
+            }
+            foot(x + a, y - 2, z + b, dark ? "deepslate_bricks" : "stone_bricks");
+        }
+        if (cone == null) { // 흉벽
+            for (int a = -e; a <= e; a++) for (int b = -e; b <= e; b++) {
+                double d = Math.hypot(a, b);
+                if (d <= r + 0.9 && d > r - 0.2 && Math.floorMod(a + b, 2) == 0) set(x + a, y + height, z + b, dark ? "deepslate_brick_wall" : "stone_brick_wall");
+                else if (d <= r) set(x + a, y + height - 1, z + b, dark ? "deepslate_bricks" : "stone_bricks");
+            }
+            return;
+        }
+        double h = r * 2.5;
+        for (int i = 0; i <= h; i++) {
+            double q = (r + 1.5) * Math.pow(1 - i / h, 1.12);
+            for (int a = -e - 1; a <= e + 1; a++) for (int b = -e - 1; b <= e + 1; b++) if (Math.hypot(a, b) <= q) set(x + a, y + height + i, z + b, cone);
+        }
+        int tip = y + height + (int) h;
+        set(x, tip, z, cone);
+        set(x, tip + 1, z, "lightning_rod[facing=up]");
+    }
+
+    // ── 수도 ──
+
+    private static final int WX = 160, WZ = 110; // 성벽 안쪽 반너비
+
+    private void capital(Place p) {
+        int cx = p.x(), cz = p.z(), y = p.y() + 1;
+        for (int dx = -36; dx <= 36; dx++) for (int dz = -36; dz <= 36; dz++) if (Math.hypot(dx, dz) <= 36) c.take(cx + dx, cz + dz);
+        for (int dx = -10; dx <= 10; dx++) for (int dz = -36; dz <= -15; dz++) { // 광장 북쪽 연못 (Village 의 선착장이 뻗는 곳)
+            if (Math.hypot(dx, (dz + 25.5) * 0.95) > 10.3) continue;
+            set(cx + dx, 59, cz + dz, "gravel");
+            for (int i = 60; i <= 64; i++) set(cx + dx, i, cz + dz, i <= 62 ? "water" : "air");
+        }
+        streets(cx, cz, y);
+        walls(cx, cz, y);
+        arcade(cx, cz, y);
+        castle(cx - 106, cz - 60, y);
+        cathedral(cx - 100, cz + 14, y);
+        market(cx, cz, y);
+        canal(cx, cz, y);
+        for (int e : new int[]{-1, 1}) for (int t = 58; t < WX - 6; t += 12) for (int s : new int[]{-6, 6}) { // 큰길 가로등과 가로수
+            if (t % 24 == 10) {
+                lampIfFree(cx + e * t, y, cz + s);
+                if (t < WZ - 6) lampIfFree(cx + s, y, cz + e * t);
+            } else {
+                treeIfFree(cx + e * t, y, cz + s);
+                if (t < WZ - 6) treeIfFree(cx + s, y, cz + e * t);
+            }
+        }
+        // 집: 가로 6칸 길 사이의 구획마다 앞뒤로 두 줄
+        for (int sz : new int[]{-1, 1}) for (int row = 0; row < 3; row++) {
+            int near = 14 + row * 33, far = near + 25;
+            for (int sx : new int[]{-1, 1}) for (int col = 0; col < 3; col++) {
+                int a = 14 + col * 48, b = Math.min(a + 41, WX - 7);
+                block(cx, cz, y, sx > 0 ? a : -b, sx > 0 ? b : -a, sz > 0 ? near : -Math.min(far, WZ - 6), sz > 0 ? Math.min(far, WZ - 6) : -near);
+            }
+        }
+    }
+
+    private void lampIfFree(int x, int y, int z) { if (!c.taken(x, z)) lamp(x, y, z, "dark_oak_fence"); }
+
+    private void treeIfFree(int x, int y, int z) {
+        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) if (c.taken(x + a, z + b)) return;
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) set(x + a, y - 1, z + b, a == 0 && b == 0 ? "grass_block" : "moss_block");
+        Continent.broad(this::soft, x, y, z, "oak", 5 + Continent.hash(x, 5, z) % 2, 2.7, Continent.hash(x, 9, z));
+        c.take(x, z);
+    }
+
+    /** 이미 그린 것을 덮지 않고 놓는다 */
+    private void soft(int x, int y, int z, BlockData d) {
+        var was = c.get(x, y, z);
+        if (was == null || was.getMaterial().isAir() || was.getMaterial().name().endsWith("_LEAVES")) c.set(x, y, z, d);
+    }
+
+    /** 집 두 줄이 등을 맞댄 구획. 가운데는 마당 */
+    private void block(int cx, int cz, int y, int x0, int x1, int z0, int z1) {
+        for (int side = 0; side < 2; side++) {
+            int at = x0;
+            while (at < x1 - 6) {
+                int seed = Continent.hash(cx + at, 31 + side, cz + z0), width = 7 + seed % 3 * 2, depth = 8 + seed / 7 % 3;
+                if (at + width > x1 + 1) break;
+                int mid = cx + at + width / 2, line = cz + (side == 0 ? z0 : z1);
+                var f = new Frame(mid, line, 0, side == 0 ? -1 : 1);
+                double near = Math.hypot(at + width / 2.0, side == 0 ? z0 + 4 : z1 - 4);
+                if (near > 60 && free(f, width / 2, depth)) {
+                    house(f, width, depth, 1 + (seed / 11 % 5 < 3 ? 1 : seed / 13 % 2 * 2), y, TOWN[seed / 3 % TOWN.length], seed / 5);
+                    at += width + 1 + seed / 17 % 2;
+                } else at += 2;
+            }
+        }
+        for (int x = x0; x <= x1; x++) for (int z = z0 + 1; z < z1; z++) { // 마당
+            int wx = cx + x, wz = cz + z;
+            if (c.taken(wx, wz) || Math.hypot(x, z) < 57) continue;
+            double r = rnd(wx, 41, wz);
+            set(wx, y - 1, wz, r < 0.75 ? "grass_block" : "coarse_dirt");
+            if (r < 0.2) set(wx, y, wz, "short_grass");
+            else if (r < 0.23) set(wx, y, wz, r < 0.215 ? "poppy" : "oxeye_daisy");
+            else if (r > 0.985) treeIfFree(wx, y, wz);
+        }
+    }
+
+    private void streets(int cx, int cz, int y) {
+        for (int dx = -WX; dx <= WX; dx++) for (int dz = -WZ; dz <= WZ; dz++) {
+            double d = Math.hypot(dx, dz);
+            if (d <= 36) continue;
+            int across = Math.min(Math.abs(dx), Math.abs(dz));
+            if (d > 48 && d < 57 || d < 41 || across <= 5) {
+                String m = across == 5 && d > 57 || d > 56 || d > 48 && d < 49 ? "polished_deepslate" : across == 0 ? "smooth_stone" : rnd(cx + dx, 50, cz + dz) < 0.5 ? "polished_andesite" : rnd(cx + dx, 51, cz + dz) < 0.6 ? "stone_bricks" : "smooth_stone";
+                set(cx + dx, y - 1, cz + dz, m);
+                c.take(cx + dx, cz + dz);
+            }
+        }
+    }
+
+    private void walls(int cx, int cz, int y) {
+        for (int dx = -WX - 5; dx <= WX + 5; dx++) for (int dz = -WZ - 5; dz <= WZ + 5; dz++) {
+            int out = Math.max(Math.abs(dx) - WX, Math.abs(dz) - WZ); // 1 = 안쪽 면, 5 = 바깥 면
+            if (out < 1) continue;
+            int x = cx + dx, z = cz + dz, line = Math.abs(dx) > WX ? dz : dx;
+            c.take(x, z);
+            foot(x, y - 1, z, "stone_bricks");
+            boolean gate = Math.abs(line) <= 4 && !(dz < -WZ), buttress = out == 5 && Math.floorMod(line, 9) == 0;
+            for (int i = 0; i < 13; i++) {
+                if (gate && i < 8 && Math.hypot(line, Math.max(0, i - 4)) <= 4.3) {
+                    set(x, y + i, z, i == 7 && out == 3 ? "iron_bars" : "air");
+                    continue;
+                }
+                if (out == 1 && i >= 10) continue;
+                set(x, y + i, z, i < 3 || buttress ? slate(x, y + i, z) : i == 10 && out == 5 ? "polished_deepslate" : i == 9 && out < 5 ? "stone_bricks" : i > 9 && out < 5 ? "air" : brick(x, y + i, z));
+            }
+            if (gate) set(x, y - 1, z, "polished_andesite");
+            if (out == 5 && Math.floorMod(line, 3) != 0) set(x, y + 13, z, "stone_brick_wall");
+            if (out == 2) set(x, y + 10, z, "stone_brick_wall");
+            if (out == 3 && Math.floorMod(line, 18) == 9) set(x, y + 10, z, "lantern[hanging=false]");
+            if (out == 5 && Math.floorMod(line, 36) == 18) { // 바깥으로 늘어뜨린 깃발
+                int ox = Math.abs(dx) > WX ? Integer.signum(dx) : 0, oz = ox == 0 ? Integer.signum(dz) : 0;
+                for (int i = 5; i < 10; i++) set(x + ox, y + i, z + oz, i == 5 || i == 7 ? "yellow_wool" : "blue_wool");
+            }
+        }
+        for (int e : new int[]{-1, 1}) for (int g : new int[]{-1, 1}) tower(cx + e * (WX + 3), cz + g * (WZ + 3), 8, y, 24, false, "dark_prismarine", "polished_deepslate");
+        for (int e : new int[]{-1, 1}) {
+            for (int g : new int[]{-1, 1}) {
+                for (int t : new int[]{54, 107}) tower(cx + e * t, cz + g * (WZ + 3), 5, y, 18, false, null, "polished_deepslate");
+                tower(cx + e * (WX + 3), cz + g * 60, 5, y, 18, false, null, "polished_deepslate");
+                tower(cx + e * (WX + 3), cz + g * 10, 5, y, 21, false, "dark_prismarine", "gold_block"); // 동서 성문
+            }
+            tower(cx + e * 10, cz + WZ + 3, 5, y, 21, false, "dark_prismarine", "gold_block"); // 남문
+        }
+    }
+
+    /** 광장을 두르는 둥근 회랑. 지도에서 수도의 표식이 된다 */
+    private void arcade(int cx, int cz, int y) {
+        for (int dx = -50; dx <= 50; dx++) for (int dz = -50; dz <= 50; dz++) {
+            double d = Math.hypot(dx, dz);
+            if (d < 40.5 || d > 48.5 || Math.min(Math.abs(dx), Math.abs(dz)) <= 5) continue;
+            int x = cx + dx, z = cz + dz;
+            c.take(x, z);
+            double turn = Math.atan2(dz, dx) * 44.5 / 4.2; // 기둥 사이 약 4칸
+            double f = turn - Math.floor(turn);
+            boolean face = d < 41.6 || d > 47.4, pillar = f < 0.32 || Math.min(Math.abs(dx), Math.abs(dz)) == 6;
+            set(x, y - 1, z, "polished_andesite");
+            for (int i = 0; i < 5; i++) set(x, y + i, z, face && (pillar || i == 4) ? i == 0 ? "polished_deepslate" : i == 4 ? "chiseled_stone_bricks" : "stone_bricks" : "air");
+            set(x, y + 5, z, face ? "polished_deepslate" : "dark_oak_planks");
+            if (!face && pillar && Math.abs(d - 44.5) < 0.6) set(x, y + 4, z, "lantern[hanging=true]");
+            boolean wall = d < 42.4 || d > 46.6;
+            for (int i = 6; i < 10; i++) set(x, y + i, z, !wall ? "air" : i < 9 && !pillar && i > 6 ? "glass_pane" : i == 9 ? "stripped_dark_oak_log" : "mud_bricks");
+            int rise = Math.min(3, (int) Math.round(3.9 - Math.abs(d - 44.5) * 0.9));
+            for (int i = 0; i <= rise; i++) set(x, y + 10 + i, z, i < rise && !wall ? "air" : Math.abs(d - 44.5) < 0.75 ? "gold_block" : pillar && f < 0.16 ? "dark_oak_planks" : ((int) d) % 2 == 0 ? "brown_terracotta" : "packed_mud");
+        }
+    }
+
+    private void castle(int x, int z, int y) {
+        int hx = 44, hz = 42; // 안뜰 반너비
+        for (int dx = -hx - 2; dx <= hx + 2; dx++) for (int dz = -hz - 2; dz <= hz + 2; dz++) {
+            int wx = x + dx, wz = z + dz, out = Math.max(Math.abs(dx) - hx, Math.abs(dz) - hz);
+            c.take(wx, wz);
+            if (out < 0) {
+                boolean way = Math.abs(dx) <= 3 && dz > 0;
+                double r = rnd(wx, 60, wz);
+                set(wx, y - 1, wz, way ? r < 0.5 ? "smooth_stone" : "polished_diorite" : "grass_block");
+                boolean hedge = !way && dz > 6 && dz < 36 && Math.abs(dx) > 5 && Math.abs(dx) < 36 && (Math.floorMod(dz, 9) == 0 || Math.floorMod(Math.abs(dx), 10) == 6);
+                if (hedge) { set(wx, y, wz, "oak_leaves[persistent=true]"); if (Math.floorMod(dz, 9) == 0 && Math.floorMod(Math.abs(dx), 10) == 6) set(wx, y + 1, wz, "flowering_azalea_leaves[persistent=true]"); }
+                else if (!way && r < 0.3 && dz > 6) set(wx, y, wz, r < 0.06 ? "white_tulip" : r < 0.12 ? "cornflower" : "short_grass");
+                continue;
+            }
+            boolean gate = dz > hz - 1 && Math.abs(dx) <= 3;
+            for (int i = -1; i < 10; i++) set(wx, y + i, wz, i < 0 ? "stone_bricks" : gate && i < 7 && Math.hypot(dx, Math.max(0, i - 3)) <= 3.4 ? "air" : i == 7 ? "polished_deepslate" : i < 2 ? slate(wx, y + i, wz) : brick(wx, y + i, wz));
+            if (out != 1 && Math.floorMod(dx + dz, 2) == 0) set(wx, y + 10, wz, "stone_brick_wall");
+        }
+        for (int e : new int[]{-1, 1}) {
+            tower(x + e * hx, z - hz, 6, y, 22, false, "dark_prismarine", "gold_block");
+            tower(x + e * hx, z + hz, 6, y, 18, false, "dark_prismarine", "gold_block");
+            tower(x + e * 7, z + hz + 1, 3, y, 15, false, "dark_prismarine", "gold_block");
+        }
+        // 본채: 넓은 홀 + 뒤의 높은 탑
+        var f = new Frame(x, z + 2, 0, 1);
+        hall(f, 17, 27, 17, y, "dark_prismarine");
+        for (int e : new int[]{-1, 1}) {
+            tower(x + e * 18, z + 1, 5, y, 30, false, "dark_prismarine", "gold_block");
+            tower(x + e * 18, z - 26, 4, y, 24, false, "dark_prismarine", "gold_block");
+            for (int i = 8; i < 15; i++) for (int u = 0; u < 3; u++) set(x + e * (8 + u), y + i, z + 3, i == 8 || u == 1 ? "yellow_wool" : "blue_wool");
+        }
+        tower(x, z - 29, 7, y, 44, false, "dark_prismarine", "gold_block");
+        // 안뜰 분수
+        for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) {
+            double d = Math.hypot(a, b);
+            int wx = x + a, wz = z + 22 + b;
+            if (d > 5.3) continue;
+            set(wx, y - 1, wz, "polished_diorite");
+            set(wx, y, wz, d > 4.3 ? "polished_diorite" : d < 1 ? "quartz_pillar" : "water");
+            if (d < 1) { for (int i = 1; i < 4; i++) set(wx, y + i, wz, "quartz_pillar"); set(wx, y + 4, wz, "sea_lantern"); }
+        }
+    }
+
+    /** 높은 창과 가파른 지붕의 큰 홀. 반너비 half, 깊이 depth, 처마 높이 tall */
+    private void hall(Frame f, int half, int depth, int tall, int y, String roof) {
+        for (int u = -half; u <= half; u++) for (int v = 0; v < depth; v++) {
+            c.take(f.x(u, v), f.z(u, v));
+            foot(f.x(u, v), y - 1, f.z(u, v), "stone_bricks");
+            boolean su = Math.abs(u) == half, sv = v == 0 || v == depth - 1;
+            set(f, u, v, y - 1, su || sv ? "stone_bricks" : Math.abs(u) <= 2 ? "red_wool" : (u + v) % 2 == 0 ? "polished_andesite" : "polished_diorite");
+            for (int i = 0; i < tall; i++) {
+                if (!su && !sv) { set(f, u, v, y + i, "air"); continue; }
+                int s = su ? v : Math.abs(u);
+                boolean rib = s % 4 == 0, pane = !rib && i > 3 && i < tall - 3 && i % 6 != 4;
+                set(f, u, v, y + i, pane ? s % 4 == 2 ? "light_blue_stained_glass" : "glass" : i == tall - 1 ? "gold_block" : rib ? i % 6 == 4 ? "chiseled_stone_bricks" : "stone_bricks" : brick(f.x(u, v), y + i, f.z(u, v)));
+                if (su && rib && i < tall - 4) set(f, u + Integer.signum(u), v, y + i, i == tall - 5 ? "stone_brick_stairs[facing=" + (u > 0 ? f.left() : f.right()) + "]" : "stone_bricks"); // 버팀벽
+            }
+            if (Math.abs(u) == half - 4 && v % 6 == 3) { for (int i = 0; i < tall; i++) set(f, u, v, y + i, i == 0 ? "polished_deepslate" : "quartz_pillar"); set(f, u - Integer.signum(u), v, y + 6, "lantern[hanging=false]"); set(f, u - Integer.signum(u), v, y + 5, "dark_oak_fence"); }
+        }
+        for (int u = -3; u <= 3; u++) for (int i = 0; i < 8; i++) { // 정문
+            double d = Math.hypot(u, Math.max(0, i - 4));
+            set(f, u, 0, y + i, d <= 2.4 ? "air" : d <= 3.5 ? "polished_deepslate" : "stone_bricks");
+        }
+        for (int v = -1; v <= depth; v++) for (int u = -half - 1; u <= half + 1; u++) {
+            int top = (int) ((half + 1 - Math.abs(u)) * 1.25);
+            boolean end = v == 0 || v == depth - 1;
+            for (int i = 0; i <= top; i++) {
+                boolean skin = i >= top - 1;
+                if (skin) set(f, u, v, y + tall + i, u == 0 && i == top ? "gold_block" : roof);
+                else if (end) set(f, u, v, y + tall + i, Math.hypot(u, i - half * 0.45) < half * 0.26 ? "light_blue_stained_glass" : brick(f.x(u, v), y + tall + i, f.z(u, v)));
+                else if (v > 0 && v < depth - 1) set(f, u, v, y + tall + i, "air");
+            }
+        }
+        set(f, 0, depth - 3, y, "gold_block"); // 옥좌
+        set(f, 0, depth - 2, y, "polished_blackstone");
+        set(f, 0, depth - 2, y + 1, "polished_blackstone");
+    }
+
+    private void cathedral(int x, int z, int y) {
+        var f = new Frame(x, z + 9, 0, -1);
+        for (int u = -15; u <= 15; u++) for (int v = -9; v <= 38; v++) c.take(f.x(u, v), f.z(u, v));
+        for (int u = -14; u <= 14; u++) for (int v = -8; v < 0; v++) set(f, u, v, y - 1, (u + v) % 4 == 0 ? "polished_deepslate" : "smooth_stone");
+        hall(f, 10, 34, 14, y, "deepslate_tiles");
+        for (int e : new int[]{-1, 1}) tower(f.x(e * 12, 2), f.z(e * 12, 2), 4, y, 32, false, "deepslate_tiles", "gold_block");
+        for (int u = -4; u <= 4; u++) for (int i = 0; i <= 8; i++) { // 장미창
+            double d = Math.hypot(u, i - 4);
+            if (d < 4.4) set(f, u, -1, y + 10 + i, d > 3.4 ? "polished_deepslate" : d < 1.2 ? "yellow_stained_glass" : Math.abs(u) == Math.abs(i - 4) || u == 0 || i == 4 ? "purple_stained_glass" : "magenta_stained_glass");
+        }
+    }
+
+    /** 북동쪽 장터: 줄무늬 천막을 씌운 긴 상점가 네 채 */
+    private void market(int cx, int cz, int y) {
+        String[] cloth = {"orange_wool", "red_wool", "yellow_wool", "light_blue_wool"};
+        for (int n = 0; n < 4; n++) {
+            var f = new Frame(cx + 64 + n * 15 + (n > 2 ? 14 : 0), cz - 56, 0, 1);
+            for (int u = -6; u <= 6; u++) for (int v = 0; v < 46; v++) {
+                c.take(f.x(u, v), f.z(u, v));
+                set(f, u, v, y - 1, Math.abs(u) > 4 ? "spruce_planks" : "smooth_stone");
+                boolean post = Math.abs(u) == 5 && v % 6 == 3;
+                for (int i = 0; i < 5; i++) set(f, u, v, y + i, post ? "stripped_spruce_log" : "air");
+                int rise = (int) Math.round(Math.sqrt(Math.max(0, 42 - u * u)) * 0.62);
+                set(f, u, v, y + 4 + rise, v % 6 < 3 ? "white_wool" : cloth[n]);
+                if (v == 0 || v == 45) for (int i = 5; i < 4 + rise; i++) set(f, u, v, y + i, "spruce_planks");
+                if (u == 0 && v % 6 == 3) set(f, u, v, y + 3 + rise, "lantern[hanging=true]");
+                if (Math.abs(u) == 4 && v % 6 != 3 && v > 1 && v < 44) { // 좌판
+                    String[] goods = {"barrel", "hay_block", "melon", "pumpkin", "composter", "brown_wool", "fletching_table", "bookshelf"};
+                    if (v % 6 != 0) set(f, u, v, y, "spruce_planks");
+                    if (v % 6 == 1 || v % 6 == 5) set(f, u, v, y, goods[Continent.hash(f.x(u, v), 3, f.z(u, v)) % goods.length]);
+                    if (v % 6 == 2) set(f, u, v, y + 1, "potted_dandelion");
+                }
+            }
+        }
+    }
+
+    /** 장터와 주택가 사이를 남북으로 지나는 물길. 큰길에는 돌다리가 놓인다 */
+    private void canal(int cx, int cz, int y) {
+        for (int dz = -WZ; dz <= WZ; dz++) for (int dx = 101; dx <= 113; dx++) {
+            int x = cx + dx, z = cz + dz, a = Math.abs(dx - 107);
+            boolean road = Math.abs(dz) <= 5, foot = Math.abs(Math.abs(dz) - 60) <= 1;
+            c.take(x, z);
+            if (a > 4) { // 둑길
+                set(x, y - 1, z, a == 5 ? "polished_andesite" : "stone_bricks");
+                for (int i = 56; i < y - 1; i++) set(x, i, z, "stone_bricks");
+                if (a == 5 && !road && !foot) set(x, y, z, Math.floorMod(dz, 12) == 6 ? "stone_bricks" : "stone_brick_wall");
+                if (a == 5 && Math.floorMod(dz, 12) == 6 && !road && !foot) set(x, y + 1, z, "lantern[hanging=false]");
+                continue;
+            }
+            for (int i = 57; i < y; i++) set(x, i, z, i == 57 ? "gravel" : i <= 62 ? "water" : "air");
+            if (road || foot) {
+                set(x, y - 1, z, road ? "polished_andesite" : "spruce_planks");
+                if (road && Math.abs(dz) == 5 || foot && Math.abs(Math.abs(dz) - 60) == 1) set(x, y, z, road ? "stone_brick_wall" : "spruce_fence");
+            } else if (rnd(x, 70, z) < 0.03) set(x, 63, z, "lily_pad");
+        }
+    }
+
+    // ── 항구 ──
+
+    private void port(Place p) {
+        int x = p.x(), z = p.z(), y = p.y() + 1, quay = z + 25;
+        for (int dx = -44; dx <= 44; dx++) for (int dz = -4; dz <= 24; dz++) { // 부두 앞마당
+            if (dz < 14 && Math.abs(dx) > 4 && Math.abs(dz) > 1) continue;
+            foot(x + dx, y - 1, z + dz, dz > 22 ? "stone_bricks" : rnd(x + dx, 1, z + dz) < 0.6 ? "cobblestone" : "gravel");
+            c.take(x + dx, z + dz);
+        }
+        for (int dx = -40; dx <= 40; dx++) for (int i = 54; i < y - 1; i++) set(x + dx, i, quay - 1, "stone_bricks");
+        for (int n = -2; n <= 2; n++) { // 잔교와 배
+            int px = x + n * 17;
+            int length = n % 2 == 0 ? 40 : 30;
+            for (int t = 0; t < length; t++) for (int u = -1; u <= 1; u++) {
+                set(px + u, y - 1, quay + t, rnd(px + u, 2, quay + t) < 0.2 ? "stripped_spruce_log[axis=x]" : "spruce_planks");
+                if (u != 0 && t % 8 == 5) {
+                    for (int i = 50; i < y; i++) set(px + u, i, quay + t, "spruce_log");
+                    set(px + u, y, quay + t, "spruce_fence");
+                    if (t % 16 == 5) set(px + u, y + 1, quay + t, "lantern[hanging=false]");
+                }
+            }
+        }
+        ship(x - 8, quay + 20, "blue_wool");
+        ship(x + 26, quay + 17, "red_wool");
+        ship(x - 26, quay + 58, "white_wool");
+        for (int n = 0; n < 9; n++) { // 짐
+            int bx = x - 36 + n * 9, bz = z + 19 + Continent.hash(n, 1, 1) % 3;
+            String[] g = {"barrel", "hay_block", "oak_planks", "dried_kelp_block"};
+            for (int i = 0; i < 4; i++) if (i < 2 || n % 2 == 0) set(bx + i % 2, y + i / 3, bz + i / 2 % 2, g[(n + i) % 4]);
+        }
+        for (int n = -3; n <= 3; n++) if (n != 0) house(new Frame(x + n * 12, z + 11, 0, 1), 9, 10, n % 2 == 0 ? 2 : 1, y, HARBOR, 7 + n * 5 + 20);
+        for (int n = -3; n <= 3; n++) if (n != 0) house(new Frame(x + n * 11, z - 6, 0, -1), 9, 8, 1 + Math.abs(n) % 2, y, n % 2 == 0 ? TOWN[1] : HARBOR, 31 + n * 3);
+        for (int e : new int[]{-1, 1}) { lamp(x + e * 5, y, z + 13, "spruce_fence"); lamp(x + e * 5, y, z - 3, "spruce_fence"); lamp(x + e * 30, y, z + 17, "spruce_fence"); }
+    }
+
+    /** 돛단배. 뱃머리는 남쪽 */
+    private void ship(int x, int z, String flag) {
+        int half = 13;
+        for (int t = -half; t <= half; t++) {
+            double s = (t + half) / (2.0 * half), beam = 4.2 * Math.pow(Math.sin(Math.PI * Math.min(0.98, 0.22 + s * 0.76)), 0.7);
+            int rail = 65 + (t < -half + 6 ? 3 : t > half - 5 ? 1 : 0);
+            for (int u = -5; u <= 5; u++) for (int i = 60; i <= rail; i++) {
+                double b = beam * Math.min(1, 0.55 + (i - 60) * 0.14);
+                if (Math.abs(u) > b) continue;
+                boolean skin = Math.abs(u) > b - 1 || i == 60 || t == -half || t == half;
+                int deck = rail - 1;
+                set(x + u, i, z + t, skin ? i == rail ? "dark_oak_fence" : i % 3 == 1 ? "stripped_dark_oak_log[axis=z]" : "dark_oak_planks" : i == deck ? "spruce_planks" : i < deck ? "spruce_planks" : "air");
+            }
+        }
+        for (int i = 0; i < 4; i++) set(x, 65 + i / 2, z + half + i, "dark_oak_log[axis=z]");
+        for (int m : new int[]{-5, 5}) {
+            int tall = m < 0 ? 19 : 22;
+            for (int i = 0; i < tall; i++) set(x, 65 + i, z + m, "spruce_log");
+            for (int s = 0; s < 2; s++) {
+                int bottom = 69 + s * 8, high = 6 - s, wide = 6 - s * 2;
+                for (int u = -wide; u <= wide; u++) {
+                    set(x + u, bottom + high, z + m, "stripped_spruce_log[axis=x]");
+                    for (int i = 0; i < high; i++) set(x + u, bottom + i, z + m + 1 + (i > 0 && i < high - 1 && Math.abs(u) < wide ? 1 : 0), "white_wool");
+                }
+            }
+            for (int u = 1; u <= 3; u++) set(x + u, 65 + tall - 1, z + m, flag);
+        }
+        lampPost(x, 69, z - half + 1);
+    }
+
+    private void lampPost(int x, int y, int z) {
+        set(x, y - 1, z, "dark_oak_fence");
+        set(x, y, z, "lantern[hanging=false]");
+    }
+
+    // ── 산마을 ──
+
+    private void hamlet(Place p) {
+        int x = p.x(), z = p.z(), y = p.y() + 1;
+        for (int n = 0; n < 8; n++) {
+            double a = n * Math.PI / 4 + 0.39;
+            int hx = x + (int) Math.round(Math.cos(a) * 22), hz = z + (int) Math.round(Math.sin(a) * 22);
+            boolean side = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a));
+            var f = side ? new Frame(hx, hz, -(int) Math.signum(Math.cos(a)), 0) : new Frame(hx, hz, 0, -(int) Math.signum(Math.sin(a)));
+            house(f, n % 3 == 0 ? 11 : 9, 9, n % 3 == 1 ? 2 : 1, y, HILL, 6 + n * 7);
+        }
+        for (int dx = -13; dx <= 13; dx++) for (int dz = -13; dz <= 13; dz++) {
+            double d = Math.hypot(dx, dz) + rnd(x + dx, 4, z + dz) * 3;
+            if (d > 14) continue;
+            c.take(x + dx, z + dz);
+            set(x + dx, y - 1, z + dz, rnd(x + dx, 5, z + dz) < 0.5 ? "dirt_path" : "gravel");
+        }
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) { // 우물
+            boolean rim = Math.max(Math.abs(dx), Math.abs(dz)) == 2;
+            for (int i = -5; i <= 0; i++) set(x + dx, y + i, z + dz, rim ? "mossy_cobblestone" : i < 0 ? "water" : "air");
+            if (Math.abs(dx) == 2 && Math.abs(dz) == 2) for (int i = 1; i < 4; i++) set(x + dx, y + i, z + dz, "spruce_fence");
+            set(x + dx, y + 4, z + dz, rim ? "spruce_slab" : "spruce_planks");
+        }
+        set(x, y + 3, z, "lantern[hanging=true]");
+        for (int n = 0; n < 4; n++) lamp(x + (n < 2 ? 10 : -10), y, z + (n % 2 == 0 ? 10 : -10), "spruce_fence");
+        for (int n = 0; n < 5; n++) for (int i = 0; i < 6; i++) set(x - 9 + i, y + n / 3, z + 6 + n % 3, "spruce_log[axis=x]"); // 장작더미
+    }
+
+    // ── 광산 ──
+
+    private void mine(Place p) {
+        int x = p.x(), z = p.z(), y = p.y() + 1;
+        for (int dx = -31; dx <= 31; dx++) for (int dz = -31; dz <= 31; dz++) { // 층층이 파 내려간 노천광
+            double d = Math.hypot(dx, dz) + rnd((x + dx) / 3, 6, (z + dz) / 3) * 2.4;
+            if (d > 28) continue;
+            int down = (int) Math.min(5, (28 - d) / 4.2) * 3, floor = y - 1 - down;
+            c.take(x + dx, z + dz);
+            for (int i = floor + 1; i < y + 6; i++) set(x + dx, i, z + dz, "air");
+            for (int i = floor; i > floor - 4; i--) {
+                double r = rnd(x + dx, i, z + dz);
+                set(x + dx, i, z + dz, Continent.hash((x + dx) / 2, i / 2 + 7, (z + dz) / 2) % 100 < 26 && r < 0.75 ? Canvas.data(Continent.ore(rnd((x + dx) / 2, i / 2, (z + dz) / 2))).getAsString() : r < 0.6 ? "stone" : r < 0.8 ? "andesite" : r < 0.92 ? "gravel" : "cobblestone");
+            }
+        }
+        for (int s = 0; s < 5; s++) for (int t = 0; t < 7; t++) for (int u = -1; u <= 1; u++) { // 북쪽에서 내려가는 나무 비탈길
+            int from = 30 - s * 4, wz = z - from + t, step = y - 1 - s * 3 - Math.max(0, t - 3);
+            if (t < 3 || step < y - 16) continue;
+            for (int i = 1; i < 5; i++) set(x + u, step + i, wz, "air");
+            set(x + u, step, wz, "spruce_stairs[facing=north]");
+            foot(x + u, step - 1, wz, "spruce_log");
+        }
+        // 권양기
+        for (int e : new int[]{-1, 1}) for (int g : new int[]{-1, 1}) for (int i = -15; i < 14; i++) set(x + e * 3, y + i, z + g * 3, i % 6 == 0 ? "stripped_dark_oak_log" : "dark_oak_log");
+        for (int i : new int[]{-3, 4, 13}) for (int a = -3; a <= 3; a++) for (int g : new int[]{-3, 3}) { set(x + a, y + i, z + g, "dark_oak_log[axis=x]"); set(x + g, y + i, z + a, "dark_oak_log[axis=z]"); }
+        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) set(x + a, y + 14, z + b, "dark_oak_slab");
+        for (int i = -10; i < 13; i++) set(x, y + i, z, "iron_chain[axis=y]");
+        set(x, y - 11, z, "barrel");
+        for (int n = 0; n < 2; n++) house(new Frame(x + (n == 0 ? -36 : 36), z - 8, n == 0 ? 1 : -1, 0), 9, 9, 1, y, HILL, 12 + n);
+        for (int n = 0; n < 4; n++) lamp(x + (n < 2 ? 27 : -27), y, z + (n % 2 == 0 ? 22 : -22), "spruce_fence");
+    }
+
+    // ── 등대와 정자 ──
+
+    private void lighthouse(Place p) {
+        int x = p.x(), z = p.z(), y = p.y() + 1;
+        for (int a = -9; a <= 9; a++) for (int b = -9; b <= 9; b++) if (Math.hypot(a, b) < 9.4) { c.take(x + a, z + b); foot(x + a, y - 1, z + b, rnd(x + a, 1, z + b) < 0.5 ? "stone_bricks" : "cobblestone"); }
+        int tall = 36;
+        for (int i = 0; i < tall; i++) {
+            double r = 5.2 - i * 0.055;
+            for (int a = -6; a <= 6; a++) for (int b = -6; b <= 6; b++) {
+                double d = Math.hypot(a, b);
+                if (d > r) continue;
+                boolean shell = d > r - 1.1;
+                set(x + a, y + i, z + b, shell ? i % 9 == 5 && (a == 0 || b == 0) ? "glass" : i < 2 ? "stone_bricks" : i / 6 % 2 == 0 ? "white_concrete" : "red_concrete" : i % 9 == 8 ? "spruce_planks" : "air");
+            }
+            set(x + 1, y + i, z, "ladder[facing=west]"); // 꼭대기까지 오르는 사다리
+            set(x + 2, y + i, z, "spruce_planks");
+        }
+        for (int i = 0; i < 2; i++) for (int b = 4; b <= 5; b++) set(x, y + i, z + b, "air");
+        for (int a = -6; a <= 6; a++) for (int b = -6; b <= 6; b++) {
+            double d = Math.hypot(a, b);
+            if (d > 6.2) continue;
+            if (!(a == 1 && b == 0)) set(x + a, y + tall, z + b, "polished_deepslate");
+            if (d > 5.3) set(x + a, y + tall + 1, z + b, "stone_brick_wall");
+            for (int i = 1; i < 6; i++) if (d < 3.6 && d > 2.6) set(x + a, y + tall + i, z + b, "glass");
+            for (int i = 0; i < 5; i++) if (d < 4.6 - i) set(x + a, y + tall + 6 + i, z + b, "red_concrete");
+        }
+        for (int i = 2; i < 5; i++) set(x, y + tall + i, z, "sea_lantern");
+        for (int i = 1; i < 3; i++) set(x, y + tall + i, z + 3, "air"); // 난간으로 나가는 문
+        house(new Frame(x - 9, z + 2, 0, 1), 7, 8, 1, y, HARBOR, 9);
+    }
+
+    /** 벚꽃섬 연못 위의 정자 */
+    private void shrine(Place p) {
+        int x = p.x(), z = p.z() - 16, y = p.y() + 1;
+        for (int a = -15; a <= 15; a++) for (int b = -13; b <= 13; b++) {
+            double d = Math.hypot(a / 1.15, b) + rnd((x + a) / 2, 8, (z + b) / 2) * 1.6;
+            if (d > 13) continue;
+            c.take(x + a, z + b);
+            for (int i = y; i < y + 4; i++) set(x + a, i, z + b, "air");
+            if (d > 11.6) { set(x + a, y - 1, z + b, rnd(x + a, 9, z + b) < 0.5 ? "mossy_cobblestone" : "stone"); continue; }
+            for (int i = 1; i <= 4; i++) set(x + a, y - i, z + b, i == 4 ? "sand" : i == 1 ? "water" : "water");
+            if (rnd(x + a, 10, z + b) < 0.07) set(x + a, y, z + b, "lily_pad");
+        }
+        for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) {
+            boolean edge = Math.max(Math.abs(a), Math.abs(b)) == 5, post = Math.abs(a) == 4 && Math.abs(b) == 4 || Math.abs(a) == 4 && b == 0 || a == 0 && Math.abs(b) == 4;
+            for (int i = -4; i < 0; i++) set(x + a, y + i, z + b, "stone_bricks");
+            set(x + a, y, z + b, edge ? "polished_andesite" : "spruce_planks");
+            for (int i = 1; i <= 4; i++) set(x + a, y + i, z + b, post ? "stripped_mangrove_log" : "air");
+            if (Math.max(Math.abs(a), Math.abs(b)) == 4 && !post && !(b == 4 && Math.abs(a) <= 2)) set(x + a, y + 1, z + b, "mangrove_fence");
+            set(x + a, y + 5, z + b, Math.max(Math.abs(a), Math.abs(b)) == 4 ? "cyan_terracotta" : "mangrove_planks");
+        }
+        for (int i = 0; i < 5; i++) { // 추녀가 들린 기와지붕
+            int r = 7 - i * 3 / 2;
+            for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) {
+                int m = Math.max(Math.abs(a), Math.abs(b)), n = Math.min(Math.abs(a), Math.abs(b));
+                set(x + a, y + 6 + i + (i == 0 && m == 7 && n > 5 ? 1 : 0), z + b, m == n || m == r && i > 0 ? "deepslate_tiles" : "cobbled_deepslate");
+            }
+        }
+        set(x, y + 11, z, "gold_block");
+        set(x, y + 5, z, "lantern[hanging=true]");
+        for (int t = 5; t < 15; t++) for (int u = -1; u <= 1; u++) { // 다리
+            int up = t < 8 ? 0 : t < 12 ? 1 : 0;
+            set(x + u, y + up, z + t, "spruce_planks");
+            if (u != 0) set(x + u, y + up + 1, z + t, "mangrove_fence");
+        }
+        for (int e : new int[]{-1, 1}) for (int n = 0; n < 3; n++) { // 석등길
+            int lx = x + e * 4, lz = z + 17 + n * 6;
+            set(lx, y, lz, "stone_brick_wall"); set(lx, y + 1, lz, "chiseled_stone_bricks"); set(lx, y + 2, lz, "lantern[hanging=false]");
+            c.take(lx, lz);
+        }
+    }
+
+    // ── 던전 입구 ──
+
+    /** 길에서 들어오는 쪽을 바라본다 */
+    private static Frame facing(Place p) {
+        return switch (p.kind()) {
+            case "frost" -> new Frame(p.x(), p.z(), 0, 1);
+            case "ember" -> new Frame(p.x(), p.z(), -1, 0);
+            default -> new Frame(p.x(), p.z(), 0, -1);
+        };
+    }
+
+    static List<Gate> gates(Continent land) {
+        var out = new ArrayList<Gate>();
+        for (var p : land.places.values()) {
+            if (p.level() == 0) continue;
+            var f = facing(p);
+            float yaw = f.fz > 0 ? 0 : f.fx < 0 ? 90 : 180;
+            out.add(new Gate(f.x(4, 1), p.y() + 1, f.z(4, 1), yaw, p.name() + " 안내인"));
+        }
+        return out;
+    }
+
+    private static String stone(String kind, int x, int y, int z) {
+        double r = rnd(x, y, z);
+        return switch (kind) {
+            case "frost" -> r < 0.5 ? "packed_ice" : r < 0.66 ? "blue_ice" : r < 0.78 ? "snow_block" : "packed_ice";
+            case "ember" -> r < 0.45 ? "polished_blackstone_bricks" : r < 0.62 ? "cracked_polished_blackstone_bricks" : r < 0.8 ? "blackstone" : r < 0.88 ? "red_nether_bricks" : "nether_bricks";
+            case "moss" -> r < 0.35 ? "mossy_stone_bricks" : r < 0.55 ? "mossy_cobblestone" : r < 0.75 ? "stone_bricks" : r < 0.86 ? "moss_block" : "cracked_stone_bricks";
+            default -> slate(x, y, z);
+        };
+    }
+
+    private void gate(Place p) {
+        var f = facing(p);
+        String k = p.kind();
+        int y = p.y() + 1, r = p.flat() - 4;
+        String core = switch (k) { case "frost" -> "light_blue_stained_glass"; case "ember" -> "orange_stained_glass"; case "moss" -> "lime_stained_glass"; default -> "gray_stained_glass"; };
+        String glow = switch (k) { case "frost" -> "sea_lantern"; case "ember" -> "shroomlight"; case "moss" -> "verdant_froglight"; default -> "ochre_froglight"; };
+        String fire = k.equals("frost") ? "soul_campfire[lit=true]" : k.equals("moss") ? "verdant_froglight" : "campfire[lit=true]";
+        for (int u = -r; u <= r; u++) for (int v = -r; v <= r; v++) {
+            double d = Math.hypot(u, v) + rnd(f.x(u, v), 3, f.z(u, v)) * 2.5;
+            if (d > r) continue;
+            c.take(f.x(u, v), f.z(u, v));
+            if (d < r - 5 || rnd(f.x(u, v), 7, f.z(u, v)) < 0.5) foot(f.x(u, v), y - 1, f.z(u, v), stone(k, f.x(u, v), 1, f.z(u, v)));
+        }
+        // 문루: 아치 셋이 겹친 두꺼운 벽, 위로 갈수록 좁아진다
+        for (int u = -13; u <= 13; u++) for (int v = 6; v <= 14; v++) for (int i = 0; i < 24; i++) {
+            int au = Math.abs(u);
+            double hole = Math.hypot(u, Math.max(0, i - 6));
+            int wide = i < 11 ? 13 : i < 16 ? 9 : i < 21 ? 6 : 3;
+            if (au > wide || k.equals("moss") && i > 14 || i > 13 && v < 8 || i > 20 && v < 10) continue;
+            if (hole < 4.6 && v < 12) {
+                set(f, u, v, y + i, v == 10 ? core : v == 11 ? glow : "air");
+                continue;
+            }
+            boolean rim = hole < 5.8 && v == 6;
+            boolean broken = i > 12 && rnd(f.x(u, v), i, f.z(u, v)) < (k.equals("ash") || k.equals("moss") ? 0.28 : 0.05);
+            if (broken) continue;
+            if (v == 6 && au < 11 && au > 6 && i > 2 && i < 9 && au != 8) { set(f, u, v, y + i, "air"); continue; } // 벽감
+            set(f, u, v, y + i, rim ? k.equals("ember") ? "gilded_blackstone" : k.equals("frost") ? "blue_ice" : "chiseled_stone_bricks" : stone(k, f.x(u, v), y + i, f.z(u, v)));
+        }
+        for (int e : new int[]{-1, 1}) {
+            for (int i = 0; i < 17; i++) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) // 문루 양옆 기둥
+                if (i < 15 || a == 0 || b == 0) set(f, e * 15 + a, 8 + b, y + i, stone(k, f.x(e * 15 + a, 8 + b), y + i, f.z(e * 15 + a, 8 + b)));
+            set(f, e * 15, 8, y + 17, glow);
+            for (int n = 0; n < 3; n++) { // 들머리 기둥과 화로
+                int v = 2 - n * 7, tall = k.equals("ash") || k.equals("moss") ? 4 + Continent.hash(n, e + 2, p.x()) % 6 : 8;
+                if (Math.hypot(8, v) > r) continue;
+                for (int i = 0; i < tall; i++) for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) set(f, e * 8 + a * e, v - b, y + i, stone(k, f.x(e * 8 + a, v - b), y + i, f.z(e * 8 + a, v - b)));
+                if (tall >= 7) set(f, e * 8, v, y + tall, fire);
+                else set(f, e * 6, v, y, fire);
+            }
+        }
+        switch (k) {
+            case "ember" -> { for (int e : new int[]{-1, 1}) for (int u = 9; u <= 11; u++) for (int i = 0; i < 11; i++) set(f, e * u, 5, y + i, i == 0 ? "magma_block" : u == 10 ? "shroomlight" : "red_nether_bricks"); horns(f, y + 21, "polished_blackstone"); }
+            case "frost" -> { for (int n = 0; n < 11; n++) { int u = -15 + n * 3, tall = 5 + Continent.hash(n, 9, 9) % 9; for (int i = 0; i < tall; i++) set(f, u + i / 5 * Integer.signum(u), 13, y + 12 - Math.abs(u) / 3 + i, i % 3 == 0 ? "blue_ice" : "packed_ice"); } }
+            case "moss" -> { colossus(f, y); }
+            default -> { for (int n = 0; n < 5; n++) for (int i = 0; i < 2 + n % 3; i++) set(f, -10 + n * 5, 16 + n % 2, y + i, "polished_basalt"); }
+        }
+    }
+
+    /** 문루 꼭대기에서 휘어 오르는 뿔 */
+    private void horns(Frame f, int y, String m) {
+        for (int e : new int[]{-1, 1}) for (int t = 0; t < 12; t++) for (int a = 0; a < Math.max(1, 3 - t / 4); a++)
+            set(f, e * (4 + (int) Math.round(Math.sin(t / 7.0) * 7)) + a, 12, y - 6 + t, m);
+    }
+
+    /** 문루 뒤에 반쯤 묻힌 거상의 머리와 두 손 */
+    private void colossus(Frame f, int y) {
+        for (int u = -9; u <= 9; u++) for (int v = 13; v <= 24; v++) for (int i = 8; i < 32; i++) {
+            double q = Math.pow(Math.abs(u) / 9.4, 4) + Math.pow(Math.abs(i - 19) / 12.5, 4) + Math.pow(Math.abs(v - 19) / 6.2, 4);
+            if (q > 1) continue;
+            int au = Math.abs(u);
+            boolean eye = v < 15 && i >= 21 && i <= 22 && au >= 3 && au <= 5, socket = v < 15 && i >= 20 && i <= 23 && au >= 2 && au <= 6;
+            set(f, u, v, y + i, eye ? "verdant_froglight" : socket && v < 14 ? "air" : i > 28 ? "moss_block" : stone("moss", f.x(u, v), y + i, f.z(u, v)));
+        }
+        for (int u = -7; u <= 7; u++) for (int i = 24; i <= 26; i++) set(f, u, 12, y + i, "stone_bricks");
+        for (int i = 16; i < 24; i++) for (int u = -1; u <= 1; u++) set(f, u, 12, y + i, "cracked_stone_bricks");
+        for (int e : new int[]{-1, 1}) for (int n = 0; n < 4; n++) for (int t = 0; t < 7; t++) // 문루를 짚은 손가락
+            set(f, e * (15 + n * 2), 4 + (t > 3 ? 0 : 3 - t), y + (t > 3 ? 6 - t + 3 : 6 + t / 2), stone("moss", f.x(e * (15 + n * 2), t), t, f.z(e, n)));
+    }
+
+    // ── 길가 등불 ──
+
+    private void lamps() {
+        for (var road : land.roads) for (int n = 1; n < road.size(); n++) {
+            var a = road.get(n - 1);
+            var b = road.get(n);
+            double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            for (double t = 16; t < len; t += 34) for (int s = 4; s < 14; s++) { // 길은 조금 구불거리므로 길 바로 옆 칸을 찾는다
+                int x = (int) Math.round(a[0] + (b[0] - a[0]) * t / len - (b[1] - a[1]) / len * s), z = (int) Math.round(a[1] + (b[1] - a[1]) * t / len + (b[0] - a[0]) / len * s);
+                if (land.zone(x, z) == Continent.Zone.ROAD || land.zone(x, z) == Continent.Zone.CITY || c.taken(x, z)) continue;
+                if (land.zone(x + 1, z) != Continent.Zone.ROAD && land.zone(x - 1, z) != Continent.Zone.ROAD && land.zone(x, z + 1) != Continent.Zone.ROAD && land.zone(x, z - 1) != Continent.Zone.ROAD) continue;
+                if (land.top(x, z) > Continent.SEA) lamp(x, land.top(x, z) + 1, z, "spruce_fence");
+                break;
+            }
+        }
+    }
+}

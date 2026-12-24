@@ -38,6 +38,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Hud hud;
     private FxModels fxModels;
     private MobModels mobModels;
+    private Continent continent;
 
     @Override
     public void onEnable() {
@@ -71,6 +72,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         quests = new Quests(this);
         town = new Town(this);
         fields = new Fields(this);
+        continent = new Continent(this);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(profiles, this);
@@ -86,6 +88,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(parties, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
+        pm.registerEvents(continent, this);
         var menu = new Menu(this);
         pm.registerEvents(menu, this);
         getCommand("menu").setExecutor(menu);
@@ -113,6 +116,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         });
 
         hud = new Hud(this);
+        continent.start();
         fields.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> profiles.saveAllAsync(), 5, 5, TimeUnit.MINUTES);
@@ -125,6 +129,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public void onDisable() {
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
+        if (continent != null) continent.shutdown();
         if (cooking != null) cooking.shutdown();
         if (profiles != null) profiles.saveAllNow();
         try {
@@ -172,6 +177,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Shop shop() { return shop; }
     public Quests quests() { return quests; }
     public Town town() { return town; }
+    Continent continent() { return continent; }
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }
     public Cooking cooking() { return cooking; }

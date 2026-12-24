@@ -120,9 +120,9 @@ dungeons:
 fields:
   wind_hill:
     name: 바람언덕
-    world: world
-    x: 40
-    z: 240
+    world: jh_land
+    x: -110
+    z: 10
     radius: 28
     level: 1
     max-mobs: 10
@@ -136,9 +136,9 @@ fields:
       - {item: gear, id: copper_ring, chance: 0.01}
   pine_plateau:
     name: 솔바람 고원
-    world: world
-    x: 40
-    z: 320
+    world: jh_land
+    x: 130
+    z: -260
     radius: 26
     level: 5
     max-mobs: 9
@@ -154,9 +154,9 @@ fields:
       - {item: gear, id: glass_earring, chance: 0.01}
   rime_valley:
     name: 서릿발 골짜기
-    world: world
-    x: -80
-    z: 340
+    world: jh_land
+    x: -540
+    z: -320
     radius: 26
     level: 10
     max-mobs: 9
@@ -170,6 +170,40 @@ fields:
       - {item: skill_card, grade: EPIC, chance: 0.008}
       - {item: gear, id: frost_ring, chance: 0.008}
       - {item: gear, id: frost_earring, chance: 0.008}
+  red_canyon:
+    name: 붉은 협곡
+    world: jh_land
+    x: -830
+    z: 370
+    radius: 26
+    level: 12
+    max-mobs: 9
+    respawn: 4
+    spawns:
+      - [ember_archer, 2]
+      - [crypt_knight, 2]
+    drops:
+      - {item: protect_scroll, chance: 0.05}
+      - {item: skill_card, grade: RARE, chance: 0.05}
+      - {item: skill_card, grade: EPIC, chance: 0.01}
+      - {item: gear, id: frost_pendant, chance: 0.008}
+  cinder_waste:
+    name: 재의 들판
+    world: jh_land
+    x: 560
+    z: -250
+    radius: 28
+    level: 15
+    max-mobs: 9
+    respawn: 5
+    spawns:
+      - [cinder_soldier, 3]
+      - [cinder_knight, 1]
+    drops:
+      - {item: protect_scroll, chance: 0.06}
+      - {item: skill_card, grade: RARE, chance: 0.06}
+      - {item: skill_card, grade: EPIC, chance: 0.015}
+      - {item: gear, id: frost_earring, chance: 0.01}
 
 # 도감 (/도감): 일반 몬스터는 kills 마리, 보스는 boss-kills 번 처치하면 완성.
 # 완성한 항목마다 bonus 만큼 영구 능력치 (hp: 최대 체력 +, attack: 평타 % 증가)

@@ -1,0 +1,521 @@
+package kr.jhrpg.plugin;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.*;
+import org.bukkit.block.Biome;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.Ageable;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.*;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityInteractEvent;
+import org.bukkit.event.player.*;
+import org.bukkit.generator.BiomeProvider;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.generator.WorldInfo;
+import org.bukkit.persistence.PersistentDataType;
+
+import javax.imageio.ImageIO;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+/**
+ * 대륙 월드 jh_land: 지형 그림(continent.png)과 지명(continent.yml)으로 땅을 만들고 Landmarks 의 건물을 얹는다.
+ * 같은 플러그인이면 누가 켜도 같은 대륙이 나오므로 월드 파일을 나눌 필요가 없다.
+ * 관리자가 아니면 광석과 다 자란 작물만 캘 수 있고, 캔 자리는 잠시 뒤 다시 찬다.
+ */
+final class Continent extends ChunkGenerator implements Listener {
+    static final String WORLD = "jh_land";
+    static final int SEA = 62;
+    private static final long REGROW_TICKS = 20 * 180;
+
+    /** 순서는 tools/gen_continent.py 의 ZONES 와 같다 */
+    enum Zone {
+        SEA(Biome.OCEAN), BEACH(Biome.BEACH), PLAINS(Biome.PLAINS), FOREST(Biome.FOREST), PINE(Biome.TAIGA), SNOW(Biome.SNOWY_SLOPES), CRYSTAL(Biome.ICE_SPIKES),
+        ROCK(Biome.STONY_PEAKS), ASH(Biome.BASALT_DELTAS), MAGMA(Biome.BASALT_DELTAS), CANYON(Biome.BADLANDS), CHERRY(Biome.CHERRY_GROVE), MOSS(Biome.DARK_FOREST),
+        ROAD(null), FARM(Biome.PLAINS), CITY(Biome.PLAINS), GRAVEL(Biome.WINDSWEPT_HILLS);
+
+        final Biome biome;
+
+        Zone(Biome biome) { this.biome = biome; }
+    }
+
+    record Place(String id, String name, String kind, int level, int x, int y, int z, int flat, int radius) {}
+
+    private static final Zone[] ZONES = Zone.values();
+
+    private final JhRpgPlugin plugin;
+    private final int w, h;
+    private final int[] map;
+    final Map<String, Place> places = new LinkedHashMap<>();
+    /** 길마다 지나는 점 [x, z] */
+    final List<List<int[]>> roads = new ArrayList<>();
+    private Canvas canvas;
+    private final Map<UUID, String> at = new HashMap<>();
+    /** 캔 자리 → 원래 블록 */
+    private final Map<Location, BlockData> regrow = new HashMap<>();
+
+    Continent(JhRpgPlugin plugin) {
+        this.plugin = plugin;
+        try (var png = plugin.getResource("continent.png"); var yml = plugin.getResource("continent.yml")) {
+            var img = ImageIO.read(png);
+            w = img.getWidth();
+            h = img.getHeight();
+            map = img.getRGB(0, 0, w, h, null, 0, w);
+            var c = YamlConfiguration.loadConfiguration(new InputStreamReader(yml, StandardCharsets.UTF_8));
+            var ps = c.getConfigurationSection("places");
+            for (var id : ps.getKeys(false)) {
+                var p = ps.getConfigurationSection(id);
+                places.put(id, new Place(id, p.getString("name"), p.getString("kind"), p.getInt("level"), p.getInt("x"), p.getInt("y"), p.getInt("z"), p.getInt("flat"), p.getInt("radius")));
+            }
+            for (var r : c.getList("roads")) {
+                var road = new ArrayList<int[]>();
+                for (var q : (List<?>) r) {
+                    if (q instanceof List<?> l) road.add(new int[]{((Number) l.get(0)).intValue(), ((Number) l.get(1)).intValue()});
+                    else road.add(new int[]{places.get(q.toString()).x, places.get(q.toString()).z});
+                }
+                roads.add(road);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("대륙 지도를 읽지 못했습니다", e);
+        }
+    }
+
+    // ── 월드 ──
+
+    void start() {
+        var world = new WorldCreator(WORLD).generator(this).biomeProvider(new Biomes()).generateStructures(false).createWorld();
+        world.setGameRule(GameRules.KEEP_INVENTORY, true);
+        world.setGameRule(GameRules.MOB_GRIEFING, false);
+        world.setGameRule(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, 0);
+        world.setGameRule(GameRules.SPAWN_PATROLS, false);
+        world.setGameRule(GameRules.SPAWN_WANDERING_TRADERS, false);
+        world.setGameRule(GameRules.SPAWN_PHANTOMS, false);
+        world.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
+        world.getWorldBorder().setCenter(0, 0);
+        world.getWorldBorder().setSize(w + 160);
+        var done = new NamespacedKey(plugin, "continent_built");
+        if (!world.getPersistentDataContainer().has(done)) {
+            plugin.town().buildAt(world);
+            for (var g : Landmarks.gates(this)) plugin.town().spawnGuide(new Location(world, g.x() + 0.5, g.y(), g.z() + 0.5, g.yaw(), 0), g.name());
+            world.getPersistentDataContainer().set(done, PersistentDataType.BYTE, (byte) 1);
+        }
+        Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> announce(), 40, 20);
+    }
+
+    /** 서버를 끄기 전에 캔 자리를 되돌린다 */
+    void shutdown() {
+        regrow.forEach((l, d) -> l.getBlock().setBlockData(d, false));
+        regrow.clear();
+    }
+
+    int top(int x, int z) { return (cell(x, z) >> 16) & 255; }
+
+    Zone zone(int x, int z) { return ZONES[(cell(x, z) >> 8) & 255]; }
+
+    private int cell(int x, int z) {
+        int px = x + w / 2, pz = z + h / 2;
+        return px < 0 || pz < 0 || px >= w || pz >= h ? 30 << 16 : map[pz * w + px];
+    }
+
+    private synchronized Canvas canvas() {
+        if (canvas == null) canvas = Landmarks.draw(this);
+        return canvas;
+    }
+
+    /** 지명에 들어서면 이름을 띄운다 (사냥터 이름은 Fields 가 띄운다) */
+    private void announce() {
+        for (var p : Bukkit.getOnlinePlayers()) {
+            String here = null;
+            if (p.getWorld().getName().equals(WORLD)) for (var q : places.values()) {
+                if (Math.hypot(p.getX() - q.x, p.getZ() - q.z) <= q.radius) here = q.id;
+            }
+            if (Objects.equals(here, here == null ? at.remove(p.getUniqueId()) : at.put(p.getUniqueId(), here)) || here == null) continue;
+            var q = places.get(here);
+            var text = Component.text(q.name, NamedTextColor.GOLD, TextDecoration.BOLD);
+            if (q.level > 0) text = text.append(Component.text("  던전 입구 · 입장 Lv." + q.level, NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false));
+            plugin.hud().notice(p, text, 3);
+        }
+    }
+
+    // ── 땅 ──
+
+    static int hash(int x, int y, int z) {
+        int n = x * 374761393 + z * 668265263 + y * 1274126177;
+        n = (n ^ n >>> 13) * 1103515245;
+        return (n ^ n >>> 16) & 0x7fffffff;
+    }
+
+    /** 0~1 */
+    static double rand(int x, int y, int z) { return (hash(x, y, z) % 100003) / 100003.0; }
+
+    /** size 칸마다 바뀌는 부드러운 얼룩 0~1 */
+    private static double patch(int x, int z, int size, int salt) {
+        int gx = Math.floorDiv(x, size), gz = Math.floorDiv(z, size);
+        double fx = (x - gx * size) / (double) size, fz = (z - gz * size) / (double) size;
+        fx = fx * fx * (3 - 2 * fx);
+        fz = fz * fz * (3 - 2 * fz);
+        double a = rand(gx, salt, gz), b = rand(gx + 1, salt, gz), c = rand(gx, salt, gz + 1), d = rand(gx + 1, salt, gz + 1);
+        return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
+    }
+
+    private static BlockData d(Material m) { return Canvas.data(m); }
+
+    private static Material pick(double r, Material... from) { return from[(int) (r * from.length)]; }
+
+    private static final Material[] BANDS = {Material.TERRACOTTA, Material.TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.YELLOW_TERRACOTTA, Material.TERRACOTTA,
+            Material.WHITE_TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.RED_TERRACOTTA, Material.RED_TERRACOTTA, Material.BROWN_TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.LIGHT_GRAY_TERRACOTTA};
+
+    private Material surface(Zone zone, int x, int y, int z) {
+        double r = rand(x, 1, z), s = patch(x, z, 11, 5) * 0.75 + r * 0.25;
+        return switch (zone) {
+            case SEA -> s < 0.45 ? Material.SAND : s < 0.8 ? Material.GRAVEL : Material.CLAY;
+            case BEACH -> Material.SAND;
+            case PLAINS, FOREST, CHERRY -> y < SEA ? Material.SAND : Material.GRASS_BLOCK;
+            case PINE -> y < SEA ? Material.GRAVEL : s < 0.3 ? Material.PODZOL : s > 0.8 ? Material.COARSE_DIRT : Material.GRASS_BLOCK;
+            case SNOW -> Material.SNOW_BLOCK;
+            case CRYSTAL -> s < 0.3 ? Material.PACKED_ICE : s > 0.85 ? Material.BLUE_ICE : Material.SNOW_BLOCK;
+            case ROCK -> s < 0.3 ? Material.ANDESITE : s > 0.72 ? pick(r, Material.COBBLESTONE, Material.GRAVEL, Material.TUFF) : Material.STONE;
+            case ASH -> s < 0.28 ? Material.BLACKSTONE : s < 0.5 ? Material.TUFF : s < 0.72 ? Material.SMOOTH_BASALT : pick(r, Material.GRAVEL, Material.DEEPSLATE, Material.COBBLED_DEEPSLATE);
+            case MAGMA -> r < 0.5 ? Material.MAGMA_BLOCK : Material.BLACKSTONE;
+            case CANYON -> top(x + 2, z) == y && top(x, z + 2) == y || s < 0.25 ? s > 0.8 ? Material.COARSE_DIRT : Material.RED_SAND : BANDS[Math.floorMod(y, BANDS.length)];
+            case MOSS -> s < 0.42 ? Material.MOSS_BLOCK : s > 0.85 ? Material.ROOTED_DIRT : Material.GRASS_BLOCK;
+            case ROAD -> r < 0.62 ? Material.DIRT_PATH : r < 0.8 ? Material.GRAVEL : r < 0.92 ? Material.COARSE_DIRT : Material.COBBLESTONE;
+            case FARM -> Material.FARMLAND;
+            case CITY -> s < 0.35 ? Material.COBBLESTONE : s < 0.6 ? Material.STONE_BRICKS : s < 0.8 ? Material.ANDESITE : pick(r, Material.GRAVEL, Material.CRACKED_STONE_BRICKS, Material.POLISHED_ANDESITE);
+            case GRAVEL -> pick(r, Material.GRAVEL, Material.STONE, Material.ANDESITE, Material.COBBLESTONE, Material.GRAVEL);
+        };
+    }
+
+    private Material below(Zone zone, int x, int y, int z) {
+        return switch (zone) {
+            case PLAINS, FOREST, CHERRY, PINE, MOSS, ROAD, FARM -> Material.DIRT;
+            case BEACH, SEA -> Material.SANDSTONE;
+            case SNOW -> Material.SNOW_BLOCK;
+            case CRYSTAL -> Material.PACKED_ICE;
+            case ASH, MAGMA -> rand(x, y, z) < 0.5 ? Material.BLACKSTONE : Material.DEEPSLATE;
+            case CANYON -> BANDS[Math.floorMod(y, BANDS.length)];
+            default -> Material.STONE;
+        };
+    }
+
+    private static final Material[] ORES = {Material.COAL_ORE, Material.COAL_ORE, Material.COPPER_ORE, Material.IRON_ORE, Material.IRON_ORE, Material.REDSTONE_ORE, Material.LAPIS_ORE, Material.GOLD_ORE, Material.DIAMOND_ORE};
+
+    static Material ore(double r) { return pick(r, ORES); }
+
+    @Override
+    public void generateNoise(WorldInfo info, Random random, int cx, int cz, ChunkData out) {
+        var canvas = canvas();
+        for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) column(out, canvas, cx * 16 + i, cz * 16 + j, i, j);
+        // 나무는 청크 경계를 넘으므로 둘레 칸의 나무까지 그려 이 청크 몫만 적는다
+        Canvas.Sink sink = (x, y, z, d) -> {
+            int i = x - cx * 16, j = z - cz * 16;
+            if (i < 0 || j < 0 || i > 15 || j > 15 || y < 1 || y > 300) return;
+            var there = out.getType(i, y, j);
+            boolean leaf = Tag.LEAVES.isTagged(d.getMaterial());
+            if (there.isAir() || !leaf && (Tag.LEAVES.isTagged(there) || !there.isSolid() && there != Material.WATER) || there == Material.SHORT_GRASS) out.setBlock(i, y, j, d);
+        };
+        for (int gx = Math.floorDiv(cx * 16 - 9, 6); gx <= Math.floorDiv(cx * 16 + 24, 6); gx++) {
+            for (int gz = Math.floorDiv(cz * 16 - 9, 6); gz <= Math.floorDiv(cz * 16 + 24, 6); gz++) plant(sink, canvas, gx, gz);
+        }
+        canvas.copy(cx, cz, out::setBlock);
+        for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) snow(out, cx * 16 + i, cz * 16 + j, i, j);
+    }
+
+    private void column(ChunkData out, Canvas canvas, int x, int z, int i, int j) {
+        int top = top(x, z), lava = cell(x, z) & 255;
+        var zone = zone(x, z);
+        out.setBlock(i, 0, j, Material.BEDROCK);
+        int soil = zone == Zone.CANYON ? 34 : zone == Zone.CITY || zone == Zone.ROCK ? 1 : 4;
+        for (int y = 1; y < top; y++) {
+            Material m;
+            if (y >= top - soil) m = below(zone, x, y, z);
+            else {
+                m = Material.STONE;
+                int vein = hash(x >> 2, (y >> 2) + 900, z >> 2) % 1000;
+                if (vein < 28 && rand(x, y, z) < 0.45) m = ore(vein / 28.0);
+            }
+            out.setBlock(i, y, j, m);
+        }
+        out.setBlock(i, top, j, d(surface(zone, x, top, z)));
+        for (int y = top + 1; y <= SEA; y++) out.setBlock(i, y, j, Material.WATER);
+        if (lava > 0) for (int y = top + 1; y <= lava; y++) out.setBlock(i, y, j, Material.LAVA);
+        double r = rand(x, 2, z);
+        if (zone == Zone.ROAD && top < SEA + 1) { // 물 위의 길은 나무다리
+            boolean edge = zone(x + 1, z) != Zone.ROAD || zone(x - 1, z) != Zone.ROAD || zone(x, z + 1) != Zone.ROAD || zone(x, z - 1) != Zone.ROAD;
+            out.setBlock(i, SEA + 1, j, d(edge ? Material.STRIPPED_SPRUCE_WOOD : r < 0.2 ? Material.DARK_OAK_PLANKS : Material.SPRUCE_PLANKS));
+            if (edge && Math.floorMod(x + z, 6) == 0) {
+                for (int y = top + 1; y <= SEA; y++) out.setBlock(i, y, j, Material.SPRUCE_LOG);
+                out.setBlock(i, SEA + 2, j, Material.SPRUCE_FENCE);
+                if (Math.floorMod(x + z, 12) == 0) out.setBlock(i, SEA + 3, j, Material.LANTERN);
+            }
+            return;
+        }
+        if (canvas.taken(x, z) || lava > 0) return;
+        if (top < SEA - 2) {
+            if (top > SEA - 22 && r < 0.10) out.setBlock(i, top + 1, j, Material.SEAGRASS);
+            return;
+        }
+        if (top < SEA) return;
+        double s = patch(x, z, 9, 7);
+        String plant = switch (zone) {
+            case PLAINS -> r < 0.24 ? "short_grass" : r < 0.27 && s > 0.55 ? pickFlower(x, z) : r < 0.28 ? "bush" : null;
+            case FOREST -> r < 0.16 ? "short_grass" : r < 0.21 ? "fern" : r < 0.222 ? pickFlower(x, z) : null;
+            case PINE -> r < 0.17 ? "fern" : r < 0.24 ? "short_grass" : r < 0.255 ? "sweet_berry_bush[age=3]" : null;
+            case CHERRY -> r < 0.05 + 0.4 * s * s ? "pink_petals[flower_amount=" + (1 + hash(x, 3, z) % 4) + "]" : r > 0.88 ? "short_grass" : null;
+            case MOSS -> r < 0.1 ? "moss_carpet" : r < 0.24 ? "short_grass" : r < 0.27 ? "azalea" : r < 0.28 ? "flowering_azalea" : r < 0.3 ? "fern" : null;
+            case CANYON -> r < 0.012 ? "dead_bush" : null;
+            case FARM -> {
+                int kind = hash(Math.floorDiv(x, 22), 4, Math.floorDiv(z, 16)) % 4;
+                yield kind == 0 ? "carrots[age=7]" : kind == 1 ? "potatoes[age=7]" : "wheat[age=7]";
+            }
+            default -> null;
+        };
+        if (plant != null && (zone == Zone.FARM || surface(zone, x, top, z) != Material.SAND)) out.setBlock(i, top + 1, j, Canvas.data(plant));
+    }
+
+    private static String pickFlower(int x, int z) {
+        String[] f = {"poppy", "dandelion", "oxeye_daisy", "cornflower", "azure_bluet", "allium"};
+        return f[(int) (patch(x, z, 23, 11) * f.length) % f.length];
+    }
+
+    /** 추운 곳은 나무와 지붕 위에 눈이 얇게 쌓인다 */
+    private void snow(ChunkData out, int x, int z, int i, int j) {
+        var zone = zone(x, z);
+        boolean cold = zone == Zone.SNOW || zone == Zone.CRYSTAL || zone == Zone.ROAD && biomeZone(x, z).biome == Biome.SNOWY_SLOPES || top(x, z) > 112 && zone == Zone.ROCK && x < 300;
+        if (!cold || top(x, z) < SEA) return;
+        for (int y = Math.min(250, top(x, z) + 45); y >= top(x, z); y--) {
+            var m = out.getType(i, y, j);
+            if (m.isAir()) continue;
+            if (Tag.LEAVES.isTagged(m) || m.isOccluding() && m != Material.PACKED_ICE && m != Material.BLUE_ICE) out.setBlock(i, y + 1, j, Canvas.data("snow[layers=" + (1 + hash(x, 6, z) % 2) + "]"));
+            return;
+        }
+    }
+
+    // ── 나무 ──
+
+    private void plant(Canvas.Sink out, Canvas canvas, int gx, int gz) {
+        int x = gx * 6 + hash(gx, 21, gz) % 6, z = gz * 6 + hash(gx, 22, gz) % 6, y = top(x, z) + 1;
+        var zone = zone(x, z);
+        double r = rand(gx, 23, gz), k = rand(gx, 24, gz);
+        if (y <= SEA || (cell(x, z) & 255) > 0) return;
+        for (int[] o : new int[][]{{0, 0}, {3, 0}, {-3, 0}, {0, 3}, {0, -3}}) {
+            var n = zone(x + o[0], z + o[1]);
+            if (canvas.taken(x + o[0], z + o[1]) || n == Zone.ROAD || n == Zone.CITY || n == Zone.FARM) return;
+        }
+        for (var p : places.values()) if (p.kind.equals("field") && Math.hypot(x - p.x, z - p.z) < p.flat && r > 0.05) return; // 사냥터는 트여 있다
+        int seed = hash(gx, 25, gz);
+        switch (zone) {
+            case PLAINS -> { if (r < 0.05) broad(out, x, y, z, k < 0.6 ? "oak" : "birch", 5 + seed % 3, 3.2, seed); else if (r < 0.062) boulder(out, x, y, z, 1.6 + k, seed, Zone.PLAINS); }
+            case FOREST -> { if (r < 0.62) { if (k < 0.12) broad(out, x, y, z, "dark_oak", 8 + seed % 3, 4.8, seed); else broad(out, x, y, z, k < 0.72 ? "oak" : "birch", 5 + seed % 4, 2.8 + k, seed); } else if (r < 0.635) boulder(out, x, y, z, 1.5 + k, seed, zone); }
+            case PINE -> { if (r < 0.6) pine(out, x, y, z, 11 + seed % 11, seed); else if (r < 0.62) boulder(out, x, y, z, 1.5 + k * 1.4, seed, zone); }
+            case SNOW -> { if (r < 0.13) pine(out, x, y, z, 9 + seed % 9, seed); else if (r < 0.15) boulder(out, x, y, z, 1.6 + k, seed, zone); }
+            case CRYSTAL -> { if (r < 0.26) crystal(out, x, y, z, 7 + seed % 9 + (k > 0.86 ? 13 : 0), 1.2 + k * 1.7, seed); else if (r < 0.3) pine(out, x, y, z, 8 + seed % 6, seed); }
+            case ROCK -> { if (r < 0.05) boulder(out, x, y, z, 1.6 + k * 1.4, seed, zone); else if (r < 0.09 && y < 112) pine(out, x, y, z, 8 + seed % 6, seed); }
+            case ASH -> { if (r < 0.07) charred(out, x, y, z, 5 + seed % 5, seed); else if (r < 0.1) boulder(out, x, y, z, 1.6 + k * 2.2, seed, zone); }
+            case CHERRY -> { if (r < 0.3) broad(out, x, y, z, "cherry", 5 + seed % 3, 4.4 + k, seed); }
+            case MOSS -> { if (r < 0.10) broad(out, x, y, z, "jungle", 13 + seed % 6, 5.8, seed); else if (r < 0.5) broad(out, x, y, z, k < 0.6 ? "oak" : "dark_oak", 6 + seed % 4, 3.6, seed); else if (r < 0.55) boulder(out, x, y, z, 1.8 + k * 1.6, seed, zone); }
+            case CANYON -> { if (r < 0.05) for (int i = 0; i < 2 + seed % 3; i++) out.put(x, y + i, z, d(Material.CACTUS)); else if (r < 0.075) hoodoo(out, x, y, z, 7 + seed % 10, seed); }
+            case BEACH -> { if (r < 0.035 && y > SEA + 1) palm(out, x, y, z, 7 + seed % 4, seed); }
+            case GRAVEL -> { if (r < 0.10) boulder(out, x, y, z, 1.6 + k * 1.6, seed, zone); }
+            default -> {}
+        }
+    }
+
+    private static BlockData leaves(String wood) { return Canvas.data(wood + "_leaves[persistent=true,distance=1]"); }
+
+    /** 넓은잎나무. 벚나무는 납작하고 크게 퍼진다 */
+    static void broad(Canvas.Sink out, int x, int y, int z, String wood, int height, double r, int seed) {
+        var leaf = leaves(wood);
+        var log = Canvas.data(wood + "_log");
+        boolean cherry = wood.equals("cherry"), thick = height > 10;
+        double flat = cherry ? 0.5 : 0.8;
+        int lobes = cherry || r > 4 ? 4 : 2;
+        for (int n = 0; n <= lobes; n++) {
+            double a = (seed % 628) / 100.0 + n * Math.PI * 2 / lobes, off = n == 0 ? 0 : r * 0.48, lr = n == 0 ? r * 0.82 : r * 0.66;
+            double lx = x + Math.cos(a) * off, lz = z + Math.sin(a) * off, ly = y + height - (n == 0 ? 0 : 1.4 + (seed >> n) % 2);
+            int e = (int) Math.ceil(lr);
+            for (int i = -e; i <= e; i++) for (int j = -e; j <= e; j++) for (int k = -e; k <= e; k++) {
+                double q = (i * i + j * j) / (lr * lr) + k * k / (lr * lr * flat * flat);
+                if (q > 1.05 || q > 0.72 && hash((int) lx + i, (int) ly + k, (int) lz + j) % 4 == 0) continue;
+                out.put((int) Math.round(lx) + i, (int) Math.round(ly) + k, (int) Math.round(lz) + j, leaf);
+            }
+            for (double t = 0; n > 0 && r > 4 && t < 1; t += 0.2) out.put((int) Math.round(x + (lx - x) * t), (int) Math.round(y + height * 0.55 + (ly - y - height * 0.55) * t), (int) Math.round(z + (lz - z) * t), log);
+        }
+        for (int i = -1; i < height; i++) for (int a = 0; a < (thick ? 4 : 1); a++) out.put(x + a % 2, y + i, z + a / 2, log);
+    }
+
+    static void pine(Canvas.Sink out, int x, int y, int z, int height, int seed) {
+        var leaf = leaves("spruce");
+        double base = 1.9 + height * 0.13;
+        for (int i = 2 + seed % 2; i <= height + 1; i++) {
+            double t = (i - 2) / (double) (height - 1), r = i > height ? 0.35 : Math.max(1.05, base * (1 - t) * (i % 2 == 0 ? 1.0 : 0.66) + 0.35); // 줄기가 드러나지 않게
+            int e = (int) Math.ceil(r);
+            for (int a = -e; a <= e; a++) for (int b = -e; b <= e; b++) {
+                double q = Math.hypot(a, b);
+                if (q <= r && !(q > 1.1 && q > r - 0.6 && hash(x + a, y + i, z + b) % 5 == 0)) out.put(x + a, y + i, z + b, leaf);
+            }
+        }
+        for (int i = -1; i < height; i++) out.put(x, y + i, z, d(Material.SPRUCE_LOG));
+    }
+
+    private static void crystal(Canvas.Sink out, int x, int y, int z, int height, double r, int seed) {
+        double a = (seed % 628) / 100.0, lean = 0.1 + (seed % 7) * 0.05;
+        for (int i = -2; i <= height; i++) {
+            double t = Math.max(0, i) / (double) height, cx = x + Math.cos(a) * lean * i, cz = z + Math.sin(a) * lean * i, q = r * (t < 0.25 ? 0.85 + t * 0.6 : 1.3 * (1 - t));
+            int e = (int) Math.ceil(q);
+            for (int m = -e; m <= e; m++) for (int n = -e; n <= e; n++) {
+                if (Math.abs(m) + Math.abs(n) * 0.9 > q + 0.3) continue;
+                int v = hash(x + m, i / 2, z + n) % 10;
+                out.put((int) Math.round(cx) + m, y + i, (int) Math.round(cz) + n, d(v < 5 ? Material.PACKED_ICE : v < 8 ? Material.BLUE_ICE : Material.LIGHT_BLUE_STAINED_GLASS));
+            }
+        }
+    }
+
+    private static void charred(Canvas.Sink out, int x, int y, int z, int height, int seed) {
+        for (int i = -1; i < height; i++) out.put(x, y + i, z, Canvas.data("polished_basalt[axis=y]"));
+        for (int n = 0; n < 3; n++) {
+            int side = (seed + n) % 4, dx = side == 0 ? 1 : side == 1 ? -1 : 0, dz = side == 2 ? 1 : side == 3 ? -1 : 0, at = y + height - 3 + n;
+            for (int t = 1; t <= 2; t++) out.put(x + dx * t, at, z + dz * t, Canvas.data("basalt[axis=" + (dx != 0 ? "x" : "z") + "]"));
+            for (int up = 1; up <= 1 + (seed >> n) % 2; up++) out.put(x + dx * 2, at + up, z + dz * 2, Canvas.data("basalt[axis=y]"));
+        }
+    }
+
+    private static void palm(Canvas.Sink out, int x, int y, int z, int height, int seed) {
+        double a = seed % 628 / 100.0;
+        int tx = x, tz = z;
+        for (int i = -1; i < height; i++) {
+            double t = Math.max(0, i) / (double) height;
+            tx = x + (int) Math.round(Math.cos(a) * t * t * 3);
+            tz = z + (int) Math.round(Math.sin(a) * t * t * 3);
+            out.put(tx, y + i, tz, d(Material.JUNGLE_LOG));
+        }
+        for (int n = 0; n < 8; n++) for (int t = 0; t <= 4; t++) {
+            double b = n * Math.PI / 4;
+            out.put(tx + (int) Math.round(Math.cos(b) * t), y + height - (t > 2 ? t - 2 : 0), tz + (int) Math.round(Math.sin(b) * t), leaves("jungle"));
+        }
+    }
+
+    private void hoodoo(Canvas.Sink out, int x, int y, int z, int height, int seed) {
+        for (int i = -2; i <= height; i++) {
+            double r = 1.3 + (i > height - 3 ? 1.1 : 0) + Math.sin(i * 0.9 + seed) * 0.45 + (i < 2 ? 0.8 : 0);
+            for (int a = -3; a <= 3; a++) for (int b = -3; b <= 3; b++) if (Math.hypot(a, b) <= r) out.put(x + a, y + i, z + b, d(BANDS[Math.floorMod(y + i, BANDS.length)]));
+        }
+    }
+
+    private void boulder(Canvas.Sink out, int x, int y, int z, double r, int seed, Zone zone) {
+        int e = (int) Math.ceil(r) + 1;
+        for (int a = -e; a <= e; a++) for (int b = -e; b <= e; b++) for (int c = -2; c <= e; c++) {
+            double q = Math.sqrt(a * a * (0.8 + seed % 5 * 0.1) + b * b + c * c * 1.5) + rand(x + a, y + c, z + b) * 0.6;
+            if (q > r + 0.2) continue;
+            double v = rand(x + a, c, z + b);
+            out.put(x + a, y + c, z + b, d(switch (zone) {
+                case ASH -> v < 0.1 ? Material.MAGMA_BLOCK : pick(v, Material.BLACKSTONE, Material.BASALT, Material.SMOOTH_BASALT);
+                case MOSS, FOREST, PINE -> v < 0.45 ? Material.MOSSY_COBBLESTONE : v < 0.6 ? Material.MOSS_BLOCK : Material.COBBLESTONE;
+                case GRAVEL -> v < 0.32 ? ore(v / 0.32) : v < 0.7 ? Material.STONE : Material.ANDESITE;
+                default -> pick(v, Material.STONE, Material.ANDESITE, Material.COBBLESTONE);
+            }));
+        }
+    }
+
+    // ── 바이옴 ──
+
+    private Zone biomeZone(int x, int z) {
+        for (int s = 0; s < 16; s += 5) for (int[] o : new int[][]{{s, 0}, {-s, 0}, {0, s}, {0, -s}}) {
+            var n = zone(x + o[0], z + o[1]);
+            if (n != Zone.ROAD) return n;
+        }
+        return Zone.PLAINS;
+    }
+
+    private final class Biomes extends BiomeProvider {
+        @Override
+        public Biome getBiome(WorldInfo info, int x, int y, int z) { return biomeZone(x, z).biome; }
+
+        @Override
+        public List<Biome> getBiomes(WorldInfo info) {
+            return Arrays.stream(ZONES).map(q -> q.biome).filter(Objects::nonNull).distinct().toList();
+        }
+    }
+
+    @Override
+    public Location getFixedSpawnLocation(World world, Random random) {
+        var c = places.get("capital");
+        return new Location(world, c.x + 0.5, c.y + 1, c.z + 4.5);
+    }
+
+    // ── 지키기 ──
+
+    private static boolean here(World w) { return w.getName().equals(WORLD); }
+
+    private static boolean ripe(Block b) {
+        return b.getType().name().endsWith("_ORE") || Tag.CROPS.isTagged(b.getType()) && b.getBlockData() instanceof Ageable a && a.getAge() == a.getMaximumAge();
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        if (here(e.getBlock().getWorld()) && !ripe(e.getBlock()) && !e.getPlayer().hasPermission("jhrpg.admin")) e.setCancelled(true);
+    }
+
+    /** 캔 광석은 돌로, 작물은 빈 밭으로 두었다가 다시 채운다 */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMined(BlockBreakEvent e) {
+        var b = e.getBlock();
+        if (!here(b.getWorld()) || !ripe(b) || e.getPlayer().getGameMode() == GameMode.CREATIVE) return;
+        var at = b.getLocation();
+        var was = b.getBlockData();
+        regrow.put(at, was);
+        if (!Tag.CROPS.isTagged(was.getMaterial())) Bukkit.getRegionScheduler().run(plugin, at, t -> { if (regrow.containsKey(at)) at.getBlock().setType(Material.COBBLESTONE, false); });
+        Bukkit.getRegionScheduler().runDelayed(plugin, at, t -> { if (regrow.remove(at) != null) at.getBlock().setBlockData(was, false); }, REGROW_TICKS);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) { guard(e.getPlayer(), e); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFill(PlayerBucketFillEvent e) { guard(e.getPlayer(), e); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onEmpty(PlayerBucketEmptyEvent e) { guard(e.getPlayer(), e); }
+
+    private static void guard(Player p, org.bukkit.event.Cancellable e) {
+        if (here(p.getWorld()) && !p.hasPermission("jhrpg.admin")) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTrample(PlayerInteractEvent e) {
+        if (e.getAction() == Action.PHYSICAL && e.getClickedBlock() != null && e.getClickedBlock().getType() == Material.FARMLAND && here(e.getPlayer().getWorld())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTrample(EntityInteractEvent e) {
+        if (e.getBlock().getType() == Material.FARMLAND && here(e.getBlock().getWorld())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent e) { if (here(e.getEntity().getWorld())) e.blockList().clear(); }
+
+    /** 용암 줄기 곁의 나무와 지붕이 타지 않게 */
+    @EventHandler(ignoreCancelled = true)
+    public void onBurn(BlockIgniteEvent e) { if (here(e.getBlock().getWorld()) && e.getCause() != BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL) e.setCancelled(true); }
+
+    /** 몬스터는 사냥터에서만 나온다. 동물은 그대로 둔다 */
+    @EventHandler(ignoreCancelled = true)
+    public void onSpawn(CreatureSpawnEvent e) {
+        if (e.getEntity() instanceof Enemy && e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.NATURAL && here(e.getLocation().getWorld())) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) { at.remove(e.getPlayer().getUniqueId()); }
+}
