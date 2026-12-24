@@ -21,7 +21,7 @@ dungeons:
     rewards:
       gold: 300
       exp: 150
-      # 참가자마다 따로 굴린다. item: protect_scroll | skill_card(grade 필요) | gear(id 필요) | core(id = 무기 등급)
+      # 참가자마다 따로 굴린다. item: protect_scroll | skill_card(grade 필요) | gear(id 필요) | core(id = gear.yml 의 materials)
       drops:
         # 무기 승급 정수
         - {item: core, id: ash, amount: 1, chance: 1}
@@ -57,6 +57,7 @@ dungeons:
         # 무기 승급 정수
         - {item: core, id: frost, amount: 1, chance: 1}
         - {item: core, id: frost, amount: 1, chance: 0.5}
+        - {item: core, id: frost_crown, chance: 0.25}   # 최종 무기 제작 재료
         - {item: protect_scroll, amount: 3, chance: 0.7}
         - {item: skill_card, grade: EPIC, chance: 0.25}
         - {item: skill_card, grade: LEGENDARY, chance: 0.06}
@@ -87,6 +88,7 @@ dungeons:
         # 무기 승급 정수
         - {item: core, id: lord, amount: 1, chance: 1}
         - {item: core, id: lord, amount: 1, chance: 0.5}
+        - {item: core, id: ember_heart, chance: 0.25}   # 최종 무기 제작 재료
         - {item: protect_scroll, amount: 4, chance: 0.8}
         - {item: skill_card, grade: EPIC, chance: 0.4}
         - {item: skill_card, grade: LEGENDARY, chance: 0.12}
@@ -115,6 +117,7 @@ dungeons:
       drops:
         # 무기 승급 정수
         - {item: core, id: lord, amount: 3, chance: 1}
+        - {item: core, id: stone_heart, chance: 0.4}   # 최종 무기 제작 재료
         - {item: protect_scroll, amount: 5, chance: 1}
         - {item: skill_card, grade: RARE, chance: 0.6}
         - {item: skill_card, grade: EPIC, chance: 0.5}

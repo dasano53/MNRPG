@@ -15,6 +15,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Skills skills;
     private Combat combat;
     private EnhanceGui enhanceGui;
+    private Craft craft;
     private SkillGui skillGui;
     private DungeonConfig dungeonConfig;
     private GearConfig gearConfig;
@@ -63,6 +64,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         skills = new Skills(this);
         combat = new Combat(this);
         enhanceGui = new EnhanceGui(this);
+        craft = new Craft(this);
         skillGui = new SkillGui(this);
         dungeons = new Dungeons(this);
         gear = new Gear(this);
@@ -110,6 +112,10 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("rpg").setTabCompleter(cmd);
         getCommand("enhance").setExecutor((sender, c, l, a) -> {
             if (sender instanceof org.bukkit.entity.Player p) enhanceGui.open(p);
+            return true;
+        });
+        getCommand("craft").setExecutor((sender, c, l, a) -> {
+            if (sender instanceof org.bukkit.entity.Player p) craft.open(p);
             return true;
         });
         getCommand("skill").setExecutor((sender, c, l, a) -> {
@@ -205,4 +211,5 @@ public final class JhRpgPlugin extends JavaPlugin {
     public FxModels fxModels() { return fxModels; }
     MobModels mobModels() { return mobModels; }
     public EnhanceGui enhanceGui() { return enhanceGui; }
+    public Craft craft() { return craft; }
 }

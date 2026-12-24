@@ -1,12 +1,13 @@
 package kr.jhrpg.plugin;
 
+import kr.jhrpg.core.WeaponType;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.util.*;
 
 /** gear.yml(방어구·장신구·무기 등급·상점)을 읽은 불변 스냅샷. */
-public record GearConfig(Map<String, GearDef> gear, List<Tier> tiers, List<ShopEntry> shop) {
+public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, List<Tier> tiers, List<ShopEntry> shop) {
 
     public enum Slot {
         HEAD("투구"), CHEST("갑옷"), LEGS("각반"), FEET("신발"),
@@ -31,8 +32,17 @@ public record GearConfig(Map<String, GearDef> gear, List<Tier> tiers, List<ShopE
     /** level: 이 레벨부터 능력치가 붙는다 */
     public record GearDef(String id, String name, Slot slot, Material material, int level, Stats stats) {}
 
-    /** 무기 등급 (낮은 것부터). power: 기본 공격력 배율, core/cores/gold: 바로 아래 등급에서 승급하는 재료 */
-    public record Tier(String id, String name, int level, double power, String core, int cores, long gold, int color) {}
+    /** 승급·제작 재료. from: 얻는 곳 */
+    public record Part(String id, String name, String from, int color) {}
+
+    /**
+     * 무기 등급 (낮은 것부터). power: 기본 공격력 배율, cost(재료 id → 개수)/gold: 바로 아래 등급에서 올라올 때 드는 것.
+     * craft: 강화 창의 승급이 아니라 제작 창에서만 만든다. names: 이 등급에서만 다르게 부르는 무기 이름
+     */
+    public record Tier(String id, String name, int level, double power, Map<String, Integer> cost, long gold, int color,
+                       boolean craft, Map<WeaponType, String> names) {
+        public String weaponName(WeaponType type) { return name + " " + names.getOrDefault(type, type.displayName); }
+    }
 
     public Tier tier(String id) {
         for (var t : tiers) if (t.id().equals(id)) return t;
@@ -62,24 +72,40 @@ public record GearConfig(Map<String, GearDef> gear, List<Tier> tiers, List<ShopE
                     g.getDouble("hp"), g.getDouble("defense"), g.getDouble("attack"), g.getDouble("crit"))));
         }
 
+        var parts = new LinkedHashMap<String, Part>();
+        var ps = c.getConfigurationSection("materials");
+        if (ps != null) for (var id : ps.getKeys(false))
+            parts.put(id, new Part(id, ps.getString(id + ".name", id), ps.getString(id + ".from", ""), color(ps.getString(id + ".color"), "gear.yml: materials." + id)));
+
         var tiers = new ArrayList<Tier>();
         var ts = c.getConfigurationSection("weapon-tiers");
         if (ts != null) for (var id : ts.getKeys(false)) {
             var t = ts.getConfigurationSection(id);
             var where = "gear.yml: weapon-tiers." + id;
-            int color;
-            try {
-                color = Integer.parseInt(t.getString("color", "#ffaa00").replace("#", ""), 16);
-            } catch (NumberFormatException e) {
-                throw new IllegalArgumentException(where + ".color 는 #RRGGBB 형식");
+            var cost = new LinkedHashMap<String, Integer>();
+            var cs = t.getConfigurationSection("cost");
+            if (cs != null) for (var part : cs.getKeys(false)) {
+                if (!parts.containsKey(part)) throw new IllegalArgumentException(where + ".cost 에 materials 에 없는 재료: " + part);
+                if (cs.getInt(part) < 1) throw new IllegalArgumentException(where + ".cost." + part + " 는 1 이상");
+                cost.put(part, cs.getInt(part));
+            }
+            var names = new EnumMap<WeaponType, String>(WeaponType.class);
+            var ns = t.getConfigurationSection("names");
+            if (ns != null) for (var type : ns.getKeys(false)) {
+                try {
+                    names.put(WeaponType.valueOf(type), ns.getString(type));
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException(where + ".names 에 없는 무기 종류: " + type);
+                }
             }
             var tier = new Tier(id, t.getString("name", id), t.getInt("level", 1), t.getDouble("power", 1),
-                    t.getString("core", ""), t.getInt("cores"), t.getLong("gold"), color);
+                    Collections.unmodifiableMap(cost), t.getLong("gold"), color(t.getString("color"), where), t.getBoolean("craft"), Collections.unmodifiableMap(names));
             if (tier.power() <= 0) throw new IllegalArgumentException(where + ".power 는 0보다 커야 함");
-            if (!tiers.isEmpty() && (tier.core().isEmpty() || tier.cores() < 1)) throw new IllegalArgumentException(where + " 승급 재료(core, cores)가 없음");
+            if (!tiers.isEmpty() && cost.isEmpty()) throw new IllegalArgumentException(where + " 재료(cost)가 없음");
+            if (tiers.isEmpty() && tier.craft()) throw new IllegalArgumentException(where + " 첫 등급은 craft 가 될 수 없음");
             tiers.add(tier);
         }
-        if (tiers.isEmpty()) tiers.add(new Tier("novice", "견습", 1, 1, "", 0, 0, 0xFFAA00));
+        if (tiers.isEmpty()) tiers.add(new Tier("novice", "견습", 1, 1, Map.of(), 0, 0xFFAA00, false, Map.of()));
 
         var shop = new ArrayList<ShopEntry>();
         for (var m : c.getMapList("shop")) {
@@ -91,7 +117,15 @@ public record GearConfig(Map<String, GearDef> gear, List<Tier> tiers, List<ShopE
             shop.add(new ShopEntry(spec, amount, price));
         }
         if (shop.size() > 45) throw new IllegalArgumentException("gear.yml: shop 은 45개까지");
-        return new GearConfig(Collections.unmodifiableMap(gear), List.copyOf(tiers), List.copyOf(shop));
+        return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), List.copyOf(shop));
+    }
+
+    private static int color(String s, String where) {
+        try {
+            return Integer.parseInt((s == null ? "#ffaa00" : s).replace("#", ""), 16);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(where + ".color 는 #RRGGBB 형식");
+        }
     }
 
     private static void validate(String spec, Map<String, GearDef> gear) {
@@ -111,7 +145,7 @@ public record GearConfig(Map<String, GearDef> gear, List<Tier> tiers, List<ShopE
         }
         if (spec.startsWith("weapon:")) {
             try {
-                kr.jhrpg.core.WeaponType.valueOf(spec.substring(7));
+                WeaponType.valueOf(spec.substring(7));
                 return;
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException(where + " 없는 무기 종류");

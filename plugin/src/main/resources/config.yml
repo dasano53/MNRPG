@@ -139,6 +139,7 @@ powers:
 messages:
   level-up: "<gold><bold>레벨 업!</bold></gold> <yellow>Lv.<level></yellow> <gray>(전투 포인트 +1)</gray>"
   level-capped: "<red>서버 레벨 상한(Lv.<cap>)에 도달했습니다.</red>"
+  weapon-crafted: "<dark_red><bold>혈월이 떠오릅니다.</bold></dark_red> <yellow><player></yellow> <gray>님이</gray> <red><weapon></red> <gray>을(를) 완성했습니다!</gray>"
   cap-next: "<gray>토벌 <white><name></white>을(를) 깨면 상한이 Lv.<cap> 으로 올라갑니다.</gray>"
   cap-raised: "<gold><bold>한계 돌파!</bold></gold> <yellow><players></yellow> <gray>님이 <white><name></white> 토벌에 성공해 서버 레벨 상한이</gray> <gold>Lv.<cap></gold> <gray>으로 올라갔습니다.</gray>"
   no-mana: "<blue>마나가 부족합니다.</blue>"

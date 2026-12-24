@@ -108,9 +108,10 @@ public final class RpgCommand implements TabExecutor {
     }
 
     private void core(CommandSender sender, String[] args) {
-        var tier = args.length < 2 ? null : plugin.gearConfig().tier(args[1]);
-        if (tier == null || tier.core().isEmpty()) throw new IllegalArgumentException("사용법: /rpg core <무기 등급> [수]");
-        player(sender).getInventory().addItem(plugin.weapons().core(tier, args.length > 2 ? Integer.parseInt(args[2]) : 1));
+        var parts = plugin.gearConfig().parts();
+        var part = args.length < 2 ? null : parts.get(args[1]);
+        if (part == null) throw new IllegalArgumentException("사용법: /rpg core <" + String.join("|", parts.keySet()) + "> [수]");
+        player(sender).getInventory().addItem(plugin.weapons().part(part, args.length > 2 ? Integer.parseInt(args[2]) : 1));
     }
 
     private void exp(CommandSender sender, String[] args) {

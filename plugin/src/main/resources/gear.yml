@@ -47,15 +47,36 @@ gear:
   lord_earring:  {name: 군주의 귀걸이, slot: EARRING,  material: PRISMARINE_CRYSTALS,  level: 18, crit: 0.09, attack: 0.05}
   heart_pendant: {name: 숲의 심장,     slot: NECKLACE, material: AMETHYST_SHARD,       level: 18, hp: 26, defense: 0.05}
 
-# 무기 등급 (낮은 것부터). 강화 창에서 정수와 골드를 내고 다음 등급으로 승급한다. 강화 수치는 그대로 남는다.
-#   level 이 레벨 아래에서는 견습 무기만큼만 세다   power 기본 공격력 배율
-#   core / cores / gold  아래 등급에서 올라올 때 드는 정수 이름 / 개수 / 골드
+# 무기 승급·제작 재료. from 은 아이템 설명에 나오는 얻는 곳. 그림은 리소스팩 core/<id> (tools/gen_items.py)
+# 드롭은 dungeons.yml 의 {item: core, id: <재료 id>}
+materials:
+  ash:         {name: 잿빛 정수, from: 잿빛 회랑, color: "#b9b2c8"}
+  frost:       {name: 서리 정수, from: 서리 묘소, color: "#7fdcff"}
+  lord:        {name: 군주의 불씨, from: "잿불 왕좌, 거상 토벌", color: "#ff9a3c"}
+  frost_crown: {name: 묘지기의 서리관, from: 서리 묘소의 보스, color: "#cfe4ff"}
+  ember_heart: {name: 바르칸의 불심장, from: 잿불 왕좌의 보스, color: "#ff6a3c"}
+  stone_heart: {name: 오르둔의 심핵, from: 거상 토벌, color: "#8fe07a"}
+
+# 무기 등급 (낮은 것부터). 강화 창에서 재료와 골드를 내고 다음 등급으로 승급한다. 강화 수치는 그대로 남는다.
+#   level        이 레벨 아래에서는 견습 무기만큼만 세다   power 기본 공격력 배율
+#   cost / gold  아래 등급에서 올라올 때 드는 재료(materials 의 id: 개수) / 골드
+#   craft: true  승급이 아니라 제작 창(/제작)에서만 만든다. 재료와 함께 바로 아래 등급의 같은 무기가 든다
+#   names        이 등급에서만 다르게 부르는 무기 이름
 #   모양: 견습은 config.yml 의 model, 그 위는 model 뒤에 _<등급 id> (tools/gen_weapons3d.py)
 weapon-tiers:
   novice: {name: 견습, level: 1, power: 1.0, color: "#c8ced6"}
-  ash:    {name: 잿빛, level: 5, power: 1.3, core: 잿빛 정수, cores: 3, gold: 800, color: "#b9b2c8"}
-  frost:  {name: 서리관의, level: 10, power: 1.75, core: 서리 정수, cores: 5, gold: 2500, color: "#7fdcff"}
-  lord:   {name: 군주의, level: 18, power: 2.3, core: 군주의 불씨, cores: 6, gold: 6000, color: "#ff9a3c"}
+  ash:    {name: 잿빛, level: 5, power: 1.3, cost: {ash: 3}, gold: 800, color: "#b9b2c8"}
+  frost:  {name: 서리관의, level: 10, power: 1.75, cost: {frost: 5}, gold: 2500, color: "#7fdcff"}
+  lord:   {name: 군주의, level: 18, power: 2.3, cost: {lord: 6}, gold: 6000, color: "#ff9a3c"}
+  blood:
+    name: 혈월의
+    level: 30
+    power: 3.2
+    craft: true
+    cost: {lord: 20, frost_crown: 3, ember_heart: 3, stone_heart: 3}
+    gold: 40000
+    color: "#ff3355"
+    names: {AXE: 대낫}
 
 # 상점 (/상점). 위에서부터 차례로 칸에 놓인다.
 # item: protect_scroll | skill_card:<등급> | gear:<장비 id> | weapon:<무기 종류> | <바닐라 아이템 이름>

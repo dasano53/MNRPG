@@ -47,7 +47,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
     public record WaveEntry(String mob, int count) {}
 
-    /** item: protect_scroll | skill_card(grade) | gear(id) | core(id: 무기 등급) */
+    /** item: protect_scroll | skill_card(grade) | gear(id) | core(id: 재료) */
     public record Drop(String item, RpgConfig.Grade grade, String id, int amount, double chance) {}
 
     public record Rewards(long gold, long exp, List<Drop> drops) {}
@@ -195,8 +195,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                 if (!gears.gear().containsKey(id)) throw new IllegalArgumentException(where + " gear.yml 에 없는 장비: " + id);
             } else if (item.equals("core")) {
                 id = String.valueOf(m.get("id"));
-                var tier = gears.tier(id);
-                if (tier == null || tier.core().isEmpty()) throw new IllegalArgumentException(where + " gear.yml 의 weapon-tiers 에 정수가 없는 등급: " + id);
+                if (!gears.parts().containsKey(id)) throw new IllegalArgumentException(where + " gear.yml 의 materials 에 없는 재료: " + id);
             } else if (!item.equals("protect_scroll")) throw new IllegalArgumentException(where + " 알 수 없는 item: " + item);
             drops.add(new Drop(item, grade, id, m.get("amount") == null ? 1 : ((Number) m.get("amount")).intValue(),
                     m.get("chance") == null ? 1 : ((Number) m.get("chance")).doubleValue()));

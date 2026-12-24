@@ -92,7 +92,7 @@ public final class EnhanceGui {
         if (!enhanceable(item)) {
             plugin.ui().show(p, Board.Art.FORGE, List.of(Ui.text(
                     line("강화할 무기·방어구·장신구를 주 손에 들고 다시 열어 주세요.", NamedTextColor.WHITE),
-                    line("강화석은 채광·낚시(/직업), 보호권은 상점에서 얻을 수 있습니다.", NamedTextColor.GRAY))), List.of(), 1, null);
+                    line("강화석은 채광·낚시(/직업), 보호권은 상점에서 얻을 수 있습니다.", NamedTextColor.GRAY))), craftButton(), 1, null);
             return;
         }
         var enh = plugin.weapons().enhancement(item);
@@ -133,36 +133,32 @@ public final class EnhanceGui {
         }
         var tier = plugin.weapons().of(item) == null ? null : plugin.weapons().next(plugin.weapons().tier(item));
         if (tier != null) {
-            var missing = missing(p, tier);
+            var missing = plugin.weapons().missing(p, tier);
             buttons.add(plugin.ui().button(line("승급 ▶ " + tier.name(), missing == null ? TextColor.color(tier.color()) : NamedTextColor.GRAY),
                     promoteTip(p, item, tier), 134, this::promote));
         }
+        if (plugin.weapons().of(item) != null) buttons.addAll(craftButton());
         plugin.ui().show(p, Board.Art.FORGE_ITEM, item, body, inputs, buttons, nodes, null);
+    }
+
+    /** 최종 무기 제작 창으로 가는 버튼 (제작 등급이 있을 때만) */
+    private List<ActionButton> craftButton() {
+        var tier = plugin.craft().tier();
+        return tier == null ? List.of() : List.of(plugin.ui().button(line(tier.name() + " 무기 제작", TextColor.color(tier.color())),
+                List.of(line("보스 재료를 모아 최종 무기를 만듭니다.", NamedTextColor.GRAY)), 134, plugin.craft()::open));
     }
 
     // ── 승급 ──
 
-    /** 승급하지 못하는 까닭, 할 수 있으면 null */
-    private String missing(Player p, GearConfig.Tier tier) {
-        var profile = plugin.profiles().get(p);
-        if (profile == null || profile.level() < tier.level()) return "Lv." + tier.level() + " 부터 승급할 수 있습니다.";
-        int have = plugin.weapons().countCores(p, tier);
-        if (have < tier.cores()) return tier.core() + "이(가) 부족합니다. (" + have + "/" + tier.cores() + ")";
-        return profile.gold() < tier.gold() ? "골드가 부족합니다. (필요 " + tier.gold() + "G)" : null;
-    }
-
     private List<Component> promoteTip(Player p, ItemStack item, GearConfig.Tier tier) {
         var now = plugin.weapons().tier(item);
         double base = plugin.config().weapons().get(plugin.weapons().of(item)).damage();
-        var profile = plugin.profiles().get(p);
-        int have = plugin.weapons().countCores(p, tier);
-        return List.of(
+        var tip = new ArrayList<Component>(List.of(
                 line(String.format("공격력 %.1f ▶ %.1f", base * now.power(), base * tier.power()), NamedTextColor.GREEN),
                 line("강화 수치는 그대로, 강화 기회 +" + Weapons.PROMOTE_ATTEMPTS, NamedTextColor.WHITE),
-                line("반드시 성공합니다.", NamedTextColor.GRAY),
-                line("필요 레벨 " + tier.level(), profile != null && profile.level() >= tier.level() ? NamedTextColor.WHITE : NamedTextColor.RED),
-                line(tier.core() + " " + have + "/" + tier.cores(), have >= tier.cores() ? TextColor.color(tier.color()) : NamedTextColor.RED),
-                line("비용 " + tier.gold() + "G", profile != null && profile.gold() >= tier.gold() ? NamedTextColor.GOLD : NamedTextColor.RED));
+                line("반드시 성공합니다.", NamedTextColor.GRAY)));
+        tip.addAll(plugin.weapons().costLines(p, tier));
+        return tip;
     }
 
     /** 누른 순간 손에 든 무기를 다음 등급으로 올린다 */
@@ -173,15 +169,14 @@ public final class EnhanceGui {
             open(p);
             return;
         }
-        var missing = missing(p, tier);
+        var missing = plugin.weapons().missing(p, tier);
         if (missing != null) {
             p.sendMessage(line(missing, NamedTextColor.RED));
             sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
             open(p);
             return;
         }
-        plugin.weapons().takeCores(p, tier, tier.cores());
-        plugin.profiles().get(p).spendGold(tier.gold());
+        plugin.weapons().pay(p, tier);
         plugin.weapons().promote(item, tier);
         p.getInventory().setItemInMainHand(item);
         sound(p, Sound.BLOCK_ANVIL_USE, 0.8f);

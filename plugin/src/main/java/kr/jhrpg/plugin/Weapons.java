@@ -4,6 +4,7 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import kr.jhrpg.core.Enhancement;
 import kr.jhrpg.core.WeaponType;
+import kr.jhrpg.plugin.GearConfig.Part;
 import kr.jhrpg.plugin.GearConfig.Tier;
 import kr.jhrpg.plugin.RpgConfig.NodeEffect;
 import net.kyori.adventure.key.Key;
@@ -93,11 +94,11 @@ public final class Weapons {
         return tier == null ? tiers.getFirst() : tier;
     }
 
-    /** 다음 등급, 없으면 null */
+    /** 승급으로 올라갈 다음 등급. 없거나 제작으로만 만드는 등급이면 null */
     public Tier next(Tier tier) {
         var tiers = plugin.gearConfig().tiers();
         int i = tiers.indexOf(tier) + 1;
-        return i < tiers.size() ? tiers.get(i) : null;
+        return i < tiers.size() && !tiers.get(i).craft() ? tiers.get(i) : null;
     }
 
     /** 강화 수치는 그대로 두고 등급만 바꾼다. 강화 기회를 조금 되돌려준다. */
@@ -119,42 +120,70 @@ public final class Weapons {
         return profile == null || profile.level() < tier.level() ? base : base * tier.power();
     }
 
-    /** 승급 재료. 등급마다 하나씩 */
+    // ── 승급·제작 재료 ──
+
     @SuppressWarnings("UnstableApiUsage")
-    public ItemStack core(Tier tier, int amount) {
+    public ItemStack part(Part part, int amount) {
         var item = ItemStack.of(org.bukkit.Material.AMETHYST_SHARD, amount);
-        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:core/" + tier.id()));
-        item.editPersistentDataContainer(pdc -> pdc.set(coreKey, PersistentDataType.STRING, tier.id()));
+        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:core/" + part.id()));
+        item.editPersistentDataContainer(pdc -> pdc.set(coreKey, PersistentDataType.STRING, part.id()));
         item.editMeta(meta -> {
-            meta.displayName(line(tier.core(), TextColor.color(tier.color())));
-            meta.lore(lines(NamedTextColor.GRAY, "대장장이(/강화)에게서 무기를", tier.name() + " 등급으로 승급할 때 쓰는 재료."));
+            meta.displayName(line(part.name(), TextColor.color(part.color())));
+            meta.lore(lines(NamedTextColor.GRAY, "무기 승급(/강화)과 제작(/제작)에 쓰는 재료.", "얻는 곳: " + part.from()));
         });
         return item;
     }
 
-    private boolean isCore(ItemStack item, Tier tier) {
-        return item != null && !item.isEmpty() && tier.id().equals(item.getPersistentDataContainer().get(coreKey, PersistentDataType.STRING));
+    private boolean isPart(ItemStack item, String id) {
+        return item != null && !item.isEmpty() && id.equals(item.getPersistentDataContainer().get(coreKey, PersistentDataType.STRING));
     }
 
-    public int countCores(Player p, Tier tier) {
+    public int countParts(Player p, String id) {
         int n = 0;
-        for (var item : p.getInventory().getStorageContents()) if (isCore(item, tier)) n += item.getAmount();
+        for (var item : p.getInventory().getStorageContents()) if (isPart(item, id)) n += item.getAmount();
         return n;
     }
 
-    /** 정수 n개를 꺼낸다. 모자라면 아무것도 꺼내지 않고 false. */
-    boolean takeCores(Player p, Tier tier, int n) {
-        if (countCores(p, tier) < n) return false;
-        var contents = p.getInventory().getStorageContents();
-        for (var item : contents) {
-            if (n == 0) break;
-            if (!isCore(item, tier)) continue;
-            int take = Math.min(n, item.getAmount());
-            item.setAmount(item.getAmount() - take);
-            n -= take;
+    /** 이 등급으로 올리거나 만들지 못하는 까닭, 할 수 있으면 null */
+    String missing(Player p, Tier tier) {
+        var profile = plugin.profiles().get(p);
+        if (profile == null || profile.level() < tier.level()) return "Lv." + tier.level() + " 부터 할 수 있습니다.";
+        for (var e : tier.cost().entrySet()) {
+            int have = countParts(p, e.getKey());
+            if (have < e.getValue()) return plugin.gearConfig().parts().get(e.getKey()).name() + "이(가) 부족합니다. (" + have + "/" + e.getValue() + ")";
         }
+        return profile.gold() < tier.gold() ? "골드가 부족합니다. (필요 " + tier.gold() + "G)" : null;
+    }
+
+    /** 필요 레벨·재료·골드. 모자란 것은 붉게 */
+    List<Component> costLines(Player p, Tier tier) {
+        var profile = plugin.profiles().get(p);
+        var out = new ArrayList<Component>();
+        out.add(line("필요 레벨 " + tier.level(), profile != null && profile.level() >= tier.level() ? NamedTextColor.WHITE : NamedTextColor.RED));
+        tier.cost().forEach((id, need) -> {
+            var part = plugin.gearConfig().parts().get(id);
+            int have = countParts(p, id);
+            out.add(line(part.name() + " " + have + "/" + need, have >= need ? TextColor.color(part.color()) : NamedTextColor.RED));
+        });
+        out.add(line("비용 " + tier.gold() + "G", profile != null && profile.gold() >= tier.gold() ? NamedTextColor.GOLD : NamedTextColor.RED));
+        return out;
+    }
+
+    /** 재료와 골드를 꺼낸다. missing 이 null 일 때만 부른다. */
+    void pay(Player p, Tier tier) {
+        var contents = p.getInventory().getStorageContents();
+        tier.cost().forEach((id, need) -> {
+            int n = need;
+            for (var item : contents) {
+                if (n == 0) break;
+                if (!isPart(item, id)) continue;
+                int take = Math.min(n, item.getAmount());
+                item.setAmount(item.getAmount() - take);
+                n -= take;
+            }
+        });
         p.getInventory().setStorageContents(contents);
-        return true;
+        plugin.profiles().get(p).spendGold(tier.gold());
     }
 
     public Enhancement enhancement(ItemStack item) {
@@ -215,7 +244,7 @@ public final class Weapons {
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay()
                 .addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS, DataComponentTypes.UNBREAKABLE).build());
         item.editMeta(meta -> {
-            var name = Component.text(tier.name() + " " + type.displayName, TextColor.color(tier.color()));
+            var name = Component.text(tier.weaponName(type), TextColor.color(tier.color()));
             if (total > 0) name = name.append(Component.text(" +" + total, NamedTextColor.YELLOW));
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));
 
