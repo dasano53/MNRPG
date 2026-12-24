@@ -96,6 +96,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
         pm.registerEvents(cooking, this);
+        pm.registerEvents(new Herbs(this), this);
         pm.registerEvents(smith, this);
         pm.registerEvents(parties, this);
         pm.registerEvents(quests, this);
@@ -174,7 +175,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         var questConfig = QuestConfig.load(loadYaml("quests.yml"), dungeonConfig, gearConfig);
         var townConfig = Town.TownConfig.load(loadYaml("town.yml"));
         var jobsConfig = Jobs.JobsConfig.load(loadYaml("jobs.yml"));
-        var cookingConfig = CookingConfig.load(loadYaml("cooking.yml"));
+        var cookingConfig = CookingConfig.load(loadYaml("cooking.yml"), gearConfig);
         // 모두 문제없이 읽혔을 때만 바꾼다
         this.config = rpgConfig;
         this.gearConfig = gearConfig;

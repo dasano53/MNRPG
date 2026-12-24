@@ -67,6 +67,10 @@ materials:
   stone_heart: {name: 오르둔의 심핵, from: 거상 토벌, color: "#8fe07a"}
   refine_stone: {name: 세공석, from: "장비 분해, 채광, 던전", use: 대장간(/대장간)에서 장비를 세공할 때 쓰는 돌., color: "#8ff0d0"}
   engrave_stone: {name: 각인석, from: "토벌, 달그림자 사당", use: 끝까지 강화한 장비에 각인할 때 쓰는 돌., color: "#ffd76a"}
+  herb_ember: {name: 불씨꽃잎, from: 들판의 양귀비 우클릭, use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#ff7a5c"}
+  herb_sun: {name: 햇살풀, from: 들판의 민들레 우클릭, use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#ffd84a"}
+  herb_dew: {name: 이슬국화, from: 들판의 흰 꽃 우클릭, use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#e4f2ff"}
+  herb_star: {name: 별보라꽃, from: "들판의 보라·파랑 꽃, 벚꽃섬 꽃잎 우클릭", use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#c99aff"}
 
 # 무기 등급 (낮은 것부터). 강화 창에서 재료와 골드를 내고 다음 등급으로 승급한다. 강화 수치는 그대로 남는다.
 #   level        이 레벨 아래에서는 견습 무기만큼만 세다   power 기본 공격력 배율

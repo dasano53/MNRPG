@@ -32,6 +32,10 @@ CORES = {
     "stone_heart": {"W": (226, 255, 190), "Y": (140, 146, 136), "O": (82, 90, 84), "G": (120, 214, 90), "g": (36, 128, 72), "K": (22, 30, 26)},
     "refine_stone": {"W": (244, 255, 250), "G": (143, 240, 208), "g": (48, 150, 140), "K": (16, 34, 40)},
     "engrave_stone": {"W": (255, 250, 214), "Y": (96, 84, 104), "O": (58, 48, 70), "G": (255, 215, 106), "g": (206, 128, 34), "K": (20, 16, 28)},
+    "herb_ember": {"W": (255, 196, 150), "G": (255, 110, 78), "g": (190, 44, 44), "Y": (110, 176, 84), "O": (58, 112, 58), "K": (40, 16, 20)},
+    "herb_sun": {"W": (255, 246, 178), "G": (255, 212, 66), "g": (218, 146, 30), "Y": (120, 184, 84), "O": (62, 116, 56), "K": (44, 28, 14)},
+    "herb_dew": {"W": (255, 214, 90), "G": (240, 246, 255), "g": (170, 196, 226), "Y": (110, 180, 110), "O": (54, 112, 74), "K": (26, 34, 48)},
+    "herb_star": {"W": (255, 236, 160), "G": (202, 150, 255), "g": (124, 82, 206), "Y": (104, 170, 110), "O": (50, 104, 74), "K": (30, 20, 48)},
     "lord": {"W": (255, 206, 104), "G": (255, 232, 140), "g": (255, 120, 30), "K": (20, 10, 16)},
 }
 
@@ -118,6 +122,10 @@ def grid(*rows):
 
 # 보스가 주는 제작 재료. 나머지는 core() 모양
 SHAPES = {
+    "herb_ember": ("...GGG....", "..GWGGGg..", ".GWGGgGGg.", ".GGGKKggg.", ".gGGKKggg.", "..ggggGg..", "....Y.....", ".YY.Y.....", "..YYYOO...", "....YO....", "....O....."),
+    "herb_sun": ("...G.G.G..", "..GGWGGg..", ".GWGWGWGg.", "..GWWWGg..", ".gGGWGGgg.", "...gGgg...", "....Y.....", "....Y.OO..", ".YY.YOO...", "..YYYO....", "....O....."),
+    "herb_dew": ("...GG.GG..", "..GGGGGGg.", ".GG.GG.gg.", ".GGGWWGGg.", "..GGWWGg..", ".GGGggGgg.", "..gg.Ygg..", "....Y.OO..", ".YY.YOO...", "..YYYO....", "....O....."),
+    "herb_star": ("....GG....", "...GGGg...", "GGGGWWGGgg", ".GGWWWWgg.", "..GGWWgg..", ".GGGGgggg.", ".Gg.YY.gg.", "....Y.OO..", ".YY.YOO...", "..YYYO....", "....O....."),
     "refine_stone": ("....WW....", "...WWGG...", "..WWGGGg..", ".WWGGGGgg.", "WWGGGGGGgg", "gGGGGGGggg", ".gGGGGggg.", "..gGGggg..", "...gggg...", "....gg...."),
     "engrave_stone": ("..YYYYYYO.", ".YYYYYYYOO", "YYYGGGYYOO", "YYGYWYGYOO", "YYYYWYYYOO", "YYGWWWGYOO", "YYYYWYYYOO", "YYYGWgYYOO", "YYYYgYYOOO", ".YYYYYOOO.", "..OOOOOO.."),
     "frost_crown": ("W.....W.....W", "Y..W..W..W..Y", "YY.Y..Y..Y.YO", "YYYYYYYYYYYOO", "YGgYYYGYYYGgO", "YggYYGWgYYggO", "YYYYYYgYYYYOO", "OOOOOOOOOOOOO", ".YYYYYYYYYYO."),

@@ -6,17 +6,25 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
-/** cooking.yml: 음식과 레시피 */
-public record CookingConfig(int eatCooldown, Map<String, FoodDef> foods) {
+/** cooking.yml: 음식과 레시피, 약초. herbMinutes: 원래 버프가 없는 음식에 약초를 넣었을 때 이어지는 시간(분) */
+public record CookingConfig(int eatCooldown, Map<String, FoodDef> foods, int herbMinutes, Map<String, Herb> herbs) {
+    /** 음식 하나에 넣을 수 있는 가장 많은 약초 */
+    static final int MAX_STRENGTH = 3;
+
+    /** 약초. id 는 gear.yml 의 materials, blocks: 캐면 나오는 꽃, buff: 음식 하나에 1개 넣을 때 더해지는 능력치 */
+    public record Herb(String id, String name, int color, Set<Material> blocks, Stats buff) {}
+
     public record FoodDef(String id, String name, int level, int exp, int amount, double heal, double mana,
                           Stats buff, int minutes, Map<Material, Integer> needs) {
         boolean hasBuff() { return minutes > 0; }
     }
 
-    public static CookingConfig load(FileConfiguration c) {
+    public static CookingConfig load(FileConfiguration c, GearConfig gears) {
         var foods = new LinkedHashMap<String, FoodDef>();
         var all = c.getConfigurationSection("foods");
         if (all != null) for (var id : all.getKeys(false)) {
@@ -39,7 +47,24 @@ public record CookingConfig(int eatCooldown, Map<String, FoodDef> foods) {
             foods.put(id, new FoodDef(id, f.getString("name", id), Math.max(1, f.getInt("level", 1)), Math.max(0, f.getInt("exp", 1)), amount,
                     ratio(f, "heal", where), ratio(f, "mana", where), buff, minutes, Collections.unmodifiableMap(needs)));
         }
-        return new CookingConfig(Math.max(0, c.getInt("eat-cooldown", 10)), Collections.unmodifiableMap(foods));
+        var herbs = new LinkedHashMap<String, Herb>();
+        var hs = c.getConfigurationSection("herbs");
+        if (hs != null) for (var id : hs.getKeys(false)) {
+            var where = "cooking.yml: herbs." + id;
+            var part = gears.parts().get(id);
+            if (part == null) throw new IllegalArgumentException(where + ": gear.yml 의 materials 에 없는 재료");
+            var blocks = EnumSet.noneOf(Material.class);
+            for (var name : hs.getStringList(id + ".blocks")) {
+                var m = Material.matchMaterial(name);
+                if (m == null || !m.isBlock()) throw new IllegalArgumentException(where + ".blocks 잘못됨: " + name);
+                blocks.add(m);
+            }
+            var buff = stats(hs.getConfigurationSection(id + ".buff"));
+            if (blocks.isEmpty() || buff.equals(Stats.NONE)) throw new IllegalArgumentException(where + ": blocks 와 buff 가 있어야 함");
+            herbs.put(id, new Herb(id, part.name(), part.color(), blocks, buff));
+        }
+        return new CookingConfig(Math.max(0, c.getInt("eat-cooldown", 10)), Collections.unmodifiableMap(foods),
+                Math.max(1, c.getInt("herb-minutes", 5)), Collections.unmodifiableMap(herbs));
     }
 
     private static Stats stats(ConfigurationSection s) {

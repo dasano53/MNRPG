@@ -38,7 +38,7 @@ public final class Jobs implements Listener, CommandExecutor {
     public enum Job {
         MINING("채광", Material.IRON_PICKAXE, "광석을 캐면 경험치와 강화석"),
         FISHING("낚시", Material.FISHING_ROD, "물고기를 낚으면 경험치·강화석·가끔 보호권"),
-        COOKING("요리", Material.SMOKER, "화덕(훈연기)에서 회복·버프 음식을 만든다"),
+        COOKING("요리", Material.SMOKER, "꽃을 우클릭해 약초를 캐고, 화덕(훈연기)에서 회복·버프 음식을 만든다"),
         SMITH("대장장이", Material.ANVIL, "강화·세공·분해로 오르고, 남의 장비를 도우면 두 배 (/대장간)");
 
         final String display, tip;
@@ -152,7 +152,7 @@ public final class Jobs implements Listener, CommandExecutor {
     }
 
     /** 직업 레벨에 따른 확률 배율 */
-    private double multiplier(int level) { return 1 + cfg().chancePerLevel() * (level - 1); }
+    double multiplier(int level) { return 1 + cfg().chancePerLevel() * (level - 1); }
 
     void addExp(Player p, Job job, int exp) {
         var d = data(p, job);

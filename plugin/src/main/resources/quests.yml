@@ -8,6 +8,7 @@
 #   mine    광석(jobs.yml 의 ores)을 amount 개 캐기
 #   fish    물고기 amount 마리 낚기
 #   cook    요리 amount 번 (한꺼번에 여러 개 만들면 그만큼)
+#   herb    약초 amount 개 캐기 (cooking.yml 의 herbs)
 #   daily   일일 의뢰를 amount 개 완료
 # requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level, max-level: 받을 수 있는 레벨 범위 (넘으면 목록에서 사라진다)
 # daily: true 면 하루에 한 번씩 다시 받을 수 있다 (서버 시간 기준 자정에 초기화)
@@ -311,6 +312,17 @@ quests:
     desc: 음식을 만드세요. (/요리)
     type: cook
     amount: 5
+    daily: true
+    rewards:
+      gold: 400
+      exp: 150
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 0.2}
+  daily_herb:
+    name: "[일일] 약초꾼의 바구니"
+    desc: 들판에 핀 꽃을 우클릭해 약초를 캐세요. 요리할 때 넣으면 음식이 강해집니다.
+    type: herb
+    amount: 20
     daily: true
     rewards:
       gold: 400

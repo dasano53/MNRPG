@@ -494,7 +494,7 @@ final class Continent extends ChunkGenerator implements Listener {
 
     // ── 지키기 ──
 
-    private static boolean here(World w) { return w.getName().equals(WORLD); }
+    static boolean here(World w) { return w.getName().equals(WORLD); }
 
     private static boolean ripe(Block b) {
         return b.getType().name().endsWith("_ORE") || Tag.CROPS.isTagged(b.getType()) && b.getBlockData() instanceof Ageable a && a.getAge() == a.getMaximumAge();
@@ -512,8 +512,18 @@ final class Continent extends ChunkGenerator implements Listener {
         if (!here(b.getWorld()) || !ripe(b) || e.getPlayer().getGameMode() == GameMode.CREATIVE) return;
         var at = b.getLocation();
         var was = b.getBlockData();
-        regrow.put(at, was);
+        regrowLater(at, was);
         if (!Tag.CROPS.isTagged(was.getMaterial())) Bukkit.getRegionScheduler().run(plugin, at, t -> { if (regrow.containsKey(at)) at.getBlock().setType(Material.COBBLESTONE, false); });
+    }
+
+    /** 꽃을 꺾어 두었다가 다시 피운다 */
+    void pluck(Block b) {
+        regrowLater(b.getLocation(), b.getBlockData());
+        b.setType(Material.AIR, false);
+    }
+
+    private void regrowLater(Location at, BlockData was) {
+        regrow.put(at, was);
         Bukkit.getRegionScheduler().runDelayed(plugin, at, t -> { if (regrow.remove(at) != null) at.getBlock().setBlockData(was, false); }, REGROW_TICKS);
     }
 

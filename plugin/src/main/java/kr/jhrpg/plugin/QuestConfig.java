@@ -10,7 +10,7 @@ import java.util.*;
 public record QuestConfig(Map<String, QuestDef> quests) {
 
     /** DAILY: 일일 의뢰 완료하기 */
-    public enum Type { KILL, LEVEL, DUNGEON, MINE, FISH, COOK, DAILY }
+    public enum Type { KILL, LEVEL, DUNGEON, MINE, FISH, COOK, HERB, DAILY }
 
     /** target 이 이것이면 종류를 가리지 않는다 */
     static final String ANY = "any";

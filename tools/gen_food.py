@@ -152,10 +152,12 @@ def main():
     put = lambda im, col, row: page.alpha_composite(im, (gui.SIDE + 8 + col * 18, 18 + row * 18 - gui.HEAD_Y))
     for i, (img, locked) in enumerate(icons[:10]):
         put(img if i < 7 else locked, i % 5 * 2, 1 + i // 5)
-    put(gui.cook_icon(), 1, 4)
-    put(icons[5][0], 7, 4)
+    put(gui.cook_icon(), 0, 4)
+    put(icons[5][0], 8, 4)
+    put(Image.open(ROOT / "packs/rpg/assets/jhrpg/textures/item/core/herb_ember.png").convert("RGBA"), 6, 4)
+    put(gui.batch("x2", True), 7, 4)
     for i, n in enumerate("135"):
-        put(gui.batch("x" + n, n == "3"), 3 + i, 4)
+        put(gui.batch("x" + n, n == "3"), 2 + i, 4)
     sheet = Image.new("RGBA", (gui.W + 200, page.height + 16), (96, 118, 92, 255))
     sheet.alpha_composite(page, (8, 8))
     bar = gui.cook_bar()

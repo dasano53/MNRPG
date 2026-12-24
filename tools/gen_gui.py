@@ -193,7 +193,7 @@ def cook():
         for col in range(0, 9, 2):
             w.slot(col, row, bright=True)
     w.divider(80)
-    for col in (1, 3, 4, 5, 7):
+    for col in (0, 2, 3, 4, 6, 7, 8):
         w.slot(col, 4, bright=True)
     w.bag()
     return w
@@ -226,6 +226,18 @@ def batch(text, on):
                 if bit == "1":
                     img.putpixel((x + i, 5 + j), (255, 246, 222, 255) if on else (190, 170, 140, 255))
         x += len(rows[0]) + 1
+    return img
+
+
+def herb_icon():
+    """약초를 아직 고르지 않은 칸: 흐린 풀잎"""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    dark, light = (70, 82, 62, 255), (108, 124, 92, 255)
+    d.line([7, 14, 7, 5], fill=light)
+    d.ellipse([1, 6, 6, 9], fill=dark, outline=light)
+    d.ellipse([8, 8, 13, 11], fill=dark, outline=light)
+    d.ellipse([5, 1, 9, 6], fill=dark, outline=light)
     return img
 
 
@@ -647,7 +659,8 @@ def main():
     for n in range(6):
         glyph(f"cook_strip_{n}", Image.new("RGBA", (1 << n, 6), (255, 255, 255, 255)), chr(STRIP + n), 8)
     item("gui/cook", cook_icon())
-    for n in "135":
+    item("gui/herb", herb_icon())
+    for n in "1235":
         item(f"gui/x{n}", batch("x" + n, False))
         item(f"gui/x{n}_on", batch("x" + n, True))
     write_json(J / "font/gui.json", {"providers": providers})

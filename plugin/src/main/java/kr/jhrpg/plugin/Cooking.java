@@ -9,11 +9,13 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import kr.jhrpg.core.CookTiming;
 import kr.jhrpg.core.CookTiming.Quality;
 import kr.jhrpg.plugin.CookingConfig.FoodDef;
+import kr.jhrpg.plugin.CookingConfig.Herb;
 import kr.jhrpg.plugin.GearConfig.Stats;
 import kr.jhrpg.plugin.Jobs.Job;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -52,8 +54,9 @@ import static kr.jhrpg.plugin.Weapons.line;
 
 /**
  * 요리 직업: 화덕(훈연기)에서 레시피를 고르고 → 불 맞추기로 품질을 정하고 → 먹으면 회복과 버프.
- * - 음식 PDC jhrpg:food = id, jhrpg:food_quality = 품질. 효과는 먹을 때 cooking.yml 에서 읽는다.
- * - 버프는 플레이어 PDC jhrpg:food_buff = "id;품질;끝나는 시각(ms)" 하나뿐이라 새로 먹으면 바뀐다. Gear.stats 가 더해 쓴다.
+ * - 약초(Herbs)를 골라 두고 요리하면 음식 하나에 1~3개씩 들어가고, 많이 넣을수록 진하다.
+ * - 음식 PDC jhrpg:food = id, jhrpg:food_quality = 품질, jhrpg:food_herb = "약초;개수". 효과는 먹을 때 cooking.yml 에서 읽는다.
+ * - 버프는 플레이어 PDC jhrpg:food_buff = "id;품질;끝나는 시각(ms)[;약초;개수]" 하나뿐이라 새로 먹으면 바뀐다. Gear.stats 가 더해 쓴다.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class Cooking implements Listener, CommandExecutor {
@@ -66,29 +69,56 @@ public final class Cooking implements Listener, CommandExecutor {
 
     /** 재료는 이미 냈다. 어떻게 끝나든 finish 로 음식을 준다. */
     private static final class Session {
-        final FoodDef food;
+        final Meal meal;
         final int batch;
         final CookTiming timing;
         ScheduledTask task;
         int ticks = -LEAD_TICKS;
 
-        Session(FoodDef food, int batch, CookTiming timing) {
-            this.food = food;
+        Session(Meal meal, int batch, CookTiming timing) {
+            this.meal = meal;
             this.batch = batch;
             this.timing = timing;
         }
     }
 
-    private record Buff(FoodDef food, Quality quality, long until) {}
+    /** 만들어진 음식 한 종류. herb 가 null 이면 약초를 넣지 않은 것 (strength 0) */
+    record Meal(FoodDef food, Quality quality, Herb herb, int strength) {
+        Meal with(Quality q) { return new Meal(food, q, herb, strength); }
+
+        Stats stats() {
+            var sum = food.buff();
+            for (int i = 0; i < strength; i++) sum = sum.plus(herb.buff());
+            double k = quality.power;
+            return new Stats(sum.hp() * k, sum.defense() * k, sum.attack() * k, sum.crit() * k);
+        }
+
+        private double ratio(double base) { return Math.min(1, base * quality.power); }
+
+        Component name() {
+            var name = switch (quality) {
+                case NORMAL -> line(food.name(), NamedTextColor.WHITE);
+                case GOOD -> line("좋은 " + food.name(), NamedTextColor.GREEN);
+                case PERFECT -> line("완벽한 " + food.name(), NamedTextColor.GOLD);
+            };
+            return herb == null ? name : name.append(line(" ✿", TextColor.color(herb.color())));
+        }
+    }
+
+    private record Buff(Meal meal, long until) {}
+
+    /** 요리 창에서 고른 것. herb 가 null 이면 약초 없이 */
+    private record View(int batch, int page, Herb herb, int strength) {}
 
     private final JhRpgPlugin plugin;
-    private final NamespacedKey foodKey, qualityKey, buffKey;
+    private final NamespacedKey foodKey, qualityKey, herbKey, buffKey;
     private final Map<UUID, Session> sessions = new HashMap<>();
 
     public Cooking(JhRpgPlugin plugin) {
         this.plugin = plugin;
         this.foodKey = new NamespacedKey(plugin, "food");
         this.qualityKey = new NamespacedKey(plugin, "food_quality");
+        this.herbKey = new NamespacedKey(plugin, "food_herb");
         this.buffKey = new NamespacedKey(plugin, "food_buff");
     }
 
@@ -96,7 +126,8 @@ public final class Cooking implements Listener, CommandExecutor {
 
     // ── 음식 아이템 ──
 
-    ItemStack create(FoodDef food, Quality quality, int amount) {
+    ItemStack create(Meal meal, int amount) {
+        var food = meal.food;
         var item = ItemStack.of(Material.COOKED_MUTTON, amount);
         item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:food/" + food.id()));
         item.setData(DataComponentTypes.MAX_STACK_SIZE, 16);
@@ -106,43 +137,49 @@ public final class Cooking implements Listener, CommandExecutor {
                 UseCooldown.useCooldown(cfg().eatCooldown()).cooldownGroup(Key.key("jhrpg:food")).build());
         item.editPersistentDataContainer(pdc -> {
             pdc.set(foodKey, PersistentDataType.STRING, food.id());
-            pdc.set(qualityKey, PersistentDataType.STRING, quality.name());
+            pdc.set(qualityKey, PersistentDataType.STRING, meal.quality.name());
+            if (meal.herb != null) pdc.set(herbKey, PersistentDataType.STRING, meal.herb.id() + ";" + meal.strength);
         });
         item.editMeta(m -> {
-            m.displayName(name(food, quality));
+            m.displayName(meal.name());
             var lore = new ArrayList<Component>();
-            lore.add(line("음식 · " + quality.displayName + " 품질", Weapons.LABEL));
+            lore.add(line("음식 · " + meal.quality.displayName + " 품질", Weapons.LABEL));
             lore.add(Weapons.DIVIDER);
-            lore.addAll(effects(food, quality));
+            lore.addAll(effects(meal));
             m.lore(lore);
         });
         return item;
     }
 
-    private static Component name(FoodDef food, Quality quality) {
-        return switch (quality) {
-            case NORMAL -> line(food.name(), NamedTextColor.WHITE);
-            case GOOD -> line("좋은 " + food.name(), NamedTextColor.GREEN);
-            case PERFECT -> line("완벽한 " + food.name(), NamedTextColor.GOLD);
-        };
+    /** 약초를 넣으면 원래 버프가 없던 음식도 버프가 생긴다. 버프가 없으면 0 */
+    private int minutes(Meal meal) { return meal.food.hasBuff() ? meal.food.minutes() : meal.herb != null ? cfg().herbMinutes() : 0; }
+
+    /** 설정에서 사라진 약초면 넣지 않은 음식으로 본다 */
+    private Meal meal(FoodDef food, String quality, String herbId, String strength) {
+        var herb = herbId == null ? null : cfg().herbs().get(herbId);
+        return new Meal(food, Quality.valueOf(quality), herb, herb == null ? 0 : Integer.parseInt(strength));
     }
 
-    private static List<Component> effects(FoodDef food, Quality quality) {
+    private static Component herbText(Herb herb, int strength) {
+        return line(herb.name() + " · " + switch (strength) {
+            case 1 -> "연하게";
+            case 2 -> "알맞게";
+            default -> "진하게";
+        }, TextColor.color(herb.color()));
+    }
+
+    private List<Component> effects(Meal meal) {
+        var food = meal.food;
         var out = new ArrayList<Component>();
-        if (food.heal() > 0) out.add(line(String.format("체력 %.0f%% 회복", ratio(food.heal(), quality) * 100), NamedTextColor.RED));
-        if (food.mana() > 0) out.add(line(String.format("마나 %.0f%% 회복", ratio(food.mana(), quality) * 100), NamedTextColor.BLUE));
-        if (food.hasBuff()) {
-            out.addAll(Gear.statLines(scaled(food.buff(), quality)));
-            out.add(line("버프 " + food.minutes() + "분 (음식 버프는 하나만)", NamedTextColor.GRAY));
+        if (food.heal() > 0) out.add(line(String.format("체력 %.0f%% 회복", meal.ratio(food.heal()) * 100), NamedTextColor.RED));
+        if (food.mana() > 0) out.add(line(String.format("마나 %.0f%% 회복", meal.ratio(food.mana()) * 100), NamedTextColor.BLUE));
+        if (meal.herb != null) out.add(herbText(meal.herb, meal.strength));
+        int minutes = minutes(meal);
+        if (minutes > 0) {
+            out.addAll(Gear.statLines(meal.stats()));
+            out.add(line("버프 " + minutes + "분 (음식 버프는 하나만)", NamedTextColor.GRAY));
         }
         return out;
-    }
-
-    private static double ratio(double base, Quality quality) { return Math.min(1, base * quality.power); }
-
-    private static Stats scaled(Stats s, Quality quality) {
-        double k = quality.power;
-        return new Stats(s.hp() * k, s.defense() * k, s.attack() * k, s.crit() * k);
     }
 
     // ── 먹기와 버프 ──
@@ -153,20 +190,22 @@ public final class Cooking implements Listener, CommandExecutor {
         var id = pdc.get(foodKey, PersistentDataType.STRING);
         var food = id == null ? null : cfg().foods().get(id);
         if (food == null) return;
-        var quality = Quality.valueOf(pdc.getOrDefault(qualityKey, PersistentDataType.STRING, Quality.NORMAL.name()));
+        var herb = pdc.getOrDefault(herbKey, PersistentDataType.STRING, "").split(";");
+        var meal = meal(food, pdc.getOrDefault(qualityKey, PersistentDataType.STRING, Quality.NORMAL.name()), herb.length < 2 ? null : herb[0], herb[herb.length - 1]);
         var p = e.getPlayer();
-        if (food.hasBuff()) {
-            long until = System.currentTimeMillis() + food.minutes() * 60_000L;
-            p.getPersistentDataContainer().set(buffKey, PersistentDataType.STRING, food.id() + ";" + quality.name() + ";" + until);
+        if (minutes(meal) > 0) {
+            long until = System.currentTimeMillis() + minutes(meal) * 60_000L;
+            p.getPersistentDataContainer().set(buffKey, PersistentDataType.STRING, food.id() + ";" + meal.quality.name() + ";" + until
+                    + (meal.herb == null ? "" : ";" + meal.herb.id() + ";" + meal.strength));
             plugin.profiles().applyAttributes(p); // 최대 체력이 먼저 늘어야 늘어난 만큼 회복된다
             expireLater(p);
         }
         var max = p.getAttribute(Attribute.MAX_HEALTH);
-        if (max != null && food.heal() > 0) p.heal(max.getValue() * ratio(food.heal(), quality));
+        if (max != null && food.heal() > 0) p.heal(max.getValue() * meal.ratio(food.heal()));
         var profile = plugin.profiles().get(p);
         if (profile != null && food.mana() > 0) {
             double maxMana = plugin.config().formula().maxMana(profile);
-            profile.setMana(Math.min(maxMana, profile.mana() + maxMana * ratio(food.mana(), quality)));
+            profile.setMana(Math.min(maxMana, profile.mana() + maxMana * meal.ratio(food.mana())));
         }
         p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 2, 0), 4, 0.4, 0.3, 0.4);
     }
@@ -177,13 +216,13 @@ public final class Cooking implements Listener, CommandExecutor {
         var v = raw.split(";");
         var food = cfg().foods().get(v[0]);
         long until = Long.parseLong(v[2]);
-        return food == null || until <= System.currentTimeMillis() ? null : new Buff(food, Quality.valueOf(v[1]), until);
+        return food == null || until <= System.currentTimeMillis() ? null : new Buff(meal(food, v[1], v.length < 5 ? null : v[3], v[v.length - 1]), until);
     }
 
     /** 지금 걸린 음식 버프의 능력치 */
     Stats bonus(Player p) {
         var b = buff(p);
-        return b == null ? Stats.NONE : scaled(b.food.buff(), b.quality);
+        return b == null ? Stats.NONE : b.meal.stats();
     }
 
     /** HUD 에 보일 남은 시간 "4:05", 버프가 없으면 null */
@@ -200,13 +239,14 @@ public final class Cooking implements Listener, CommandExecutor {
         if (b == null) return;
         long ticks = Math.max(1, (b.until - System.currentTimeMillis()) / 50 + 2);
         p.getScheduler().runDelayed(plugin, t -> {
-            if (buff(p) != null) {
-                if (p.getPersistentDataContainer().get(buffKey, PersistentDataType.STRING).endsWith(";" + b.until)) expireLater(p); // 서버가 앞서 갔다
+            var now = buff(p);
+            if (now != null) {
+                if (now.until == b.until) expireLater(p); // 서버가 앞서 갔다
                 return;
             }
             p.getPersistentDataContainer().remove(buffKey);
             plugin.profiles().applyAttributes(p);
-            p.sendMessage(plugin.config().message("food-expired", ph("name", b.food.name())));
+            p.sendMessage(plugin.config().message("food-expired", ph("name", b.meal.food.name())));
         }, null, ticks);
     }
 
@@ -236,9 +276,10 @@ public final class Cooking implements Listener, CommandExecutor {
         return false;
     }
 
-    public void open(Player p) { open(p, 1, 0); }
+    public void open(Player p) { open(p, new View(1, 0, null, 1)); }
 
-    private void open(Player p, int batch, int page) {
+    private void open(Player p, View v) {
+        int batch = v.batch, page = v.page;
         if (sessions.containsKey(p.getUniqueId())) return;
         var foods = List.copyOf(cfg().foods().values());
         int last = Math.max(0, (foods.size() - 1) / PER_PAGE);
@@ -246,30 +287,60 @@ public final class Cooking implements Listener, CommandExecutor {
         boolean stove = nearStove(p);
         var ui = new ChestUi.Page(5, new ChestUi.Art(ChestUi.COOK_TOP, ChestUi.COOK_BODY))
                 .set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
-        if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(line("이전 쪽", NamedTextColor.WHITE))), pl -> open(pl, batch, page - 1));
-        if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(line("다음 쪽", NamedTextColor.WHITE))), pl -> open(pl, batch, page + 1));
+        if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(line("이전 쪽", NamedTextColor.WHITE))), pl -> open(pl, new View(batch, page - 1, v.herb, v.strength)));
+        if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(line("다음 쪽", NamedTextColor.WHITE))), pl -> open(pl, new View(batch, page + 1, v.herb, v.strength)));
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < foods.size(); i++) {
             var food = foods.get(page * PER_PAGE + i);
-            ui.set(i % PER_ROW * 2, 1 + i / PER_ROW, recipeIcon(p, food, batch, level, stove), pl -> start(pl, food, batch));
+            ui.set(i % PER_ROW * 2, 1 + i / PER_ROW, recipeIcon(p, food, v, level, stove), pl -> start(pl, food, v));
         }
         for (int i = 0; i < BATCHES.length; i++) {
             int n = BATCHES[i];
-            ui.set(3 + i, 4, ChestUi.icon("gui/x" + n + (n == batch ? "_on" : ""), List.of(
+            ui.set(2 + i, 4, ChestUi.icon("gui/x" + n + (n == batch ? "_on" : ""), List.of(
                     line("한 번에 " + n + "번 만들기", n == batch ? NamedTextColor.GOLD : NamedTextColor.WHITE),
-                    line("재료는 " + n + "배, 불 맞추기는 한 번", NamedTextColor.GRAY))), pl -> open(pl, n, page));
+                    line("재료는 " + n + "배, 불 맞추기는 한 번", NamedTextColor.GRAY))), pl -> open(pl, new View(n, page, v.herb, v.strength)));
         }
-        ui.set(1, 4, ChestUi.icon("gui/cook", List.of(line("요리 Lv." + level, NamedTextColor.YELLOW),
+        herbButtons(p, ui, v);
+        ui.set(0, 4, ChestUi.icon("gui/cook", List.of(line("요리 Lv." + level, NamedTextColor.YELLOW),
                 line(plugin.jobs().progress(p, Job.COOKING), NamedTextColor.GRAY),
                 line("레벨이 오르면 불 맞추기 칸이 넓어집니다", NamedTextColor.GRAY))), null);
         var b = buff(p);
         if (b != null) {
             var text = new ArrayList<Component>();
-            text.add(line("먹은 음식: ", NamedTextColor.GRAY).append(name(b.food, b.quality)));
-            text.addAll(Gear.statLines(bonus(p)));
+            text.add(line("먹은 음식: ", NamedTextColor.GRAY).append(b.meal.name()));
+            if (b.meal.herb != null) text.add(herbText(b.meal.herb, b.meal.strength));
+            text.addAll(Gear.statLines(b.meal.stats()));
             text.add(line("남은 시간 " + remaining(p), NamedTextColor.GRAY));
-            ui.set(7, 4, ChestUi.icon("food/" + b.food.id(), text), null);
+            ui.set(8, 4, ChestUi.icon("food/" + b.meal.food.id(), text), null);
         }
         ui.open(p);
+    }
+
+    /** 약초 고르기(누를 때마다 다음 약초)와 농도(1 → 2 → 3) */
+    private void herbButtons(Player p, ChestUi.Page ui, View v) {
+        var herbs = List.copyOf(cfg().herbs().values());
+        if (herbs.isEmpty()) return;
+        int next = v.herb == null ? 0 : herbs.indexOf(v.herb) + 1;
+        var text = new ArrayList<Component>();
+        if (v.herb == null) {
+            text.add(line("약초 넣지 않음", NamedTextColor.WHITE));
+        } else {
+            text.add(line(v.herb.name(), TextColor.color(v.herb.color())));
+            text.add(line("가진 개수 " + plugin.weapons().countParts(p, v.herb.id()), NamedTextColor.GRAY));
+        }
+        text.add(line("누르면 다른 약초로 바꿉니다", NamedTextColor.YELLOW));
+        text.add(Weapons.DIVIDER);
+        for (var h : herbs) {
+            text.add(line(h.name() + "  " + plugin.weapons().countParts(p, h.id()) + "개", TextColor.color(h.color())));
+            text.addAll(Gear.statLines(h.buff()));
+        }
+        text.add(line("들판의 꽃을 우클릭하면 캘 수 있습니다", NamedTextColor.GRAY));
+        ui.set(6, 4, ChestUi.icon(v.herb == null ? "gui/herb" : "core/" + v.herb.id(), text),
+                pl -> open(pl, new View(v.batch, v.page, next < herbs.size() ? herbs.get(next) : null, v.strength)));
+        if (v.herb == null) return;
+        ui.set(7, 4, ChestUi.icon("gui/x" + v.strength + "_on", List.of(herbText(v.herb, v.strength),
+                line("음식 하나에 약초 " + v.strength + "개", NamedTextColor.WHITE),
+                line("누르면 농도를 바꿉니다", NamedTextColor.YELLOW))),
+                pl -> open(pl, new View(v.batch, v.page, v.herb, v.strength % CookingConfig.MAX_STRENGTH + 1)));
     }
 
     private static ItemStack plain(Material m, int n) { return ItemStack.of(m, n); }
@@ -282,15 +353,19 @@ public final class Cooking implements Listener, CommandExecutor {
         return n;
     }
 
-    private static boolean enough(Player p, FoodDef food, int batch) {
-        return food.needs().entrySet().stream().allMatch(e -> have(p, e.getKey()) >= e.getValue() * batch);
+    /** 이만큼 만들 때 드는 약초 */
+    private static int herbs(FoodDef food, View v) { return v.herb == null ? 0 : v.strength * food.amount() * v.batch; }
+
+    private boolean enough(Player p, FoodDef food, View v) {
+        return (v.herb == null || plugin.weapons().countParts(p, v.herb.id()) >= herbs(food, v)) && food.needs().entrySet().stream().allMatch(e -> have(p, e.getKey()) >= e.getValue() * v.batch);
     }
 
-    private ItemStack recipeIcon(Player p, FoodDef food, int batch, int level, boolean stove) {
+    private ItemStack recipeIcon(Player p, FoodDef food, View v, int level, boolean stove) {
         boolean locked = level < food.level();
+        int batch = v.batch;
         var text = new ArrayList<Component>();
         text.add(line(food.name() + " x" + food.amount() * batch, locked ? NamedTextColor.GRAY : NamedTextColor.GOLD));
-        text.addAll(effects(food, Quality.NORMAL));
+        text.addAll(effects(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength)));
         text.add(Weapons.DIVIDER);
         food.needs().forEach((m, n) -> {
             int have = have(p, m), need = n * batch;
@@ -298,27 +373,33 @@ public final class Cooking implements Listener, CommandExecutor {
                     .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false)
                     .append(line("  " + have + "/" + need, have >= need ? NamedTextColor.GREEN : NamedTextColor.RED)));
         });
+        if (v.herb != null) {
+            int have = plugin.weapons().countParts(p, v.herb.id()), need = herbs(food, v);
+            text.add(line(v.herb.name(), have >= need ? NamedTextColor.WHITE : NamedTextColor.RED)
+                    .append(line("  " + have + "/" + need, have >= need ? NamedTextColor.GREEN : NamedTextColor.RED)));
+        }
         text.add(Component.empty());
         text.add(locked ? line("요리 Lv." + food.level() + " 부터", NamedTextColor.RED)
                 : !stove ? line("화덕(훈연기) 가까이에서 만들 수 있습니다", NamedTextColor.RED)
-                : !enough(p, food, batch) ? line("재료가 부족합니다", NamedTextColor.RED)
+                : !enough(p, food, v) ? line("재료가 부족합니다", NamedTextColor.RED)
                 : line("누르면 요리를 시작합니다", NamedTextColor.YELLOW));
         return ChestUi.icon("food/" + food.id() + (locked ? "_locked" : ""), text);
     }
 
     // ── 불 맞추기 ──
 
-    private void start(Player p, FoodDef food, int batch) {
+    private void start(Player p, FoodDef food, View v) {
         int level = plugin.jobs().level(p, Job.COOKING);
-        var error = level < food.level() ? "cook-level" : !nearStove(p) ? "cook-no-stove" : !enough(p, food, batch) ? "cook-no-items" : null;
+        var error = level < food.level() ? "cook-level" : !nearStove(p) ? "cook-no-stove" : !enough(p, food, v) ? "cook-no-items" : null;
         if (error != null) {
             p.sendMessage(plugin.config().message(error, ph("level", food.level())));
             p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
             return;
         }
         if (sessions.containsKey(p.getUniqueId())) return;
-        food.needs().forEach((m, n) -> take(p, m, n * batch));
-        var s = new Session(food, batch, CookTiming.of(level, food.level(), ThreadLocalRandom.current().nextDouble()));
+        food.needs().forEach((m, n) -> take(p, m, n * v.batch));
+        if (v.herb != null) plugin.weapons().takeParts(p, Map.of(v.herb.id(), herbs(food, v)));
+        var s = new Session(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength), v.batch, CookTiming.of(level, food.level(), ThreadLocalRandom.current().nextDouble()));
         sessions.put(p.getUniqueId(), s);
         p.closeInventory();
         plugin.hud().notice(p, plugin.config().message("cook-hint"), 6);
@@ -374,10 +455,12 @@ public final class Cooking implements Listener, CommandExecutor {
         var s = sessions.remove(p.getUniqueId());
         if (s == null) return;
         s.task.cancel();
-        var item = create(s.food, quality, 1);
-        for (int left = s.food.amount() * s.batch; left > 0; left -= 16) give(p, item.asQuantity(Math.min(16, left)));
+        var food = s.meal.food;
+        var meal = s.meal.with(quality);
+        var item = create(meal, 1);
+        for (int left = food.amount() * s.batch; left > 0; left -= 16) give(p, item.asQuantity(Math.min(16, left)));
         plugin.hud().hideNotice(p);
-        plugin.jobs().addExp(p, Job.COOKING, (int) Math.round(s.food.exp() * s.batch * quality.power));
+        plugin.jobs().addExp(p, Job.COOKING, (int) Math.round(food.exp() * s.batch * quality.power));
         plugin.quests().progress(p, QuestConfig.Type.COOK, null, s.batch);
         p.showTitle(Title.title(Component.empty(), switch (quality) {
             case NORMAL -> line("요리 완성", NamedTextColor.WHITE);
@@ -385,8 +468,8 @@ public final class Cooking implements Listener, CommandExecutor {
             case PERFECT -> line("완벽한 요리!", NamedTextColor.GOLD);
         }, Title.Times.times(Duration.ZERO, Duration.ofMillis(1200), Duration.ofMillis(300))));
         p.playSound(p.getLocation(), quality == Quality.PERFECT ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.3f);
-        p.sendMessage(plugin.config().message("cook-done").append(Component.space()).append(name(s.food, quality))
-                .append(line(" x" + s.food.amount() * s.batch, NamedTextColor.GRAY)));
+        p.sendMessage(plugin.config().message("cook-done").append(Component.space()).append(meal.name())
+                .append(line(" x" + food.amount() * s.batch, NamedTextColor.GRAY)));
     }
 
     /** 죽은 사람의 가방에 넣으면 사라지므로 바닥에 둔다 */

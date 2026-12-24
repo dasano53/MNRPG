@@ -11,10 +11,22 @@
 #   minutes 버프가 이어지는 시간(분)
 # 좋은 품질은 효과가 1.25배, 완벽한 품질은 1.5배다.
 #
+# herbs: 대륙(jh_land)에 핀 꽃을 우클릭하면 캐는 약초. id 는 gear.yml 의 materials 에 있어야 한다.
+#   blocks  이 약초가 나오는 꽃       buff  음식 하나에 약초 1개를 넣을 때 더해지는 능력치 (3개까지 넣는다)
+# 같은 약초라도 음식 하나에 많이 넣을수록 진하고, 나눠 넣으면 연해지는 대신 많이 만들 수 있다.
+#
 # 음식을 새로 넣으면 tools/gen_food.py 에 같은 id 의 그림 함수를 더하고 다시 실행한다.
 
 # 음식을 먹고 다음 음식을 먹기까지 (초)
 eat-cooldown: 10
+
+# 원래 버프가 없는 음식에 약초를 넣었을 때 버프가 이어지는 시간(분)
+herb-minutes: 5
+herbs:
+  herb_ember: {blocks: [POPPY], buff: {attack: 0.015}}
+  herb_sun:   {blocks: [DANDELION], buff: {hp: 2}}
+  herb_dew:   {blocks: [OXEYE_DAISY, AZURE_BLUET], buff: {defense: 0.01}}
+  herb_star:  {blocks: [ALLIUM, CORNFLOWER, PINK_PETALS], buff: {crit: 0.01}}
 
 foods:
   campfire_potato: {name: 숯불 통감자,    level: 1,  exp: 4,  amount: 2, heal: 0.25, needs: {POTATO: 3}}
