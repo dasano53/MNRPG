@@ -4,6 +4,7 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import kr.jhrpg.core.Enhancement;
 import kr.jhrpg.core.WeaponType;
+import kr.jhrpg.plugin.GearConfig.Tier;
 import kr.jhrpg.plugin.RpgConfig.NodeEffect;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -21,7 +22,7 @@ import java.util.List;
 
 /**
  * RPG 무기 아이템 만들기/판별/강화 상태.
- * 아이템 PDC: jhrpg:weapon = 무기 종류, jhrpg:enh = [남은 시도, 노드0, 노드1, ...]
+ * 아이템 PDC: jhrpg:weapon = 무기 종류, jhrpg:tier = 등급(gear.yml), jhrpg:enh = [남은 시도, 노드0, 노드1, ...]
  */
 public final class Weapons {
     /** 강화로 붙는 보너스. 강화 안 된 무기는 NONE */
@@ -31,20 +32,25 @@ public final class Weapons {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey typeKey;
-    private final NamespacedKey enhKey;
+    private final NamespacedKey enhKey, tierKey, coreKey;
 
     public Weapons(JhRpgPlugin plugin) {
         this.plugin = plugin;
         this.typeKey = new NamespacedKey(plugin, "weapon");
         this.enhKey = new NamespacedKey(plugin, "enh");
+        this.tierKey = new NamespacedKey(plugin, "tier");
+        this.coreKey = new NamespacedKey(plugin, "core");
     }
 
-    @SuppressWarnings("UnstableApiUsage")
-    public ItemStack create(WeaponType type) {
-        var def = plugin.config().weapons().get(type);
-        var item = ItemStack.of(def.material());
-        if (def.model() != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(def.model()));
-        item.editPersistentDataContainer(pdc -> pdc.set(typeKey, PersistentDataType.STRING, type.name()));
+    /** 가장 낮은 등급의 무기 */
+    public ItemStack create(WeaponType type) { return create(type, plugin.gearConfig().tiers().getFirst()); }
+
+    public ItemStack create(WeaponType type, Tier tier) {
+        var item = ItemStack.of(plugin.config().weapons().get(type).material());
+        item.editPersistentDataContainer(pdc -> {
+            pdc.set(typeKey, PersistentDataType.STRING, type.name());
+            pdc.set(tierKey, PersistentDataType.STRING, tier.id());
+        });
         item.editMeta(meta -> meta.setUnbreakable(true));
         setEnhancement(item, new Enhancement(plugin.config().enhancement()));
         return item;
@@ -75,6 +81,80 @@ public final class Weapons {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    // ── 등급 ──
+
+    /** 무기의 등급. 등급이 생기기 전에 만든 무기는 견습, 대검만은 그 모습 그대로 최고 등급이었던 것으로 본다 */
+    public Tier tier(ItemStack item) {
+        var tiers = plugin.gearConfig().tiers();
+        var id = item.getPersistentDataContainer().get(tierKey, PersistentDataType.STRING);
+        var tier = plugin.gearConfig().tier(id != null ? id : of(item) == WeaponType.GREATSWORD ? "lord" : "");
+        return tier == null ? tiers.getFirst() : tier;
+    }
+
+    /** 다음 등급, 없으면 null */
+    public Tier next(Tier tier) {
+        var tiers = plugin.gearConfig().tiers();
+        int i = tiers.indexOf(tier) + 1;
+        return i < tiers.size() ? tiers.get(i) : null;
+    }
+
+    /** 강화 수치는 그대로 두고 등급만 바꾼다. 강화 기회를 조금 되돌려준다. */
+    void promote(ItemStack item, Tier tier) {
+        var rules = plugin.config().enhancement();
+        var enh = enhancement(item);
+        item.editPersistentDataContainer(pdc -> pdc.set(tierKey, PersistentDataType.STRING, tier.id()));
+        setEnhancement(item, new Enhancement(Math.min(rules.attempts(), enh.attemptsLeft() + PROMOTE_ATTEMPTS), enh.nodes(), false));
+    }
+
+    static final int PROMOTE_ATTEMPTS = 8;
+
+    /** 손에 든 무기의 기본 공격력. 등급에 맞는 레벨이 아니면 견습 무기만큼만 나온다 */
+    public double damage(Player p) {
+        var item = p.getInventory().getItemInMainHand();
+        var tier = tier(item);
+        var profile = plugin.profiles().get(p);
+        double base = plugin.config().weapons().get(of(item)).damage();
+        return profile == null || profile.level() < tier.level() ? base : base * tier.power();
+    }
+
+    /** 승급 재료. 등급마다 하나씩 */
+    @SuppressWarnings("UnstableApiUsage")
+    public ItemStack core(Tier tier, int amount) {
+        var item = ItemStack.of(org.bukkit.Material.AMETHYST_SHARD, amount);
+        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:core/" + tier.id()));
+        item.editPersistentDataContainer(pdc -> pdc.set(coreKey, PersistentDataType.STRING, tier.id()));
+        item.editMeta(meta -> {
+            meta.displayName(line(tier.core(), TextColor.color(tier.color())));
+            meta.lore(lines(NamedTextColor.GRAY, "대장장이(/강화)에게서 무기를", tier.name() + " 등급으로 승급할 때 쓰는 재료."));
+        });
+        return item;
+    }
+
+    private boolean isCore(ItemStack item, Tier tier) {
+        return item != null && !item.isEmpty() && tier.id().equals(item.getPersistentDataContainer().get(coreKey, PersistentDataType.STRING));
+    }
+
+    public int countCores(Player p, Tier tier) {
+        int n = 0;
+        for (var item : p.getInventory().getStorageContents()) if (isCore(item, tier)) n += item.getAmount();
+        return n;
+    }
+
+    /** 정수 n개를 꺼낸다. 모자라면 아무것도 꺼내지 않고 false. */
+    boolean takeCores(Player p, Tier tier, int n) {
+        if (countCores(p, tier) < n) return false;
+        var contents = p.getInventory().getStorageContents();
+        for (var item : contents) {
+            if (n == 0) break;
+            if (!isCore(item, tier)) continue;
+            int take = Math.min(n, item.getAmount());
+            item.setAmount(item.getAmount() - take);
+            n -= take;
+        }
+        p.getInventory().setStorageContents(contents);
+        return true;
     }
 
     public Enhancement enhancement(ItemStack item) {
@@ -127,18 +207,22 @@ public final class Weapons {
         var cfg = plugin.config();
         var def = cfg.weapons().get(type);
         int total = total(enh);
+        var tier = tier(item);
+        boolean first = tier.equals(plugin.gearConfig().tiers().getFirst());
+        item.editPersistentDataContainer(pdc -> pdc.set(tierKey, PersistentDataType.STRING, tier.id()));
+        if (def.model() != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(def.model() + (first ? "" : "_" + tier.id())));
         // 바닐라 '공격 피해/공격 속도/부서지지 않음' 설명은 실제 RPG 수치와 달라서 숨긴다
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay()
                 .addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS, DataComponentTypes.UNBREAKABLE).build());
         item.editMeta(meta -> {
-            var name = Component.text(type.displayName, NamedTextColor.GOLD);
+            var name = Component.text(tier.name() + " " + type.displayName, TextColor.color(tier.color()));
             if (total > 0) name = name.append(Component.text(" +" + total, NamedTextColor.YELLOW));
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));
 
             var lore = new ArrayList<Component>();
-            lore.add(line("무기", LABEL));
+            lore.add(line("무기" + (tier.level() > 1 ? " · Lv." + tier.level() + " 부터 제 힘을 냄" : ""), LABEL));
             lore.add(DIVIDER);
-            lore.add(stat("iron_sword", line("공격력 " + (int) def.damage(), NamedTextColor.WHITE)));
+            lore.add(stat("iron_sword", line(String.format("공격력 %.1f", def.damage() * tier.power()), NamedTextColor.WHITE)));
             lore.addAll(enhanceLines(enh, cfg.nodeEffects()));
             lore.add(DIVIDER);
             lore.add(line("권능  F · ⇧F · Q · ⇧Q   (장착: /스킬)", LABEL));

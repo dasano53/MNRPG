@@ -110,7 +110,7 @@ public final class Combat implements Listener {
         var cfg = plugin.config();
         var bonus = plugin.weapons().bonus(p.getInventory().getItemInMainHand());
         var gear = plugin.gear().stats(p);
-        double damage = cfg.weapons().get(weapon).damage() * cfg.formula().attackMultiplier(profile)
+        double damage = plugin.weapons().damage(p) * cfg.formula().attackMultiplier(profile)
                 * (1 + bonus.attack() + gear.attack()) * Math.max(0.2, p.getAttackCooldown());
         if (ThreadLocalRandom.current().nextDouble() < cfg.formula().critChance(profile) + bonus.crit() + gear.crit()) {
             damage *= cfg.formula().critMultiplier();
@@ -190,8 +190,9 @@ public final class Combat implements Listener {
         var profile = plugin.profiles().get(killer);
         if (profile == null) return;
         var cfg = plugin.config();
-        boolean wasCapped = profile.level() >= cfg.levelCap();
-        int gained = profile.addExp(exp, cfg.leveling(), cfg.levelCap());
+        int cap = plugin.progress().levelCap();
+        boolean wasCapped = profile.level() >= cap;
+        int gained = profile.addExp(exp, cfg.leveling(), cap);
         if (gained > 0) {
             killer.sendMessage(cfg.message("level-up", ph("level", profile.level())));
             plugin.hud().notice(killer, cfg.message("level-up", ph("level", profile.level())), 4);
@@ -199,8 +200,10 @@ public final class Combat implements Listener {
             killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
             plugin.profiles().applyAttributes(killer);
         }
-        if (!wasCapped && profile.level() >= cfg.levelCap()) {
-            killer.sendMessage(cfg.message("level-capped", ph("cap", cfg.levelCap())));
+        if (!wasCapped && profile.level() >= cap) {
+            killer.sendMessage(cfg.message("level-capped", ph("cap", cap)));
+            var next = plugin.progress().next();
+            if (next != null) killer.sendMessage(cfg.message("cap-next", ph("name", plugin.dungeonConfig().dungeons().get(next.getKey()).name()), ph("cap", next.getValue())));
         }
     }
 }

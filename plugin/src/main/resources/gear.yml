@@ -1,10 +1,11 @@
-# 정현공책RPG 방어구·장신구·상점 설정. 서버에서 /rpg reload 로 다시 읽는다.
+# 정현공책RPG 방어구·장신구·무기 등급·상점 설정. 서버에서 /rpg reload 로 다시 읽는다.
 #
 # gear: 장비 하나하나.
 #   slot     HEAD | CHEST | LEGS | FEET (방어구: 그대로 입는다)
 #            RING | NECKLACE | EARRING (장신구: /장신구 창에 끼운다)
 #   material 아이템 모양 (바닐라). 방어구는 그 부위 아이템이어야 입을 수 있다.
 #   능력치   hp(최대 체력 +), defense(받는 피해 % 감소, 0.05 = 5%), attack(평타 % 증가), crit(치명타 확률 +)
+#   level    이 레벨이 되어야 능력치가 붙는다 (없으면 1)
 #   방어구의 바닐라 방어력은 없애고 위 능력치만 쓴다. 받는 피해 감소는 모두 합쳐 최대 60%.
 gear:
   # ── 견습 방어구 (Lv.1~) ──
@@ -13,34 +14,59 @@ gear:
   novice_pants:  {name: 견습 바지,   slot: LEGS,  material: LEATHER_LEGGINGS,   hp: 3, defense: 0.02}
   novice_boots:  {name: 견습 장화,   slot: FEET,  material: LEATHER_BOOTS,      hp: 1, defense: 0.02}
   # ── 순찰대 방어구 (Lv.5~) ──
-  patrol_helm:   {name: 순찰대 투구, slot: HEAD,  material: CHAINMAIL_HELMET,     hp: 4, defense: 0.04}
-  patrol_mail:   {name: 순찰대 사슬갑옷, slot: CHEST, material: CHAINMAIL_CHESTPLATE, hp: 8, defense: 0.06}
-  patrol_greaves: {name: 순찰대 각반, slot: LEGS, material: CHAINMAIL_LEGGINGS,   hp: 6, defense: 0.05}
-  patrol_boots:  {name: 순찰대 군화, slot: FEET,  material: CHAINMAIL_BOOTS,      hp: 2, defense: 0.03}
-  # ── 잿빛 방어구 (던전 드롭) ──
-  ash_helm:      {name: 잿빛 파수 투구, slot: HEAD,  material: IRON_HELMET,     hp: 6, defense: 0.05, attack: 0.02}
-  ash_plate:     {name: 잿빛 파수 흉갑, slot: CHEST, material: IRON_CHESTPLATE, hp: 12, defense: 0.08, attack: 0.03}
-  ash_legs:      {name: 잿빛 파수 다리갑옷, slot: LEGS, material: IRON_LEGGINGS, hp: 9, defense: 0.06, attack: 0.02}
-  ash_boots:     {name: 잿빛 파수 철화, slot: FEET,  material: IRON_BOOTS,      hp: 3, defense: 0.04, attack: 0.01}
+  patrol_helm:   {name: 순찰대 투구, slot: HEAD,  material: CHAINMAIL_HELMET, level: 5, hp: 4, defense: 0.04}
+  patrol_mail:   {name: 순찰대 사슬갑옷, slot: CHEST, material: CHAINMAIL_CHESTPLATE, level: 5, hp: 8, defense: 0.06}
+  patrol_greaves: {name: 순찰대 각반, slot: LEGS, material: CHAINMAIL_LEGGINGS, level: 5, hp: 6, defense: 0.05}
+  patrol_boots:  {name: 순찰대 군화, slot: FEET,  material: CHAINMAIL_BOOTS, level: 5, hp: 2, defense: 0.03}
+  # ── 잿빛 방어구 (잿빛 회랑 드롭, Lv.5~) ──
+  ash_helm:      {name: 잿빛 파수 투구, slot: HEAD,  material: IRON_HELMET, level: 5, hp: 6, defense: 0.05, attack: 0.02}
+  ash_plate:     {name: 잿빛 파수 흉갑, slot: CHEST, material: IRON_CHESTPLATE, level: 5, hp: 12, defense: 0.08, attack: 0.03}
+  ash_legs:      {name: 잿빛 파수 다리갑옷, slot: LEGS, material: IRON_LEGGINGS, level: 5, hp: 9, defense: 0.06, attack: 0.02}
+  ash_boots:     {name: 잿빛 파수 철화, slot: FEET,  material: IRON_BOOTS, level: 5, hp: 3, defense: 0.04, attack: 0.01}
   # ── 서리 방어구 (서리 묘소 드롭, Lv.10~) ──
-  frost_helm:    {name: 서리관 투구,   slot: HEAD,  material: DIAMOND_HELMET,     hp: 10, defense: 0.07, attack: 0.03}
-  frost_plate:   {name: 서리관 흉갑,   slot: CHEST, material: DIAMOND_CHESTPLATE, hp: 20, defense: 0.11, attack: 0.04}
-  frost_legs:    {name: 서리관 다리갑옷, slot: LEGS, material: DIAMOND_LEGGINGS,  hp: 15, defense: 0.09, attack: 0.03}
-  frost_boots:   {name: 서리관 철화,   slot: FEET,  material: DIAMOND_BOOTS,      hp: 6, defense: 0.05, attack: 0.02}
+  frost_helm:    {name: 서리관 투구,   slot: HEAD,  material: DIAMOND_HELMET, level: 10, hp: 10, defense: 0.07, attack: 0.03}
+  frost_plate:   {name: 서리관 흉갑,   slot: CHEST, material: DIAMOND_CHESTPLATE, level: 10, hp: 20, defense: 0.11, attack: 0.04}
+  frost_legs:    {name: 서리관 다리갑옷, slot: LEGS, material: DIAMOND_LEGGINGS, level: 10, hp: 15, defense: 0.09, attack: 0.03}
+  frost_boots:   {name: 서리관 철화,   slot: FEET,  material: DIAMOND_BOOTS, level: 10, hp: 6, defense: 0.05, attack: 0.02}
+  # ── 군주 방어구 (잿불 왕좌·토벌 드롭, Lv.18~) ──
+  lord_helm:     {name: 군주의 투구,   slot: HEAD,  material: NETHERITE_HELMET,     level: 18, hp: 14, defense: 0.08, attack: 0.05}
+  lord_plate:    {name: 군주의 흉갑,   slot: CHEST, material: NETHERITE_CHESTPLATE, level: 18, hp: 28, defense: 0.13, attack: 0.06}
+  lord_legs:     {name: 군주의 다리갑옷, slot: LEGS, material: NETHERITE_LEGGINGS,  level: 18, hp: 21, defense: 0.1, attack: 0.05}
+  lord_boots:    {name: 군주의 철화,   slot: FEET,  material: NETHERITE_BOOTS,      level: 18, hp: 9, defense: 0.06, attack: 0.03}
   # ── 장신구 ──
   copper_ring:   {name: 구리 반지,     slot: RING,     material: GOLD_NUGGET,          attack: 0.03}
-  ember_ring:    {name: 잿불 반지,     slot: RING,     material: GOLD_NUGGET,          attack: 0.06, crit: 0.02}
+  ember_ring:    {name: 잿불 반지,     slot: RING,     material: GOLD_NUGGET, level: 5, attack: 0.06, crit: 0.02}
   wind_pendant:  {name: 바람결 목걸이, slot: NECKLACE, material: AMETHYST_SHARD,       hp: 6}
-  ash_pendant:   {name: 잿빛 목걸이,   slot: NECKLACE, material: AMETHYST_SHARD,       hp: 10, defense: 0.03}
+  ash_pendant:   {name: 잿빛 목걸이,   slot: NECKLACE, material: AMETHYST_SHARD, level: 5, hp: 10, defense: 0.03}
   glass_earring: {name: 유리 귀걸이,   slot: EARRING,  material: PRISMARINE_CRYSTALS,  crit: 0.03}
-  ember_earring: {name: 잿불 귀걸이,   slot: EARRING,  material: PRISMARINE_CRYSTALS,  crit: 0.05, attack: 0.02}
-  frost_ring:    {name: 서릿결 반지,   slot: RING,     material: GOLD_NUGGET,          attack: 0.09, crit: 0.03}
-  frost_pendant: {name: 서리관 목걸이, slot: NECKLACE, material: AMETHYST_SHARD,       hp: 16, defense: 0.04}
-  frost_earring: {name: 서릿결 귀걸이, slot: EARRING,  material: PRISMARINE_CRYSTALS,  crit: 0.07, attack: 0.03}
+  ember_earring: {name: 잿불 귀걸이,   slot: EARRING,  material: PRISMARINE_CRYSTALS, level: 5, crit: 0.05, attack: 0.02}
+  frost_ring:    {name: 서릿결 반지,   slot: RING,     material: GOLD_NUGGET, level: 10, attack: 0.09, crit: 0.03}
+  frost_pendant: {name: 서리관 목걸이, slot: NECKLACE, material: AMETHYST_SHARD, level: 10, hp: 16, defense: 0.04}
+  frost_earring: {name: 서릿결 귀걸이, slot: EARRING,  material: PRISMARINE_CRYSTALS, level: 10, crit: 0.07, attack: 0.03}
+  lord_ring:     {name: 군주의 반지,   slot: RING,     material: GOLD_NUGGET,          level: 18, attack: 0.13, crit: 0.04}
+  lord_earring:  {name: 군주의 귀걸이, slot: EARRING,  material: PRISMARINE_CRYSTALS,  level: 18, crit: 0.09, attack: 0.05}
+  heart_pendant: {name: 숲의 심장,     slot: NECKLACE, material: AMETHYST_SHARD,       level: 18, hp: 26, defense: 0.05}
+
+# 무기 등급 (낮은 것부터). 강화 창에서 정수와 골드를 내고 다음 등급으로 승급한다. 강화 수치는 그대로 남는다.
+#   level 이 레벨 아래에서는 견습 무기만큼만 세다   power 기본 공격력 배율
+#   core / cores / gold  아래 등급에서 올라올 때 드는 정수 이름 / 개수 / 골드
+#   모양: 견습은 config.yml 의 model, 그 위는 model 뒤에 _<등급 id> (tools/gen_weapons3d.py)
+weapon-tiers:
+  novice: {name: 견습, level: 1, power: 1.0, color: "#c8ced6"}
+  ash:    {name: 잿빛, level: 5, power: 1.3, core: 잿빛 정수, cores: 3, gold: 800, color: "#b9b2c8"}
+  frost:  {name: 서리관의, level: 10, power: 1.75, core: 서리 정수, cores: 5, gold: 2500, color: "#7fdcff"}
+  lord:   {name: 군주의, level: 18, power: 2.3, core: 군주의 불씨, cores: 6, gold: 6000, color: "#ff9a3c"}
 
 # 상점 (/상점). 위에서부터 차례로 칸에 놓인다.
-# item: protect_scroll | skill_card:<등급> | gear:<장비 id> | <바닐라 아이템 이름>
+# item: protect_scroll | skill_card:<등급> | gear:<장비 id> | weapon:<무기 종류> | <바닐라 아이템 이름>
 shop:
+  - {item: weapon:SWORD, price: 0}
+  - {item: weapon:GREATSWORD, price: 0}
+  - {item: weapon:DAGGER, price: 0}
+  - {item: weapon:SPEAR, price: 0}
+  - {item: weapon:AXE, price: 0}
+  - {item: weapon:BOW, price: 0}
+  - {item: weapon:STAFF, price: 0}
   - {item: protect_scroll, price: 800}
   - {item: enhance_stone, price: 150}
   - {item: skill_card:RARE, price: 3000}

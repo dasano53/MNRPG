@@ -39,6 +39,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private FxModels fxModels;
     private MobModels mobModels;
     private Continent continent;
+    private Progress progress;
 
     @Override
     public void onEnable() {
@@ -51,6 +52,7 @@ public final class JhRpgPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        progress = new Progress(this);
         profiles = new Profiles(this, store);
         weapons = new Weapons(this);
         effects = new Effects(this);
@@ -122,7 +124,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> profiles.saveAllAsync(), 5, 5, TimeUnit.MINUTES);
 
         profiles.loadOnline(); // 서버 켜진 상태에서 플러그인만 다시 켰을 때
-        getLogger().info("정현공책RPG 활성화 (레벨 상한 Lv." + config.levelCap() + ")");
+        getLogger().info("정현공책RPG 활성화 (레벨 상한 Lv." + progress.levelCap() + ")");
     }
 
     @Override
@@ -145,14 +147,18 @@ public final class JhRpgPlugin extends JavaPlugin {
         // 업데이트로 새로 생긴 설정 항목을 기존 config.yml 에 채워 넣는다 (사용자가 바꾼 값은 유지)
         getConfig().options().copyDefaults(true);
         saveConfig();
-        config = RpgConfig.load(getConfig());
+        var rpgConfig = RpgConfig.load(getConfig());
         var gearConfig = GearConfig.load(loadYaml("gear.yml"));
-        var dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig.gear().keySet());
-        var questConfig = QuestConfig.load(loadYaml("quests.yml"), dungeonConfig, gearConfig.gear().keySet());
+        var dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig);
+        for (var id : rpgConfig.capRaids().keySet()) {
+            if (!dungeonConfig.dungeons().containsKey(id)) throw new IllegalArgumentException("config.yml: level-cap-raids 에 없는 던전: " + id);
+        }
+        var questConfig = QuestConfig.load(loadYaml("quests.yml"), dungeonConfig, gearConfig);
         var townConfig = Town.TownConfig.load(loadYaml("town.yml"));
         var jobsConfig = Jobs.JobsConfig.load(loadYaml("jobs.yml"));
         var cookingConfig = CookingConfig.load(loadYaml("cooking.yml"));
         // 모두 문제없이 읽혔을 때만 바꾼다
+        this.config = rpgConfig;
         this.gearConfig = gearConfig;
         this.dungeonConfig = dungeonConfig;
         this.questConfig = questConfig;
@@ -178,6 +184,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Quests quests() { return quests; }
     public Town town() { return town; }
     Continent continent() { return continent; }
+    Progress progress() { return progress; }
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }
     public Cooking cooking() { return cooking; }

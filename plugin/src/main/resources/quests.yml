@@ -11,7 +11,7 @@
 quests:
   first_hunt:
     name: 첫 사냥
-    desc: 바람언덕에서 떠도는 망자를 처치하세요.
+    desc: 상인 미르에게서 견습 무기를 공짜로 받고, 바람언덕에서 떠도는 망자를 처치하세요.
     type: kill
     target: wandering_corpse
     amount: 5

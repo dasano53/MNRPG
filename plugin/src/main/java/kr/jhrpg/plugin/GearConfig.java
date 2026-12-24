@@ -5,8 +5,8 @@ import org.bukkit.configuration.file.FileConfiguration;
 
 import java.util.*;
 
-/** gear.yml(방어구·장신구·상점)을 읽은 불변 스냅샷. */
-public record GearConfig(Map<String, GearDef> gear, List<ShopEntry> shop) {
+/** gear.yml(방어구·장신구·무기 등급·상점)을 읽은 불변 스냅샷. */
+public record GearConfig(Map<String, GearDef> gear, List<Tier> tiers, List<ShopEntry> shop) {
 
     public enum Slot {
         HEAD("투구"), CHEST("갑옷"), LEGS("각반"), FEET("신발"),
@@ -28,9 +28,18 @@ public record GearConfig(Map<String, GearDef> gear, List<ShopEntry> shop) {
         }
     }
 
-    public record GearDef(String id, String name, Slot slot, Material material, Stats stats) {}
+    /** level: 이 레벨부터 능력치가 붙는다 */
+    public record GearDef(String id, String name, Slot slot, Material material, int level, Stats stats) {}
 
-    /** spec: protect_scroll | skill_card:<등급> | gear:<id> | 바닐라 아이템 */
+    /** 무기 등급 (낮은 것부터). power: 기본 공격력 배율, core/cores/gold: 바로 아래 등급에서 승급하는 재료 */
+    public record Tier(String id, String name, int level, double power, String core, int cores, long gold, int color) {}
+
+    public Tier tier(String id) {
+        for (var t : tiers) if (t.id().equals(id)) return t;
+        return null;
+    }
+
+    /** spec: protect_scroll | skill_card:<등급> | gear:<id> | weapon:<종류> | 바닐라 아이템 */
     public record ShopEntry(String spec, int amount, long price) {}
 
     public static GearConfig load(FileConfiguration c) {
@@ -49,9 +58,28 @@ public record GearConfig(Map<String, GearDef> gear, List<ShopEntry> shop) {
             if (material == null || !material.isItem()) throw new IllegalArgumentException(where + ".material 잘못됨: " + g.getString("material"));
             if (!slot.accessory() && !material.getEquipmentSlot().name().equals(slot.name()))
                 throw new IllegalArgumentException(where + ".material 이 " + slot + " 부위 아이템이 아님: " + material);
-            gear.put(id, new GearDef(id, g.getString("name", id), slot, material, new Stats(
+            gear.put(id, new GearDef(id, g.getString("name", id), slot, material, g.getInt("level", 1), new Stats(
                     g.getDouble("hp"), g.getDouble("defense"), g.getDouble("attack"), g.getDouble("crit"))));
         }
+
+        var tiers = new ArrayList<Tier>();
+        var ts = c.getConfigurationSection("weapon-tiers");
+        if (ts != null) for (var id : ts.getKeys(false)) {
+            var t = ts.getConfigurationSection(id);
+            var where = "gear.yml: weapon-tiers." + id;
+            int color;
+            try {
+                color = Integer.parseInt(t.getString("color", "#ffaa00").replace("#", ""), 16);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException(where + ".color 는 #RRGGBB 형식");
+            }
+            var tier = new Tier(id, t.getString("name", id), t.getInt("level", 1), t.getDouble("power", 1),
+                    t.getString("core", ""), t.getInt("cores"), t.getLong("gold"), color);
+            if (tier.power() <= 0) throw new IllegalArgumentException(where + ".power 는 0보다 커야 함");
+            if (!tiers.isEmpty() && (tier.core().isEmpty() || tier.cores() < 1)) throw new IllegalArgumentException(where + " 승급 재료(core, cores)가 없음");
+            tiers.add(tier);
+        }
+        if (tiers.isEmpty()) tiers.add(new Tier("novice", "견습", 1, 1, "", 0, 0, 0xFFAA00));
 
         var shop = new ArrayList<ShopEntry>();
         for (var m : c.getMapList("shop")) {
@@ -63,7 +91,7 @@ public record GearConfig(Map<String, GearDef> gear, List<ShopEntry> shop) {
             shop.add(new ShopEntry(spec, amount, price));
         }
         if (shop.size() > 45) throw new IllegalArgumentException("gear.yml: shop 은 45개까지");
-        return new GearConfig(Collections.unmodifiableMap(gear), List.copyOf(shop));
+        return new GearConfig(Collections.unmodifiableMap(gear), List.copyOf(tiers), List.copyOf(shop));
     }
 
     private static void validate(String spec, Map<String, GearDef> gear) {
@@ -80,6 +108,14 @@ public record GearConfig(Map<String, GearDef> gear, List<ShopEntry> shop) {
         if (spec.startsWith("gear:")) {
             if (!gear.containsKey(spec.substring(5))) throw new IllegalArgumentException(where + " 없는 장비");
             return;
+        }
+        if (spec.startsWith("weapon:")) {
+            try {
+                kr.jhrpg.core.WeaponType.valueOf(spec.substring(7));
+                return;
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(where + " 없는 무기 종류");
+            }
         }
         var m = Material.matchMaterial(spec);
         if (m == null || !m.isItem()) throw new IllegalArgumentException(where + " 알 수 없는 아이템");

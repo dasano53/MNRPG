@@ -72,7 +72,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             if (total > 0) name = name.append(Component.text(" +" + total, NamedTextColor.YELLOW));
             meta.displayName(name.decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
             var lore = new ArrayList<Component>();
-            lore.add(Weapons.line(def.slot().displayName + (def.slot().accessory() ? " · 장신구 (/장신구)" : " · 방어구"), Weapons.LABEL));
+            lore.add(Weapons.line(def.slot().displayName + (def.slot().accessory() ? " · 장신구 (/장신구)" : " · 방어구") + (def.level() > 1 ? " · Lv." + def.level() + " 부터" : ""), Weapons.LABEL));
             lore.add(Weapons.DIVIDER);
             var s = itemStats(def, enh);
             if (s.hp() != 0) lore.add(Weapons.stat("golden_apple", Weapons.line(String.format("최대 체력 +%.0f", s.hp()), NamedTextColor.WHITE)));
@@ -124,14 +124,16 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         return def == null ? Stats.NONE : itemStats(def, plugin.weapons().enhancement(item));
     }
 
-    /** 입은 방어구(제 부위에 있는 것만) + 끼운 장신구 + 도감 보너스 + 음식 버프 합계. 피해 감소는 60% 상한. */
+    /** 입은 방어구(제 부위에 있고 착용 레벨이 되는 것만) + 끼운 장신구 + 도감 보너스 + 음식 버프 합계. 피해 감소는 60% 상한. */
     public Stats stats(Player p) {
         var total = plugin.codex().bonus(p).plus(plugin.cooking().bonus(p));
+        var profile = plugin.profiles().get(p);
+        int level = profile == null ? 1 : profile.level();
         for (var item : p.getInventory().getArmorContents()) {
             var def = of(item);
-            if (def != null && !def.slot().accessory()) total = total.plus(itemStats(item));
+            if (def != null && !def.slot().accessory() && level >= def.level()) total = total.plus(itemStats(item));
         }
-        for (var item : accessories(p).values()) total = total.plus(itemStats(item));
+        for (var item : accessories(p).values()) if (level >= of(item).level()) total = total.plus(itemStats(item));
         return new Stats(total.hp(), Math.min(0.6, total.defense()), total.attack(), total.crit());
     }
 

@@ -47,8 +47,8 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
     public record WaveEntry(String mob, int count) {}
 
-    /** item: protect_scroll | skill_card(grade) | gear(id) */
-    public record Drop(String item, RpgConfig.Grade grade, String gear, int amount, double chance) {}
+    /** item: protect_scroll | skill_card(grade) | gear(id) | core(id: 무기 등급) */
+    public record Drop(String item, RpgConfig.Grade grade, String id, int amount, double chance) {}
 
     public record Rewards(long gold, long exp, List<Drop> drops) {}
 
@@ -64,7 +64,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         public int totalWeight() { return spawns.stream().mapToInt(FieldSpawn::weight).sum(); }
     }
 
-    public static DungeonConfig load(FileConfiguration c, Set<String> gearIds) {
+    public static DungeonConfig load(FileConfiguration c, GearConfig gears) {
         var mobs = new LinkedHashMap<String, MobDef>();
         var ms = section(c, "mobs");
         for (var id : ms.getKeys(false)) {
@@ -133,7 +133,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
             int radius = d.getInt("arena-radius", 16);
             if (radius < 12 || radius > 32) throw new IllegalArgumentException(where + ".arena-radius 는 12~32");
 
-            var drops = drops(d.getMapList("rewards.drops"), where + ".rewards.drops", gearIds);
+            var drops = drops(d.getMapList("rewards.drops"), where + ".rewards.drops", gears);
             dungeons.put(id, new DungeonDef(id, d.getString("name", id), d.getBoolean("raid"), d.getInt("min-level", 1), d.getInt("arena-x", 0), radius, theme,
                     d.getInt("countdown", 5), List.copyOf(waves), boss,
                     new Rewards(d.getLong("rewards.gold"), d.getLong("rewards.exp"), drops)));
@@ -156,7 +156,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
             fields.put(id, new FieldDef(id, f.getString("name", id), f.getString("world", "world"),
                     f.getInt("x"), f.getInt("z"), (int) positive(f, "radius", 24, where), f.getInt("level", 1),
                     (int) positive(f, "max-mobs", 8, where), positive(f, "respawn", 4, where),
-                    List.copyOf(spawns), drops(f.getMapList("drops"), where + ".drops", gearIds)));
+                    List.copyOf(spawns), drops(f.getMapList("drops"), where + ".drops", gears)));
         }
         var cx = new CodexRules(Math.max(1, c.getInt("codex.kills", 30)), Math.max(1, c.getInt("codex.boss-kills", 1)),
                 c.getDouble("codex.bonus.hp", 1), c.getDouble("codex.bonus.attack", 0.005));
@@ -182,19 +182,23 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         }
     }
 
-    /** 드롭표. item: protect_scroll | skill_card(grade 필요) | gear(id 필요, gear.yml 의 장비) */
-    static List<Drop> drops(List<Map<?, ?>> list, String where, Set<String> gearIds) {
+    /** 드롭표. item: protect_scroll | skill_card(grade 필요) | gear(id 필요, gear.yml 의 장비) | core(id 필요, gear.yml 의 weapon-tiers) */
+    static List<Drop> drops(List<Map<?, ?>> list, String where, GearConfig gears) {
         var drops = new ArrayList<Drop>();
         for (var m : list) {
             var item = String.valueOf(m.get("item"));
             RpgConfig.Grade grade = null;
-            String gear = null;
+            String id = null;
             if (item.equals("skill_card")) grade = RpgConfig.Grade.valueOf(String.valueOf(m.get("grade")));
             else if (item.equals("gear")) {
-                gear = String.valueOf(m.get("id"));
-                if (!gearIds.contains(gear)) throw new IllegalArgumentException(where + " gear.yml 에 없는 장비: " + gear);
+                id = String.valueOf(m.get("id"));
+                if (!gears.gear().containsKey(id)) throw new IllegalArgumentException(where + " gear.yml 에 없는 장비: " + id);
+            } else if (item.equals("core")) {
+                id = String.valueOf(m.get("id"));
+                var tier = gears.tier(id);
+                if (tier == null || tier.core().isEmpty()) throw new IllegalArgumentException(where + " gear.yml 의 weapon-tiers 에 정수가 없는 등급: " + id);
             } else if (!item.equals("protect_scroll")) throw new IllegalArgumentException(where + " 알 수 없는 item: " + item);
-            drops.add(new Drop(item, grade, gear, m.get("amount") == null ? 1 : ((Number) m.get("amount")).intValue(),
+            drops.add(new Drop(item, grade, id, m.get("amount") == null ? 1 : ((Number) m.get("amount")).intValue(),
                     m.get("chance") == null ? 1 : ((Number) m.get("chance")).doubleValue()));
         }
         return List.copyOf(drops);

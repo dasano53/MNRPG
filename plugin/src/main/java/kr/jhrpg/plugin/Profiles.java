@@ -54,6 +54,7 @@ public final class Profiles implements Listener {
         plugin.weapons().refreshInventory(e.getPlayer());
         applyAttributes(e.getPlayer());
         profile.setMana(plugin.config().formula().maxMana(profile));
+        plugin.combat().grantExp(e.getPlayer(), 0); // 없는 사이 상한이 올랐으면 쌓아 둔 경험치로 오른다
     }
 
     @EventHandler

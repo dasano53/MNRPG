@@ -1,8 +1,6 @@
-"""정현공책RPG 3D 대검 '잿불' — 도트 설계도 + 두께 지도를 큐브 모델로 쌓아 packs/rpg 에 생성한다.
+"""정현공책RPG 3D 대검 '잿불'의 설계도와, 도트 설계도 + 두께 지도를 큐브 모델로 쌓는 도구.
 
-사용법 (MNSEVER 폴더에서):  python tools/gen_greatsword.py
-출력: models/textures/items 의 weapon/greatsword (모델 json 은 블록벤치에서 바로 열린다)
-미리보기: build/greatsword_preview.png
+무기 파일은 gen_weapons3d.py 가 이 도구로 만든다. gen_ember_lord.py 와 gen_chests.py 도 여기 함수를 쓴다.
 
 설계도 좌표: x 는 검 중심에서의 거리(칸), y 는 자루 끝(0)에서 칼끝(H)까지. 한 칸 = PX 모델 단위.
 칸마다 색(색상표의 단계)과 반두께(h)를 정하고, 두께가 같은 칸을 직사각형으로 묶어 큐브 하나로 만든다.
@@ -350,45 +348,3 @@ def mannequin(model, qs):
     m = hand @ rot(*d["rotation"]) * d["scale"][0]
     t = hand @ np.array(d["translation"], float) + at
     return out + [(m @ o + t, m @ a, m @ b, c, e) for o, a, b, c, e in qs]
-
-
-def main():
-    a, b = Art(), Art()
-    blade(a); cracks(a); hilt(a); cross_guard(b)
-    els = elements(a, False, 0) + elements(b, True, TW)
-    for e in els:                                         # 텍스처 두 판을 가로로 붙였으므로 u 를 반으로
-        for f in e["faces"].values():
-            f["uv"][0], f["uv"][2] = round(f["uv"][0] / 2, 4), round(f["uv"][2] / 2, 4)
-    model = {"credit": "정현공책RPG 잿불 대검", "texture_size": [TW * 2, TH], "gui_light": "front",
-             "textures": {"main": "jhrpg:item/weapon/greatsword", "glow": "jhrpg:item/weapon/greatsword_glow",
-                          "particle": "jhrpg:item/weapon/greatsword"},
-             "elements": els, "display": display()}
-    main_png, glow_png = textures(a, b)
-    tex = PACK / "textures/item/weapon"
-    main_png.save(tex / "greatsword.png"); glow_png.save(tex / "greatsword_glow.png")
-    (tex / "greatsword_glow.png.mcmeta").write_text(json.dumps(
-        {"animation": {"width": TW * 2, "height": TH, "frametime": 3, "interpolate": True}}), encoding="utf-8")
-    (PACK / "models/item/weapon/greatsword.json").write_text(json.dumps(model, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (PACK / "items/weapon/greatsword.json").write_text(json.dumps(
-        {"model": {"type": "minecraft:model", "model": "jhrpg:item/weapon/greatsword"}}, indent=2), encoding="utf-8")
-
-    qs = list(quads(model, main_png, glow_png))
-    zero = np.zeros(3)
-    man = mannequin(model, qs)
-    c = np.array([0, -18.0, 0])
-    views = [render(qs, rot(0, 0, 0), zero, (400, 1000), 20), render(qs, rot(12, 40, 0), zero, (400, 1000), 20),
-             render(qs, rot(0, 90, 0), zero, (240, 1000), 20),
-             render(man, rot(8, -55, 0), rot(8, -55, 0) @ c + np.array([14, 0, 0]), (900, 1000), 12),
-             render(qs, rot(0, 0, -45), zero, (400, 1000), 8)]
-    sheet = Image.new("RGB", (sum(v.width for v in views), 1000))
-    x = 0
-    for v in views: sheet.paste(v, (x, 0)); x += v.width
-    out = ROOT / "build/greatsword_preview.png"
-    out.parent.mkdir(exist_ok=True); sheet.save(out)
-    coords = [n for e in els for n in e["from"] + e["to"]]
-    assert -16 <= min(coords) and max(coords) <= 32, "큐브가 허용 범위(-16~32)를 벗어남"
-    print(f"대검: 큐브 {len(els)}개, 면 {sum(len(e['faces']) for e in els)}개 -> {out.relative_to(ROOT)}")
-
-
-if __name__ == "__main__":
-    main()

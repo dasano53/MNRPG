@@ -171,7 +171,7 @@ public final class Skills implements Listener {
 
         double skillMul = cfg.formula().skillMultiplier(profile)
                 * (1 + plugin.weapons().bonus(p.getInventory().getItemInMainHand()).skill());
-        double damage = cfg.weapons().get(weapon).damage() * skill.power() * skillMul;
+        double damage = plugin.weapons().damage(p) * skill.power() * skillMul;
         int color = cfg.weapons().get(weapon).color();
         switch (skill.type()) {
             case DASH -> dash(p, skill, damage, color);

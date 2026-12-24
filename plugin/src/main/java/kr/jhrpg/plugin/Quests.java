@@ -334,10 +334,15 @@ public final class Quests implements Listener, CommandExecutor {
                     name = Weapons.line("장비 보호권", NamedTextColor.AQUA);
                 }
                 case "gear" -> {
-                    var def = plugin.gearConfig().gear().get(d.gear());
+                    var def = plugin.gearConfig().gear().get(d.id());
                     item = plugin.gear().create(def);
                     item.setAmount(d.amount());
                     name = Weapons.line(def.name(), NamedTextColor.GOLD);
+                }
+                case "core" -> {
+                    var tier = plugin.gearConfig().tier(d.id());
+                    item = plugin.weapons().core(tier, d.amount());
+                    name = Weapons.line(tier.core(), TextColor.color(tier.color()));
                 }
                 default -> {
                     item = SkillGui.cardIcon(d.grade());
@@ -406,7 +411,8 @@ public final class Quests implements Listener, CommandExecutor {
         for (var d : r.drops()) {
             var line = switch (d.item()) {
                 case "protect_scroll" -> reward("paper", "장비 보호권", TIP_TEXT);
-                case "gear" -> reward("iron_chestplate", plugin.gearConfig().gear().get(d.gear()).name(), TIP_TEXT);
+                case "gear" -> reward("iron_chestplate", plugin.gearConfig().gear().get(d.id()).name(), TIP_TEXT);
+                case "core" -> reward("nether_star", plugin.gearConfig().tier(d.id()).core(), TIP_TEXT);
                 default -> reward("paper", d.grade().displayName + " 권능 카드", d.grade().color);
             };
             if (d.amount() > 1) line = line.append(Component.text(" x" + d.amount(), TIP_TEXT));

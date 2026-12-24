@@ -25,13 +25,14 @@ class CoreTest {
     }
 
     @Test
-    void levelCapStopsLevelingButKeepsExp() {
+    void levelCapStopsLevelingAndKeepsOneLevelOfExp() {
         var p = new PlayerProfile(UUID.randomUUID());
         p.addExp(1_000_000, leveling, 20);
         assertEquals(20, p.level());
-        assertTrue(p.exp() > 0);
-        // 레이드 클리어로 캡이 풀리면 쌓인 경험치로 바로 오른다
-        assertTrue(p.addExp(0, leveling, 30) > 0);
+        assertEquals(leveling.expToNext(20), p.exp());
+        // 토벌로 상한이 풀리면 쌓인 경험치로 바로 한 레벨만 오른다
+        assertEquals(1, p.addExp(0, leveling, 30));
+        assertEquals(0, p.exp());
     }
 
     @Test

@@ -78,7 +78,7 @@ public final class Shop implements CommandExecutor {
             var lore = new ArrayList<Component>(m.hasLore() ? m.lore() : List.of());
             if (!lore.isEmpty()) lore.add(Component.empty());
             lore.add(Weapons.line("구매가 : ", NamedTextColor.GOLD)
-                    .append(Weapons.line(String.format(Locale.ROOT, "%,dG", entry.price()), enough ? NamedTextColor.YELLOW : NamedTextColor.RED)));
+                    .append(Weapons.line(entry.price() == 0 ? "무료" : String.format(Locale.ROOT, "%,dG", entry.price()), enough ? NamedTextColor.YELLOW : NamedTextColor.RED)));
             lore.add(enough ? Weapons.line("누르면 바로 삽니다", NamedTextColor.GRAY) : Weapons.line("골드가 부족합니다", NamedTextColor.RED));
             m.lore(lore);
         });
@@ -86,7 +86,7 @@ public final class Shop implements CommandExecutor {
     }
 
     /**
-     * 상점/드롭 공용 아이템 만들기. spec: protect_scroll | enhance_stone | skill_card:<등급> | gear:<id> | 바닐라 아이템.
+     * 상점/드롭 공용 아이템 만들기. spec: protect_scroll | enhance_stone | skill_card:<등급> | gear:<id> | weapon:<종류> | 바닐라 아이템.
      * forReal=false 면 진열용(스킬 카드는 어떤 권능이 나올지 모르니 대표 그림만).
      */
     ItemStack item(String spec, int amount, boolean forReal) {
@@ -97,6 +97,7 @@ public final class Shop implements CommandExecutor {
             item.setAmount(amount);
             return item;
         }
+        if (spec.startsWith("weapon:")) return plugin.weapons().create(kr.jhrpg.core.WeaponType.valueOf(spec.substring(7)));
         if (spec.startsWith("skill_card:")) {
             var grade = RpgConfig.Grade.valueOf(spec.substring(11));
             var pool = plugin.config().skillById().values().stream().filter(sk -> sk.grade() == grade).toList();

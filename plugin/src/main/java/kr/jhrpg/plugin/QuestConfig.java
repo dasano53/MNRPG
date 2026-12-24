@@ -13,7 +13,7 @@ public record QuestConfig(Map<String, QuestDef> quests) {
     public record QuestDef(String id, String name, String desc, Type type, String target, int amount,
                            List<String> requires, int minLevel, boolean daily, Rewards rewards) {}
 
-    public static QuestConfig load(FileConfiguration c, DungeonConfig dungeons, Set<String> gearIds) {
+    public static QuestConfig load(FileConfiguration c, DungeonConfig dungeons, GearConfig gears) {
         var quests = new LinkedHashMap<String, QuestDef>();
         var qs = c.getConfigurationSection("quests");
         if (qs != null) for (var id : qs.getKeys(false)) {
@@ -40,7 +40,7 @@ public record QuestConfig(Map<String, QuestDef> quests) {
             int amount = q.getInt("amount", 1);
             if (amount <= 0) throw new IllegalArgumentException(where + ".amount 는 1 이상");
             var rewards = new Rewards(q.getLong("rewards.gold"), q.getLong("rewards.exp"),
-                    DungeonConfig.drops(q.getMapList("rewards.drops"), where + ".rewards.drops", gearIds));
+                    DungeonConfig.drops(q.getMapList("rewards.drops"), where + ".rewards.drops", gears));
             quests.put(id, new QuestDef(id, q.getString("name", id), q.getString("desc", ""), type, target, amount,
                     List.copyOf(q.getStringList("requires")), q.getInt("min-level", 1), q.getBoolean("daily"), rewards));
         }

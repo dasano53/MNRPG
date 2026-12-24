@@ -7,6 +7,7 @@ import kr.jhrpg.core.Enhancement;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
@@ -130,7 +131,66 @@ public final class EnhanceGui {
                 enhance(pl, node, Boolean.TRUE.equals(view.getBoolean("scroll")));
             }));
         }
+        var tier = plugin.weapons().of(item) == null ? null : plugin.weapons().next(plugin.weapons().tier(item));
+        if (tier != null) {
+            var missing = missing(p, tier);
+            buttons.add(plugin.ui().button(line("승급 ▶ " + tier.name(), missing == null ? TextColor.color(tier.color()) : NamedTextColor.GRAY),
+                    promoteTip(p, item, tier), 134, this::promote));
+        }
         plugin.ui().show(p, Board.Art.FORGE_ITEM, item, body, inputs, buttons, nodes, null);
+    }
+
+    // ── 승급 ──
+
+    /** 승급하지 못하는 까닭, 할 수 있으면 null */
+    private String missing(Player p, GearConfig.Tier tier) {
+        var profile = plugin.profiles().get(p);
+        if (profile == null || profile.level() < tier.level()) return "Lv." + tier.level() + " 부터 승급할 수 있습니다.";
+        int have = plugin.weapons().countCores(p, tier);
+        if (have < tier.cores()) return tier.core() + "이(가) 부족합니다. (" + have + "/" + tier.cores() + ")";
+        return profile.gold() < tier.gold() ? "골드가 부족합니다. (필요 " + tier.gold() + "G)" : null;
+    }
+
+    private List<Component> promoteTip(Player p, ItemStack item, GearConfig.Tier tier) {
+        var now = plugin.weapons().tier(item);
+        double base = plugin.config().weapons().get(plugin.weapons().of(item)).damage();
+        var profile = plugin.profiles().get(p);
+        int have = plugin.weapons().countCores(p, tier);
+        return List.of(
+                line(String.format("공격력 %.1f ▶ %.1f", base * now.power(), base * tier.power()), NamedTextColor.GREEN),
+                line("강화 수치는 그대로, 강화 기회 +" + Weapons.PROMOTE_ATTEMPTS, NamedTextColor.WHITE),
+                line("반드시 성공합니다.", NamedTextColor.GRAY),
+                line("필요 레벨 " + tier.level(), profile != null && profile.level() >= tier.level() ? NamedTextColor.WHITE : NamedTextColor.RED),
+                line(tier.core() + " " + have + "/" + tier.cores(), have >= tier.cores() ? TextColor.color(tier.color()) : NamedTextColor.RED),
+                line("비용 " + tier.gold() + "G", profile != null && profile.gold() >= tier.gold() ? NamedTextColor.GOLD : NamedTextColor.RED));
+    }
+
+    /** 누른 순간 손에 든 무기를 다음 등급으로 올린다 */
+    private void promote(Player p) {
+        var item = p.getInventory().getItemInMainHand();
+        var tier = plugin.weapons().of(item) == null ? null : plugin.weapons().next(plugin.weapons().tier(item));
+        if (tier == null) {
+            open(p);
+            return;
+        }
+        var missing = missing(p, tier);
+        if (missing != null) {
+            p.sendMessage(line(missing, NamedTextColor.RED));
+            sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
+            open(p);
+            return;
+        }
+        plugin.weapons().takeCores(p, tier, tier.cores());
+        plugin.profiles().get(p).spendGold(tier.gold());
+        plugin.weapons().promote(item, tier);
+        p.getInventory().setItemInMainHand(item);
+        sound(p, Sound.BLOCK_ANVIL_USE, 0.8f);
+        sound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.2f);
+        plugin.sprites().play(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", 2, 1, null);
+        plugin.ui().show(p, Board.Art.FORGE_SUCCESS, item, List.of(Ui.text(
+                line(tier.name() + " 등급으로 승급했습니다!", TextColor.color(tier.color())),
+                line("강화 기회 " + plugin.weapons().enhancement(item).attemptsLeft() + "/" + plugin.config().enhancement().attempts(), NamedTextColor.WHITE))),
+                List.of(), List.of(plugin.ui().button("강화 창으로", NamedTextColor.WHITE, 150, this::open)), 1, null);
     }
 
     /** 노드 버튼 설명: 지금·다음 효과, 확률, 비용 */

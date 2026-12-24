@@ -100,10 +100,14 @@ final class Mobs {
                 item = plugin.enhanceGui().protectScroll(drop.amount());
                 label = "장비 보호권 x" + drop.amount();
             } else if (drop.item().equals("gear")) {
-                var def = plugin.gearConfig().gear().get(drop.gear());
+                var def = plugin.gearConfig().gear().get(drop.id());
                 item = plugin.gear().create(def);
                 item.setAmount(drop.amount());
                 label = def.name();
+            } else if (drop.item().equals("core")) {
+                var tier = plugin.gearConfig().tier(drop.id());
+                item = plugin.weapons().core(tier, drop.amount());
+                label = tier.core() + " x" + drop.amount();
             } else {
                 var pool = plugin.config().skillById().values().stream().filter(s -> s.grade() == drop.grade()).toList();
                 if (pool.isEmpty()) continue;

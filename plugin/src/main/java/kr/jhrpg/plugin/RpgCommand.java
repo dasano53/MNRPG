@@ -62,6 +62,7 @@ public final class RpgCommand implements TabExecutor {
                 case "sprite" -> { if (admin && sender instanceof Player p) sprite(p, args); else deny(sender); }
                 case "scroll" -> { if (admin) player(sender).getInventory()
                         .addItem(plugin.enhanceGui().protectScroll(args.length >= 2 ? Integer.parseInt(args[1]) : 1)); else deny(sender); }
+                case "core" -> { if (admin) core(sender, args); else deny(sender); }
                 default -> help(sender);
             }
         } catch (IllegalArgumentException e) {
@@ -76,7 +77,7 @@ public final class RpgCommand implements TabExecutor {
         var cfg = plugin.config();
         sender.sendMessage(Component.text("── " + p.getName() + " ──", NamedTextColor.GOLD));
         sender.sendMessage(Component.text("Lv." + pr.level() + "  경험치 " + pr.exp() + "/" + cfg.leveling().expToNext(pr.level())
-                + "  (서버 상한 Lv." + cfg.levelCap() + ")", NamedTextColor.YELLOW));
+                + "  (서버 상한 Lv." + plugin.progress().levelCap() + ")", NamedTextColor.YELLOW));
         sender.sendMessage(Component.text("전투 포인트 " + pr.combatPoints() + "  생활 포인트 " + pr.lifePoints()
                 + "  골드 " + pr.gold() + "G", NamedTextColor.GREEN));
         var sb = new StringBuilder();
@@ -99,8 +100,17 @@ public final class RpgCommand implements TabExecutor {
 
     private void weapon(CommandSender sender, String[] args) {
         var p = player(sender);
-        if (args.length < 2) throw new IllegalArgumentException("사용법: /rpg weapon <" + names(WeaponType.values()) + ">");
-        p.getInventory().addItem(plugin.weapons().create(parse(WeaponType.class, args[1])));
+        if (args.length < 2) throw new IllegalArgumentException("사용법: /rpg weapon <" + names(WeaponType.values()) + "> [등급]");
+        var tiers = plugin.gearConfig().tiers();
+        var tier = args.length > 2 ? plugin.gearConfig().tier(args[2]) : tiers.getFirst();
+        if (tier == null) throw new IllegalArgumentException("없는 등급: " + args[2] + " (" + String.join("|", tiers.stream().map(GearConfig.Tier::id).toList()) + ")");
+        p.getInventory().addItem(plugin.weapons().create(parse(WeaponType.class, args[1]), tier));
+    }
+
+    private void core(CommandSender sender, String[] args) {
+        var tier = args.length < 2 ? null : plugin.gearConfig().tier(args[1]);
+        if (tier == null || tier.core().isEmpty()) throw new IllegalArgumentException("사용법: /rpg core <무기 등급> [수]");
+        player(sender).getInventory().addItem(plugin.weapons().core(tier, args.length > 2 ? Integer.parseInt(args[2]) : 1));
     }
 
     private void exp(CommandSender sender, String[] args) {
@@ -109,7 +119,7 @@ public final class RpgCommand implements TabExecutor {
         if (target == null) throw new IllegalArgumentException("플레이어를 찾을 수 없습니다.");
         var cfg = plugin.config();
         var pr = plugin.profiles().get(target);
-        int gained = pr.addExp(Long.parseLong(args[1]), cfg.leveling(), cfg.levelCap());
+        int gained = pr.addExp(Long.parseLong(args[1]), cfg.leveling(), plugin.progress().levelCap());
         plugin.profiles().applyAttributes(target);
         sender.sendMessage(Component.text(target.getName() + ": +" + gained + "레벨 (Lv." + pr.level() + ")", NamedTextColor.GREEN));
     }
@@ -222,7 +232,7 @@ public final class RpgCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         List<String> options = switch (args.length) {
-            case 1 -> List.of("stat", "enhance", "weapon", "exp", "gold", "scroll", "card", "notice", "fx", "fxm", "sprite", "cap", "reload", "town");
+            case 1 -> List.of("stat", "enhance", "weapon", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "cap", "reload", "town");
             case 2 -> switch (args[0].toLowerCase()) {
                 case "stat" -> Arrays.stream(Stat.values()).map(Enum::name).toList();
                 case "weapon" -> Arrays.stream(WeaponType.values()).map(Enum::name).toList();

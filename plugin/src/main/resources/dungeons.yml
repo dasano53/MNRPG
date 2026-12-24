@@ -21,8 +21,11 @@ dungeons:
     rewards:
       gold: 300
       exp: 150
-      # 참가자마다 따로 굴린다. item: protect_scroll | skill_card(grade 필요) | gear(id 필요)
+      # 참가자마다 따로 굴린다. item: protect_scroll | skill_card(grade 필요) | gear(id 필요) | core(id = 무기 등급)
       drops:
+        # 무기 승급 정수
+        - {item: core, id: ash, amount: 1, chance: 1}
+        - {item: core, id: ash, amount: 1, chance: 0.4}
         - {item: protect_scroll, amount: 2, chance: 0.6}
         - {item: skill_card, grade: RARE, chance: 0.4}
         - {item: skill_card, grade: EPIC, chance: 0.12}
@@ -51,6 +54,9 @@ dungeons:
       gold: 900
       exp: 600
       drops:
+        # 무기 승급 정수
+        - {item: core, id: frost, amount: 1, chance: 1}
+        - {item: core, id: frost, amount: 1, chance: 0.5}
         - {item: protect_scroll, amount: 3, chance: 0.7}
         - {item: skill_card, grade: EPIC, chance: 0.25}
         - {item: skill_card, grade: LEGENDARY, chance: 0.06}
@@ -78,16 +84,19 @@ dungeons:
       gold: 1800
       exp: 1200
       drops:
+        # 무기 승급 정수
+        - {item: core, id: lord, amount: 1, chance: 1}
+        - {item: core, id: lord, amount: 1, chance: 0.5}
         - {item: protect_scroll, amount: 4, chance: 0.8}
         - {item: skill_card, grade: EPIC, chance: 0.4}
         - {item: skill_card, grade: LEGENDARY, chance: 0.12}
-        # 전용 장비가 생길 때까지는 서리 장비를 더 잘 준다
-        - {item: gear, id: frost_helm, chance: 0.2}
-        - {item: gear, id: frost_plate, chance: 0.16}
-        - {item: gear, id: frost_legs, chance: 0.18}
-        - {item: gear, id: frost_boots, chance: 0.2}
-        - {item: gear, id: ember_ring, chance: 0.12}
-        - {item: gear, id: ember_earring, chance: 0.12}
+        # 군주 방어구·장신구 (gear.yml)
+        - {item: gear, id: lord_helm, chance: 0.15}
+        - {item: gear, id: lord_plate, chance: 0.1}
+        - {item: gear, id: lord_legs, chance: 0.12}
+        - {item: gear, id: lord_boots, chance: 0.15}
+        - {item: gear, id: lord_ring, chance: 0.08}
+        - {item: gear, id: lord_earring, chance: 0.08}
 
   # 토벌: 여럿이 함께 잡는 거대 보스. 웨이브 없이 바로 보스가 나온다
   colossus_garden:
@@ -104,15 +113,17 @@ dungeons:
       gold: 2500
       exp: 1800
       drops:
+        # 무기 승급 정수
+        - {item: core, id: lord, amount: 3, chance: 1}
         - {item: protect_scroll, amount: 5, chance: 1}
         - {item: skill_card, grade: RARE, chance: 0.6}
         - {item: skill_card, grade: EPIC, chance: 0.5}
         - {item: skill_card, grade: LEGENDARY, chance: 0.2}
-        - {item: gear, id: frost_plate, chance: 0.2}
-        - {item: gear, id: frost_legs, chance: 0.2}
-        - {item: gear, id: frost_ring, chance: 0.15}
-        - {item: gear, id: frost_pendant, chance: 0.15}
-        - {item: gear, id: frost_earring, chance: 0.15}
+        - {item: gear, id: lord_plate, chance: 0.2}
+        - {item: gear, id: lord_legs, chance: 0.2}
+        - {item: gear, id: lord_ring, chance: 0.15}
+        - {item: gear, id: lord_earring, chance: 0.15}
+        - {item: gear, id: heart_pendant, chance: 0.2}
 
 # 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
 # spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
@@ -132,6 +143,7 @@ fields:
       - [wandering_corpse, 3]
     drops:
       - {item: protect_scroll, chance: 0.02}
+      - {item: core, id: ash, chance: 0.01}
       - {item: skill_card, grade: RARE, chance: 0.01}
       - {item: gear, id: copper_ring, chance: 0.01}
   pine_plateau:
@@ -148,6 +160,7 @@ fields:
       - [plateau_wraith, 2]
     drops:
       - {item: protect_scroll, chance: 0.04}
+      - {item: core, id: ash, chance: 0.03}
       - {item: skill_card, grade: RARE, chance: 0.03}
       - {item: skill_card, grade: EPIC, chance: 0.004}
       - {item: gear, id: wind_pendant, chance: 0.01}
@@ -168,6 +181,7 @@ fields:
       - {item: protect_scroll, chance: 0.05}
       - {item: skill_card, grade: RARE, chance: 0.04}
       - {item: skill_card, grade: EPIC, chance: 0.008}
+      - {item: core, id: frost, chance: 0.03}
       - {item: gear, id: frost_ring, chance: 0.008}
       - {item: gear, id: frost_earring, chance: 0.008}
   red_canyon:
@@ -186,6 +200,7 @@ fields:
       - {item: protect_scroll, chance: 0.05}
       - {item: skill_card, grade: RARE, chance: 0.05}
       - {item: skill_card, grade: EPIC, chance: 0.01}
+      - {item: core, id: frost, chance: 0.04}
       - {item: gear, id: frost_pendant, chance: 0.008}
   cinder_waste:
     name: 재의 들판
@@ -201,6 +216,7 @@ fields:
       - [cinder_knight, 1]
     drops:
       - {item: protect_scroll, chance: 0.06}
+      - {item: core, id: lord, chance: 0.02}
       - {item: skill_card, grade: RARE, chance: 0.06}
       - {item: skill_card, grade: EPIC, chance: 0.015}
       - {item: gear, id: frost_earring, chance: 0.01}

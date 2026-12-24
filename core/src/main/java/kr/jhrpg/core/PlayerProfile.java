@@ -58,7 +58,7 @@ public final class PlayerProfile {
         this.stats.putAll(stats);
     }
 
-    /** 경험치를 더하고 오른 레벨 수를 돌려준다. levelCap 에서 멈추면 남는 경험치는 버리지 않고 쌓아 둔다. */
+    /** 경험치를 더하고 오른 레벨 수를 돌려준다. levelCap 에서 멈추면 한 레벨 분량까지만 쌓아 둔다 (상한이 풀리면 바로 1레벨 오름). */
     public int addExp(long amount, Leveling leveling, int levelCap) {
         exp += amount;
         int gained = 0;
@@ -69,6 +69,7 @@ public final class PlayerProfile {
             combatPoints++;
             if (level % 5 == 0) lifePoints++;
         }
+        if (level >= levelCap) exp = Math.min(exp, leveling.expToNext(level));
         return gained;
     }
 

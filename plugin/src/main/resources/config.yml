@@ -2,6 +2,8 @@
 
 # 서버 전체 레벨 상한. 레이드를 처음 깨면 올라가는 구조 (/rpg cap <레벨>)
 level-cap: 20
+# 이 토벌을 서버에서 누군가 처음 깨면 상한이 올라간다 (던전 id: 새 상한). 진행은 progress.yml 에 남는다
+level-cap-raids: {colossus_garden: 30}
 
 leveling:
   base: 100       # 다음 레벨 필요 경험치 = base * 레벨^exponent
@@ -55,7 +57,7 @@ party:
   share-bonus: 0.1
 
 # 무기 = 직업. material 은 리소스팩 모델이 생기기 전까지 쓸 바닐라 외형,
-# color: 스킬 이펙트 색. model: 리소스팩 아이템 모델 (packs/rpg, tools/gen_weapons.py 로 생성). 창은 TRIDENT 로 하면 던져져서 IRON_SWORD 사용
+# color: 스킬 이펙트 색. model: 리소스팩 아이템 모델 (packs/rpg, tools/gen_weapons3d.py 로 생성). 창은 TRIDENT 로 하면 던져져서 IRON_SWORD 사용
 weapons:
   SWORD: { material: IRON_SWORD, model: jhrpg:weapon/sword, color: "#ffc233", damage: 6 }
   # 느리고 묵직하다: 도끼 아이템이라 공격 속도가 검의 60%쯤
@@ -136,7 +138,9 @@ powers:
 
 messages:
   level-up: "<gold><bold>레벨 업!</bold></gold> <yellow>Lv.<level></yellow> <gray>(전투 포인트 +1)</gray>"
-  level-capped: "<red>서버 레벨 상한(Lv.<cap>)에 도달했습니다. 레이드를 깨면 상한이 풀립니다.</red>"
+  level-capped: "<red>서버 레벨 상한(Lv.<cap>)에 도달했습니다.</red>"
+  cap-next: "<gray>토벌 <white><name></white>을(를) 깨면 상한이 Lv.<cap> 으로 올라갑니다.</gray>"
+  cap-raised: "<gold><bold>한계 돌파!</bold></gold> <yellow><players></yellow> <gray>님이 <white><name></white> 토벌에 성공해 서버 레벨 상한이</gray> <gold>Lv.<cap></gold> <gray>으로 올라갔습니다.</gray>"
   no-mana: "<blue>마나가 부족합니다.</blue>"
   cooldown: "<gray><skill> 재사용 대기 <time>초</gray>"
   enhance-success: "<green><bold>강화 성공!</bold></green> <white><node> +<level></white>"

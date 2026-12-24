@@ -18,6 +18,7 @@ import java.util.*;
 /** config.yml 을 읽어 만든 불변 스냅샷. /rpg reload 하면 통째로 새로 만든다. */
 public record RpgConfig(
         int levelCap,
+        Map<String, Integer> capRaids,
         Leveling leveling,
         double expPerMobHealth,
         double goldPerMobHealth,
@@ -143,8 +144,12 @@ public record RpgConfig(
         ConfigurationSection msg = c.getConfigurationSection("messages");
         if (msg != null) for (var k : msg.getKeys(false)) messages.put(k, msg.getString(k));
 
+        var capRaids = new LinkedHashMap<String, Integer>(); // 토벌 id -> 처음 깨면 열리는 상한
+        var raids = c.getConfigurationSection("level-cap-raids");
+        if (raids != null) for (var id : raids.getKeys(false)) capRaids.put(id, raids.getInt(id));
+
         return new RpgConfig(
-                c.getInt("level-cap", 20),
+                c.getInt("level-cap", 20), Collections.unmodifiableMap(capRaids),
                 new Leveling(c.getDouble("leveling.base"), c.getDouble("leveling.exponent")),
                 c.getDouble("exp-per-mob-health", 1),
                 c.getDouble("gold-per-mob-health", 0.5),
