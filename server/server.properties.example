@@ -1,0 +1,15 @@
+# 정현공책RPG 서버 설정 예시. setup.bat 이 server.properties 로 복사한다 (이미 있으면 건드리지 않음).
+# 여기 없는 항목은 서버가 처음 켜질 때 기본값으로 채운다. resource-pack 두 줄은 tools/pack.py deploy 가 갱신한다.
+# level-seed: 사냥터 좌표가 이 지형에 맞춰져 있다.
+level-seed=-3717066058052781792
+motd=§6§l정현공책RPG §7- 무기가 곧 직업이다
+online-mode=true
+white-list=true
+max-players=20
+difficulty=easy
+view-distance=10
+simulation-distance=10
+server-port=25565
+require-resource-pack=true
+resource-pack=https\://raw.githubusercontent.com/dasano53/MNRPG/d28571de98368b7c4a5690561d3947d677da64ef/pack.zip
+resource-pack-sha1=8a742416ca998bc5dbd0a310b5c9b198165f87da

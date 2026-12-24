@@ -195,8 +195,7 @@ def github(env, method, path, body=None):
         sys.exit(f"GitHub API 실패 ({method} {path}): HTTP {e.code} {e.read().decode()[:300]}")
 
 
-def set_props(values):
-    p = ROOT / "server/server.properties"
+def set_props(p, values):
     lines = p.read_text(encoding="utf-8").splitlines()
     for k, v in values.items():
         for i, line in enumerate(lines):
@@ -222,8 +221,9 @@ def deploy():
     res = github(env, "PUT", "contents/pack.zip", body)
     commit = res["commit"]["sha"]
     url = f"https://raw.githubusercontent.com/{env['GITHUB_OWNER']}/{env['GITHUB_REPO']}/{commit}/pack.zip"
-    set_props({"resource-pack": url.replace(":", "\\:"), "resource-pack-sha1": sha1,
-               "require-resource-pack": "true"})
+    for name in ("server.properties", "server.properties.example"):  # example 은 협업자용, 커밋한다
+        set_props(ROOT / "server" / name, {"resource-pack": url.replace(":", "\\:"), "resource-pack-sha1": sha1,
+                                           "require-resource-pack": "true"})
     print(f"업로드 완료 (커밋 {commit[:8]}). server.properties 갱신됨 -> 서버 재시작 후 적용")
 
 

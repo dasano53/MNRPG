@@ -1,0 +1,2 @@
+# cmd.exe 는 CRLF 가 필요하다
+*.bat text eol=crlf

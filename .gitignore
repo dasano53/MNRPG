@@ -6,10 +6,12 @@ build/
 .gradle/
 .codegraph/
 downloads/
+__pycache__/
 
 # 서버 실행 폴더 (월드·플러그인 데이터·로그)
 server/*
 !server/run.bat
+!server/server.properties.example
 
 # 서버 콘솔 파이프·로그
 tools/.console
