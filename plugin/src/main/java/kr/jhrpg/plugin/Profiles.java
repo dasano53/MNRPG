@@ -51,6 +51,7 @@ public final class Profiles implements Listener {
             return;
         }
         plugin.skills().grantStarterSkills(profile);
+        plugin.weapons().refreshInventory(e.getPlayer());
         applyAttributes(e.getPlayer());
         profile.setMana(plugin.config().formula().maxMana(profile));
     }

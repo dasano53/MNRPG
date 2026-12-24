@@ -22,7 +22,7 @@ import java.util.List;
  */
 @SuppressWarnings("UnstableApiUsage")
 final class Board {
-    enum Theme { QUEST, FORGE, SHOP, PARTY, SKILL, JEWEL, CODEX, JOB, DUNGEON }
+    enum Theme { QUEST, FORGE, SHOP, PARTY, SKILL, JEWEL, CODEX, JOB, DUNGEON, WIN, FAIL }
 
     /** 제목 글씨와 문양은 그림에 들어 있다 */
     enum Art {
@@ -34,7 +34,8 @@ final class Board {
         SKILL_AXE(Theme.SKILL), SKILL_BOW(Theme.SKILL), SKILL_STAFF(Theme.SKILL),
         ACCESSORY(Theme.JEWEL), RING(Theme.JEWEL), NECKLACE(Theme.JEWEL), EARRING(Theme.JEWEL),
         CODEX(Theme.CODEX), JOBS(Theme.JOB), DUNGEONS(Theme.DUNGEON),
-        SKILL_GREATSWORD(Theme.SKILL);
+        SKILL_GREATSWORD(Theme.SKILL),
+        FORGE_SUCCESS(Theme.WIN), FORGE_FAIL(Theme.FAIL), FORGE_BREAK(Theme.FAIL);
 
         final Theme theme;
 
@@ -52,16 +53,21 @@ final class Board {
     private static final int BODY_Y = 63, TOP_END = 144, SPACING = 10, PADDING = 2;
     /** 문양 자리 높이. 이 다음 본문이 TOP_END 에서 시작한다. */
     private static final int ART_LINES = 7, ART_H = textHeight(ART_LINES);
-    /** 내용이 이보다 길면 문양을 뺀다 (화면 높이 360, 즉 1080p 의 GUI 배율 3 에서 스크롤 없이 들어가는 높이) */
-    private static final int MAX_CONTENT = 294;
+    /**
+     * 내용이 이보다 길면 문양을 뺀다. 스크롤되는 창에서는 글이 고정된 문양 위로 지나가 겹쳐 보인다.
+     * SAFE: 1080p 최대화 창의 GUI 배율 4 (화면 높이 약 250) 에서 스크롤 없이 들어가는 높이.
+     * LARGE: 배율 3 의 전체 화면. 플레이어가 메뉴에서 "큰 문양"을 켰을 때만 쓴다 (서버는 배율을 알 수 없다).
+     */
+    static final int SAFE = 184, LARGE = 294;
 
     private Board() {}
 
     /**
      * 창 내용에 맞는 크기의 그림 제목과, 문양 자리를 앞에 넣은 본문을 만든다.
-     * @param medal 메달 안에 놓을 아이템 (이름이 _ITEM 인 Art 에서만, 없으면 null)
+     * @param medal 메달 안에 놓을 아이템 (메달이 빈 Art 에서만, 없으면 null)
+     * @param maxContent 문양을 넣을 수 있는 가장 긴 내용 (SAFE 또는 LARGE)
      */
-    static Frame frame(Art art, ItemStack medal, List<? extends DialogBody> body, List<? extends DialogInput> inputs, int buttons, int columns) {
+    static Frame frame(Art art, ItemStack medal, List<? extends DialogBody> body, List<? extends DialogInput> inputs, int buttons, int columns, int maxContent) {
         int content = -SPACING;
         for (var b : body) content += SPACING + height(b);
         for (var i : inputs) content += SPACING + (i instanceof TextDialogInput ? 33 : 17);
@@ -69,7 +75,7 @@ final class Board {
             int rows = Math.ceilDiv(buttons, columns);
             content += SPACING + rows * 20 + (rows - 1) * 2;
         }
-        boolean full = content + ART_H + SPACING <= MAX_CONTENT;
+        boolean full = content + ART_H + SPACING <= maxContent;
         var out = new ArrayList<DialogBody>();
         if (full && medal != null) {
             // 한 줄(17) + 간격 10 + 아이템 칸 44 = ART_H. 아이템 그림이 메달 가운데에 온다.

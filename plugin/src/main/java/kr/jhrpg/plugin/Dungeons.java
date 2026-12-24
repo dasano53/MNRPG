@@ -180,6 +180,8 @@ public final class Dungeons implements Listener, TabExecutor {
         if (run.boss != null) run.boss.showBar(p);
     }
 
+    boolean inside(Player p) { return byPlayer.containsKey(p.getUniqueId()); }
+
     /** 판에서 뺀다. teleport 면 들어오기 전 자리로 돌려보낸다. */
     public void leave(Player p, boolean teleport) {
         var run = byPlayer.remove(p.getUniqueId());

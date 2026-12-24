@@ -2,7 +2,6 @@ package kr.jhrpg.plugin;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.registry.data.dialog.ActionButton;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import kr.jhrpg.core.Enhancement;
 import net.kyori.adventure.key.Key;
@@ -103,22 +102,15 @@ public final class EnhanceGui {
         var defs = effects(item);
         int nodes = Math.min(defs.size(), rules.nodes());
 
-        var nodeLines = new ArrayList<Component>();
+        var info = new ArrayList<Component>();
         for (int i = 0; i < nodes; i++) {
-            var def = defs.get(i);
             int level = enh.node(i);
-            nodeLines.add(line(def.name() + " +" + level + "  ", NamedTextColor.GOLD)
+            info.add(line(defs.get(i).name() + " +" + level + "  ", NamedTextColor.GOLD)
                     .append(line(Weapons.stars(level, rules.maxLevel()), NamedTextColor.YELLOW)));
         }
-        nodeLines.add(line("남은 강화 기회 " + enh.attemptsLeft() + "/" + rules.attempts(),
-                enh.attemptsLeft() > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
-
-        var body = new ArrayList<DialogBody>();
-        body.add(Ui.text(nodeLines));
-        body.add(Ui.text(
-                line("보유  " + gold + "G   강화석 " + stones + "개   보호권 " + scrolls + "장", NamedTextColor.WHITE),
-                line("성공: 노드 +1   실패: 기회와 재료만 소모", NamedTextColor.GRAY),
-                line("노드마다 최대 +" + rules.maxLevel() + ", +" + rules.destroyFrom() + " 부터 실패 시 파괴 위험", NamedTextColor.GRAY)));
+        info.add(line("기회 " + enh.attemptsLeft() + "/" + rules.attempts(), enh.attemptsLeft() > 0 ? NamedTextColor.GREEN : NamedTextColor.RED)
+                .append(line("  ·  " + gold + "G  ·  강화석 " + stones + "  ·  보호권 " + scrolls, NamedTextColor.WHITE)));
+        var body = List.of(Ui.text(info));
 
         var inputs = new ArrayList<DialogInput>();
         if (scrolls > 0) inputs.add(DialogInput.bool("scroll",
@@ -130,46 +122,99 @@ public final class EnhanceGui {
             int level = enh.node(i);
             boolean max = level >= rules.maxLevel();
             boolean can = !max && enh.attemptsLeft() > 0;
-            var tip = new ArrayList<Component>();
-            tip.add(line("현재 " + Weapons.effectText(def.effect(), def.perLevel() * level), NamedTextColor.WHITE));
-            if (max) {
-                tip.add(line("최대 단계입니다.", NamedTextColor.GOLD));
-            } else {
-                tip.add(line("다음 " + Weapons.effectText(def.effect(), def.perLevel() * (level + 1)), NamedTextColor.GRAY));
-                tip.add(line(String.format("성공 확률 %.0f%%", rules.successAt(level) * 100), NamedTextColor.GREEN));
-                if (level >= rules.destroyFrom()) tip.add(line(scrolls > 0 ? "보호권으로 파괴를 막을 수 있음"
-                        : String.format("실패 시 파괴 확률 %.0f%% — 보호권 없음!", rules.destroyChance() * 100),
-                        scrolls > 0 ? NamedTextColor.AQUA : NamedTextColor.RED));
-                long cost = cfg.enhanceCost(level);
-                tip.add(line("비용 " + cost + "G", gold >= cost ? NamedTextColor.GOLD : NamedTextColor.RED));
-                int need = cfg.stoneCost(level);
-                if (need > 0) tip.add(line("강화석 " + need + "개", stones >= need ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.RED));
-            }
+            var tip = tip(p, item, i, scrolls > 0);
             var label = line(def.name() + " +" + level + (max ? " (최대)" : " ▶ +" + (level + 1)),
                     can ? NamedTextColor.YELLOW : NamedTextColor.GRAY);
             int node = i;
             buttons.add(plugin.ui().button(label, tip, 134, (pl, view) -> {
-                attempt(pl, node, Boolean.TRUE.equals(view.getBoolean("scroll")));
-                open(pl);
+                enhance(pl, node, Boolean.TRUE.equals(view.getBoolean("scroll")));
             }));
         }
         plugin.ui().show(p, Board.Art.FORGE_ITEM, item, body, inputs, buttons, nodes, null);
     }
 
-    private void attempt(Player p, int node, boolean wantScroll) {
+    /** 노드 버튼 설명: 지금·다음 효과, 확률, 비용 */
+    private List<Component> tip(Player p, ItemStack item, int node, boolean scroll) {
+        var cfg = plugin.config();
+        var rules = cfg.enhancement();
+        var def = effects(item).get(node);
+        int level = plugin.weapons().enhancement(item).node(node);
+        var profile = plugin.profiles().get(p);
+        var tip = new ArrayList<Component>();
+        tip.add(line("현재 " + Weapons.effectText(def.effect(), def.perLevel() * level), NamedTextColor.WHITE));
+        if (level >= rules.maxLevel()) {
+            tip.add(line("최대 단계입니다.", NamedTextColor.GOLD));
+            return tip;
+        }
+        tip.add(line("다음 " + Weapons.effectText(def.effect(), def.perLevel() * (level + 1)), NamedTextColor.GRAY));
+        tip.add(line(String.format("성공 확률 %.0f%%", rules.successAt(level) * 100), NamedTextColor.GREEN));
+        tip.add(line("실패하면 기회와 재료만 사라집니다.", NamedTextColor.GRAY));
+        if (level >= rules.destroyFrom()) tip.add(line(scroll ? "보호권으로 파괴를 막을 수 있음"
+                : String.format("실패 시 파괴 확률 %.0f%% — 보호권 없음!", rules.destroyChance() * 100),
+                scroll ? NamedTextColor.AQUA : NamedTextColor.RED));
+        long cost = cfg.enhanceCost(level);
+        tip.add(line("비용 " + cost + "G", profile != null && profile.gold() >= cost ? NamedTextColor.GOLD : NamedTextColor.RED));
+        int need = cfg.stoneCost(level);
+        if (need > 0) tip.add(line("강화석 " + need + "개", plugin.jobs().countStones(p) >= need ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.RED));
+        return tip;
+    }
+
+    /** 강화하고 결과 창을 띄운다. 강화하지 못했으면 강화 창으로 돌아간다. */
+    private void enhance(Player p, int node, boolean wantScroll) {
+        var before = p.getInventory().getItemInMainHand().clone();
+        var result = attempt(p, node, wantScroll);
+        if (result == null) {
+            open(p);
+            return;
+        }
+        var cfg = plugin.config();
+        var rules = cfg.enhancement();
+        var def = effects(before).get(node);
+        int old = plugin.weapons().enhancement(before).node(node);
+        var name = before.getItemMeta().displayName();
+        if (result == Enhancement.Result.DESTROYED) {
+            plugin.ui().show(p, Board.Art.FORGE_BREAK, List.of(Ui.text(
+                    Component.empty().append(name).append(line(" 이(가) 부서졌습니다.", NamedTextColor.RED)),
+                    line("보호권이 있으면 파괴를 막을 수 있습니다.", NamedTextColor.GRAY))), List.of(), 1, null);
+            return;
+        }
+        var item = p.getInventory().getItemInMainHand();
+        var enh = plugin.weapons().enhancement(item);
+        int level = enh.node(node);
+        boolean ok = result == Enhancement.Result.SUCCESS;
+        var body = List.of(Ui.text(
+                ok ? line(def.name() + " +" + old + " ▶ +" + level, NamedTextColor.GOLD)
+                        : line(def.name() + " +" + level + " 유지", NamedTextColor.GRAY),
+                line(Weapons.stars(level, rules.maxLevel()), NamedTextColor.YELLOW),
+                ok ? line(Weapons.effectText(def.effect(), def.perLevel() * old) + " ▶ " + Weapons.effectText(def.effect(), def.perLevel() * level), NamedTextColor.GREEN)
+                        : line("재료와 기회만 사라졌습니다.", NamedTextColor.GRAY),
+                line("남은 기회 " + enh.attemptsLeft() + "/" + rules.attempts(), enh.attemptsLeft() > 0 ? NamedTextColor.WHITE : NamedTextColor.RED)));
+        var buttons = new ArrayList<ActionButton>();
+        if (level < rules.maxLevel() && enh.attemptsLeft() > 0) {
+            boolean scroll = wantScroll && countScrolls(p) > 0;
+            boolean danger = level >= rules.destroyFrom() && !scroll;
+            buttons.add(plugin.ui().button(line(String.format("한 번 더  %.0f%%", rules.successAt(level) * 100) + (danger ? " (파괴 위험)" : ""),
+                    danger ? NamedTextColor.RED : NamedTextColor.YELLOW), tip(p, item, node, scroll), 150, pl -> enhance(pl, node, wantScroll)));
+        }
+        buttons.add(plugin.ui().button("강화 창으로", NamedTextColor.WHITE, 150, this::open));
+        plugin.ui().show(p, ok ? Board.Art.FORGE_SUCCESS : Board.Art.FORGE_FAIL, item, body, List.of(), buttons, buttons.size(), null);
+    }
+
+    /** 재료를 쓰고 강화한다. 조건이 모자라 시도하지 못했으면 null. */
+    private Enhancement.Result attempt(Player p, int node, boolean wantScroll) {
         var cfg = plugin.config();
         var rules = cfg.enhancement();
         var item = p.getInventory().getItemInMainHand();
         if (!enhanceable(item)) {
             p.sendMessage(cfg.message("enhance-no-weapon"));
             sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
-            return;
+            return null;
         }
         Enhancement enh = plugin.weapons().enhancement(item);
         int level = enh.node(node);
         if (enh.attemptsLeft() <= 0 || level >= rules.maxLevel()) {
             sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
-            return;
+            return null;
         }
         long cost = cfg.enhanceCost(level);
         int stones = cfg.stoneCost(level);
@@ -177,12 +222,12 @@ public final class EnhanceGui {
         if (profile == null || profile.gold() < cost) {
             p.sendMessage(cfg.message("enhance-no-gold", ph("cost", cost)));
             sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
-            return;
+            return null;
         }
         if (!plugin.jobs().takeStones(p, stones)) {
             p.sendMessage(cfg.message("enhance-no-stone", ph("count", stones)));
             sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
-            return;
+            return null;
         }
         boolean useScroll = level >= rules.destroyFrom() && wantScroll && takeScroll(p);
         profile.spendGold(cost);
@@ -212,6 +257,7 @@ public final class EnhanceGui {
             }
             default -> { }
         }
+        return result;
     }
 
     private static void sound(Player p, Sound sound, float pitch) {

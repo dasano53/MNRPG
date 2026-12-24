@@ -46,6 +46,8 @@ THEMES = {
     "codex": (((240, 214, 188, 255), (184, 72, 62, 255), (102, 38, 36, 255)), (28, 19, 18), (46, 25, 24), "spike"),
     "job": (((210, 240, 220, 255), (100, 168, 146, 255), (48, 92, 82, 255)), (20, 26, 25), (25, 41, 39), "step"),
     "dungeon": (((222, 226, 236, 255), (134, 142, 164, 255), (70, 76, 96, 255)), (22, 23, 28), (33, 35, 45), "plate"),
+    "win": (((255, 246, 190, 255), (244, 192, 72, 255), (150, 100, 34, 255)), (38, 29, 16), (62, 45, 18), "step"),
+    "fail": (((255, 186, 170, 255), (206, 62, 54, 255), (112, 30, 34, 255)), (31, 17, 18), (54, 21, 23), "spike"),
 }
 
 
@@ -215,8 +217,37 @@ def p_dungeon(x, y, u, v):
     return 0.3 * fade if (col * 29 + row * 53) % 7 == 0 and (x + y) % 3 == 0 else 0
 
 
+def p_win(x, y, u, v):
+    """사방으로 뻗는 햇살과 반짝이"""
+    r, t = math.hypot(x, y), math.atan2(y, x)
+    if abs(r - 34) < 0.8 or abs(r - 38) < 0.6:
+        return 1
+    if r > 41:
+        n = t / math.tau * 36
+        long = int(math.floor(n)) % 2 == 0
+        if abs(n % 1 - 0.5) < 0.24 and r < (190 if long else 96):
+            return (0.8 if long else 0.55) * (1 - (r - 41) / (150 if long else 56))
+        if (x * 7349 + y * 9151) % 97 == 0:
+            return max(0, 1 - r / 200)
+    return 0
+
+
+def p_fail(x, y, u, v):
+    """메달에서 번지는 금"""
+    r = math.hypot(x, y)
+    if abs(r - 34) < 0.7:
+        return 0.9
+    if r > 36:
+        for i, slope in enumerate((-0.42, -0.12, 0.2, 0.5)):
+            zig = abs((u + i * 9) % 26 - 13) * (0.7 if i % 2 else -0.7)
+            if abs(y - (u * slope * 0.55 + zig + 4)) < 1.1 - u / 260:
+                return max(0, 0.95 - (u - 30) / (120 + i % 3 * 24))
+    return 0
+
+
 PATTERNS = {"quest": p_quest, "forge": p_forge, "shop": p_shop, "party": p_party, "skill": p_skill, "jewel": p_jewel,
-            "codex": p_codex, "job": p_job, "dungeon": p_dungeon}
+            "codex": p_codex, "job": p_job, "dungeon": p_dungeon,
+            "win": p_win, "fail": p_fail}
 
 
 def pattern(img, theme):
@@ -506,6 +537,20 @@ def tools(img):
     d.arc([CX - 15, CY + 2, CX - 11, CY + 7], 0, 200, fill=STEEL_L)
 
 
+def broken(img):
+    """두 동강 난 검과 금 간 메달"""
+    d = ImageDraw.Draw(img)
+    for pts in ([(-23, -8), (-14, -4), (-9, -10), (-2, -3), (4, -7)], [(4, -7), (9, 1), (16, -2), (23, 6)], [(-2, -3), (-5, 6), (1, 12), (-3, 22)]):
+        d.line(at(pts), fill=INK, width=3)
+        d.line(at(pts), fill=(232, 96, 74, 255))
+    shape(img, at([(-13, -17), (-9, -16), (-1, -7), (-4, -6), (-5, -3), (-14, -12)]), *IRON)
+    shape(img, at([(3, 0), (6, 0), (12, 6), (9, 10), (2, 4), (4, 2)]), *IRON)
+    shape(img, at([(5, 12), (14, 3), (16, 5), (7, 14)]), *BRASS)
+    shape(img, at([(12, 11), (14, 9), (18, 14), (16, 16)]), *WOOD)
+    for x, y in ((1, -12), (6, -10), (-9, 4), (-7, 12), (0, 5)):
+        shape(img, at([(x, y - 1), (x + 2, y), (x, y + 2)]), *IRON)
+
+
 # 상징: (그리는 함수, 메달 안쪽 빛깔). none 은 빈 메달 (그 자리에 진짜 아이템이 놓인다)
 SYMBOLS = {"scroll": (scroll, (74, 56, 36)), "lock": (lock, (44, 52, 66)), "laurel": (laurel, (50, 62, 38)),
            "swords": (swords, (86, 38, 32)), "gate": (gate, (70, 46, 34)), "star": (star, (84, 66, 30)),
@@ -515,7 +560,9 @@ SYMBOLS = {"scroll": (scroll, (74, 56, 36)), "lock": (lock, (44, 52, 66)), "laur
            "greatsword": (greatsword, (62, 44, 96)),
            "gem": (gem, (84, 40, 58)), "ring": (ring, (84, 40, 58)), "necklace": (necklace, (84, 40, 58)), "earring": (earring, (84, 40, 58)),
            "skull": (skull, (92, 30, 28)), "tools": (tools, (32, 74, 70)),
-           "none_forge": (None, (126, 54, 26)), "none_shop": (None, (62, 78, 40))}
+           "none_forge": (None, (126, 54, 26)), "none_shop": (None, (62, 78, 40)),
+           "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
+           "broken": (broken, (70, 22, 24))}
 
 
 def emblem(name, theme="quest"):

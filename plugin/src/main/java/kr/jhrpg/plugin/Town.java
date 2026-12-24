@@ -5,15 +5,21 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.*;
 import org.bukkit.block.data.type.Lantern;
+import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
@@ -24,7 +30,7 @@ import java.util.*;
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
- * 스폰 마을: 광장(코드로 짓는다), 기능 NPC, 안전지대.
+ * 스폰 마을: 광장과 건물(코드로 짓는다, 건물은 Village), 기능 NPC, 안전지대, 마을 이동.
  * NPC 는 AI 없는 무적 주민이고, PDC jhrpg:npc = 역할. 우클릭하면 역할에 맞는 창을 연다.
  */
 public final class Town implements Listener {
@@ -53,7 +59,7 @@ public final class Town implements Listener {
             int radius = t.getInt("radius", 11);
             if (radius < 6 || radius > 30) throw new IllegalArgumentException("town.yml: radius 는 6~30");
             return new TownConfig(t.getString("name", "마을"), t.getString("world", "world"), t.getInt("x"), t.getInt("y", 65),
-                    t.getInt("z"), radius, Math.max(radius, t.getInt("safe-radius", radius + 10)), List.copyOf(npcs));
+                    t.getInt("z"), radius, Math.max(radius + Village.REACH + Village.SLOPE, t.getInt("safe-radius", 0)), List.copyOf(npcs));
         }
     }
 
@@ -76,9 +82,27 @@ public final class Town implements Listener {
 
     // ── 짓기 (/rpg town build) ──
 
-    /** 관리자가 선 자리를 마을 중심으로 저장하고 광장·NPC 를 새로 놓는다 */
+    /** 서버 창에서 부르면 town.yml 에 저장된 자리에 짓는다 */
+    public void build(CommandSender admin) {
+        var c = cfg();
+        var w = Bukkit.getWorld(c.world());
+        if (w == null) admin.sendMessage(Component.text("town.yml 의 world 없음: " + c.world(), NamedTextColor.RED));
+        else build(admin, new Location(w, c.x(), c.y(), c.z()));
+    }
+
+    /** 이미 지은 마을 안에서 부르면 원래 자리에 다시 짓고, 아니면 선 자리를 새 중심으로 삼는다 */
     public void build(Player admin) {
-        var at = admin.getLocation();
+        if (inSafeZone(admin.getLocation()) && built(admin.getWorld(), cfg())) build((CommandSender) admin);
+        else build(admin, admin.getLocation());
+    }
+
+    /** 분수 밑의 바다 랜턴이 마을을 지었다는 표시다 */
+    private static boolean built(World w, TownConfig c) {
+        return w.getBlockAt(c.x(), c.y() - 2, c.z()).getType() == Material.SEA_LANTERN;
+    }
+
+    /** at 을 마을 중심으로 저장하고 광장·건물·NPC 를 새로 놓는다 */
+    private void build(CommandSender admin, Location at) {
         var file = new File(plugin.getDataFolder(), "town.yml");
         var yml = YamlConfiguration.loadConfiguration(file);
         yml.set("town.world", at.getWorld().getName());
@@ -94,10 +118,39 @@ public final class Town implements Listener {
         plugin.reloadRpgConfig();
         var c = cfg();
         var world = at.getWorld();
+        var village = new Village(world, c);
+        village.ground();
         buildPlaza(world, c);
-        spawnNpcs(world, c);
-        world.setSpawnLocation(c.x(), c.y(), c.z());
+        spawnNpcs(world, c, village.build());
+        world.setSpawnLocation(arrival(world, c));
         admin.sendMessage(Component.text(c.name() + " 을(를) 지었습니다. 월드 스폰도 여기로 옮겼습니다.", NamedTextColor.GREEN));
+    }
+
+    /** 분수 남쪽, 분수를 바라보는 자리 */
+    private static Location arrival(World w, TownConfig c) {
+        return new Location(w, c.x() + 0.5, c.y(), c.z() + 4.5, 180, 0);
+    }
+
+    /** 메뉴의 마을 타일: 광장으로 이동 */
+    void travel(Player p) {
+        if (plugin.dungeons().inside(p)) {
+            p.sendMessage(Component.text("던전 안에서는 이동할 수 없습니다. 먼저 /던전 퇴장", NamedTextColor.RED));
+            return;
+        }
+        var c = cfg();
+        var w = Bukkit.getWorld(c.world());
+        if (w == null) return;
+        w.getChunkAtAsync(c.x() >> 4, c.z() >> 4).thenAccept(chunk -> {
+            if (!built(w, c)) {
+                p.sendMessage(Component.text("마을이 아직 지어지지 않았습니다.", NamedTextColor.GRAY));
+                return;
+            }
+            p.teleportAsync(arrival(w, c)).thenAccept(ok -> {
+                if (!ok) return;
+                p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.5f, 1.2f);
+                p.sendMessage(Component.text(c.name() + "에 도착했습니다.", NamedTextColor.GOLD));
+            });
+        });
     }
 
     private static void buildPlaza(World w, TownConfig c) {
@@ -157,17 +210,19 @@ public final class Town implements Listener {
         }
     }
 
-    private void spawnNpcs(World w, TownConfig c) {
+    /** stands: 역할마다 건물 앞 자리. 없는 역할은 광장에 둘러 세운다 */
+    private void spawnNpcs(World w, TownConfig c, Map<Role, Location> stands) {
         var center = new Location(w, c.x() + 0.5, c.y(), c.z() + 0.5);
-        for (var e : w.getNearbyEntities(center, c.radius() + 8, 10, c.radius() + 8)) {
+        for (var e : w.getNearbyEntities(center, c.radius() + Village.REACH, 10, c.radius() + Village.REACH)) {
             if (e.getPersistentDataContainer().has(npcKey)) e.remove();
         }
         int n = c.npcs().size();
         for (int i = 0; i < n; i++) {
             var def = c.npcs().get(i);
             double a = Math.PI / 2 + i * 2 * Math.PI / n; // 남쪽부터 둘러 선다
-            var at = center.clone().add(Math.cos(a) * (c.radius() - 4), 0, Math.sin(a) * (c.radius() - 4));
-            at.setDirection(center.toVector().subtract(at.toVector())); // 광장 가운데를 본다
+            var ring = center.clone().add(Math.cos(a) * (c.radius() - 4), 0, Math.sin(a) * (c.radius() - 4));
+            ring.setDirection(center.toVector().subtract(ring.toVector())); // 광장 가운데를 본다
+            var at = stands.getOrDefault(def.role(), ring);
             w.spawn(at, Villager.class, v -> {
                 v.setAI(false);
                 v.setInvulnerable(true);
@@ -205,7 +260,7 @@ public final class Town implements Listener {
 
     // ── 던전 안내 창 ──
 
-    private void openDungeons(Player p) {
+    void openDungeons(Player p) {
         var profile = plugin.profiles().get(p);
         int level = profile == null ? 0 : profile.level();
         var buttons = new ArrayList<ActionButton>();
@@ -247,6 +302,26 @@ public final class Town implements Listener {
         if (e.getTarget() instanceof Player p && inSafeZone(p.getLocation())) e.setCancelled(true);
     }
 
+    /** 마을 블록은 관리자만 바꿀 수 있다 */
+    private boolean guarded(Player p, org.bukkit.block.Block b) {
+        return !p.hasPermission("jhrpg.admin") && inSafeZone(b.getLocation());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) { if (guarded(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) { if (guarded(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBucketFill(PlayerBucketFillEvent e) { if (guarded(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBucketEmpty(PlayerBucketEmptyEvent e) { if (guarded(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent e) { e.blockList().removeIf(b -> inSafeZone(b.getLocation())); }
+
     /** 처음 들어온 사람: 마을로 보내고 할 일을 안내한다 */
     @EventHandler
     public void onFirstJoin(org.bukkit.event.player.PlayerJoinEvent e) {
@@ -254,7 +329,7 @@ public final class Town implements Listener {
         if (p.hasPlayedBefore()) return;
         var c = cfg();
         var w = Bukkit.getWorld(c.world());
-        if (w != null) p.teleportAsync(new Location(w, c.x() + 0.5, c.y(), c.z() + 0.5));
+        if (w != null) p.teleportAsync(arrival(w, c));
         p.sendMessage(plugin.config().message("town-welcome", ph("name", c.name())));
         p.sendMessage(plugin.config().message("town-guide"));
     }

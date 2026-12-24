@@ -1019,6 +1019,114 @@
   },
   {
    "type": "bitmap",
+   "file": "jhrpg:font/board/top_28_l.png",
+   "ascent": 14,
+   "height": 140,
+   "chars": [
+    "\ue038"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/top_28_r.png",
+   "ascent": 14,
+   "height": 140,
+   "chars": [
+    "\ue039"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/slim_28_l.png",
+   "ascent": 14,
+   "height": 63,
+   "chars": [
+    "\ue0b8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/slim_28_r.png",
+   "ascent": 14,
+   "height": 63,
+   "chars": [
+    "\ue0b9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/top_29_l.png",
+   "ascent": 14,
+   "height": 140,
+   "chars": [
+    "\ue03a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/top_29_r.png",
+   "ascent": 14,
+   "height": 140,
+   "chars": [
+    "\ue03b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/slim_29_l.png",
+   "ascent": 14,
+   "height": 63,
+   "chars": [
+    "\ue0ba"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/slim_29_r.png",
+   "ascent": 14,
+   "height": 63,
+   "chars": [
+    "\ue0bb"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/top_30_l.png",
+   "ascent": 14,
+   "height": 140,
+   "chars": [
+    "\ue03c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/top_30_r.png",
+   "ascent": 14,
+   "height": 140,
+   "chars": [
+    "\ue03d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/slim_30_l.png",
+   "ascent": 14,
+   "height": 63,
+   "chars": [
+    "\ue0bc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/slim_30_r.png",
+   "ascent": 14,
+   "height": 63,
+   "chars": [
+    "\ue0bd"
+   ]
+  },
+  {
+   "type": "bitmap",
    "file": "jhrpg:font/board/mid_quest_l.png",
    "ascent": -49,
    "height": 11,
@@ -13975,6 +14083,2886 @@
    "height": 16,
    "chars": [
     "\ue69f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -49,
+   "height": 11,
+   "chars": [
+    "\ue6a0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -49,
+   "height": 11,
+   "chars": [
+    "\ue6c8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -49,
+   "height": 16,
+   "chars": [
+    "\ue6f0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -49,
+   "height": 16,
+   "chars": [
+    "\ue718"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -60,
+   "height": 11,
+   "chars": [
+    "\ue6a1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -60,
+   "height": 11,
+   "chars": [
+    "\ue6c9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -60,
+   "height": 16,
+   "chars": [
+    "\ue6f1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -60,
+   "height": 16,
+   "chars": [
+    "\ue719"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -71,
+   "height": 11,
+   "chars": [
+    "\ue6a2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -71,
+   "height": 11,
+   "chars": [
+    "\ue6ca"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -71,
+   "height": 16,
+   "chars": [
+    "\ue6f2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -71,
+   "height": 16,
+   "chars": [
+    "\ue71a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -82,
+   "height": 11,
+   "chars": [
+    "\ue6a3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -82,
+   "height": 11,
+   "chars": [
+    "\ue6cb"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -82,
+   "height": 16,
+   "chars": [
+    "\ue6f3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -82,
+   "height": 16,
+   "chars": [
+    "\ue71b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -93,
+   "height": 11,
+   "chars": [
+    "\ue6a4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -93,
+   "height": 11,
+   "chars": [
+    "\ue6cc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -93,
+   "height": 16,
+   "chars": [
+    "\ue6f4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -93,
+   "height": 16,
+   "chars": [
+    "\ue71c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -104,
+   "height": 11,
+   "chars": [
+    "\ue6a5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -104,
+   "height": 11,
+   "chars": [
+    "\ue6cd"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -104,
+   "height": 16,
+   "chars": [
+    "\ue6f5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -104,
+   "height": 16,
+   "chars": [
+    "\ue71d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -115,
+   "height": 11,
+   "chars": [
+    "\ue6a6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -115,
+   "height": 11,
+   "chars": [
+    "\ue6ce"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -115,
+   "height": 16,
+   "chars": [
+    "\ue6f6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -115,
+   "height": 16,
+   "chars": [
+    "\ue71e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -126,
+   "height": 11,
+   "chars": [
+    "\ue6a7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -126,
+   "height": 11,
+   "chars": [
+    "\ue6cf"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -126,
+   "height": 16,
+   "chars": [
+    "\ue6f7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -126,
+   "height": 16,
+   "chars": [
+    "\ue71f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -137,
+   "height": 11,
+   "chars": [
+    "\ue6a8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -137,
+   "height": 11,
+   "chars": [
+    "\ue6d0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -137,
+   "height": 16,
+   "chars": [
+    "\ue6f8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -137,
+   "height": 16,
+   "chars": [
+    "\ue720"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -148,
+   "height": 11,
+   "chars": [
+    "\ue6a9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -148,
+   "height": 11,
+   "chars": [
+    "\ue6d1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -148,
+   "height": 16,
+   "chars": [
+    "\ue6f9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -148,
+   "height": 16,
+   "chars": [
+    "\ue721"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -159,
+   "height": 11,
+   "chars": [
+    "\ue6aa"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -159,
+   "height": 11,
+   "chars": [
+    "\ue6d2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -159,
+   "height": 16,
+   "chars": [
+    "\ue6fa"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -159,
+   "height": 16,
+   "chars": [
+    "\ue722"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -170,
+   "height": 11,
+   "chars": [
+    "\ue6ab"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -170,
+   "height": 11,
+   "chars": [
+    "\ue6d3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -170,
+   "height": 16,
+   "chars": [
+    "\ue6fb"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -170,
+   "height": 16,
+   "chars": [
+    "\ue723"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -181,
+   "height": 11,
+   "chars": [
+    "\ue6ac"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -181,
+   "height": 11,
+   "chars": [
+    "\ue6d4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -181,
+   "height": 16,
+   "chars": [
+    "\ue6fc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -181,
+   "height": 16,
+   "chars": [
+    "\ue724"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -192,
+   "height": 11,
+   "chars": [
+    "\ue6ad"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -192,
+   "height": 11,
+   "chars": [
+    "\ue6d5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -192,
+   "height": 16,
+   "chars": [
+    "\ue6fd"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -192,
+   "height": 16,
+   "chars": [
+    "\ue725"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -203,
+   "height": 11,
+   "chars": [
+    "\ue6ae"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -203,
+   "height": 11,
+   "chars": [
+    "\ue6d6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -203,
+   "height": 16,
+   "chars": [
+    "\ue6fe"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -203,
+   "height": 16,
+   "chars": [
+    "\ue726"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -214,
+   "height": 11,
+   "chars": [
+    "\ue6af"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -214,
+   "height": 11,
+   "chars": [
+    "\ue6d7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -214,
+   "height": 16,
+   "chars": [
+    "\ue6ff"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -214,
+   "height": 16,
+   "chars": [
+    "\ue727"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -225,
+   "height": 11,
+   "chars": [
+    "\ue6b0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -225,
+   "height": 11,
+   "chars": [
+    "\ue6d8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -225,
+   "height": 16,
+   "chars": [
+    "\ue700"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -225,
+   "height": 16,
+   "chars": [
+    "\ue728"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -236,
+   "height": 11,
+   "chars": [
+    "\ue6b1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -236,
+   "height": 11,
+   "chars": [
+    "\ue6d9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -236,
+   "height": 16,
+   "chars": [
+    "\ue701"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -236,
+   "height": 16,
+   "chars": [
+    "\ue729"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -247,
+   "height": 11,
+   "chars": [
+    "\ue6b2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -247,
+   "height": 11,
+   "chars": [
+    "\ue6da"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -247,
+   "height": 16,
+   "chars": [
+    "\ue702"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -247,
+   "height": 16,
+   "chars": [
+    "\ue72a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -258,
+   "height": 11,
+   "chars": [
+    "\ue6b3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -258,
+   "height": 11,
+   "chars": [
+    "\ue6db"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -258,
+   "height": 16,
+   "chars": [
+    "\ue703"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -258,
+   "height": 16,
+   "chars": [
+    "\ue72b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -269,
+   "height": 11,
+   "chars": [
+    "\ue6b4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -269,
+   "height": 11,
+   "chars": [
+    "\ue6dc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -269,
+   "height": 16,
+   "chars": [
+    "\ue704"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -269,
+   "height": 16,
+   "chars": [
+    "\ue72c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -280,
+   "height": 11,
+   "chars": [
+    "\ue6b5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -280,
+   "height": 11,
+   "chars": [
+    "\ue6dd"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -280,
+   "height": 16,
+   "chars": [
+    "\ue705"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -280,
+   "height": 16,
+   "chars": [
+    "\ue72d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -291,
+   "height": 11,
+   "chars": [
+    "\ue6b6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -291,
+   "height": 11,
+   "chars": [
+    "\ue6de"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -291,
+   "height": 16,
+   "chars": [
+    "\ue706"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -291,
+   "height": 16,
+   "chars": [
+    "\ue72e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -302,
+   "height": 11,
+   "chars": [
+    "\ue6b7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -302,
+   "height": 11,
+   "chars": [
+    "\ue6df"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -302,
+   "height": 16,
+   "chars": [
+    "\ue707"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -302,
+   "height": 16,
+   "chars": [
+    "\ue72f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -313,
+   "height": 11,
+   "chars": [
+    "\ue6b8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -313,
+   "height": 11,
+   "chars": [
+    "\ue6e0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -313,
+   "height": 16,
+   "chars": [
+    "\ue708"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -313,
+   "height": 16,
+   "chars": [
+    "\ue730"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -324,
+   "height": 11,
+   "chars": [
+    "\ue6b9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -324,
+   "height": 11,
+   "chars": [
+    "\ue6e1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -324,
+   "height": 16,
+   "chars": [
+    "\ue709"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -324,
+   "height": 16,
+   "chars": [
+    "\ue731"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -335,
+   "height": 11,
+   "chars": [
+    "\ue6ba"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -335,
+   "height": 11,
+   "chars": [
+    "\ue6e2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -335,
+   "height": 16,
+   "chars": [
+    "\ue70a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -335,
+   "height": 16,
+   "chars": [
+    "\ue732"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -346,
+   "height": 11,
+   "chars": [
+    "\ue6bb"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -346,
+   "height": 11,
+   "chars": [
+    "\ue6e3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -346,
+   "height": 16,
+   "chars": [
+    "\ue70b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -346,
+   "height": 16,
+   "chars": [
+    "\ue733"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -357,
+   "height": 11,
+   "chars": [
+    "\ue6bc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -357,
+   "height": 11,
+   "chars": [
+    "\ue6e4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -357,
+   "height": 16,
+   "chars": [
+    "\ue70c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -357,
+   "height": 16,
+   "chars": [
+    "\ue734"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -368,
+   "height": 11,
+   "chars": [
+    "\ue6bd"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -368,
+   "height": 11,
+   "chars": [
+    "\ue6e5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -368,
+   "height": 16,
+   "chars": [
+    "\ue70d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -368,
+   "height": 16,
+   "chars": [
+    "\ue735"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -379,
+   "height": 11,
+   "chars": [
+    "\ue6be"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -379,
+   "height": 11,
+   "chars": [
+    "\ue6e6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -379,
+   "height": 16,
+   "chars": [
+    "\ue70e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -379,
+   "height": 16,
+   "chars": [
+    "\ue736"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -390,
+   "height": 11,
+   "chars": [
+    "\ue6bf"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -390,
+   "height": 11,
+   "chars": [
+    "\ue6e7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -390,
+   "height": 16,
+   "chars": [
+    "\ue70f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -390,
+   "height": 16,
+   "chars": [
+    "\ue737"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -401,
+   "height": 11,
+   "chars": [
+    "\ue6c0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -401,
+   "height": 11,
+   "chars": [
+    "\ue6e8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -401,
+   "height": 16,
+   "chars": [
+    "\ue710"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -401,
+   "height": 16,
+   "chars": [
+    "\ue738"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -412,
+   "height": 11,
+   "chars": [
+    "\ue6c1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -412,
+   "height": 11,
+   "chars": [
+    "\ue6e9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -412,
+   "height": 16,
+   "chars": [
+    "\ue711"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -412,
+   "height": 16,
+   "chars": [
+    "\ue739"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -423,
+   "height": 11,
+   "chars": [
+    "\ue6c2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -423,
+   "height": 11,
+   "chars": [
+    "\ue6ea"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -423,
+   "height": 16,
+   "chars": [
+    "\ue712"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -423,
+   "height": 16,
+   "chars": [
+    "\ue73a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -434,
+   "height": 11,
+   "chars": [
+    "\ue6c3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -434,
+   "height": 11,
+   "chars": [
+    "\ue6eb"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -434,
+   "height": 16,
+   "chars": [
+    "\ue713"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -434,
+   "height": 16,
+   "chars": [
+    "\ue73b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -445,
+   "height": 11,
+   "chars": [
+    "\ue6c4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -445,
+   "height": 11,
+   "chars": [
+    "\ue6ec"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -445,
+   "height": 16,
+   "chars": [
+    "\ue714"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -445,
+   "height": 16,
+   "chars": [
+    "\ue73c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -456,
+   "height": 11,
+   "chars": [
+    "\ue6c5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -456,
+   "height": 11,
+   "chars": [
+    "\ue6ed"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -456,
+   "height": 16,
+   "chars": [
+    "\ue715"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -456,
+   "height": 16,
+   "chars": [
+    "\ue73d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -467,
+   "height": 11,
+   "chars": [
+    "\ue6c6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -467,
+   "height": 11,
+   "chars": [
+    "\ue6ee"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -467,
+   "height": 16,
+   "chars": [
+    "\ue716"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -467,
+   "height": 16,
+   "chars": [
+    "\ue73e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_l.png",
+   "ascent": -478,
+   "height": 11,
+   "chars": [
+    "\ue6c7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_win_r.png",
+   "ascent": -478,
+   "height": 11,
+   "chars": [
+    "\ue6ef"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_l.png",
+   "ascent": -478,
+   "height": 16,
+   "chars": [
+    "\ue717"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_win_r.png",
+   "ascent": -478,
+   "height": 16,
+   "chars": [
+    "\ue73f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -49,
+   "height": 11,
+   "chars": [
+    "\ue740"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -49,
+   "height": 11,
+   "chars": [
+    "\ue768"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -49,
+   "height": 16,
+   "chars": [
+    "\ue790"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -49,
+   "height": 16,
+   "chars": [
+    "\ue7b8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -60,
+   "height": 11,
+   "chars": [
+    "\ue741"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -60,
+   "height": 11,
+   "chars": [
+    "\ue769"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -60,
+   "height": 16,
+   "chars": [
+    "\ue791"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -60,
+   "height": 16,
+   "chars": [
+    "\ue7b9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -71,
+   "height": 11,
+   "chars": [
+    "\ue742"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -71,
+   "height": 11,
+   "chars": [
+    "\ue76a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -71,
+   "height": 16,
+   "chars": [
+    "\ue792"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -71,
+   "height": 16,
+   "chars": [
+    "\ue7ba"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -82,
+   "height": 11,
+   "chars": [
+    "\ue743"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -82,
+   "height": 11,
+   "chars": [
+    "\ue76b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -82,
+   "height": 16,
+   "chars": [
+    "\ue793"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -82,
+   "height": 16,
+   "chars": [
+    "\ue7bb"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -93,
+   "height": 11,
+   "chars": [
+    "\ue744"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -93,
+   "height": 11,
+   "chars": [
+    "\ue76c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -93,
+   "height": 16,
+   "chars": [
+    "\ue794"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -93,
+   "height": 16,
+   "chars": [
+    "\ue7bc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -104,
+   "height": 11,
+   "chars": [
+    "\ue745"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -104,
+   "height": 11,
+   "chars": [
+    "\ue76d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -104,
+   "height": 16,
+   "chars": [
+    "\ue795"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -104,
+   "height": 16,
+   "chars": [
+    "\ue7bd"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -115,
+   "height": 11,
+   "chars": [
+    "\ue746"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -115,
+   "height": 11,
+   "chars": [
+    "\ue76e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -115,
+   "height": 16,
+   "chars": [
+    "\ue796"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -115,
+   "height": 16,
+   "chars": [
+    "\ue7be"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -126,
+   "height": 11,
+   "chars": [
+    "\ue747"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -126,
+   "height": 11,
+   "chars": [
+    "\ue76f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -126,
+   "height": 16,
+   "chars": [
+    "\ue797"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -126,
+   "height": 16,
+   "chars": [
+    "\ue7bf"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -137,
+   "height": 11,
+   "chars": [
+    "\ue748"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -137,
+   "height": 11,
+   "chars": [
+    "\ue770"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -137,
+   "height": 16,
+   "chars": [
+    "\ue798"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -137,
+   "height": 16,
+   "chars": [
+    "\ue7c0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -148,
+   "height": 11,
+   "chars": [
+    "\ue749"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -148,
+   "height": 11,
+   "chars": [
+    "\ue771"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -148,
+   "height": 16,
+   "chars": [
+    "\ue799"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -148,
+   "height": 16,
+   "chars": [
+    "\ue7c1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -159,
+   "height": 11,
+   "chars": [
+    "\ue74a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -159,
+   "height": 11,
+   "chars": [
+    "\ue772"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -159,
+   "height": 16,
+   "chars": [
+    "\ue79a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -159,
+   "height": 16,
+   "chars": [
+    "\ue7c2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -170,
+   "height": 11,
+   "chars": [
+    "\ue74b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -170,
+   "height": 11,
+   "chars": [
+    "\ue773"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -170,
+   "height": 16,
+   "chars": [
+    "\ue79b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -170,
+   "height": 16,
+   "chars": [
+    "\ue7c3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -181,
+   "height": 11,
+   "chars": [
+    "\ue74c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -181,
+   "height": 11,
+   "chars": [
+    "\ue774"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -181,
+   "height": 16,
+   "chars": [
+    "\ue79c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -181,
+   "height": 16,
+   "chars": [
+    "\ue7c4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -192,
+   "height": 11,
+   "chars": [
+    "\ue74d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -192,
+   "height": 11,
+   "chars": [
+    "\ue775"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -192,
+   "height": 16,
+   "chars": [
+    "\ue79d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -192,
+   "height": 16,
+   "chars": [
+    "\ue7c5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -203,
+   "height": 11,
+   "chars": [
+    "\ue74e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -203,
+   "height": 11,
+   "chars": [
+    "\ue776"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -203,
+   "height": 16,
+   "chars": [
+    "\ue79e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -203,
+   "height": 16,
+   "chars": [
+    "\ue7c6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -214,
+   "height": 11,
+   "chars": [
+    "\ue74f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -214,
+   "height": 11,
+   "chars": [
+    "\ue777"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -214,
+   "height": 16,
+   "chars": [
+    "\ue79f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -214,
+   "height": 16,
+   "chars": [
+    "\ue7c7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -225,
+   "height": 11,
+   "chars": [
+    "\ue750"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -225,
+   "height": 11,
+   "chars": [
+    "\ue778"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -225,
+   "height": 16,
+   "chars": [
+    "\ue7a0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -225,
+   "height": 16,
+   "chars": [
+    "\ue7c8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -236,
+   "height": 11,
+   "chars": [
+    "\ue751"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -236,
+   "height": 11,
+   "chars": [
+    "\ue779"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -236,
+   "height": 16,
+   "chars": [
+    "\ue7a1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -236,
+   "height": 16,
+   "chars": [
+    "\ue7c9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -247,
+   "height": 11,
+   "chars": [
+    "\ue752"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -247,
+   "height": 11,
+   "chars": [
+    "\ue77a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -247,
+   "height": 16,
+   "chars": [
+    "\ue7a2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -247,
+   "height": 16,
+   "chars": [
+    "\ue7ca"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -258,
+   "height": 11,
+   "chars": [
+    "\ue753"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -258,
+   "height": 11,
+   "chars": [
+    "\ue77b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -258,
+   "height": 16,
+   "chars": [
+    "\ue7a3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -258,
+   "height": 16,
+   "chars": [
+    "\ue7cb"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -269,
+   "height": 11,
+   "chars": [
+    "\ue754"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -269,
+   "height": 11,
+   "chars": [
+    "\ue77c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -269,
+   "height": 16,
+   "chars": [
+    "\ue7a4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -269,
+   "height": 16,
+   "chars": [
+    "\ue7cc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -280,
+   "height": 11,
+   "chars": [
+    "\ue755"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -280,
+   "height": 11,
+   "chars": [
+    "\ue77d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -280,
+   "height": 16,
+   "chars": [
+    "\ue7a5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -280,
+   "height": 16,
+   "chars": [
+    "\ue7cd"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -291,
+   "height": 11,
+   "chars": [
+    "\ue756"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -291,
+   "height": 11,
+   "chars": [
+    "\ue77e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -291,
+   "height": 16,
+   "chars": [
+    "\ue7a6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -291,
+   "height": 16,
+   "chars": [
+    "\ue7ce"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -302,
+   "height": 11,
+   "chars": [
+    "\ue757"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -302,
+   "height": 11,
+   "chars": [
+    "\ue77f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -302,
+   "height": 16,
+   "chars": [
+    "\ue7a7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -302,
+   "height": 16,
+   "chars": [
+    "\ue7cf"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -313,
+   "height": 11,
+   "chars": [
+    "\ue758"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -313,
+   "height": 11,
+   "chars": [
+    "\ue780"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -313,
+   "height": 16,
+   "chars": [
+    "\ue7a8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -313,
+   "height": 16,
+   "chars": [
+    "\ue7d0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -324,
+   "height": 11,
+   "chars": [
+    "\ue759"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -324,
+   "height": 11,
+   "chars": [
+    "\ue781"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -324,
+   "height": 16,
+   "chars": [
+    "\ue7a9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -324,
+   "height": 16,
+   "chars": [
+    "\ue7d1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -335,
+   "height": 11,
+   "chars": [
+    "\ue75a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -335,
+   "height": 11,
+   "chars": [
+    "\ue782"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -335,
+   "height": 16,
+   "chars": [
+    "\ue7aa"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -335,
+   "height": 16,
+   "chars": [
+    "\ue7d2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -346,
+   "height": 11,
+   "chars": [
+    "\ue75b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -346,
+   "height": 11,
+   "chars": [
+    "\ue783"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -346,
+   "height": 16,
+   "chars": [
+    "\ue7ab"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -346,
+   "height": 16,
+   "chars": [
+    "\ue7d3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -357,
+   "height": 11,
+   "chars": [
+    "\ue75c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -357,
+   "height": 11,
+   "chars": [
+    "\ue784"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -357,
+   "height": 16,
+   "chars": [
+    "\ue7ac"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -357,
+   "height": 16,
+   "chars": [
+    "\ue7d4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -368,
+   "height": 11,
+   "chars": [
+    "\ue75d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -368,
+   "height": 11,
+   "chars": [
+    "\ue785"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -368,
+   "height": 16,
+   "chars": [
+    "\ue7ad"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -368,
+   "height": 16,
+   "chars": [
+    "\ue7d5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -379,
+   "height": 11,
+   "chars": [
+    "\ue75e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -379,
+   "height": 11,
+   "chars": [
+    "\ue786"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -379,
+   "height": 16,
+   "chars": [
+    "\ue7ae"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -379,
+   "height": 16,
+   "chars": [
+    "\ue7d6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -390,
+   "height": 11,
+   "chars": [
+    "\ue75f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -390,
+   "height": 11,
+   "chars": [
+    "\ue787"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -390,
+   "height": 16,
+   "chars": [
+    "\ue7af"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -390,
+   "height": 16,
+   "chars": [
+    "\ue7d7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -401,
+   "height": 11,
+   "chars": [
+    "\ue760"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -401,
+   "height": 11,
+   "chars": [
+    "\ue788"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -401,
+   "height": 16,
+   "chars": [
+    "\ue7b0"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -401,
+   "height": 16,
+   "chars": [
+    "\ue7d8"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -412,
+   "height": 11,
+   "chars": [
+    "\ue761"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -412,
+   "height": 11,
+   "chars": [
+    "\ue789"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -412,
+   "height": 16,
+   "chars": [
+    "\ue7b1"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -412,
+   "height": 16,
+   "chars": [
+    "\ue7d9"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -423,
+   "height": 11,
+   "chars": [
+    "\ue762"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -423,
+   "height": 11,
+   "chars": [
+    "\ue78a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -423,
+   "height": 16,
+   "chars": [
+    "\ue7b2"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -423,
+   "height": 16,
+   "chars": [
+    "\ue7da"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -434,
+   "height": 11,
+   "chars": [
+    "\ue763"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -434,
+   "height": 11,
+   "chars": [
+    "\ue78b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -434,
+   "height": 16,
+   "chars": [
+    "\ue7b3"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -434,
+   "height": 16,
+   "chars": [
+    "\ue7db"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -445,
+   "height": 11,
+   "chars": [
+    "\ue764"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -445,
+   "height": 11,
+   "chars": [
+    "\ue78c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -445,
+   "height": 16,
+   "chars": [
+    "\ue7b4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -445,
+   "height": 16,
+   "chars": [
+    "\ue7dc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -456,
+   "height": 11,
+   "chars": [
+    "\ue765"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -456,
+   "height": 11,
+   "chars": [
+    "\ue78d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -456,
+   "height": 16,
+   "chars": [
+    "\ue7b5"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -456,
+   "height": 16,
+   "chars": [
+    "\ue7dd"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -467,
+   "height": 11,
+   "chars": [
+    "\ue766"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -467,
+   "height": 11,
+   "chars": [
+    "\ue78e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -467,
+   "height": 16,
+   "chars": [
+    "\ue7b6"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -467,
+   "height": 16,
+   "chars": [
+    "\ue7de"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_l.png",
+   "ascent": -478,
+   "height": 11,
+   "chars": [
+    "\ue767"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/mid_fail_r.png",
+   "ascent": -478,
+   "height": 11,
+   "chars": [
+    "\ue78f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_l.png",
+   "ascent": -478,
+   "height": 16,
+   "chars": [
+    "\ue7b7"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/bottom_fail_r.png",
+   "ascent": -478,
+   "height": 16,
+   "chars": [
+    "\ue7df"
    ]
   }
  ]
