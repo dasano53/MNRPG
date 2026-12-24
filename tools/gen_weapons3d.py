@@ -1,571 +1,555 @@
-"""정현공책RPG 3D 무기: 7종 × 4등급. 등급마다 실루엣이 다르다. 결과는 packs/rpg 의 weapon/<종류>[_<등급>]
+"""정현공책RPG 3D 무기: 7종 × 4등급. 등급마다 모양과 색이 다르다. 결과는 packs/rpg 의 weapon/<종류>[_<등급>]
 
 사용법 (MNSEVER 폴더에서):  python tools/gen_weapons3d.py [종류 ...]
 미리보기: build/weapons3d.png (줄 = 무기, 칸 = 등급마다 정면·비스듬히), build/weapons3d_hold.png (손에 든 모습)
 
-gen_greatsword.py 의 방식(설계도 한 칸 = 0.4 단위, 칸마다 색과 반두께)을 그대로 쓴다. 군주 대검은 그 파일의 '잿불'.
-좌표: x 는 자루 중심에서의 거리, y 는 아래(0)에서 위(120). 두 번째 판(b)은 90도 돌려 세워 두께감을 준다.
+그림체: 바닐라 아이템처럼 대각선으로 놓인 큰 도트를 칸마다 다른 두께로 세운다. 색은 선명한 두세 가지, 무늬 잡음 없음.
+좌표 (u, v): u 는 자루 끝(0)에서 무기 끝(약 60)까지, v 는 옆으로 벗어난 거리(음수 = 왼쪽 위). 단위는 칸.
 """
-import json, math, random, sys
+import json, math, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt
 import gen_greatsword as gs
 
-W, H, CX = gs.W, gs.H, gs.CX
-TIERS = ["novice", "ash", "frost", "lord"]              # gear.yml 의 weapon-tiers. 첫 등급은 이름에 등급을 붙이지 않는다
+N, PX, TEX, FRAMES = 44, 0.8, 64, 8                      # 그림 한 변(칸), 한 칸의 크기(모델 단위), 텍스처 한 변, 빛 움직임 장수
+R2 = math.sqrt(2)
+TIERS = ["novice", "ash", "frost", "lord"]               # gear.yml 의 weapon-tiers. 첫 등급은 이름에 등급을 붙이지 않는다
+
+# 색상표: 어두움 → 밝음
+STEEL = [(74, 92, 122), (118, 142, 168), (166, 190, 206), (214, 230, 234), (252, 255, 250)]
+WOOD = [(82, 46, 36), (124, 74, 46), (170, 108, 60), (212, 150, 84), (240, 192, 124)]
+LEAF = [(28, 84, 56), (44, 128, 64), (92, 176, 72), (168, 220, 98)]
+RED = [(116, 26, 48), (180, 44, 58), (232, 88, 76), (255, 150, 116)]
+COAL = [(36, 34, 48), (56, 54, 72), (84, 82, 104), (128, 126, 150), (190, 188, 204)]
+HOT = [(126, 18, 44), (204, 36, 46), (252, 88, 48), (255, 170, 80), (255, 238, 170)]
+BONE = [(110, 86, 88), (166, 140, 124), (216, 196, 166), (248, 238, 214)]
+EYE = [(76, 18, 112), (150, 40, 190), (232, 104, 244), (255, 214, 255)]
+SOOT = [(38, 26, 38), (62, 42, 56), (92, 62, 74)]
+ICE = [(26, 58, 150), (30, 104, 206), (48, 160, 238), (104, 212, 250), (184, 244, 255), (255, 255, 255)]
+SILVER = [(88, 108, 164), (142, 166, 212), (202, 220, 244), (250, 253, 255)]
+NAVY = [(24, 28, 76), (36, 52, 122), (58, 88, 172)]
+FIRE = [(112, 12, 46), (176, 18, 46), (230, 42, 40), (254, 98, 34), (255, 174, 50), (255, 238, 132)]
+GOLD = [(126, 58, 30), (194, 108, 28), (244, 170, 42), (255, 220, 92), (255, 250, 196)]
+NIGHT = [(26, 16, 36), (48, 28, 54), (80, 48, 80)]
+SUN = [(206, 112, 30), (252, 186, 56), (255, 236, 132), (255, 253, 224)]
+TEAL = [(16, 92, 116), (30, 178, 180), (120, 244, 220), (240, 255, 250)]
 
 
-def ramp(*stops, n=8):
-    """색 몇 개를 어두움 → 밝음 n 단계로 잇는다"""
-    s = np.array(stops, float)
-    return [tuple(int(round(np.interp(i / (n - 1) * (len(s) - 1), range(len(s)), s[:, c]))) for c in range(3)) for i in range(n)]
+class Art:
+    def __init__(self):
+        self.rgb = np.zeros((N, N, 3), np.uint8)
+        self.h = np.zeros((N, N))                        # 반두께(칸). 0 = 빈칸
+        self.lit = np.zeros((N, N), bool)
+        iy, ix = np.mgrid[0:N, 0:N] + 0.5
+        self.u, self.v = (ix + iy) / R2, (ix - iy) / R2
 
-
-IRON = ramp((40, 44, 54), (96, 106, 120), (164, 174, 184), (238, 244, 246))
-WOOD = ramp((38, 22, 16), (86, 54, 32), (134, 90, 52), (184, 136, 84))
-TAN = ramp((44, 26, 20), (98, 60, 38), (156, 108, 70), n=6)
-STONE = ramp((18, 16, 24), (50, 46, 60), (98, 92, 110), (196, 190, 206))
-COPPER = ramp((38, 18, 20), (104, 48, 36), (170, 92, 58), (232, 166, 116))
-SOOT = ramp((14, 12, 18), (40, 32, 40), (84, 66, 72), n=6)
-ICE = ramp((26, 58, 122), (60, 128, 200), (134, 206, 244), (240, 254, 255))
-SILVER = ramp((44, 56, 96), (108, 130, 178), (184, 204, 232), (250, 253, 255))
-NAVY = ramp((16, 20, 48), (40, 54, 108), (86, 108, 172), n=6)
-BLACK, GOLD, HIDE = gs.STEEL, ramp(*gs.BRASS), gs.LEATHER
-GLOW = {"novice": [(40, 70, 120), (56, 108, 170), (80, 150, 210), (120, 190, 236), (176, 224, 250), (236, 250, 255)],
-        "ash": [(74, 24, 22), (122, 40, 26), (176, 66, 32), (220, 104, 48), (244, 156, 86), (255, 214, 156)],
-        "frost": [(20, 84, 186), (32, 134, 226), (66, 186, 250), (128, 224, 255), (196, 246, 255), (250, 255, 255)],
-        "lord": gs.EMBER}
-METAL = {"novice": IRON, "ash": STONE, "frost": ICE, "lord": BLACK}
-TRIM = {"novice": IRON, "ash": COPPER, "frost": SILVER, "lord": GOLD}
-SHAFT = {"novice": WOOD, "ash": SOOT, "frost": NAVY, "lord": HIDE}
-WRAP = {"novice": TAN, "ash": SOOT, "frost": NAVY, "lord": HIDE}
+    def paint(self, m, ramp, t, h, lit=False):
+        """m 칸들에 색(t: 0~1)과 두께를 칠한다. t, h 는 숫자나 같은 크기의 배열"""
+        ramp = np.array(ramp, np.uint8)
+        k = np.clip(np.rint(np.broadcast_to(t, m.shape) * (len(ramp) - 1)), 0, len(ramp) - 1).astype(int)
+        self.rgb[m] = ramp[k[m]]
+        self.h[m] = np.round(np.broadcast_to(h, m.shape)[m] * 4) / 4      # 두께를 0.25칸 단위로 맞춰 큐브를 줄인다
+        self.lit[m] = lit
 
 
 # ── 붓 ──
 
 def sym(*right):
-    """오른쪽 윤곽(위 → 아래)을 거울로 이어 닫는다"""
-    return list(right) + [(-x, y) for x, y in reversed(right)]
+    """v > 0 쪽 윤곽 [(u, v) ...] 을 거울로 이어 닫는다"""
+    return list(right) + [(u, -v) for u, v in reversed(right)]
 
 
 def mask(pts):
-    k = 4
-    im = Image.new("L", (W * k, H * k))
-    ImageDraw.Draw(im).polygon([((x + CX) * k, y * k) for x, y in pts], fill=255)
-    return np.asarray(im, float).reshape(H, k, W, k).mean((1, 3)) > 127
+    k = 8
+    im = Image.new("L", (N * k, N * k))
+    ImageDraw.Draw(im).polygon([((u + v) / R2 * k, (u - v) / R2 * k) for u, v in pts], fill=255)
+    return np.asarray(im, float).reshape(N, k, N, k).mean((1, 3)) > 127
 
 
-def plate(a, pts, rp, h=0.8, bevel=3, trim=None, sharp=True, noise=True, body=1.5):
-    """윤곽을 채운 판. 가장자리로 갈수록 얇고 밝다. trim: 경사면 안쪽의 상감 선"""
+def plate(a, pts, ramp, h=0.9, grad=(0.25, 0.6), rim=0.4, thin=True, axis="u", lit=False):
+    """날·판. 뿌리에서 끝으로 색이 밝아지고, 테두리 한 칸은 더 밝다 (왼쪽 위가 가장 밝다)"""
     m = mask(pts)
+    if not m.any(): return
     d = distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]
     gy, gx = np.gradient(d)
-    n = len(rp) - 1
-    for y, ix in zip(*np.nonzero(m)):
-        light = (0.62 * gx[y, ix] - 0.78 * gy[y, ix]) if d[y, ix] < bevel + 1 else 0      # 왼쪽 위에서 오는 빛
-        q = d[y, ix]
-        if q <= 1: t, th = (0.8 + 0.16 * light if sharp else 0.5 + 0.3 * light), (0.22 if sharp else 0.6)
-        elif q <= bevel: t, th = 0.52 + 0.2 * light, (0.45 if sharp else 0.85)
-        elif trim and q <= bevel + 1.05:
-            a.put(ix, y, trim, (0.62 + 0.2 * light) * (len(trim) - 1), h * 0.82)
-            continue
-        else:
-            r = random.Random(int(ix * 7919 + y * 104729)).random() if noise else 0.5
-            t, th = body / 7 + 0.05 * ((ix < CX) - 0.5) + (0.1 if r > 0.88 else -0.08 if r < 0.1 else 0), 1
-        a.put(ix, y, rp, t * n, round(h * th, 2))
+    s = a.u if axis == "u" else np.abs(a.v)
+    f = (s - s[m].min()) / max(1, np.ptp(s[m]))
+    light = np.sign(gx - gy)                             # 왼쪽 위를 향한 가장자리 +1
+    t = grad[0] + (grad[1] - grad[0]) * f + np.where(d <= 1.01, rim * (0.8 + 0.35 * light), np.where(d <= 2.3, 0.1 * light, -0.06))
+    a.paint(m, ramp, t, np.where(d <= 1.01, 0.45 * h, np.where(d <= 2.3, 0.75 * h, h)) if thin else np.where(d <= 1.01, 0.75 * h, h), lit)
 
 
-def shard(a, x, y, ang, length, width, rp, h=0.7, glow=False):
-    """긴 마름모 결정. 가운데 모서리를 경계로 한쪽은 밝고 한쪽은 어둡다. ang: 위쪽이 0, 오른쪽이 +"""
-    dx, dy = math.sin(math.radians(ang)), math.cos(math.radians(ang))
-    for iy in range(H):
-        for ix in range(W):
-            px, py = ix + 0.5 - CX - x, iy + 0.5 - y
-            u, v = px * dx + py * dy, px * dy - py * dx
-            if not 0 <= u <= length: continue
-            w = width * (u / (length * 0.28) if u < length * 0.28 else (length - u) / (length * 0.72)) + 0.25
-            if abs(v) > w: continue
-            f = (0.78 if v * dy + u * 0 < 0 else 0.42) + 0.2 * u / length + (0.14 if abs(v) < 0.5 else 0)
-            hh = round(h * (1 if abs(v) < w * 0.5 else 0.6), 2)
-            if glow: a.put(ix, iy, gs.EMBER, f * 5, hh, min(1, f))
-            else: a.put(ix, iy, rp, f * (len(rp) - 1), hh)
+def cut(a, pts):
+    m = mask(pts)
+    a.h[m] = 0
 
 
-def curve(f, n=60): return [f(i / (n - 1)) for i in range(n)]
+def shard(a, u, v, ang, length, width, ramp, h=0.8, grad=(0.2, 0.95), lit=False):
+    """끝이 뾰족한 결정·잎·깃. ang: 무기 끝 방향이 0, v+ 쪽이 +. 가운데 모서리를 경계로 명암이 갈린다"""
+    c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    p, q = (a.u - u) * c + (a.v - v) * s, (a.v - v) * c - (a.u - u) * s
+    f = p / length
+    w = width * np.where(f < 0.3, 0.45 + 0.55 * f / 0.3, (1 - f) / 0.7) + 0.35
+    m = (f >= 0) & (f <= 1) & (np.abs(q) <= w)
+    side = np.where(q * (1 if c >= 0 else -1) < 0, 0.12, -0.1)
+    a.paint(m, ramp, grad[0] + (grad[1] - grad[0]) * f + side, h * np.where(np.abs(q) < w * 0.5, 1, 0.7), lit)
 
 
-def horn(a, f, r0, r1, rp, h0, h1=0.35):
-    gs.stroke(a, curve(f), r0, r1, [rp[round(i * (len(rp) - 1) / 6)] for i in range(7)], h0, h1)
+def horn(a, f, r0, r1, ramp, h=1.6, grad=(0.35, 0.75), lit=False):
+    """굽은 뿔·덩굴. f(t) → (u, v)"""
+    best, tt, dd = np.full((N, N), 9.0), np.zeros((N, N)), np.zeros((N, N))
+    for t in np.linspace(0, 1, 90):
+        u, v = f(t)
+        r = r0 + (r1 - r0) * t
+        q = np.hypot(a.u - u, a.v - v) / r
+        k = q < best
+        best[k], tt[k], dd[k] = q[k], t, ((u - a.u + 0) * 0 + (v - a.v) / r)[k]
+    m = best <= 1
+    a.paint(m, ramp, grad[0] + (grad[1] - grad[0]) * tt + 0.26 * dd, h * (1 - 0.55 * tt) * np.where(best < 0.6, 1, 0.75), lit)
 
 
-def flame(a, f, r0, h=0.5, g0=1.0, g1=0.25):
-    """빛나는 혀: 뿌리가 밝고 끝이 붉다"""
-    for t in np.linspace(0, 1, 80):
-        x, y = f(t)
-        r = r0 * (1 - t) ** 0.8 + 0.3
-        for iy in range(int(y - r), int(y + r) + 1):
-            for ix in range(int(CX + x - r), int(CX + x + r) + 1):
-                if math.hypot(ix + 0.5 - CX - x, iy + 0.5 - y) <= r and 0 <= ix < W and 0 <= iy < H:
-                    g = g0 + (g1 - g0) * t
-                    a.put(ix, iy, gs.EMBER, g * 5, h, g)
+def rod(a, u0, u1, r, ramp, wrap=None, step=4, h=None):
+    """자루. wrap: 띠처럼 감은 천의 색상표"""
+    m = (a.u >= u0) & (a.u <= u1) & (np.abs(a.v) <= r)
+    t, h = 0.5 - 0.42 * a.v / r, (h or r) * np.where(np.abs(a.v) < r * 0.6, 1, 0.75)
+    a.paint(m, ramp, t, h)
+    if wrap: a.paint(m & ((a.u + a.v * 0.7) % step < step * 0.42), wrap, t, h + 0.25)
 
 
-def vein(a, pts, g=0.9, fade=0.4, width=1):
-    """판에 얕게 파인 빛나는 금. 이미 두꺼운 칸에만 새긴다"""
-    n = len(pts) - 1
-    for k, ((x0, y0), (x1, y1)) in enumerate(zip(pts, pts[1:])):
-        for t in np.linspace(0, 1, int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1):
-            for w in range(width):
-                ix, iy = int(math.floor(CX + x0 + (x1 - x0) * t - width / 2 + w + 0.5)), int(y0 + (y1 - y0) * t)
-                if 0 <= ix < W and 0 <= iy < H and a.h[iy, ix] >= 0.4:
-                    q = g - fade * (k + t) / n
-                    a.put(ix, iy, gs.EMBER, q * 5, max(0.3, round(a.h[iy, ix] - 0.12, 2)), q)
+def band(a, u, r, ramp, h, w=1.5):
+    m = (np.abs(a.u - u) <= w / 2 + 0.2) & (np.abs(a.v) <= r)
+    a.paint(m, ramp, 0.62 - 0.35 * a.v / r, h)
 
 
-def rod(a, y0, y1, r, rp, h=None, wrap=0, bow=lambda y: 0):
-    """둥근 자루. wrap: 비스듬히 감은 끈의 간격"""
-    for y in range(y0, y1):
-        for ix in range(W):
-            x = ix + 0.5 - CX - bow(y)
-            if abs(x) > r: continue
-            t = 0.5 - 0.3 * x / r
-            if wrap: t += -0.3 if (y + ix) % wrap == 0 else 0.14 if (y + ix) % wrap == 1 else 0
-            else: t += 0.14 * (random.Random(int(ix * 31 + y // 5)).random() - 0.5)
-            a.put(ix, y, rp, t * (len(rp) - 1), (h or r * 0.42) * (1 if abs(x) < r * 0.62 else 0.65))
+def ball(a, u, v, r, ramp, h, lit=False):
+    du, dv = a.u - u, a.v - v
+    q = np.hypot(du, dv) / r
+    t = 0.52 - 0.42 * dv / r - 0.1 * q + 0.35 * (np.hypot(du, dv + r * 0.45) < r * 0.34)
+    a.paint(q <= 1, ramp, t, h * np.where(q < 0.55, 1, np.where(q < 0.85, 0.8, 0.55)), lit)
 
 
-def ring(a, y, r, rp, h, tall=2):
-    for iy in range(y, y + tall):
-        for ix in range(W):
-            x = ix + 0.5 - CX
-            if abs(x) <= r: a.put(ix, iy, rp, (0.55 - 0.25 * x / r + 0.18 * (iy == y + tall - 1)) * (len(rp) - 1), h if abs(x) < r - 1 else h * 0.7)
+def gem(a, u, v, r, ramp, rim, h):
+    """마름모 보석. 화면에서는 네모로 보인다"""
+    d = np.maximum(np.abs(a.u - u + a.v - v), np.abs(a.u - u - a.v + v)) / R2
+    a.paint(d <= r + 1, rim, 0.6 - 0.12 * (a.v - v), h * 0.85)
+    a.paint(d <= r, ramp, 0.45 - 0.42 * (a.v - v) / r, h, True)
+    a.paint(np.hypot(a.u - u, a.v - v + r * 0.75) < max(0.75, r * 0.4), [(255, 255, 255)], 1, h, True)
 
 
-def ball(a, x, y, r, rp, h, glow=False):
-    for iy in range(int(y - r), int(y + r) + 1):
-        for ix in range(int(CX + x - r), int(CX + x + r) + 1):
-            dx, dy = ix + 0.5 - CX - x, iy + 0.5 - y
-            q = math.hypot(dx, dy) / r
-            if q > 1: continue
-            t = 0.58 + 0.3 * (dy - dx) / r / 1.4 - 0.2 * q * q + (0.3 if math.hypot(dx + r * 0.3, dy - r * 0.35) < r * 0.28 else 0)
-            hh = round(h * (1 if q < 0.55 else 0.8 if q < 0.82 else 0.5), 2)
-            if glow: a.put(ix, iy, gs.EMBER, t * 5 + 0.8, hh, min(1, t + 0.15))
-            else: a.put(ix, iy, rp, t * (len(rp) - 1), hh)
+def bits(a, ramp, *pts, lit=False):
+    """둘레에 떠 있는 조각 (u, v, 한 변의 칸 수, 밝기)"""
+    for u, v, n, t in pts:
+        x, y = int((u + v) / R2), int((u - v) / R2)
+        m = np.zeros((N, N), bool)
+        m[max(0, y):y + n, max(0, x):x + n] = True
+        a.paint(m & (a.h == 0), ramp, t, 0.5 * n, lit)
 
 
-def gem(a, x, y, r, h, rim, rp):
-    """마름모 보석과 테"""
-    for iy in range(int(y - r * 1.4 - 3), int(y + r * 1.4 + 4)):
-        for ix in range(W):
-            dx, dy = ix + 0.5 - CX - x, iy + 0.5 - y
-            d = abs(dx) + abs(dy) * 0.75
-            if d <= r:
-                f = 0.55 + (0.28 if dy > 0 else -0.14) + (0.16 if dx < 0 else 0)
-                a.put(ix, iy, gs.EMBER, f * 5, h if d < r * 0.6 else h * 0.85, min(1, f))
-            elif d <= r + rim: a.put(ix, iy, rp, (0.5 + (0.25 if dy > 0 else -0.15) + (0.12 if dx < 0 else -0.08)) * (len(rp) - 1), h * 0.75)
+def both(f):
+    for s in (-1, 1): f(s)
 
 
-def handle(a, tier, y0, y1, r=2.4):
-    """검·단검·대검 손잡이"""
-    rod(a, y0, y1, r, WRAP[tier], wrap=4 if tier == "novice" else 5)
-    if tier != "novice":
-        for y in (y0, (y0 + y1) // 2, y1 - 2): ring(a, y, r + 0.9, TRIM[tier], 1.15)
+def line(a, pts, ramp, t=0.7, w=0.75, h=None, lit=True):
+    """이미 칠한 판 위의 빛나는 선"""
+    m = np.zeros((N, N), bool)
+    for (u0, v0), (u1, v1) in zip(pts, pts[1:]):
+        du, dv = u1 - u0, v1 - v0
+        f = np.clip(((a.u - u0) * du + (a.v - v0) * dv) / (du * du + dv * dv), 0, 1)
+        m |= np.hypot(a.u - u0 - f * du, a.v - v0 - f * dv) <= w
+    m &= a.h > 0
+    a.paint(m, ramp, t, np.maximum(a.h, 0.5) + 0.25 if h is None else h, lit)
+
+
+def grip(a, tier, u0, u1, r=1.5):
+    if tier == "novice": rod(a, u0, u1, r, WOOD, RED); band(a, u0, r + 0.8, STEEL, r + 0.6, 2.4)
+    elif tier == "ash": rod(a, u0, u1, r, SOOT, BONE, 5); band(a, u0, r + 1, BONE, r + 0.7, 2.6)
+    elif tier == "frost": rod(a, u0, u1, r, NAVY, SILVER, 6); shard(a, u0 + 2, 0, 180, 5, 2.2, ICE, r + 0.6)
+    else: rod(a, u0, u1, r, NIGHT, GOLD, 5); gem(a, u0, 0, 1.4, TEAL, GOLD, r + 0.9)
 
 
 # ── 검 ──
 
-def sword(a, b, tier):
-    M, T = METAL[tier], TRIM[tier]
-    if tier == "novice":                                  # 곧은 병사의 검
-        plate(a, sym((0, 98), (2.4, 93), (4.2, 85), (4.6, 27), (0, 27)), M, 0.75, 2.4)
-        for y in range(32, 80):                           # 피홈
-            for ix in (31, 32): a.put(ix, y, M, 1.6 if ix == 31 else 3.4, 0.5)
-        handle(a, tier, 9, 25)
-        plate(a, sym((0, 29), (11, 29), (12.4, 27), (11, 24.6), (0, 24.6)), M, 1.35, 1.6, sharp=False, body=3.4)
-        ball(a, 0, 6.4, 3.4, M, 1.5)
-        plate(b, sym((0, 28.6), (3, 28.6), (3, 25), (0, 25)), M, 1.2, 1.4, sharp=False, body=3)
-    elif tier == "ash":                                   # 이가 빠지고 금이 간 넓은 검
-        left = [(-6, 30), (-6.4, 46), (-4.2, 48), (-6.6, 52), (-6.8, 66), (-3.6, 69), (-6.8, 74), (-6.6, 88), (-3, 99)]
-        right = [(1.6, 104), (5.6, 92), (6, 84), (3.8, 81), (6.2, 77), (6.2, 60), (4.4, 58), (6, 54), (6, 30)]
-        plate(a, left + right, M, 0.85, 2.6, trim=None)
-        vein(a, [(0, 34), (1, 44), (-1.4, 52), (0.8, 62), (-0.6, 74), (1.2, 84), (0.4, 95)], 1, 0.5, 2)
-        for s, y in ((-1, 50), (1, 60), (-1, 72), (1, 82)): vein(a, [(0, y), (2.4 * s, y + 3), (4.4 * s, y + 4)], 0.75, 0.4)
-        handle(a, tier, 9, 25)
-        for s in (-1, 1):
-            horn(a, lambda t: (s * (2 + 12 * t), 29 - 8 * t ** 1.7), 3, 1.1, T, 1.4)
-            horn(a, lambda t: (s * (3 + 6 * t), 30 + 6 * t), 2, 0.8, M, 1)
-        ball(a, 0, 28, 3.6, T, 1.7); ball(a, 0, 28, 2, M, 1.9, True)
-        plate(a, sym((0, 9), (3.4, 7), (2.6, 2.4), (0, 1)), T, 1.3, 1.4, sharp=False, body=3)
-    elif tier == "frost":                                 # 잎 모양 얼음 날, 양옆에 결정
-        for s in (-1, 1):
-            for y, n, w in ((40, 20, 3), (54, 19, 2.6), (68, 17, 2.2)): shard(a, s * 3.4, y, s * 27, n, w, M, 0.5)
-        plate(a, sym((0, 107), (3, 95), (5.8, 80), (4.6, 58), (3.6, 44), (5.4, 32), (0, 32)), M, 0.85, 2.4, trim=SILVER, body=2.4)
-        vein(a, [(0, 36), (0, 98)], 1, 0.2, 2)
-        handle(a, tier, 9, 25)
-        for s in (-1, 1):
-            shard(a, s * 2, 28, s * 68, 17, 3, SILVER, 1.2)
-            shard(a, s * 3, 27, s * 112, 11, 2.2, M, 0.9)
-            shard(b, s * 1, 28, s * 60, 9, 2, M, 0.8)
-        gem(a, 0, 28.5, 3.4, 1.8, 1.4, SILVER)
-        shard(a, 0, 9, 180, 9, 2.8, M, 1.2)
-    else:                                                 # 물결치는 불꽃 검
-        cx = lambda y: 2.3 * math.sin((y - 30) / 7.6) * min(1, (y - 28) / 16)
-        hw = lambda y: (5.8 - (y - 30) * 0.022) if y < 90 else 4.5 * max(0, (112 - y) / 22) ** 0.75
-        ys = range(30, 113, 2)
-        for s in (-1, 1):
-            for k, y in enumerate((44, 60, 76, 92)):
-                q = s if k % 2 else -s
-                flame(a, lambda t: (cx(y) + q * (4 + 5.5 * t), y + 11 * t ** 1.5), 1.7, 0.42, 0.75, 0.15)
-        plate(a, [(cx(y) - hw(y), y) for y in ys] + [(cx(y) + hw(y), y) for y in reversed(ys)], M, 0.85, 2.3, trim=GOLD)
-        vein(a, [(cx(y), y) for y in range(34, 104, 2)], 1, 0.15, 2)
-        handle(a, tier, 9, 25)
-        for s in (-1, 1):
-            horn(a, lambda t: (s * (3 + 15 * t - 2 * t ** 3), 29 - 3.4 * math.sin(math.pi * t * 0.85) + 14 * t ** 2.3), 3.3, 0.7, T, 1.5)
-            horn(a, lambda t: (s * (2 + 8 * t), 27 - 7 * t ** 1.4), 2, 0.6, T, 1)
-            horn(b, lambda t: (s * (2 + 6 * t), 27 + 4 * t ** 2), 2, 0.6, T, 0.9)
-            horn(a, lambda t: (s * (1 + 4 * math.sin(math.pi * t * 0.75)), 7.4 - 6 * t), 1.6, 0.6, T, 0.9)
-        gem(a, 0, 29.5, 3.6, 1.9, 1.6, GOLD); gem(a, 0, 5.4, 1.8, 1.2, 1, GOLD)
+def sword(a, tier):
+    if tier == "novice":
+        plate(a, sym((17, 2.9), (44, 2.9), (51, 0)), STEEL, 0.9, (0.3, 0.6))
+        line(a, [(18, 0), (42, 0)], STEEL, 0.12, 0.6, 0.6, False)
+        grip(a, tier, 4, 15)
+        plate(a, sym((18, 1), (17.6, 7), (15.4, 7.6), (14.4, 5), (14.6, 0)), WOOD, 1.9, (0.45, 0.7), 0.25, False)
+        ball(a, 16.4, 0, 2, LEAF, 2.4)
+        shard(a, 17.5, 3, 50, 7, 1.7, LEAF, 0.9)
+    elif tier == "ash":                                  # 한쪽이 크게 떨어져 나간 넓은 날
+        plate(a, [(17, -3.6), (27, -4.8), (29, -2.6), (32, -5.4), (45, -5), (54, -1.6), (50, 1), (46, 4.4), (38, 4.8), (36, 2), (33, 4.6), (17, 3.6)], COAL, 1.1, (0.05, 0.5), 0.4)
+        line(a, [(17, 0), (25, 0.4), (30, -0.6), (37, -0.4), (43, 0.6), (49, -0.6)], HOT, 0.75, 0.85)
+        both(lambda s: line(a, [(30 + s * 5, 0), (33 + s * 5, 2.6 * s)], HOT, 0.4, 0.6))
+        grip(a, tier, 4, 15)
+        both(lambda s: horn(a, lambda t: (16 + 7.5 * t ** 1.8, s * (2 + 6.8 * math.sin(t * 1.9))), 1.9, 0.8, BONE, 1.9))
+        gem(a, 16.4, 0, 1.9, EYE, BONE, 2.6)
+        bits(a, HOT, (51, 5, 1, 0.6), (42, 8, 2, 0.4), (55, 3, 1, 0.8), (38, -9, 1, 0.5), (47, -8, 1, 0.7), lit=True)
+    elif tier == "frost":
+        both(lambda s: [shard(a, u, 2.2 * s, 30 * s, n, 2.2, ICE, 0.7, (0.25, 0.9)) for u, n in ((22, 11), (30, 10), (38, 9))])
+        plate(a, sym((18, 2.8), (30, 3.4), (44, 3), (57, 0)), ICE, 1.2, (0.12, 0.72), 0.4)
+        line(a, [(19, 0), (50, 0)], ICE, 0.95, 0.6)
+        grip(a, tier, 6, 16)
+        both(lambda s: (shard(a, 16.5, 1.5 * s, 62 * s, 11, 2.4, SILVER, 1.7, (0.35, 1)), shard(a, 16, 1.5 * s, 112 * s, 7, 1.8, ICE, 1.3)))
+        gem(a, 17, 0, 1.9, SUN, SILVER, 2.5)
+        bits(a, ICE, (56, 5, 1, 0.8), (52, -6, 2, 0.6), (47, 8, 1, 1), (42, -10, 1, 0.8), (59, -3, 1, 1), lit=True)
+    else:                                                # 불꽃 결이 물결치는 넓은 날, 금 날개 가드
+        plate(a, [(18, -3.4), (25, -5.4), (24, -6.6), (33, -5.2), (32, -7.4), (43, -5.2), (42, -7), (52, -3), (59, 0.4), (50, 3), (49, 5), (41, 4.4), (40, 6.6), (32, 4.6), (30, 6.4), (24, 4.4), (18, 3.4)], FIRE, 1.2, (0.12, 0.7), 0.35)
+        plate(a, sym((18, 1.3), (44, 1.3), (50, 0)), NIGHT, 1.7, (0.2, 0.6), 0.2)
+        line(a, [(20, 0), (46, 0)], GOLD, 0.8, 0.55)
+        grip(a, tier, 4, 15)
+        both(lambda s: (horn(a, lambda t: (16.5 + 10 * t ** 2.2, s * (1.5 + 9.5 * math.sin(t * 1.75))), 2.3, 0.8, GOLD, 2.1),
+                        shard(a, 16, 4 * s, 128 * s, 6, 1.7, GOLD, 1.5)))
+        gem(a, 17, 0, 2.2, TEAL, GOLD, 3)
+        bits(a, FIRE, (56, 6, 1, 0.8), (51, -9, 2, 0.7), (45, 9, 2, 0.6), (38, -10, 1, 0.9), (60, -2, 1, 1), lit=True)
 
 
 # ── 대검 ──
 
-def greatsword(a, b, tier):
-    M, T = METAL[tier], TRIM[tier]
-    if tier == "lord":
-        gs.blade(a); gs.cracks(a); gs.hilt(a); gs.cross_guard(b)
-        return
-    handle(a, tier, 8, 28, 2.7)
-    if tier == "novice":                                  # 묵직한 쇠판 대검
-        plate(a, sym((0, 116), (4, 112), (7.4, 104), (8, 38), (5, 35), (5, 28), (0, 28)), M, 0.95, 3)
-        for y in range(40, 96):
-            for ix in (29, 30, 33, 34): a.put(ix, y, M, 1.4 if ix in (29, 33) else 3.6, 0.7)
-        plate(a, sym((0, 33), (14, 34), (16.5, 32.5), (15, 29), (0, 28)), M, 1.6, 1.8, sharp=False, body=3.4)
-        for s in (-1, 1): ball(a, s * 15.4, 31.4, 2.4, M, 1.6)
-        ball(a, 0, 5, 3.8, M, 1.7)
-        plate(b, sym((0, 32), (4, 32), (4, 29), (0, 29)), M, 1.3, 1.4, sharp=False, body=3)
-    elif tier == "ash":                                   # 끝이 비스듬히 부러진 톱날 대검
-        left = [(-8, 34), (-9, 44)] + [q for y in range(46, 98, 13) for q in ((-11.5, y + 9), (-7.6, y + 11))] + [(-9, 108), (-5, 112)]
-        right = [(-1, 108), (2, 112), (4, 104), (8, 106), (10, 94), (9.4, 74), (6.6, 71), (10, 66), (9.6, 48), (7, 34)]
-        plate(a, left + right, M, 1, 3.2, trim=COPPER)
-        vein(a, [(0, 38), (-2, 50), (1.6, 60), (-1, 72), (2, 84), (0, 94), (1, 103)], 1, 0.45, 2)
-        for s, y in ((-1, 48), (1, 58), (-1, 70), (1, 82), (-1, 90)): vein(a, [(0, y), (3 * s, y + 4), (3.6 * s, y + 8), (6 * s, y + 10)], 0.8, 0.5)
-        for s in (-1, 1):
-            horn(a, lambda t: (s * (3 + 15 * t), 33 - 9 * t ** 1.6), 3.8, 1.3, T, 1.7)
-            horn(a, lambda t: (s * (5 + 10 * t), 34 + 9 * t ** 1.3), 2.6, 0.9, M, 1.2)
-            horn(b, lambda t: (s * (2 + 6 * t), 31 - 4 * t), 2.2, 0.8, T, 1)
-        ball(a, 0, 32, 4.6, T, 1.9); ball(a, 0, 32, 2.6, M, 2.1, True)
-        plate(a, sym((0, 9), (4.2, 7), (3, 1.6), (0, 0.6)), T, 1.5, 1.4, sharp=False, body=3)
-    else:                                                 # 빙하 조각을 통째로 깎은 대검
-        for s in (-1, 1):
-            for y, n, w in ((42, 28, 4.4), (58, 27, 4), (74, 25, 3.4)): shard(a, s * 5, y, s * 24, n, w, M, 0.6)
-        plate(a, sym((0, 119), (4, 108), (8.4, 92), (7.4, 70), (6, 52), (8, 38), (4, 33), (0, 33)), M, 1.05, 3, trim=SILVER, body=2.4)
-        vein(a, [(0, 40), (0, 110)], 1, 0.2, 2)
-        for y in (56, 72, 88):
-            for s in (-1, 1): vein(a, [(0, y), (4.4 * s, y + 6)], 0.85, 0.4)
-        for s in (-1, 1):
-            shard(a, s * 3, 32, s * 62, 23, 4, SILVER, 1.5); shard(a, s * 3, 31, s * 96, 17, 3, M, 1.1); shard(a, s * 2, 30, s * 130, 10, 2.2, SILVER, 0.9)
-            shard(b, s * 1, 32, s * 60, 12, 2.6, M, 1)
-        gem(a, 0, 33, 4.4, 2, 1.8, SILVER)
-        shard(a, 0, 9, 180, 9, 3.2, M, 1.4)
+def greatsword(a, tier):
+    if tier == "novice":                                 # 통짜 쇠 대검
+        plate(a, [(19, -4.2), (50, -5.2), (61, 1), (52, 4.4), (19, 4.4)], STEEL, 1.2, (0.25, 0.6), 0.35)
+        plate(a, [(24, -1.3), (48, -1.3), (50, 0.4), (48, 1.3), (24, 1.3)], WOOD, 1.5, (0.4, 0.6), 0.2, False)
+        for u in (28, 36, 44): ball(a, u, 0, 0.8, STEEL, 1.9)
+        grip(a, tier, 3, 16, 1.7)
+        plate(a, sym((20.5, 0), (20.5, 7), (18, 8.6), (16, 6), (16, 0)), WOOD, 2.3, (0.45, 0.7), 0.25, False)
+        both(lambda s: ball(a, 18.4, 7 * s, 1.9, STEEL, 2.5))
+        shard(a, 19, -4, -38, 8, 1.9, LEAF, 1); shard(a, 19, -5, -80, 6, 1.6, LEAF, 1); ball(a, 18.4, 0, 1.9, RED, 2.8)
+    elif tier == "ash":                                  # 톱날 석판, 가운데 큰 눈
+        plate(a, [(19 + (u - 19) * 1.13, v * 0.88) for u, v in [(19, -5), (24, -8), (25, -5.4), (31, -9), (32, -6), (39, -9.6), (40, -6.4), (49, -8), (55, -2), (52, 0), (54, 4), (47, 6), (46, 8.6), (39, 6), (38, 8.8), (31, 5.8), (30, 8), (24, 5), (19, 5)]], COAL, 1.3, (0.05, 0.45), 0.45)
+        line(a, [(20, 0), (28, 0)], HOT, 0.7, 0.8); line(a, [(38, 0), (44, 0.6), (50, -1)], HOT, 0.8, 0.8)
+        both(lambda s: (line(a, [(33, 0), (38, 4.4 * s)], HOT, 0.55, 0.6), line(a, [(33, 0), (27, 3.6 * s)], HOT, 0.45, 0.6), line(a, [(42, 0), (46, 3.6 * s)], HOT, 0.5, 0.6)))
+        gem(a, 33, 0, 2.2, EYE, BONE, 2.3)
+        grip(a, tier, 3, 16, 1.7)
+        both(lambda s: (horn(a, lambda t: (17.5 + 9 * t ** 2, s * (2 + 9 * math.sin(t * 1.8))), 2.4, 0.9, BONE, 2.3), shard(a, 17, 3 * s, 118 * s, 7, 1.8, BONE, 1.6)))
+        ball(a, 17.6, 0, 2.6, COAL, 2.9)
+        bits(a, HOT, (58, 2, 1, 0.8), (52, 9, 2, 0.5), (44, 12, 1, 0.7), (56, -7, 2, 0.6), (34, -13, 1, 0.5), lit=True)
+    elif tier == "frost":                                # 빙하 덩어리 날
+        both(lambda s: [shard(a, u, 3.4 * s, 26 * s, n, 3, ICE, 0.9, (0.2, 0.85)) for u, n in ((22, 15), (32, 14), (41, 11))])
+        plate(a, sym((20, 4), (29, 5.4), (46, 5), (60, 0)), ICE, 1.5, (0.08, 0.66), 0.42)
+        plate(a, sym((22, 0.5), (30, 2), (46, 1.6), (54, 0)), ICE, 1.9, (0.6, 1), 0.1, lit=True)
+        grip(a, tier, 6, 17, 1.7)
+        both(lambda s: (shard(a, 18.5, 1.5 * s, 58 * s, 15, 3, SILVER, 2.1, (0.3, 1)), shard(a, 18, 1.5 * s, 92 * s, 11, 2.4, ICE, 1.7), shard(a, 17.5, 1.5 * s, 128 * s, 7, 1.8, SILVER, 1.4)))
+        gem(a, 19, 0, 2.5, SUN, SILVER, 3.1)
+        bits(a, ICE, (58, 6, 2, 0.8), (54, -9, 2, 0.6), (48, 12, 1, 1), (60, -4, 1, 1), (40, -14, 1, 0.9), lit=True)
+    else:                                                # 붉은 판날, 검은 등, 길게 난 홈
+        plate(a, [(20, -5), (26, -8), (47, -9.4), (60, -2), (56, 1), (52, 0.6), (50, 4), (44, 3.4), (42, 6.6), (35, 5), (33, 7.6), (27, 5.4), (20, 5)], FIRE, 1.4, (0.1, 0.62), 0.4)
+        plate(a, [(20, 1), (46, 1), (50, 3), (44, 3.4), (42, 6.6), (35, 5), (33, 7.6), (27, 5.4), (20, 5)], NIGHT, 1.7, (0.25, 0.7), 0.3)
+        for u0, u1, v in ((28, 38, -4.2), (41, 48, -4.2), (31, 45, -1.6)): line(a, [(u0, v), (u1, v)], GOLD, 0.85, 0.6)
+        grip(a, tier, 3, 16, 1.7)
+        both(lambda s: (horn(a, lambda t: (18.5 + 12 * t ** 2.2, s * (2 + 10.5 * math.sin(t * 1.75))), 2.8, 0.9, GOLD, 2.6),
+                        horn(a, lambda t: (17 - 7 * t ** 1.4, s * (2 + 6 * t)), 1.9, 0.7, GOLD, 1.8)))
+        plate(a, sym((23.5, 0), (21, 3.6), (17, 3.6), (14.5, 0)), NIGHT, 2.9, (0.4, 0.6), 0.3, False)
+        gem(a, 19, 0, 2.6, TEAL, GOLD, 3.5)
+        bits(a, FIRE, (57, 5, 2, 0.8), (50, 9, 2, 0.65), (43, 11, 1, 0.9), (56, -8, 1, 1), (38, -13, 2, 0.6), lit=True)
 
 
 # ── 단검 ──
 
-def dagger(a, b, tier):
-    M, T = METAL[tier], TRIM[tier]
-    if tier == "novice":                                  # 외날 칼
-        plate(a, [(2.8, 27), (2.8, 58), (1.6, 66), (-1.4, 60), (-3.8, 48), (-3.8, 27)], M, 0.65, 2)
-        handle(a, tier, 11, 26, 2.2)
-        plate(a, sym((0, 28), (5.6, 28), (5.6, 25.4), (0, 25.4)), M, 1.2, 1.3, sharp=False, body=3.2)
-        ball(a, 0, 9.4, 2.6, M, 1.2)
-    elif tier == "ash":                                   # 갈고리처럼 굽은 칼
-        spine = lambda t: (3 - 12 * t ** 2.2, 28 + 44 * t)
-        w = lambda t: 4.6 * (1 - t ** 2.4) + 0.3
-        ts = [i / 24 for i in range(25)]
-        plate(a, [(spine(t)[0] + w(t) * 0.7, spine(t)[1]) for t in ts] + [(spine(t)[0] - w(t) - (1.8 if i % 6 == 4 else 0), spine(t)[1]) for i, t in reversed(list(enumerate(ts)))], M, 0.75, 2)
-        vein(a, [(spine(t)[0] - 0.4, spine(t)[1]) for t in ts[2:20]], 0.95, 0.5)
-        handle(a, tier, 11, 26, 2.2)
-        horn(a, lambda t: (2 + 7 * t, 28 + 5 * t ** 2), 2.2, 0.7, T, 1.1); horn(a, lambda t: (-2 - 7 * t, 28 - 7 * t ** 1.5), 2.2, 0.7, T, 1.1)
-        ball(a, 0, 28, 2.6, T, 1.4); ball(a, 0, 28, 1.4, M, 1.6, True)
-        horn(a, lambda t: (-3 * math.sin(math.pi * t * 0.8), 10 - 8 * t), 2, 0.7, T, 1)
-    elif tier == "frost":                                 # 고드름 세 갈래
-        for s in (-1, 1): shard(a, s * 3.4, 30, s * 11, 32, 2.4, M, 0.55)
-        shard(a, 0, 29, 0, 54, 4, M, 0.9)
-        vein(a, [(0, 34), (0, 74)], 1, 0.2)
-        handle(a, tier, 11, 26, 2.2)
-        for s in (-1, 1): shard(a, s, 28, s * 74, 11, 2.2, SILVER, 1); shard(b, s, 28, s * 74, 6, 1.6, SILVER, 0.8)
-        gem(a, 0, 28, 2.4, 1.4, 1.1, SILVER); shard(a, 0, 11, 180, 8, 2.2, M, 1)
-    else:                                                 # 두 갈래로 갈라진 불꽃 이빨
-        for s, top in ((-1, 80), (1, 68)):
-            ts = [i / 24 for i in range(25)]
-            c = lambda t: s * (1.2 + 5.6 * math.sin(math.pi * t) ** 1.2 * (1 - 0.35 * t))
-            y = lambda t: 28 + (top - 28) * t
-            w = lambda t: 3.3 * (1 - t) ** 0.6 + 0.2
-            plate(a, [(c(t) - w(t), y(t)) for t in ts] + [(c(t) + w(t), y(t)) for t in reversed(ts)], M, 0.75, 1.8)
-            vein(a, [(c(t), y(t)) for t in ts[1:21]], 1, 0.3)
-        for s in (-1, 1):
-            flame(a, lambda t: (s * (6.6 + 4.6 * t), 44 + 11 * t ** 1.4), 1.5, 0.4, 0.8, 0.2)
-            horn(a, lambda t: (s * (2 + 9.5 * t), 28 - 2.4 * math.sin(math.pi * t) + 9 * t ** 2.4), 2.5, 0.6, T, 1.2)
-            horn(b, lambda t: (s * (1 + 5 * t), 27 + 3 * t), 1.7, 0.6, T, 0.8)
-            horn(a, lambda t: (s * (1 + 3 * math.sin(math.pi * t * 0.75)), 11 - 6 * t), 1.4, 0.5, T, 0.8)
-        handle(a, tier, 11, 26, 2.2)
-        gem(a, 0, 28.5, 2.8, 1.5, 1.3, GOLD); gem(a, 0, 9.4, 1.4, 1, 0.9, GOLD)
+def dagger(a, tier):
+    if tier == "novice":
+        plate(a, [(17, -2.4), (31, -2.8), (38, 1), (30, 2.4), (17, 2.4)], STEEL, 0.9, (0.3, 0.65))
+        grip(a, tier, 5, 14, 1.4)
+        plate(a, sym((17.5, 0), (17.5, 4.4), (14.8, 4.4), (14.8, 0)), WOOD, 1.8, (0.5, 0.7), 0.25, False)
+        shard(a, 16, 3, 70, 6, 1.6, LEAF, 0.9)
+    elif tier == "ash":                                  # 낫처럼 휜 칼
+        horn(a, lambda t: (17 + 25 * t - 3 * t ** 3, 1 - 10 * t ** 2.2), 3.2, 0.8, COAL, 1.1, (0.2, 0.75))
+        horn(a, lambda t: (17 + 24 * t - 3 * t ** 3, 0.4 - 9.4 * t ** 2.1), 0.9, 0.5, HOT, 1.6, (0.8, 0.4), True)
+        for u, v in ((24, 3), (30, 1.4)): shard(a, u, v, 60, 5, 1.6, COAL, 0.8, (0.3, 0.9))
+        grip(a, tier, 5, 14, 1.4)
+        both(lambda s: horn(a, lambda t: (15.5 + 4 * t ** 2, s * (1 + 6 * t)), 1.7, 0.7, BONE, 1.7))
+        gem(a, 15.6, 0, 1.5, EYE, BONE, 2.3)
+        bits(a, HOT, (41, -13, 1, 0.8), (40, -3, 1, 0.5), (34, 5, 1, 0.6), lit=True)
+    elif tier == "frost":                                # 얼음 송곳 세 갈래
+        both(lambda s: shard(a, 17, 2 * s, 20 * s, 18, 2.2, ICE, 0.8, (0.25, 0.9)))
+        plate(a, sym((17, 2.2), (30, 2.6), (44, 0)), ICE, 1.2, (0.12, 0.75), 0.4)
+        grip(a, tier, 6, 14, 1.4)
+        both(lambda s: shard(a, 15.5, s, 76 * s, 9, 2, SILVER, 1.6, (0.35, 1)))
+        gem(a, 16, 0, 1.6, SUN, SILVER, 2.3)
+        bits(a, ICE, (42, 5, 1, 1), (38, -9, 1, 0.8), (45, -3, 1, 0.9), lit=True)
+    else:                                                # 갈라진 불꽃 이빨 두 개
+        horn(a, lambda t: (17 + 29 * t, -1.2 - 6.4 * math.sin(t * math.pi * 0.95) * (1 - 0.3 * t)), 2.6, 0.7, FIRE, 1.2, (0.15, 1))
+        horn(a, lambda t: (17 + 21 * t, 1.2 + 5.6 * math.sin(t * math.pi * 0.95) * (1 - 0.3 * t)), 2.4, 0.7, FIRE, 1.2, (0.15, 1))
+        grip(a, tier, 5, 14, 1.4)
+        both(lambda s: horn(a, lambda t: (15.5 + 7 * t ** 2.2, s * (1 + 7.5 * math.sin(t * 1.75))), 1.9, 0.7, GOLD, 1.9))
+        gem(a, 16.4, 0, 1.8, TEAL, GOLD, 2.6)
+        bits(a, FIRE, (30, 0, 2, 0.8), (37, 0, 1, 1), (44, 5, 1, 0.8), (40, -10, 1, 0.7), lit=True)
 
 
 # ── 창 ──
 
-def spear(a, b, tier):
-    M, T = METAL[tier], TRIM[tier]
-    top = {"novice": 92, "ash": 88, "frost": 86, "lord": 82}[tier]
-    rod(a, 6, top, 1.7, SHAFT[tier], 0.75)
-    rod(a, 38, 52, 2.1, WRAP[tier], 0.95, wrap=4)
-    if tier == "novice":                                  # 잎 모양 창날
-        plate(a, sym((0, 118), (2.6, 110), (4.4, 101), (3, 94), (0, 92)), M, 0.7, 2)
-        ring(a, 88, 2.6, M, 1.2, 5); ring(a, 5, 2.2, M, 1, 4)
-        for x, y in ((-3, 87), (3, 86)): horn(a, lambda t: (x * (0.6 + 0.5 * t), y - 6 * t), 1.3, 0.6, ramp((80, 20, 24), (150, 44, 44), (206, 92, 80)), 0.6)
-    elif tier == "ash":                                   # 미늘과 갈고리가 달린 창
-        plate(a, [(0, 119), (4.6, 108), (3.4, 106), (6.4, 100), (4, 98), (4.6, 92), (0, 88), (-4.6, 92), (-3.4, 100), (-5.4, 104), (-3.6, 108)], M, 0.8, 2)
-        vein(a, [(0, 92), (0.8, 99), (-0.8, 106), (0, 114)], 1, 0.4)
-        horn(a, lambda t: (-2 - 11 * math.sin(t * 1.9), 88 + 1 * t - 12 * t ** 2.2), 2.4, 0.6, M, 1)
-        horn(a, lambda t: (2 + 8 * t, 88 + 7 * t ** 1.8), 2, 0.6, T, 0.9)
-        ring(a, 85, 3, T, 1.3, 4); ring(a, 34, 2.7, T, 1.1); ring(a, 53, 2.7, T, 1.1)
-        plate(a, sym((0, 9), (2.6, 8), (0, 0)), T, 0.9, 1.2, sharp=False, body=3)
-    elif tier == "frost":                                 # 얼음 삼지창: 은빛 굽은 가지에서 곧게 선 세 갈래
-        for s in (-1, 1):
-            horn(a, lambda t: (s * 9.4 * math.sin(math.pi * t / 2), 84 + 9 * t ** 2.6), 2, 1.5, SILVER, 1.1, 0.9)
-            plate(a, [(s * x, y) for x, y in ((7.4, 91), (11.4, 91), (12, 99), (9.6, 113), (7.8, 101))], M, 0.75, 1.6, body=3)
-            shard(a, s * 11, 93, s * 128, 7, 1.7, M, 0.6)
-            shard(b, s, 85, s * 60, 9, 1.8, SILVER, 0.8)
-        plate(a, sym((0, 119), (2.4, 110), (4, 100), (2.2, 90), (0, 86)), M, 0.95, 2, body=3)
-        vein(a, [(0, 90), (0, 114)], 1, 0.2, 2)
-        gem(a, 0, 86, 2.8, 1.5, 1.3, SILVER); ring(a, 34, 2.7, SILVER, 1.1); ring(a, 53, 2.7, SILVER, 1.1)
-        shard(a, 0, 11, 180, 11, 2.2, M, 0.9)
-    else:                                                 # 불꽃 날개 언월창
-        plate(a, sym((0, 119), (3, 108), (5.6, 98), (3.6, 90), (0, 86)), M, 0.9, 2.1, trim=GOLD)
-        vein(a, [(0, 89), (0, 114)], 1, 0.2, 2)
-        for s in (-1, 1):
-            plate(a, [(s * x, y) for x, y in ((3, 84), (9, 86), (13.5, 93), (14.5, 106), (10.4, 97), (6, 92), (3, 91))], M, 0.7, 1.8)
-            vein(a, [(s * 4, 88), (s * 9, 90), (s * 12.6, 97)], 0.9, 0.5)
-            flame(a, lambda t: (s * (12 + 4 * t), 88 + 9 * t ** 1.5), 1.5, 0.35, 0.8, 0.2)
-            horn(a, lambda t: (s * (2 + 9 * t), 83 - 9 * t ** 1.5), 2.2, 0.6, T, 1)
-            horn(b, lambda t: (s * (1 + 7 * t), 84 + 9 * t ** 1.8), 2, 0.6, T, 0.9)
-        gem(a, 0, 85, 3.2, 1.7, 1.5, GOLD)
-        for y in (20, 34, 53, 70): ring(a, y, 2.7, T, 1.1)
-        plate(a, sym((0, 12), (3, 9), (0, 0)), T, 1, 1.2, sharp=False, body=4)
+def shaft(a, tier, top):
+    ramp, wrap, ring = {"novice": (WOOD, RED, STEEL), "ash": (SOOT, BONE, BONE), "frost": (NAVY, SILVER, SILVER), "lord": (NIGHT, GOLD, GOLD)}[tier]
+    rod(a, 2, top, 1.3, ramp)
+    rod(a, 20, 28, 1.5, ramp, wrap, 3.4)
+    if tier == "novice": band(a, 2.5, 1.9, ring, 1.9, 2.6)
+    else:
+        for u in (10, 18.6, 29.4): band(a, u, 2, ring, 2)
+        if tier == "frost": shard(a, 5, 0, 180, 5, 1.9, ICE, 1.9)
+        else: shard(a, 5, 0, 180, 5, 1.9, ring, 1.9)
 
 
-# ── 도끼 (날은 왼쪽) ──
+def spear(a, tier):
+    shaft(a, tier, 46 if tier == "novice" else 43)
+    if tier == "novice":
+        plate(a, sym((46, 1.4), (50, 3.6), (60, 0)), STEEL, 1.1, (0.3, 0.7))
+        band(a, 45.5, 2.4, WOOD, 2.2, 2.6)
+        shard(a, 45, 1, 140, 9, 1.7, RED, 0.9); shard(a, 45, -1, 215, 7, 1.5, RED, 0.9); shard(a, 44, -1.4, -62, 6, 1.6, LEAF, 0.9)
+    elif tier == "ash":                                  # 뼈 갈고리와 숯 창날
+        plate(a, [(44, -2.4), (48, -4.8), (50, -3), (53, -4), (61, 0), (54, 3), (52, 2.2), (49, 4.6), (44, 2.4)], COAL, 1.2, (0.1, 0.6), 0.45)
+        line(a, [(45, 0), (57, 0)], HOT, 0.75, 0.8)
+        horn(a, lambda t: (43 + 5 * math.sin(t * 3) - 5 * t, -2 - 9 * t), 2.2, 0.8, BONE, 1.8)
+        horn(a, lambda t: (43 + 6 * t ** 1.6, 2 + 6 * t), 2, 0.8, BONE, 1.8)
+        gem(a, 43, 0, 1.8, EYE, BONE, 2.6)
+        bits(a, HOT, (59, 4, 1, 0.8), (55, -7, 2, 0.5), (52, 8, 1, 0.7), lit=True)
+    elif tier == "frost":                                # 얼음 삼지창
+        both(lambda s: (horn(a, lambda t: (43 + 5 * t ** 2.4, s * 6 * math.sin(t * 1.57)), 1.7, 1.5, SILVER, 1.7), plate(a, [(46, 4.4 * s), (46, 7.6 * s), (50, 7.8 * s), (57, 5.6 * s), (50, 4.6 * s)], ICE, 1, (0.2, 0.8), 0.4)))
+        plate(a, sym((44, 1.4), (50, 2.6), (62, 0)), ICE, 1.3, (0.15, 0.8), 0.4)
+        both(lambda s: shard(a, 42, s, 125 * s, 7, 1.8, ICE, 1.3))
+        gem(a, 43, 0, 1.8, SUN, SILVER, 2.5)
+        bits(a, ICE, (55, 10, 1, 1), (49, -11, 2, 0.7), (60, -5, 1, 0.9), (44, 9, 1, 0.8), lit=True)
+    else:                                                # 불꽃 날개를 편 창
+        both(lambda s: [shard(a, u, 2 * s, g * s, n, 2.2, FIRE, 1, (0.15, 0.95)) for u, g, n in ((44, 40, 14), (43, 66, 12), (42, 95, 9))])
+        plate(a, sym((45, 2), (50, 3.4), (62, 0)), FIRE, 1.4, (0.3, 0.85), 0.35)
+        line(a, [(46, 0), (57, 0)], GOLD, 0.95, 0.7)
+        both(lambda s: horn(a, lambda t: (42.5 + 4 * t ** 2, s * (1 + 5.6 * t)), 1.8, 0.8, GOLD, 2))
+        gem(a, 43, 0, 2, TEAL, GOLD, 2.9)
+        bits(a, FIRE, (58, 6, 1, 0.9), (53, -11, 2, 0.7), (57, -6, 1, 1), (46, 13, 1, 0.8), lit=True)
 
-def axe(a, b, tier):
-    M, T = METAL[tier], TRIM[tier]
-    rod(a, 6, {"novice": 88, "ash": 90, "frost": 92, "lord": 92}[tier], 2.1, SHAFT[tier], 0.9)
-    rod(a, 14, 30, 2.6, WRAP[tier], 1.15, wrap=4)
-    if tier == "novice":                                  # 나무꾼 도끼
-        plate(a, [(3.6, 84), (3.6, 73), (-3, 73), (-8, 68), (-14, 64), (-15.4, 72), (-15, 84), (-13, 90), (-7, 86), (-3, 84)], M, 1, 3)
-        plate(a, sym((0, 86), (4, 86), (4, 71), (0, 71)), M, 1.5, 1.4, sharp=False, body=3.4)
-        ball(a, 0, 6, 2.8, WOOD, 1.2)
-    elif tier == "ash":                                   # 수염이 긴 이 빠진 도끼, 뒤에는 송곳
-        plate(a, [(0, 88), (-6, 90), (-12, 98), (-17, 96), (-19, 86), (-16.6, 82), (-19.4, 77), (-18.6, 62), (-15, 52), (-12.6, 62), (-7, 71), (0, 73)], M, 1.05, 3.2, trim=COPPER)
-        vein(a, [(-3, 80), (-7, 82), (-10, 78), (-14, 80)], 1, 0.4); vein(a, [(-9, 79), (-12, 70), (-14, 62)], 0.8, 0.4); vein(a, [(-8, 81), (-12, 90)], 0.8, 0.4)
-        horn(a, lambda t: (3 + 13 * t, 82 - 6 * t ** 1.8), 3.2, 0.7, T, 1.4)
-        horn(a, lambda t: (0.5 * t, 88 + 14 * t), 2.6, 0.6, M, 1.1)
-        ball(a, 0, 80, 4.4, T, 1.9); ball(a, 0, 80, 2.4, M, 2.1, True)
-        for y in (12, 31, 60): ring(a, y, 3.2, T, 1.3)
-        plate(a, sym((0, 8), (3.4, 6), (0, 0)), T, 1.2, 1.3, sharp=False, body=3)
-    elif tier == "frost":                                 # 얼음 결정이 부챗살로 퍼진 양날 도끼
-        for s in (-1, 1):
-            k = 1 if s < 0 else 0.72
-            for ang, n, w in ((52, 24, 4.4), (74, 25, 4.8), (97, 25, 4.8), (120, 24, 4.2)): shard(a, s * 2, 82, s * ang, n * k, w * k + 0.6, M, 0.8)
-            plate(a, [(s * x * k, y) for x, y in ((2, 90), (11, 95), (15.5, 88), (16.5, 80), (14.5, 70), (10, 66), (2, 74))], M, 1, 2.6, trim=SILVER, body=2.4)
-            vein(a, [(s * 3, 82), (s * 13 * k, 88)], 0.9, 0.4); vein(a, [(s * 3, 82), (s * 13 * k, 76)], 0.9, 0.4)
-            shard(b, s, 82, s * 80, 10, 2.4, M, 0.9)
-        shard(a, 0, 88, 0, 22, 3.2, SILVER, 1.1)
-        gem(a, 0, 82, 4, 2, 1.7, SILVER)
-        for y in (12, 31, 58): ring(a, y, 3.2, SILVER, 1.3)
-        shard(a, 0, 9, 180, 9, 2.8, M, 1.2)
-    else:                                                 # 불타는 초승달 두 장
-        for s in (-1, 1):
-            k = 1 if s < 0 else 0.8
-            for y0, dy in ((100, 14), (92, 12), (70, 10)): flame(a, lambda t: (s * k * (15 + 5 * t), y0 + dy * t ** 1.3 - 6), 1.9, 0.4, 0.8, 0.15)
-            plate(a, [(s * x * k, y) for x, y in ((2, 88), (7, 91), (10, 99), (8, 110), (15, 104), (20, 93), (21, 81), (18, 68), (11, 58), (12, 68), (8, 76), (2, 78))], M, 1.1, 3, trim=GOLD)
-            vein(a, [(s * k * x, y) for x, y in ((3, 83), (9, 84), (13.5, 88), (13.6, 98))], 1, 0.5, 2)
-            vein(a, [(s * k * x, y) for x, y in ((9, 83), (13.5, 78), (14, 68))], 1, 0.5, 2)
-            horn(a, lambda t: (s * (2 + 6 * math.sin(math.pi * t * 0.7)), 90 + 18 * t), 2.4, 0.6, T, 1.1)
-            horn(b, lambda t: (s * (2 + 8 * t), 82 + 10 * t ** 2), 2.6, 0.7, T, 1.1)
-        gem(a, 0, 83, 4.6, 2.2, 2, GOLD)
-        for y in (12, 31, 48, 66): ring(a, y, 3.3, T, 1.35)
-        horn(a, lambda t: (0, 8 - 7.5 * t), 2.6, 0.6, T, 1.2)
+
+# ── 도끼 (날은 왼쪽 위) ──
+
+def axe(a, tier):
+    ramp, wrap, ring = {"novice": (WOOD, RED, STEEL), "ash": (SOOT, BONE, BONE), "frost": (NAVY, SILVER, SILVER), "lord": (NIGHT, GOLD, GOLD)}[tier]
+    rod(a, 3, 47, 1.5, ramp)
+    grip(a, tier, 5, 15, 1.6)
+    if tier == "novice":
+        plate(a, [(45, 0), (45, -4), (48, -6.4), (52, -7.6), (49, -11.4), (43, -13.4), (36, -13), (29.5, -10), (34, -7.6), (38, -4), (38, 0)], STEEL, 1.4, (0.25, 0.75), 0.35, axis="v")
+        plate(a, sym((46.4, 0), (46.4, 2.6), (37, 2.6), (37, 0)), WOOD, 2.2, (0.5, 0.65), 0.2, False)
+        both(lambda s: ball(a, 41.5 + 2.4 * s, 0, 0.9, STEEL, 2.8))
+        shard(a, 37, 1, 130, 8, 1.8, LEAF, 1); shard(a, 37, -1, 215, 6, 1.6, LEAF, 1)
+    elif tier == "ash":                                  # 수염 도끼와 뼈 송곳
+        plate(a, [(44, 0), (46, -5), (52, -9), (47, -12), (44, -11), (42.6, -13.6), (36, -13), (35, -11), (28, -12), (24, -8), (31, -6), (37, -2), (38, 0)], COAL, 1.5, (0.05, 0.55), 0.45, axis="v")
+        line(a, [(41, -1), (41.6, -5), (39, -8.4)], HOT, 0.75, 0.8); line(a, [(41.6, -5), (46, -8.4)], HOT, 0.6, 0.6); line(a, [(39, -8.4), (32, -9)], HOT, 0.45, 0.6)
+        horn(a, lambda t: (41 - 5 * t ** 2, 2 + 11 * t), 2.6, 0.8, BONE, 2)
+        horn(a, lambda t: (45 + 8 * t, 0), 2.1, 0.8, BONE, 2)
+        gem(a, 41, 0, 2.3, EYE, BONE, 3)
+        bits(a, HOT, (52, -4, 1, 0.7), (30, -15, 2, 0.5), (47, -15, 1, 0.8), (25, -12, 1, 0.6), lit=True)
+    elif tier == "frost":                                # 결정이 부챗살로 퍼진 양날
+        for s, k in ((-1, 1), (1, 0.75)):
+            for g, n in ((44, 13), (68, 14.5), (92, 15.5), (116, 14.5)): shard(a, 41, 1.5 * s, g * s, n * k, 3.2 * k + 0.5, ICE, 1.1, (0.15, 1))
+            plate(a, [(46, s), (49, 7 * s * k), (42, 9.6 * s * k), (34, 7 * s * k), (37, s)], ICE, 1.6, (0.08, 0.5), 0.45, axis="v")
+        shard(a, 45, 0, 0, 13, 2.4, SILVER, 1.7, (0.35, 1))
+        gem(a, 41.5, 0, 2.5, SUN, SILVER, 3)
+        bits(a, ICE, (53, -9, 1, 1), (31, -14, 2, 0.7), (52, 9, 2, 0.8), (30, 12, 1, 0.9), (57, -4, 1, 0.9), lit=True)
+    else:                                                # 불타는 초승달 두 장
+        for s, k in ((-1, 1), (1, 0.8)):
+            plate(a, [(45, s), (46, 5 * s * k), (51, 7 * s * k), (48, 11.4 * s * k), (41, 13.6 * s * k), (34, 12.6 * s * k), (28, 7 * s * k), (36, 6 * s * k), (38, s)], FIRE, 1.4, (0.1, 0.85), 0.3, axis="v")
+            plate(a, [(44.6, s), (45, 4.6 * s * k), (42, 7.6 * s * k), (38, 5 * s * k), (38, s)], NIGHT, 1.9, (0.3, 0.6), 0.3, axis="v")
+            line(a, [(41.5, 2 * s), (41.6, 6 * s * k)], GOLD, 0.85, 0.65)
+            horn(a, lambda t: (46 + 9 * t, s * (1 + 5 * math.sin(t * 2.6))), 1.8, 0.8, GOLD, 1.8)
+        gem(a, 41.5, 0, 2.7, TEAL, GOLD, 3.4)
+        band(a, 34, 2.4, GOLD, 2.4)
+        bits(a, FIRE, (31, -14, 2, 0.7), (52, -12, 1, 0.9), (30, 12, 1, 0.8), (54, 11, 2, 0.8), (25, -9, 1, 0.6), lit=True)
 
 
 # ── 스태프 ──
 
-def staff(a, b, tier):
-    M, T = METAL[tier], TRIM[tier]
-    if tier == "novice":                                  # 굽은 나뭇가지에 매단 푸른 돌
-        rod(a, 2, 88, 1.9, WOOD, 0.9, bow=lambda y: 0.9 * math.sin(y / 11))
-        rod(a, 38, 52, 2.4, TAN, 1.05, wrap=4, bow=lambda y: 0.9 * math.sin(y / 11))
-        horn(a, lambda t: (0.9 + 9 * math.sin(t * 4.4) * (1 - 0.35 * t), 87 + 26 * math.sin(t * 2.2) - 6 * t ** 2), 2.6, 1, WOOD, 1.1, 0.6)
-        horn(a, lambda t: (-1 - 5 * t, 86 + 7 * t), 1.6, 0.6, WOOD, 0.8)
-        ball(a, 0.6, 100, 3.4, M, 1.5, True)
-    elif tier == "ash":                                   # 돌 발톱이 움켜쥔 숯불
-        rod(a, 3, 88, 2, SOOT, 0.9); rod(a, 38, 52, 2.4, SOOT, 1.05, wrap=4)
-        ball(a, 0, 100, 6.4, M, 2.3, True)
-        for x, y, r in ((-2, 102, 2.2), (3, 98, 1.8), (1, 105, 1.5), (-3, 97, 1.4)): ball(a, x, y, r, STONE, 2.5)
-        for s in (-1, 1):
-            horn(a, lambda t: (s * (2 + 9.5 * math.sin(math.pi * t * 0.86)), 86 + 28 * t), 3, 0.7, M, 1.4, 0.5)
-            horn(b, lambda t: (s * (2 + 9 * math.sin(math.pi * t * 0.86)), 86 + 9 * t), 2.6, 0.7, M, 1.2, 0.5)
-            horn(a, lambda t: (s * (2 + 8 * t), 86 - 7 * t ** 1.4), 2, 0.6, T, 1)
-        ring(a, 84, 3.6, T, 1.6, 4)
-        for y in (20, 36, 53, 68): ring(a, y, 2.8, T, 1.15)
-        plate(a, sym((0, 8), (2.8, 6), (0, 0)), T, 1, 1.2, sharp=False, body=3)
-    elif tier == "frost":                                 # 떠 있는 결정을 두른 눈꽃 고리
-        rod(a, 8, 84, 1.9, NAVY, 0.9); rod(a, 38, 52, 2.3, NAVY, 1.05, wrap=4)
-        for k in range(12):
-            t = k * 30
-            if t == 180: continue
-            r = math.radians(t)
-            shard(a, 11 * math.sin(r), 100 + 11 * math.cos(r), t, 8.5 if k % 2 == 0 else 5.5, 2, M, 0.6)
-        for iy in range(84, 117):
-            for ix in range(W):
-                dx, dy = ix + 0.5 - CX, iy + 0.5 - 100
-                if 9.4 <= math.hypot(dx, dy) <= 12: a.put(ix, iy, SILVER, 4 + 2 * (dy - dx) / 16, 1 if math.hypot(dx, dy) < 11.2 else 0.7)
-        shard(a, 0, 91.5, 0, 17, 4, M, 1.4, True)
-        for s in (-1, 1): shard(b, s * 3, 92, s * 18, 14, 2, M, 0.7); shard(a, s, 85, s * 52, 13, 2.4, SILVER, 1)
-        gem(a, 0, 85, 2.8, 1.5, 1.2, SILVER)
-        for y in (20, 36, 53, 68): ring(a, y, 2.8, SILVER, 1.15)
-        shard(a, 0, 11, 180, 11, 2.2, M, 1)
-    else:                                                 # 햇살 고리와 뿔 왕관 속의 불덩이
-        rod(a, 8, 84, 2, HIDE, 0.95); rod(a, 38, 52, 2.5, HIDE, 1.1, wrap=5)
+def staff(a, tier):
+    shaft(a, tier, 42 if tier in ("novice", "ash") else 36)
+    if tier == "novice":                                 # 소용돌이 가지에 맺힌 이슬
+        horn(a, lambda t: (41 + 8 * t + 6.5 * math.sin(t * 5.2), 7 * math.sin(t * 4.6) * (1 - 0.2 * t)), 2.2, 1, WOOD, 2)
+        ball(a, 49.5, 0.6, 2.7, ICE, 2.3, True)
+        shard(a, 43, 1, 75, 7, 1.8, LEAF, 1); shard(a, 42, -1, -110, 6, 1.7, LEAF, 1); shard(a, 38, 1, 40, 5, 1.4, LEAF, 1)
+    elif tier == "ash":                                  # 뼈 손가락이 쥔 숯불
+        ball(a, 50, 0, 5, HOT, 3.4, True)
+        ball(a, 49, -2.4, 1.6, COAL, 3.6); ball(a, 52, 1.8, 1.8, COAL, 3.4); ball(a, 47.4, 2, 1.2, COAL, 3.5)
+        both(lambda s: (horn(a, lambda t: (42 + 17 * t, s * (1.5 + 8 * math.sin(t * 2.75))), 2.2, 0.8, BONE, 2.3), shard(a, 42, 2 * s, 100 * s, 7, 1.9, BONE, 1.7)))
+        gem(a, 42, 0, 1.8, EYE, BONE, 2.8)
+        bits(a, HOT, (59, 0, 2, 0.7), (56, 9, 1, 0.6), (48, -13, 1, 0.8), (57, -8, 1, 0.9), lit=True)
+    elif tier == "frost":                                # 눈꽃 고리 속 떠 있는 결정
+        for k in range(8):
+            r = math.radians(k * 45)
+            if k != 4: shard(a, 44 + 6.6 * math.cos(r), 6.6 * math.sin(r), k * 45, 6.5 if k % 2 == 0 else 4.5, 1.9, ICE, 1.1, (0.35, 1))
+        q = np.hypot(a.u - 44, a.v)
+        a.paint((q >= 5.8) & (q <= 7.3), SILVER, 0.6 - 0.05 * a.v, 1.6)
+        shard(a, 39.4, 0, 0, 9.4, 2.5, ICE, 2.2, (0.5, 1), True)
+        both(lambda s: shard(a, 35, s, 60 * s, 9, 2, SILVER, 1.7, (0.35, 1)))
+        gem(a, 36, 0, 1.8, SUN, SILVER, 2.5)
+        bits(a, ICE, (57, 5, 1, 1), (40, 14, 2, 0.8), (38, -14, 1, 0.9), (56, -6, 1, 1), lit=True)
+    else:                                                # 태양 고리와 금 뿔
         for k in range(9):
-            r = math.radians(-100 + k * 25)
-            flame(a, lambda t: (math.sin(r) * (11 + 8 * t) + 1.4 * math.sin(t * 5), 98 + math.cos(r) * (11 + 8 * t)), 1.8, 0.4, 0.9, 0.2)
-        for iy in range(82, 116):
-            for ix in range(W):
-                dx, dy = ix + 0.5 - CX, iy + 0.5 - 98
-                q = math.hypot(dx, dy)
-                if 9.8 <= q <= 12.8: a.put(ix, iy, GOLD, 3.8 + 2.4 * (dy - dx) / 16 - (int(math.degrees(math.atan2(dx, dy)) // 15) % 2) * 0.9, 1.2 if q < 12 else 0.8)
-        ball(a, 0, 98, 5.6, M, 2.4, True); ball(b, 0, 98, 4.6, M, 1.8, True)
-        for s in (-1, 1):
-            horn(a, lambda t: (s * (2 + 19 * math.sin(math.pi * t * 0.6)), 84 + 31 * t ** 1.5), 3, 0.7, GOLD, 1.5, 0.4)
-            horn(b, lambda t: (s * (2 + 9 * math.sin(math.pi * t * 0.8)), 84 + 7 * t), 2.2, 0.6, GOLD, 1)
-            horn(a, lambda t: (s * (2 + 7 * t), 84 - 9 * t ** 1.4), 2.2, 0.6, GOLD, 1)
-        gem(a, 0, 84, 3, 1.7, 1.4, GOLD)
-        for y in (20, 36, 53, 68): ring(a, y, 3, GOLD, 1.2)
-        horn(a, lambda t: (0, 11 - 10.5 * t), 2.4, 0.6, GOLD, 1.1)
+            r = math.radians(-120 + k * 30)
+            shard(a, 44 + 6 * math.cos(r), 6 * math.sin(r), -120 + k * 30, 7.5 if k % 2 == 0 else 5.5, 2.1, FIRE, 1.1, (0.25, 1))
+        q = np.hypot(a.u - 44, a.v)
+        a.paint(q <= 5, NIGHT, 0.4, 0.75)
+        a.paint((q >= 5.2) & (q <= 6.9), GOLD, 0.6 - 0.07 * a.v, 1.9)
+        ball(a, 44, 0, 3.3, FIRE, 3, True); a.paint(np.hypot(a.u - 44, a.v + 0.6) < 1.7, GOLD, 0.95, 3.2, True)
+        both(lambda s: horn(a, lambda t: (36 + 14 * t ** 1.5, s * (1.5 + 11 * math.sin(t * 1.9))), 2.1, 0.8, GOLD, 2.1))
+        gem(a, 36, 0, 2, TEAL, GOLD, 3)
+        bits(a, FIRE, (59, 2, 1, 1), (50, -14, 2, 0.8), (38, 15, 1, 0.9), lit=True)
 
 
-# ── 활 (왼쪽을 겨눈다. 시위는 오른쪽) ──
+# ── 활 (왼쪽 위를 겨눈다) ──
 
-BOW_X = 11                                               # 줌통이 중심에서 왼쪽으로 떨어진 거리
+BOW_U, BOW_V = 30, -7                                    # 줌통 자리
 
-
-def bow(a, b, tier, pull=0):
-    M, T = METAL[tier], TRIM[tier]
-    half = {"novice": 42, "ash": 45, "frost": 47, "lord": 50}[tier]
-    bend = pull * 1.6
-    limb = lambda t, s: (-BOW_X + (15.5 + bend) * t ** 1.9 - (4.5 if tier != "novice" else 3) * max(0, t - 0.78) / 0.22, 60 + s * (half - bend * 0.8) * t)
-    tip = lambda s: (limb(0.93, s)[0] + 1, limb(0.93, s)[1])
-    nock = (tip(1)[0] + 1 + [0, 7, 13, 19][pull], 60)
+def bow(a, tier, pull=0):
+    half, bend = {"novice": 21, "ash": 22, "frost": 23, "lord": 24}[tier] - pull * 0.9, 8 + pull * 0.8
+    limb = lambda t, s: (BOW_U + s * half * t, BOW_V + bend * t ** 1.8 - 3.2 * max(0, t - 0.8) / 0.2)
+    tip = limb(0.86, 1)[1] + 0.6
+    nock = tip + (0, 5, 9, 13)[pull]
+    string, t = {"novice": (STEEL, 0.75), "ash": (HOT, 0.7), "frost": (ICE, 0.8), "lord": (GOLD, 0.8)}[tier]
     for s in (-1, 1):                                    # 시위
-        for t in np.linspace(0, 1, 120):
-            x, y = tip(s)[0] + (nock[0] - tip(s)[0]) * t, tip(s)[1] + (60 - tip(s)[1]) * t
-            a.put(int(CX + x), int(y), GLOW[tier] if tier in ("frost", "lord") else ramp((150, 146, 130), (236, 232, 214)), 4, 0.2, 0.8 if tier in ("frost", "lord") else None)
-    if pull:                                             # 화살
-        for x in range(int(nock[0]) - 33, int(nock[0]) + 1):
-            for iy in (59, 60): a.put(int(CX) + x, iy, SHAFT[tier], 4 if iy == 60 else 2, 0.4)
-        x0 = nock[0] - 33
-        plate(a, [(x0 - 5, 60), (x0 + 1, 63.4), (x0, 60), (x0 + 1, 56.6)], TRIM[tier], 0.6, 1.2)
-        for k in range(6):
-            for d in range(1, 4 - k // 3): a.put(int(CX + nock[0]) - 1 - k, 60 + d, T, 5, 0.25); a.put(int(CX + nock[0]) - 1 - k, 59 - d, T, 3, 0.25)
+        for q in np.linspace(0, 1, 90):
+            u, v = BOW_U + s * half * 0.86 * (1 - q), tip + (nock - tip) * q
+            x, y = int((u + v) / R2), int((u - v) / R2)
+            m = np.zeros((N, N), bool); m[y, x] = True
+            a.paint(m, string, t, 0.25, tier != "novice")
+    if pull:                                             # 화살: 축을 v 방향으로 긋는다
+        m = (np.abs(a.u - BOW_U) <= 0.75) & (a.v <= nock) & (a.v >= nock - 23)
+        a.paint(m, WOOD if tier == "novice" else SOOT if tier == "ash" else NAVY if tier == "frost" else NIGHT, 0.6, 0.6)
+        both(lambda s: shard(a, BOW_U, nock - 0.5, -90 + s * 28, 5, 1.2, {"novice": RED, "ash": BONE, "frost": SILVER, "lord": GOLD}[tier], 0.5))
+        shard(a, BOW_U, nock - 21, -90, 6, 2, {"novice": STEEL, "ash": HOT, "frost": ICE, "lord": FIRE}[tier], 0.9)
     for s in (-1, 1):
         L = lambda t: limb(t, s)
         if tier == "novice":
-            horn(a, L, 2.5, 1.1, WOOD, 1, 0.55)
+            horn(a, L, 2.1, 1, WOOD, 1.7, (0.45, 0.7))
+            for t in (0.36, 0.66): ball(a, *L(t), 1.8, RED, 1.7)
+            shard(a, *L(0.3), -90 + s * 40, 6, 1.6, LEAF, 0.9)
         elif tier == "ash":
-            horn(a, L, 3, 1.2, M, 1.15, 0.55)
-            for t in (0.3, 0.52, 0.74): horn(a, lambda q: (L(t)[0] - 1 - 5.4 * q, L(t)[1] + s * 5 * q), 1.8, 0.5, M, 0.8)
-            vein(a, [L(t) for t in np.linspace(0.12, 0.82, 12)], 0.95, 0.4)
-            for t in (0.2, 0.6): ball(a, *L(t), 2.6, T, 1.35)
+            for t, n in ((0.3, 8), (0.52, 8), (0.72, 6)): shard(a, *L(t), -90 + s * 48, n, 2, COAL, 1, (0.25, 0.95))
+            horn(a, L, 2.5, 1.1, COAL, 1.7, (0.3, 0.6))
+            horn(a, lambda t: L(0.12 + 0.62 * t), 0.8, 0.6, HOT, 2.2, (0.8, 0.5), True)
+            horn(a, lambda t: (L(0.8)[0] + s * 6 * t, L(0.8)[1] - 6 * t ** 1.6), 1.9, 0.8, BONE, 1.6)
         elif tier == "frost":
-            for t, n in ((0.2, 11), (0.38, 14), (0.56, 14), (0.74, 11)): shard(a, *L(t), -38 if s > 0 else -142, n, 2.3, M, 0.55)
-            horn(a, L, 2.8, 1, ICE, 1.1, 0.5)
-            vein(a, [L(t) for t in np.linspace(0.1, 0.9, 14)], 1, 0.25)
-            shard(a, *L(0.9), 20 if s > 0 else 160, 10, 2, SILVER, 0.7)
+            for t, n in ((0.2, 10), (0.4, 12), (0.6, 11), (0.78, 8)): shard(a, *L(t), -90 + s * 52, n, 2.3, ICE, 1, (0.2, 1))
+            horn(a, L, 2.1, 1, SILVER, 1.7, (0.4, 0.9))
+            shard(a, *L(0.92), 0 if s > 0 else 180, 6, 1.7, ICE, 1.1)
+            ball(a, *L(0.5), 1.6, SUN, 2.2, True)
         else:
-            for t, n in ((0.24, 9), (0.42, 12), (0.6, 12), (0.76, 9)): flame(a, lambda q: (L(t)[0] - 1 - n * 0.72 * q, L(t)[1] + s * n * q ** 1.3), 1.9, 0.42, 0.85, 0.15)
-            horn(a, L, 3.2, 1.1, BLACK, 1.25, 0.6)
-            vein(a, [L(t) for t in np.linspace(0.1, 0.9, 14)], 1, 0.2)
-            horn(a, lambda q: (L(0.06)[0] - 1 - 9 * math.sin(q * 1.7), L(0.06)[1] + s * 17 * q), 2.4, 0.6, GOLD, 1.2)
-            for t in (0.3, 0.66): ball(a, *L(t), 2.7, GOLD, 1.45)
-            horn(a, lambda q: (L(0.9)[0] - 7 * q ** 1.6, L(0.9)[1] + s * 5 * q), 1.8, 0.5, GOLD, 0.8)
-    for y in range(53, 67):                              # 줌통
-        for ix in range(W):
-            x = ix + 0.5 - CX + BOW_X
-            if abs(x) <= 2.6: a.put(ix, y, WRAP[tier], (0.5 - 0.25 * x / 2.6 + (-0.25 if (y + ix) % 4 == 0 else 0.1)) * 5, 1.2 if abs(x) < 1.6 else 0.85)
-    if tier != "novice":
-        for y in (51, 67): ball(a, -BOW_X, y, 3, T, 1.5)
-        gem(a, -BOW_X, 60, 1.8, 1.45, 0.9, T)
+            for t, n in ((0.26, 10), (0.46, 11), (0.66, 10), (0.84, 7)): shard(a, *L(t), -90 + s * 44, n, 2.4, FIRE, 1, (0.2, 1))
+            horn(a, L, 2.5, 1.1, GOLD, 2, (0.4, 0.8))
+            for t in (0.34, 0.62): gem(a, *L(t), 0.9, TEAL, GOLD, 2.4)
+            horn(a, lambda t: (L(0.9)[0] + s * 3 * t, L(0.9)[1] - 6 * t), 1.6, 0.8, GOLD, 1.6)
+    m = (np.abs(a.u - BOW_U) <= 4) & (np.abs(a.v - BOW_V) <= 1.8)
+    ramp, wrap = {"novice": (WOOD, RED), "ash": (SOOT, BONE), "frost": (NAVY, SILVER), "lord": (NIGHT, GOLD)}[tier]
+    a.paint(m, ramp, 0.5 - 0.2 * (a.v - BOW_V), 1.8)
+    a.paint(m & (a.u % 3.2 < 1.3), wrap, 0.6 - 0.15 * (a.v - BOW_V), 2)
+    if tier != "novice": gem(a, BOW_U, BOW_V, 1.6, {"ash": EYE, "frost": SUN, "lord": TEAL}[tier], {"ash": BONE, "frost": SILVER, "lord": GOLD}[tier], 2.6)
+    if tier != "novice" and not pull:
+        bits(a, {"ash": HOT, "frost": ICE, "lord": FIRE}[tier], (36, -17, 1, 0.8), (22, -17, 2, 0.6), (46, -12, 1, 0.9), (12, -11, 1, 0.8), lit=True)
 
 
 # ── 모델로 ──
 
-#        그리기, 잡는 높이(칸), 3인칭·1인칭 배율, 그림이 차지하는 높이(칸): 인벤토리에서 가운데에 꽉 차게
-KINDS = {"sword": (sword, 17, 0.8, 0.56, (0, 108)), "greatsword": (greatsword, 17, 0.92, 0.62, (0, 120)),
-         "dagger": (dagger, 18, 0.72, 0.56, (3, 80)), "spear": (spear, 45, 0.95, 0.6, (0, 120)),
-         "axe": (axe, 22, 0.8, 0.56, (0, 110)), "staff": (staff, 45, 0.9, 0.58, (0, 119)), "bow": (bow, 60, 0.8, 0.6, (10, 110))}
+#        그리기, 잡는 자리(u, v), 3인칭·1인칭 배율
+KINDS = {"sword": (sword, (10, 0), 0.72, 0.5), "greatsword": (greatsword, (10, 0), 0.82, 0.55), "dagger": (dagger, (10, 0), 0.72, 0.54),
+         "spear": (spear, (24, 0), 0.86, 0.54), "axe": (axe, (10, 0), 0.76, 0.52), "staff": (staff, (24, 0), 0.8, 0.52),
+         "bow": (bow, (BOW_U, BOW_V), 0.74, 0.55)}
 
 
-def display(kind):
-    _, grip_y, s3, s1, (lo, hi) = KINDS[kind]
-    grip = -16 + grip_y * gs.PX - 8                       # 모델 중심에서 손잡이까지
+def rects(a):
+    """두께와 빛이 같은 칸을 큰 직사각형부터 묶는다"""
+    key, left = a.h * 100 + a.lit, a.h > 0
+    while left.any():
+        best, run = (0,), np.zeros(N, int)
+        for y in range(N):
+            for x in range(N):
+                run[x] = 0 if not left[y, x] else run[x] + 1 if y and left[y - 1, x] and key[y - 1, x] == key[y, x] else 1
+            for x in range(N):
+                m = run[x]
+                for x2 in range(x, N):
+                    if not run[x2] or key[y, x2] != key[y, x]: break
+                    m = min(m, run[x2])
+                    if m * (x2 - x + 1) > best[0]: best = (m * (x2 - x + 1), x, y - m + 1, x2 + 1, y + 1)
+        _, x0, y0, x1, y1 = best
+        yield x0, y0, x1, y1
+        left[y0:y1, x0:x1] = False
 
-    def held(ry, rz, base, scale, hand):
-        z, y = math.radians(rz), math.radians(ry)
-        d = (-math.sin(z) * math.cos(y), math.cos(z), math.sin(z) * math.sin(y))
-        return {"rotation": [0, ry, rz], "translation": [round(b + q * (hand - grip * scale), 2) for b, q in zip(base, d)], "scale": [scale] * 3}
 
-    left = lambda d: {**d, "rotation": [d["rotation"][0], 90, -d["rotation"][2]]}
-    third, first = held(-90, 10, (0, 4, 0.5), s3, -4.6), held(-90, -20, (1.13, 3.2, 1.13), s1, -4.2)
-    third_left = left(third)
-    if kind == "bow":                                     # 바닐라 활 자세에서 그림을 45도 세운 만큼만 덜 돌린다
-        third = {"rotation": [-80, 260, -85], "translation": [-1, -2, 2.5], "scale": [s3] * 3}
-        third_left = {"rotation": [-80, -280, 85], "translation": [-1, -2, 2.5], "scale": [s3] * 3}
-        first = {"rotation": [0, -90, -20], "translation": [1.13, 3.2, 1.13], "scale": [s1] * 3}
-    fit = 0.46 * 120 / (hi - lo)
-    off = -((lo + hi) / 2 - 60) * gs.PX * math.sqrt(0.5)
-    flat = lambda scale, lift=0, turn=1: [round(off * scale * turn, 2), round(off * scale + lift, 2), 0]
-    return {"thirdperson_righthand": third, "thirdperson_lefthand": third_left,
-            "firstperson_righthand": first, "firstperson_lefthand": left(first),
-            "gui": {"rotation": [0, 0, -45], "translation": flat(fit), "scale": [round(fit, 3)] * 3},
-            "ground": {"rotation": [0, 0, -45], "translation": flat(0.45, 4), "scale": [0.45] * 3},
-            "fixed": {"rotation": [0, 180, 45], "translation": flat(0.62, 0, 1), "scale": [0.62] * 3}}
+def elements(a, mid):
+    """mid: 모델 가운데(8, 8)에 놓을 그림 좌표"""
+    out = []
+    uv = lambda *q: [round(n * 16 / TEX, 4) for n in q]
+    for x0, y0, x1, y1 in rects(a):
+        h, lit = a.h[y0, x0], a.lit[y0, x0]
+        shut = lambda ys, xs: bool((a.h[ys, xs] >= h).all())            # 옆 칸이 더 두꺼우면 안 보이는 면
+        t, b = TEX - y1, TEX - y0
+        f = {"south": uv(x0, t, x1, b), "north": uv(x1, t, x0, b)}
+        if x0 == 0 or not shut(slice(y0, y1), x0 - 1): f["west"] = uv(x0, t, x0 + 1, b)
+        if x1 == N or not shut(slice(y0, y1), x1): f["east"] = uv(x1 - 1, t, x1, b)
+        if y1 == N or not shut(y1, slice(x0, x1)): f["up"] = uv(x0, t, x1, t + 1)
+        if y0 == 0 or not shut(y0 - 1, slice(x0, x1)): f["down"] = uv(x0, b - 1, x1, b)
+        c = lambda x, y, z: [round(8 + (x - mid[0]) * PX, 3), round(8 + (y - mid[1]) * PX, 3), round(8 + z * PX, 3)]
+        e = {"from": c(x0, y0, -h), "to": c(x1, y1, h), "faces": {k: {"uv": q, "texture": "#glow" if lit else "#main"} for k, q in f.items()}}
+        if lit: e.update(light_emission=15, shade=False)
+        out.append(e)
+    return out
+
+
+def textures(a):
+    """main 은 정지 그림, glow 는 밝은 띠가 끝으로 흐르는 FRAMES 장"""
+    main, glow = np.zeros((TEX, TEX, 4), np.uint8), np.zeros((TEX * FRAMES, TEX, 4), np.uint8)
+    on = a.h > 0
+    pic = np.dstack([a.rgb, on * 255]).astype(np.uint8)
+    main[TEX - N:, :N] = pic[::-1]
+    for f in range(FRAMES):
+        w = 0.5 + 0.5 * np.cos(2 * np.pi * (a.u / 22 - f / FRAMES))
+        p = pic.copy()
+        p[..., :3] = np.clip(a.rgb * (1 + 0.3 * w ** 3)[..., None] + (24 * w ** 3)[..., None], 0, 255)
+        glow[f * TEX + TEX - N:(f + 1) * TEX, :N] = p[::-1]
+    return Image.fromarray(main), Image.fromarray(glow)
+
+
+def display(kind, mid, size):
+    _, (gu, gv), s3, s1 = KINDS[kind]
+    g = np.array([(gu + gv) / R2 - mid[0], (gu - gv) / R2 - mid[1], 0]) * PX     # 모델 가운데에서 잡는 자리까지
+    along = np.array([1, 1, 0]) / R2
+
+    def held(r, at, scale, hand):
+        """잡는 자리가 손 자리에 오게 민다. hand: 손에서 무기 방향으로 떨어진 거리"""
+        m = gs.rot(*r)
+        t = np.array(at) + m @ (along * hand - g * scale)
+        return {"rotation": list(r), "translation": [round(float(n), 2) for n in t], "scale": [scale] * 3}
+
+    if kind == "bow":                                    # 바닐라 활의 줌통 (-4.5, 4.5) 이 오는 자리에 맞춘다
+        old = np.array([-4.5, 4.5, 0])
+        third = held((-80, 260, -40), np.array([-1, -2, 2.5]) + gs.rot(-80, 260, -40) @ old * 0.9, s3, 0)
+        first = held((0, -90, 25), np.array([1.13, 3.2, 1.13]) + gs.rot(0, -90, 25) @ old * 0.68, s1, 0)
+    else:
+        third, first = held((0, -90, 55), (0, 4, 0.5), s3, -4.6), held((0, -90, 25), (1.13, 3.2, 1.13), s1, -4.2)
+    left = lambda d: {**d, "rotation": [d["rotation"][0], -d["rotation"][1], -d["rotation"][2]]}
+    flat = lambda px, lift=0, turn=0: {"rotation": [0, turn, 0], "translation": [0, lift, 0], "scale": [round(px / size, 3)] * 3}
+    return {"thirdperson_righthand": third, "thirdperson_lefthand": left(third), "firstperson_righthand": first, "firstperson_lefthand": left(first),
+            "gui": flat(16.5), "ground": flat(13, 3), "fixed": flat(18, 0, 180)}
 
 
 def make(job):
     """한 모델을 그려 저장하고 미리보기 그림을 돌려준다"""
     kind, tier, pull = job
-    gs.EMBER = GLOW[tier]
     name = kind + ("" if tier == TIERS[0] else f"_{tier}") + (f"_pulling_{pull - 1}" if pull else "")
-    a, b = gs.Art(), gs.Art()
-    KINDS[kind][0](a, b, tier, *([pull] if kind == "bow" else []))
-    els = gs.elements(a, False, 0) + gs.elements(b, True, gs.TW)
-    for e in els:                                         # 두 판의 텍스처를 가로로 붙였으므로 u 를 반으로
-        for f in e["faces"].values(): f["uv"][0], f["uv"][2] = round(f["uv"][0] / 2, 4), round(f["uv"][2] / 2, 4)
+    a, rest = Art(), Art()
+    KINDS[kind][0](a, tier, *([pull] if pull else []))
+    if pull: KINDS[kind][0](rest, tier)                  # 당기는 동안 흔들리지 않게 가운데는 안 당긴 활에 맞춘다
+    ys, xs = np.nonzero((rest if pull else a).h)
+    lo, hi = np.array([xs.min(), ys.min()]), np.array([xs.max(), ys.max()]) + 1
+    mid, size = (lo + hi) / 2, float(max(hi - lo)) * PX
+    els = elements(a, mid)
     coords = [n for e in els for n in e["from"] + e["to"]]
     assert -16 <= min(coords) and max(coords) <= 32, f"{name}: 큐브가 허용 범위(-16~32)를 벗어남"
-    main, glow = gs.textures(a, b)
+    main, glow = textures(a)
     tex = gs.PACK / "textures/item/weapon"
-    lit = any("light_emission" in e for e in els)
-    model = {"credit": f"정현공책RPG {name}", "texture_size": [gs.TW * 2, gs.TH], "gui_light": "front",
+    model = {"credit": f"정현공책RPG {name}", "texture_size": [TEX, TEX], "gui_light": "front",
              "textures": {"main": f"jhrpg:item/weapon/{name}", "particle": f"jhrpg:item/weapon/{name}"},
-             "elements": els, "display": display(kind)}
+             "elements": els, "display": display(kind, mid, size)}
     main.save(tex / f"{name}.png")
-    if lit:
+    if a.lit[a.h > 0].any():
         model["textures"]["glow"] = f"jhrpg:item/weapon/{name}_glow"
         glow.save(tex / f"{name}_glow.png")
-        (tex / f"{name}_glow.png.mcmeta").write_text(json.dumps({"animation": {"width": gs.TW * 2, "height": gs.TH, "frametime": 3, "interpolate": True}}), encoding="utf-8")
+        (tex / f"{name}_glow.png.mcmeta").write_text(json.dumps({"animation": {"width": TEX, "height": TEX, "frametime": 3, "interpolate": True}}), encoding="utf-8")
     write(f"models/item/weapon/{name}.json", model)
     m = lambda t: {"type": "minecraft:model", "model": f"jhrpg:item/weapon/{t}"}
     if kind != "bow": write(f"items/weapon/{name}.json", {"model": m(name)})
@@ -574,11 +558,10 @@ def make(job):
         "on_true": {"type": "minecraft:range_dispatch", "property": "minecraft:use_duration", "scale": 0.05,
                     "entries": [{"threshold": 0.65, "model": m(f"{name}_pulling_1")}, {"threshold": 0.9, "model": m(f"{name}_pulling_2")}],
                     "fallback": m(f"{name}_pulling_0")}}})
-    qs, zero = list(gs.quads(model, main, glow)), np.zeros(3)
-    views = [gs.render(qs, gs.rot(0, 0, 0), zero, (330, 640), 12.6), gs.render(qs, gs.rot(14, 42, 0), zero, (270, 640), 12.6)]
-    man = gs.mannequin(model, qs) if pull in (0, 3) else []
+    qs, bg, z = list(gs.quads(model, main, glow.crop((0, 0, TEX, TEX)))), (152, 156, 162), np.zeros(3)
+    views = [gs.render(qs, gs.rot(0, 0, 0), z, (400, 400), 10.5, bg), gs.render(qs, gs.rot(22, -38, 0), z, (360, 400), 10.5, bg)]
     r = gs.rot(8, -55, 0)
-    hold = gs.render(man, r, r @ np.array([0, -18.0, 0]) + np.array([6, 0, 0]), (420, 460), 9.5) if man else None
+    hold = gs.render(gs.mannequin(model, qs), r, r @ np.array([0, -18.0, 0]) + np.array([9, 0, 0]), (420, 400), 8, bg) if pull in (0, 3) else None
     return job, views, hold, len(els)
 
 
@@ -592,11 +575,11 @@ def main():
     kinds = sys.argv[1:] or list(KINDS)
     jobs = [(k, t, p) for k in kinds for t in TIERS for p in (range(4) if k == "bow" else (0,))]
     with ProcessPoolExecutor(6) as ex: done = {j: rest for j, *rest in ex.map(make, jobs)}
-    sheet, hold = Image.new("RGB", (4 * 600, len(kinds) * 640)), Image.new("RGB", (4 * 420, len(kinds) * 460))
+    sheet, hold = Image.new("RGB", (4 * 760, len(kinds) * 400)), Image.new("RGB", (4 * 420, len(kinds) * 400))
     for y, k in enumerate(kinds):
         for x, t in enumerate(TIERS):
-            sheet.paste(done[k, t, 0][0][0], (x * 600, y * 640)); sheet.paste(done[k, t, 0][0][1], (x * 600 + 330, y * 640))
-            hold.paste(done[k, t, 3 if k == "bow" else 0][1], (x * 420, y * 460))
+            for n, v in enumerate(done[k, t, 0][0]): sheet.paste(v, (x * 760 + n * 400, y * 400))
+            hold.paste(done[k, t, 3 if k == "bow" else 0][1], (x * 420, y * 400))
     sheet.save(gs.ROOT / "build/weapons3d.png"); hold.save(gs.ROOT / "build/weapons3d_hold.png")
     print(f"모델 {len(jobs)}개, 큐브 {min(d[2] for d in done.values())}~{max(d[2] for d in done.values())}개 -> build/weapons3d.png")
 
