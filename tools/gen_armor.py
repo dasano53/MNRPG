@@ -1,5 +1,5 @@
 """정현공책RPG 방어구 6벌(견습·순찰대·잿빛·서리·군주·혈월)을 packs/rpg 에 생성한다.
-- 갑옷·다리·신발: 입은 모습은 equipment/<세트>.json + textures/entity/equipment/humanoid[_leggings]/<세트>.png (128x64)
+- 갑옷·다리·신발: 입은 모습은 equipment/<세트>.json + textures/entity/equipment/humanoid[_leggings]/<세트>.png (256x128)
 - 투구: 머리에 쓰면 큐브로 된 입체 모델(models/item/armor/<id>_worn), 인벤토리에서는 그 모델을 작게 찍은 도트 그림
 - 아이템 정의: items/armor/<id>.json (id 는 gear.yml 의 gear)
 
@@ -17,7 +17,8 @@ from gen_accessories import ASHEN, COPPER
 from gen_items import PACK, ROOT, write_json
 from gen_weapons3d import BLOOD, BONE, FIRE, GOLD, HOT, ICE, LEAF, NAVY, NIGHT, RED, ROSE, SILVER, SOOT, STEEL, VOID, WOOD
 
-K = 2                                                            # 스킨 한 칸을 몇 도트로 그릴지
+K = 2                                                            # 스킨 한 칸을 몇 도트로 그릴지 (투구·아이템 그림)
+WORN = 4                                                         # 입은 갑옷은 무늬가 뭉개지지 않게 더 촘촘히
 BLUE = [(26, 44, 92), (40, 72, 140), (62, 108, 188), (112, 160, 226)]
 IDS = {                                                          # 투구, 갑옷, 다리, 신발
     "novice": ("novice_helm", "novice_vest", "novice_pants", "novice_boots"),
@@ -59,6 +60,43 @@ class Face:
         tone = np.where(~up, hi + 0.2, np.where(~left, hi, tone))
         self.fill(m, ramp, np.where(~down, lo - 0.3, np.where(~right, lo - 0.15, tone)))
 
+    # 재질. 도트가 크게 보이도록 무늬 하나가 2칸 안팎이다
+
+    def scales(self, m, ramp, w=2.0, h=1.5, lo=0.3, hi=0.8):
+        """아래로 겹친 비늘"""
+        row = np.floor(self.y / h); x = (self.x + row % 2 * w / 2) % w - w / 2; y = self.y - row * h
+        gap = y > h * (1 - 0.6 * (2 * x / w) ** 2) - 0.3
+        self.fill(m, ramp, np.where(gap, lo - 0.3, hi - (hi - lo) * y / h) - 0.012 * self.y)
+
+    def folds(self, m, ramp, p=2.0, lo=0.2, hi=0.6, shift=0.0):
+        """세로 주름"""
+        q = (self.x + shift + 0.25 * np.floor(self.y / 3)) % p / p
+        self.fill(m, ramp, np.where(q < 0.26, hi + 0.18, np.where(q > 0.74, lo - 0.12, (lo + hi) / 2)) - 0.012 * self.y)
+
+    def quilt(self, m, ramp, p=2.6, lo=0.35, hi=0.7):
+        """누빈 가죽: 마름모 바느질"""
+        a, b = (self.x + self.y) % p, (self.x - self.y) % p
+        self.fill(m, ramp, np.where((a < 0.5) | (b < 0.5), lo - 0.25, hi - 0.16 * (a + b) / p))
+
+    def studs(self, ramp, *at, r=0.36):
+        for x, y in at:
+            self.fill(np.hypot(self.x - x - 0.25, self.y - y - 0.3) < r + 0.1, ramp, 0); self.fill(np.hypot(self.x - x, self.y - y) < r, ramp, 1)
+
+    def line(self, ramp, tone, *pts, w=0.3):
+        """꺾은선 (금, 핏줄, 새김)"""
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            dx, dy = x1 - x0, y1 - y0; q = np.clip(((self.x - x0) * dx + (self.y - y0) * dy) / (dx * dx + dy * dy or 1), 0, 1)
+            self.fill(np.hypot(self.x - x0 - q * dx, self.y - y0 - q * dy) < w, ramp, tone)
+
+    def fur(self, y0, ramp=None):
+        """목둘레 털"""
+        jag = np.array([0.0, 0.7, 0.3, 1.0])[(np.floor(self.x * 1 + 8) % 4).astype(int)]
+        self.fill(self.y < y0 + jag, ramp or BONE, np.where(self.y > y0 + jag - 0.5, 0.35, 0.95 - 0.12 * jag))
+
+    def torn(self, y0, step=1.0, deep=1.1):
+        """해진 천 끝: 이 높이보다 위쪽 칸"""
+        return self.y < y0 - np.array([0.0, 0.8, 0.2, 1.0, 0.4])[(np.floor(self.x / step + 10) % 5).astype(int)] * deep
+
 
 def faces(img, x, y, w, h, d):
     """스킨 상자 펼침: 오른쪽·앞·왼쪽·뒤·위"""
@@ -76,77 +114,122 @@ LOOK = {
 def body(s, img):
     """갑옷 몸통과 팔"""
     main, cloth, trim, gem = LOOK[s]
-    b, arm = faces(img, 16, 16, 8, 12, 4), faces(img, 40, 16, 4, 12, 4)
-    for side, f in b.items():
+    for side, f in faces(img, 16, 16, 8, 12, 4).items():
         x, y, ax = f.x, f.y, np.abs(f.x)
         if side == "top": f.plate(ax >= 2.5, main); continue
-        fr = side in ("front", "back")
-        f.fill(y < 11.5, cloth, 0.42 - 0.02 * y)                 # 안감
-        if s == "novice":
-            f.fill((y > 7.5) & (y < 11.5) & (np.floor(x * 1) % 2 == 0), cloth, 0.55)
-            if fr:
-                f.plate((ax > (0.9 if side == "front" else -1)) & (y < 9.5), main); f.plate((y > 7) & (y < 8.5), SOOT, 0.4, 0.8)
-                if side == "front":
-                    for q in (2, 4, 6): f.fill((np.abs(y - q) < 0.4) & (ax < 1.6), trim, 0.9)
-                    f.plate((ax < 1.1) & (y > 6.9) & (y < 8.9), trim, 0.5, 0.9)
-            else: f.plate(y < 9.5, main); f.plate((y > 7) & (y < 8.5), SOOT, 0.4, 0.8)
-        elif s == "patrol":
-            f.fill(((x * 2 + y * 2).astype(int) % 2 == 0) & (y < 11.5), main, 0.35); f.fill(((x * 2 + y * 2).astype(int) % 2 != 0) & (y < 11.5), main, 0.12)   # 사슬
-            if fr:
-                f.plate((ax < 3) & (y < 11.5), cloth); f.fill((np.abs(ax - 2.7) < 0.3) & (y < 11.5), trim, 0.8)
-                f.plate((np.hypot(x, (y - 4.6)) < 1.9), trim, 0.4, 0.9); f.fill((np.hypot(x, y - 4.6) < 1.05), gem, 0.6)
-            f.plate((y > 8) & (y < 9.4), WOOD, 0.3, 0.7)
-            if side == "front": f.plate((ax < 0.9) & (y > 7.8) & (y < 9.6), GOLD, 0.5, 0.9)
-        elif s == "ash":
-            f.plate(y < 6.6 - 0.2 * ax, main); f.plate((y > 6.4) & (y < 8.9), main, 0.2, 0.55); f.plate((y > 8.8) & (y < 11.2), main, 0.15, 0.45)
-            if fr:
-                f.fill((np.abs(x) < 0.3) & (y < 9), SOOT, 0)
-                for q in (-1, 1):                                # 갈라진 틈의 불씨
-                    f.fill((np.abs(x * q - 2.4 - 0.5 * np.sign(np.sin(y * 3))) < 0.3) & (y > 2.4) & (y < 5.4), gem, 0.75)
-                f.plate(np.abs(x) + np.abs(y - 4) < 1.9, trim, 0.5, 0.95); f.fill(np.abs(x) + np.abs(y - 4) < 1.25, gem, 0.72 - 0.2 * (x + y - 4))
-        elif s == "frost":
-            f.plate(y < 7.4, main, 0.35, 0.8); f.plate((y > 7.2) & (y < 8.8), cloth, 0.5, 1); f.plate((y > 8.7) & (y < 11.5) & (ax < 9), main, 0.25, 0.6)
-            if fr:
-                f.plate((y > 0.4) & (y < 7 - 1.5 * ax), cloth, 0.4, 0.9)
-                f.fill(np.abs(y - (6.9 - 1.5 * ax)) < 0.55, trim, 0.72)
-                f.plate((ax * 1.7 + np.abs(y - 3.2) < 2.3), gem, 0.4, 0.85); f.fill((ax < 0.3) & (y > 1.6) & (y < 4), gem, 1)
-        elif s == "lord":
-            f.plate(y < 7.6, main, 0.4, 0.9); f.plate((y > 7.4) & (y < 9.2), trim, 0.35, 0.75); f.plate((y > 9) & (y < 11.5), cloth, 0.15, 0.45)
-            if fr:
-                f.fill((np.abs(y - 1.2 - 0.55 * (4 - ax)) < 0.55) & (y < 5), trim, 0.72)                       # 금빛 V 깃
-                f.fill((np.abs(ax - 2.4) < 0.35) & (y > 4) & (y < 7.4), trim, 0.5)
-                f.plate(np.hypot(x, y - 4.4) < 1.9, trim, 0.45, 0.95); f.fill(np.hypot(x, y - 4.4) < 1.25, gem, 0.75 - 0.2 * (x + y - 4.4))
-                f.plate((ax < 1.2) & (y > 7.2) & (y < 9.4), trim, 0.6, 1)
-        else:
-            f.plate(y < 7.8, main, 0.45, 0.85); f.plate((y > 7.6) & (y < 9.6), main, 0.3, 0.7); f.fill((np.abs(y - 9.4) < 0.3), trim, 0.55); f.plate((y > 9.6) & (y < 11.5), cloth, 0.1, 0.4)
-            if fr:
-                moon = (np.hypot(x, y - 4) < 2.9) & (np.hypot(x, y - 2.9) > 2.3)                                # 가슴의 붉은 초승달
-                f.fill(moon, trim, 0.62 - 0.05 * x)
-                f.fill(np.hypot(x, y - 3.2) < 1.3, gem, 0.72 - 0.22 * (x + y - 3.2))
-                for q in (-1, 1): f.fill((np.abs(x * q - 3.1 + 0.18 * y) < 0.28) & (y > 5.6) & (y < 9), trim, 0.6)
-    for side, f in arm.items():
+        front, back = side == "front", side == "back"; wide = front or back
+        if s == "novice":                                        # 누빈 가죽 조끼, 털 깃, 가죽 띠를 늘어뜨린 치마
+            f.folds(y < 11.8, cloth); f.quilt(y < 7.4, main)
+            if front:
+                f.folds((ax < 1) & (y < 7.4), cloth, 1.0)
+                for q in (-1, 1): f.line(main, 0.95, (q * 1.2, 0), (q * 1.2, 7.4), w=0.26)
+                for q in (2.4, 4.2, 6): f.line(BONE, 0.7, (-1.3, q - 0.5), (1.3, q + 0.5)); f.line(BONE, 1, (-1.3, q + 0.5), (1.3, q - 0.5))
+            if back: f.plate(np.abs(x - (y - 3.8) * 0.9) < 0.8, SOOT, 0.5, 0.9); f.studs(trim, (-1.8, 1.8), (1.8, 5.8))
+            f.plate((y > 7) & (y < 8.6), SOOT, 0.5, 0.95)
+            f.plate((y > 8.6) & (y < 11.2) & ((x + 4) % 2 < 1.55), main, 0.3, 0.75)
+            f.studs(trim, *((q, 10.2) for q in (-3.3, -1.3, 0.7, 2.7)))
+            if front: f.plate((ax < 1.1) & (y > 6.8) & (y < 8.9), trim, 0.5, 0.95); f.fill((ax < 0.5) & (np.abs(y - 7.9) < 0.5), SOOT, 0.2); f.plate((x > 1.9) & (x < 3.7) & (y > 7.6) & (y < 9.8), WOOD, 0.45, 0.95)
+            f.fur(1.1)
+        elif s == "patrol":                                      # 사슬 위에 방패 문장을 단 겉옷, 어깨에 멘 가죽 띠
+            f.scales(y < 11.8, main, 1.5, 1.0, 0.25, 0.75)
+            if wide:
+                f.folds((ax < 3) & f.torn(11.8, 1.5, 0.6), cloth, 2.0, 0.35, 0.7); f.fill((np.abs(ax - 2.75) < 0.27) & (y < 11), trim, 0.85)
+                if front:
+                    f.plate((ax < 1.9) & (y > 1.8) & (y < 6.8 - 0.5 * ax ** 1.6), trim, 0.5, 1); f.fill((ax < 1.35) & (y > 2.4) & (y < 6 - 0.6 * ax ** 1.6), gem, 0.45 + 0.35 * (x < 0))
+                    f.line(trim, 1, (0, 2.6), (0, 5.8), w=0.27); f.line(trim, 1, (-1.2, 3.7), (1.2, 3.7), w=0.27)
+                else: f.line(trim, 0.85, (0, 1), (0, 7.6), w=0.5); f.line(trim, 0.85, (-2.4, 3), (2.4, 3), w=0.5)
+                f.plate(np.abs(x * (1 if front else -1) + 3.4 - (y + 1) * 0.72) < 0.62, WOOD, 0.35, 0.8)
+            f.plate((y > 7.8) & (y < 9.3), WOOD, 0.3, 0.8); f.studs(GOLD, *((q, 8.5) for q in (-3, -1.8, 1.8, 3)))
+            if front: f.plate((ax < 1) & (y > 7.6) & (y < 9.6), GOLD, 0.5, 0.95)
+        elif s == "ash":                                         # 겹겹이 못 박은 판, 불씨가 새는 금, 해진 천
+            f.folds(f.torn(11.9), SOOT, 1.6, 0.3, 0.9)
+            for y0, y1 in ((8.4, 10.2), (6.6, 8.7), (0, 6.9)): f.plate((y > y0) & (y < y1 - 0.14 * ax ** 1.5), main, 0.25, 0.72 if y0 else 0.8)
+            f.studs(BONE, (-3.2, 7.4), (3.2, 7.4), (-3.2, 9.1), (3.2, 9.1), (-3.2, 1.2), (3.2, 1.2))
+            if front:
+                for q in (-1, 1):
+                    crack = [(q * 0.9, 4.2), (q * 1.9, 3.3), (q * 2.3, 4.4), (q * 3.4, 3.6)], [(q * 0.8, 4.6), (q * 1.5, 5.8), (q * 2.6, 6)], [(q * 2.3, 4.4), (q * 2.7, 5.2)]
+                    for c in crack: f.line(SOOT, 0, *c, w=0.52)
+                    for c in crack: f.line(gem, 0.7, *c, w=0.27)
+                f.line(gem, 0.6, (-1.6, 7.4), (-0.4, 8.2), (0.6, 7.6), (1.8, 9.2), w=0.27)
+                f.plate(ax + np.abs(y - 4) < 2.1, trim, 0.5, 0.95); f.fill(ax + np.abs(y - 4) < 1.35, gem, 0.72 - 0.2 * (x + y - 4))
+            elif back:                                           # 뼈 등줄기
+                f.line(SOOT, 0, (0, 0.5), (0, 10), w=1.1)
+                for q in range(6): f.plate((ax < 1.5 - 0.12 * q) & (np.abs(y - 1.2 - 1.6 * q) < 0.62), trim, 0.45, 0.95)
+                for q in (-1, 1): f.line(gem, 0.7, (q * 1.8, 2.4), (q * 2.6, 3.4), (q * 2.2, 4.4), (q * 3.2, 5.2), w=0.27)
+            else: f.line(gem, 0.65, (-0.6, 2.2), (0.3, 3.2), (-0.2, 4.4), (0.8, 5.6), w=0.27)
+        elif s == "frost":                                       # 털 깃, 은비늘 배, 주름진 남색 치마
+            f.folds(y < 11.8, cloth, 2.0, 0.35, 0.9); f.fill(np.abs(y - 11.3) < 0.27, main, 0.8)
+            f.scales((y > 4.5) & (y < 8.8), main, 2.0, 1.45, 0.4, 0.95); f.plate(y < 6.4 - 0.45 * np.abs(ax - 2), main, 0.4, 0.85)
+            f.plate((y > 8.4) & (y < 9.7), cloth, 0.6, 1); f.studs(gem, *((q, 9) for q in (-3, -1.6, 1.6, 3)))
+            if front:
+                for q in (-1, 1): f.line(cloth, 0.7, (q * 3.4, 2), (q * 2.6, 4.4), (q * 1.2, 5.6), w=0.27); f.line(gem, 0.5, (q * 3, 1.6), (q * 2.1, 3.8), w=0.27)
+                f.plate(ax * 1.5 + np.abs(y - 4.4) < 2.7, cloth, 0.3, 0.8); f.plate(ax * 1.7 + np.abs(y - 4.4) < 2.1, gem, 0.45, 0.9); f.fill((np.abs(x + 0.25) < 0.26) & (y > 3) & (y < 5), gem, 1)
+                f.plate(ax * 1.2 + np.abs(y - 9) < 1.3, gem, 0.5, 0.95)
+            elif back:                                           # 눈꽃 문장
+                f.plate((ax < 3) & (y > 1.8) & (y < 7.8 - 0.4 * ax), cloth, 0.4, 0.9)
+                for q in range(3):
+                    dx, dy = 2 * math.sin(q * math.pi / 3), 2 * math.cos(q * math.pi / 3); f.line(gem, 0.8, (-dx, 4.6 - dy), (dx, 4.6 + dy), w=0.3)
+                f.studs(gem, (0, 4.6), r=0.6)
+            f.fur(1.3, SILVER)
+        elif s == "lord":                                        # 금 덩굴을 새긴 가슴, 금비늘 배, 붉은 주름치마
+            f.folds(y < 11.9, cloth, 2.0, 0.15, 0.5); f.fill(np.abs(y - 11.2) < 0.3, trim, 0.7)
+            f.scales((y > 5) & (y < 9), trim, 2.0, 1.4, 0.25, 0.75); f.plate(y < 6.9 - 0.32 * np.abs(ax - 2) ** 1.4, main, 0.5, 1)
+            f.line(trim, 0.55, *((q / 2, 6.6 - 0.32 * abs(abs(q / 2) - 2) ** 1.4) for q in range(-8, 9)))
+            f.plate((y > 8.6) & (y < 10), trim, 0.35, 0.8)
+            for q in (-1, 1):
+                if wide: f.line(trim, 0.6, *((q * (2.6 + (1.5 - 0.17 * k) * math.cos(k * 0.75 + 1.2)), 3.6 + (1.7 - 0.2 * k) * math.sin(k * 0.75 + 1.2)) for k in range(9)), w=0.27)
+                f.studs(gem, (q * 2.9, 9.1))
+            if wide: f.line(trim, 0.75, (-4, 0.7), (-1.6, 0.9), (0, 2.2), (1.6, 0.9), (4, 0.7), w=0.42)
+            if front:
+                f.plate(np.hypot(x, y - 4.4) < 2, trim, 0.45, 0.95); f.fill(np.hypot(x, y - 4.4) < 1.3, gem, 0.75 - 0.2 * (x + y - 4.4)); f.plate((ax < 1.3) & (y > 8.3) & (y < 10.4), trim, 0.6, 1); f.fill((ax < 0.6) & (np.abs(y - 9.3) < 0.55), gem, 0.5)
+            elif back:                                           # 불꽃 문장
+                w = np.interp(y, [2, 3.2, 5, 6.2, 6.8], [0, 0.7, 1.6, 1.5, 0.6]); f.fill((np.abs(x + 0.4 * np.sin(y * 1.8)) < w + 0.45) & (y > 1.6) & (y < 7), trim, 0.55); f.fill((np.abs(x + 0.4 * np.sin(y * 1.8)) < w) & (y > 2) & (y < 6.6), gem, np.clip(1.15 - 0.14 * y, 0, 1))
+        else:                                                    # 갈비뼈 사이로 붉은 빛이 새는 흑갑
+            f.folds(f.torn(12), cloth, 1.7, 0.1, 0.42); f.fill(y < 10, cloth, 0.3 + 0.12 * (y > 6)); f.plate(y < 4.6, main, 0.6, 1)
+            for q in range(4):                                   # 갈비뼈
+                f.plate(np.abs(y - 5.2 - 1.35 * q - 0.16 * (4 - ax)) < 0.52, main, 0.5, 1.0)
+            f.line(main, 1, (0, 4), (0, 9.6), w=0.5)
+            if front:
+                f.fill((np.hypot(x, y - 3.8) < 3.3) & (np.hypot(x, y - 2.6) > 2.7), trim, 0.62 - 0.05 * x)
+                f.plate(np.hypot(x, y - 3) < 1.75, main, 0.5, 1); f.fill(np.hypot(x, y - 3) < 1.25, gem, 0.72 - 0.22 * (x + y - 3))
+                for q in (-1, 1): f.line(trim, 0.6, (q * 2, 1.8), (q * 3, 1.1), (q * 3.9, 1.5), w=0.27)
+            elif back:                                           # 빛나는 등줄기
+                for q in range(6): f.plate((ax < 1.35) & (np.abs(y - 1.1 - 1.55 * q) < 0.6), main, 0.7, 1); f.fill((ax < 0.55) & (np.abs(y - 1.1 - 1.55 * q) < 0.3), trim, 0.65)
+                for q in (-1, 1): f.line(trim, 0.6, (q * 1.4, 1), (q * 2.4, 2), (q * 2.2, 3.2), (q * 3.5, 4), w=0.27)
+            else: f.line(trim, 0.6, (-1, 0.8), (0, 2), (-0.4, 3), (0.9, 4.2), w=0.27)
+            f.plate((y > 9.4) & (y < 10.6), main, 0.6, 1); f.studs(trim, *((q, 9.9) for q in (-2.8, -1, 1, 2.8)))
+    for side, f in faces(img, 40, 16, 4, 12, 4).items():
         x, y, ax = f.x, f.y, np.abs(f.x)
-        if side == "top": f.plate(ax < 9, main if s != "blood" else VOID, 0.5, 0.85); continue
+        if side == "top": f.plate(ax < 9, trim if s == "lord" else main, 0.5, 0.85); f.plate((ax < 1.2) & (np.abs(y - 2) < 1.2), main, 0.6, 1); continue
         out = side != "left"                                     # 안쪽 면은 단순하게
-        f.fill(y < 11, cloth, 0.4 - 0.015 * y)
         if s == "novice":
-            f.plate(y < 3.4, main); f.plate((y > 7.4) & (y < 10.6), main, 0.2, 0.6); f.fill(np.abs(y - 8.9) < 0.3, trim, 0.7)
+            f.folds(y < 11, cloth, 1.6); f.quilt(y < 3.2, main); f.fill(np.abs(y - 3.2) < 0.3, main, 0.05); f.line(BONE, 0.9, (-2, 2.6), (2, 2.6), w=0.2)
+            f.plate((y > 7) & (y < 10.8), main, 0.25, 0.7)
+            for q in (7.8, 9, 10.1): f.line(BONE, 0.85, (-0.9, q - 0.4), (0.9, q + 0.4), w=0.26); f.line(BONE, 0.6, (-0.9, q + 0.4), (0.9, q - 0.4), w=0.26)
         elif s == "patrol":
-            f.fill(((x * 2 + y * 2).astype(int) % 2 == 0) & (y < 7.5), main, 0.35); f.fill(((x * 2 + y * 2).astype(int) % 2 != 0) & (y < 7.5), main, 0.12)
-            f.plate(y < 3.2, main, 0.5, 0.85); f.plate((y > 7) & (y < 11), WOOD, 0.3, 0.65); f.fill(np.abs(y - 7.6) < 0.3, trim, 0.7)
+            f.scales(y < 7.6, main, 1.5, 1.0, 0.25, 0.75); f.plate(y < 2, main, 0.6, 0.95); f.plate((y > 1.8) & (y < 3.6), main, 0.45, 0.8); f.studs(SILVER, (-1.3, 1), (1.3, 1), (-1.3, 2.8), (1.3, 2.8))
+            f.plate((y > 7) & (y < 11), WOOD, 0.3, 0.75); f.plate((y > 7) & (y < 8.1), cloth, 0.5, 0.9); f.studs(SILVER, (-1.1, 9.4), (0.1, 9.4), (1.3, 9.4))
         elif s == "ash":
-            f.plate(y < 2.6, main, 0.5, 0.85); f.plate((y > 2.4) & (y < 4.8), main, 0.35, 0.65); f.plate((y > 7) & (y < 11), main, 0.2, 0.6)
-            if out: f.plate(ax + np.abs(y - 2.6) < 1.5, trim, 0.6, 1); f.fill(ax + np.abs(y - 2.6) < 0.8, gem, 0.75)
-            f.fill(np.abs(y - 7.4) < 0.3, trim, 0.6)
+            f.folds(y < 7.4, SOOT, 1.4, 0.3, 0.8)
+            for y0, y1 in ((3.6, 5.4), (1.9, 3.9), (0, 2.2)): f.plate((y > y0) & (y < y1 - 0.15 * ax), main, 0.35, 0.85)
+            f.studs(BONE, (-1.4, 1), (1.4, 1), (-1.4, 4.3), (1.4, 4.3)); f.plate((y > 6.8) & (y < 11), main, 0.2, 0.7); f.fill(np.abs(y - 7.3) < 0.3, trim, 0.75)
+            f.line(gem, 0.7, (-1.4, 8.2), (-0.4, 9), (0.4, 8.4), (1.2, 10), w=0.27)
+            if out: f.plate(ax + np.abs(y - 2.5) < 1.6, trim, 0.6, 1); f.fill(ax + np.abs(y - 2.5) < 0.85, gem, 0.75)
         elif s == "frost":
-            f.plate(y < 3, main, 0.5, 0.9); f.plate((y > 2.8) & (y < 5), main, 0.3, 0.7); f.fill(np.abs(y - 4.9) < 0.3, trim, 0.6); f.plate((y > 7) & (y < 11), main, 0.3, 0.75)
-            if out: f.plate(ax * 1.6 + np.abs(y - 2.2) < 1.9, gem, 0.4, 0.9); f.fill(ax * 1.6 + np.abs(y - 9) < 1.2, gem, 0.65)
+            f.folds(y < 7.4, cloth, 1.4, 0.35, 0.8); f.scales((y > 2.4) & (y < 5.4), main, 2.0, 1.4, 0.4, 0.95); f.plate(y < 3, main, 0.5, 0.95); f.plate((y > 6.8) & (y < 11), main, 0.35, 0.8); f.plate((y > 6.8) & (y < 7.8), cloth, 0.5, 1)
+            if out:
+                for q, h in ((-1.2, 1.9), (0, 2.8), (1.2, 1.7)): f.plate(np.abs(x - q) * 2.4 + np.abs(y - 1.9) < h * 0.8, gem, 0.45, 0.95)
+                f.line(gem, 0.6, (-1.2, 10.2), (0, 8.6), (1.2, 10.2), w=0.27)
         elif s == "lord":
-            f.plate(y < 3.2, trim, 0.4, 0.85); f.plate((y > 3) & (y < 5.4), main, 0.4, 0.9); f.fill(np.abs(y - 5.3) < 0.3, trim, 0.6); f.plate((y > 7) & (y < 11), main, 0.4, 0.9); f.fill(np.abs(y - 7.4) < 0.4, trim, 0.7); f.fill(np.abs(y - 10.7) < 0.3, trim, 0.5)
-            if out: f.fill(np.hypot(x, y - 1.7) < 0.95, gem, 0.8 - 0.25 * (x + y - 1.7))
+            f.folds(y < 7.4, cloth, 1.4, 0.15, 0.45); f.scales((y > 3) & (y < 6), main, 2.0, 1.3, 0.5, 1.1); f.plate(y < 2.1, trim, 0.5, 0.95); f.plate((y > 1.9) & (y < 3.7 - 0.2 * ax), trim, 0.3, 0.75); f.fill(np.abs(y - 6) < 0.27, trim, 0.6)
+            f.plate((y > 6.8) & (y < 11), main, 0.5, 1); f.plate((y > 6.8) & (y < 7.8), trim, 0.5, 0.9); f.fill(np.abs(y - 10.7) < 0.3, trim, 0.55)
+            f.line(trim, 0.6, (-1.3, 8.6), (0, 9.8), (1.3, 8.6), w=0.27)
+            if out: f.plate(np.hypot(x, y - 1.7) < 1.35, trim, 0.6, 1); f.fill(np.hypot(x, y - 1.7) < 0.85, gem, 0.8 - 0.25 * (x + y - 1.7))
         else:
-            f.plate(y < 3, main, 0.6, 0.95); f.plate((y > 2.8) & (y < 5.2), main, 0.4, 0.8); f.fill(np.abs(y - 5.2) < 0.3, trim, 0.62); f.plate((y > 7) & (y < 11), main, 0.4, 0.85)
-            if out: f.fill((np.hypot(x, y - 2) < 1.5) & (np.hypot(x, y - 1.3) > 1.1), trim, 0.7); f.fill((np.abs(x + 0.5 * np.sin(y * 2)) < 0.3) & (y > 7.4) & (y < 10.6), trim, 0.62)
+            f.fill(y < 7.4, cloth, 0.22); f.line(cloth, 0.5, (-1, 5), (0.4, 6), (-0.2, 7.2), w=0.27)
+            for y0, y1 in ((3.5, 5.6), (1.8, 4), (0, 2.4)): f.plate((y > y0) & (y < y1 - 0.2 * ax), main, 0.6, 1); f.fill(np.abs(y - y1 + 0.2 * ax) < 0.27, trim, 0.55)
+            f.plate((y > 6.8) & (y < 11), main, 0.5, 1); f.line(trim, 0.62, (-1.3, 7.4), (-0.3, 8.4), (-0.7, 9.4), (0.5, 10.6), w=0.27); f.line(trim, 0.45, (-0.3, 8.4), (1.2, 8), w=0.27)
+            if out: f.fill((np.hypot(x, y - 1.5) < 1.4) & (np.hypot(x, y - 0.8) > 1), trim, 0.7)
 
 
 def legs(s, img):
@@ -155,21 +238,40 @@ def legs(s, img):
     for side, f in faces(img, 16, 16, 8, 12, 4).items():
         if side == "top": continue
         x, y, ax = f.x, f.y, np.abs(f.x)
-        f.fill(y > 7, cloth, 0.3); f.plate((y > 7.5) & (y < 9.6), WOOD if s in ("novice", "patrol") else main, 0.35, 0.75)
+        f.folds(y > 7, cloth, 2.0, 0.2, 0.5); f.plate((y > 7.5) & (y < 9.6), WOOD if s in ("novice", "patrol") else main, 0.35, 0.8)
+        f.studs(trim if s != "patrol" else GOLD, (-3, 8.4), (3, 8.4))
         if side == "front": f.plate((ax < 1.3) & (y > 7.2) & (y < 9.9), trim if s != "blood" else VOID, 0.5, 0.95); f.fill((ax < 0.7) & (np.abs(y - 8.5) < 0.7), gem, 0.7)
     for side, f in faces(img, 0, 16, 4, 12, 4).items():
         if side == "top": continue
-        x, y, ax = f.x, f.y, np.abs(f.x)
-        f.fill(y < 9.5, cloth, 0.36 - 0.015 * y)
-        if s == "novice":
-            f.fill((np.floor(y) % 3 == 0) & (y < 9.5), cloth, 0.5)
-            if side != "left": f.plate((y > 4.4) & (y < 7) & (ax < 1.6), main)
-        elif s == "patrol":
-            f.fill(((x * 2 + y * 2).astype(int) % 2 == 0) & (y < 5), main, 0.35); f.plate((y > 4.4) & (y < 7) & (ax < 1.8), main, 0.45, 0.9); f.plate(y < 1.6, cloth, 0.5, 0.8)
-        else:
-            f.plate(y < 3.4, main, 0.35, 0.8); f.plate((y > 3.2) & (y < 5.4), main, 0.25, 0.65); f.plate((y > 5.2) & (y < 9.2) & (ax < 1.8), main, 0.3, 0.7)
-            f.fill(np.abs(y - 3.3) < 0.3, trim, 0.55)
-            if side in ("front", "right"): f.plate(ax * 1.2 + np.abs(y - 5.6) < 1.9, trim if s != "blood" else VOID, 0.5, 0.95); f.fill(ax * 1.2 + np.abs(y - 5.6) < 1, gem, 0.72)
+        x, y, ax = f.x, f.y, np.abs(f.x); fr, out = side == "front", side == "right"
+        if s == "novice":                                        # 주름 바지에 덧댄 가죽, 허벅지 주머니
+            f.folds(y < 9.6, cloth, 1.7, 0.25, 0.6)
+            if fr: f.quilt((ax < 1.6) & (y > 3.8) & (y < 6.8), main, 2.0); f.line(BONE, 0.9, (-1.6, 3.8), (1.6, 3.8), w=0.24); f.line(BONE, 0.6, (-1.6, 6.8), (1.6, 6.8), w=0.24)
+            if out: f.plate((ax < 1.4) & (y > 1.4) & (y < 4.2), WOOD, 0.35, 0.85); f.fill((ax < 1.4) & (np.abs(y - 2.3) < 0.25), WOOD, 0); f.studs(trim, (0, 2.9))
+        elif s == "patrol":                                      # 사슬 허벅지, 못 박은 무릎판, 옆줄
+            f.folds(y < 9.6, cloth, 1.7, 0.35, 0.7); f.scales(y < 4.4, main, 1.5, 1.0, 0.25, 0.75); f.fill(np.abs(y - 4.4) < 0.27, trim, 0.8)
+            if out: f.fill((ax < 0.55) & (y > 4.4) & (y < 9.6), trim, 0.8)
+            else: f.plate((ax < 1.7) & (y > 4.8) & (y < 7.4), main, 0.45, 0.95); f.studs(SILVER, (-1, 5.9), (1, 5.9))
+        elif s == "ash":                                         # 못 박은 판을 겹친 허벅지, 금이 간 무릎
+            f.folds(y < 9.6, SOOT, 1.4, 0.3, 0.8)
+            for y0, y1 in ((5.6, 9.4), (3.2, 5.2), (1.5, 3.6), (0, 1.9)): f.plate((y > y0) & (y < y1 - 0.15 * ax) & (ax < (1.8 if y0 > 5 else 9)), main, 0.28, 0.8)
+            f.studs(BONE, (-1.4, 2.4), (1.4, 2.4), (-1.4, 4.1), (1.4, 4.1)); f.line(gem, 0.7, (-0.9, 6.8), (0.1, 7.4), (-0.3, 8.2), (0.9, 9), w=0.27)
+            if fr: f.plate(ax * 1.1 + np.abs(y - 5.4) < 1.9, trim, 0.5, 0.95); f.fill(ax * 1.1 + np.abs(y - 5.4) < 1, gem, 0.72)
+        elif s == "frost":                                       # 은비늘 허벅지, 얼음 무릎, 새긴 정강이
+            f.folds(y < 9.6, cloth, 1.4, 0.35, 0.8); f.scales(y < 5, main, 2.0, 1.45, 0.4, 0.95); f.plate((y > 5) & (y < 9.4) & (ax < 1.8), main, 0.4, 0.85)
+            f.line(gem, 0.55, (-1.2, 7.4), (0, 8.6), (1.2, 7.4), w=0.27)
+            if fr or out: f.plate(ax * 1.4 + np.abs(y - 5.3) < 2.3, gem, 0.45, 0.95); f.fill((np.abs(x + 0.25) < 0.26) & (y > 4.2) & (y < 5.8), gem, 1)
+        elif s == "lord":                                        # 금테 두른 비늘, 태양 무릎, 금 덩굴
+            f.folds(y < 9.6, cloth, 1.4, 0.15, 0.45); f.scales(y < 4.6, main, 2.0, 1.45, 0.5, 1.1); f.fill(np.abs(y - 4.4) < 0.3, trim, 0.6); f.plate((y > 4.6) & (y < 9.4) & (ax < 1.8), main, 0.5, 1)
+            f.line(trim, 0.6, (-1.1, 7.2), (0, 8.4), (1.1, 7.2), w=0.27); f.line(trim, 0.45, (0, 8.4), (0, 9.4), w=0.27)
+            if out: f.plate((ax < 1.5) & (y < 4 - ax), trim, 0.35, 0.85); f.studs(gem, (0, 1.6), r=0.55)
+            if fr: f.plate(np.hypot(x, y - 5.5) < 1.65, trim, 0.5, 1); f.fill(np.hypot(x, y - 5.5) < 0.95, gem, 0.8 - 0.25 * (x + y - 5.5))
+        else:                                                    # 붉은 빛이 새는 검은 근육판
+            f.fill(y < 9.6, cloth, 0.28)
+            for y0, y1 in ((5.4, 9.4), (3.5, 5.5), (1.8, 3.8), (0, 2.1)): f.plate((y > y0) & (y < y1 - 0.25 * ax) & (ax < (1.75 if y0 > 5 else 9)), main, 0.55, 1); f.fill((np.abs(y - y1 + 0.25 * ax) < 0.27) & (y0 < 5), trim, 0.55)
+            f.line(trim, 0.62, (-0.8, 6.6), (0.2, 7.4), (-0.4, 8.2), (0.8, 9.2), w=0.27)
+            if out: f.line(trim, 0.6, (1.2, 0.6), (0.1, 1.6), (0.7, 2.8), (-0.6, 4), w=0.27)
+            if fr: f.plate(ax * 1.2 + np.abs(y - 5.4) < 2.1, main, 0.7, 1); f.fill(ax * 1.2 + np.abs(y - 5.4) < 1.15, gem, 0.72 - 0.15 * (x + y - 5.4))
 
 
 def boots(s, img):
@@ -184,7 +286,10 @@ def boot(f, s, high):
     f.plate(y > top, main if s != "patrol" else WOOD, 0.3, 0.75); f.plate((y > top) & (y < top + 1.4), trim if s != "blood" else VOID, 0.45, 0.85)
     f.plate(y > 10.8, SOOT if s in ("novice", "patrol", "ash") else main, 0.2, 0.6)
     if s == "blood": f.fill(np.abs(y - top - 1.6) < 0.3, trim, 0.62)
-    if high: f.fill((ax + np.abs(y - 9.6) < 0.9), gem, 0.7)
+    if high:                                                     # 겹친 발등판
+        f.plate((y > 9.2) & (y < 11 - 0.25 * ax), main, 0.35, 0.8); f.plate(ax + np.abs(y - 9.4) < 1.4, trim if s != "blood" else VOID, 0.5, 1); f.fill(ax + np.abs(y - 9.4) < 0.8, gem, 0.7)
+    else:                                                        # 조임 가죽끈
+        for q in (9.4, 10.4): f.fill(np.abs(y - q) < 0.27, SOOT, 0.7); f.studs(trim, (0, q), r=0.4)
 
 
 # ── 투구 (큐브 모델). 머리는 4~12, 앞은 z 가 작은 쪽 ──
@@ -338,7 +443,8 @@ def icon(s, slot, tex, leg, h, model):
 
 def skinbox(x, y, z, w, h, d, inf, tex, uv, mirror=False):
     x0, y0, z0, x1, y1, z1 = x - inf, y - inf, z - inf, x + w + inf, y + h + inf, z + d + inf
-    cut = lambda ax, ay, aw, ah: tex[ay * K:(ay + ah) * K, ax * K:(ax + aw) * K]
+    k = tex.shape[1] // 64
+    cut = lambda ax, ay, aw, ah: tex[ay * k:(ay + ah) * k, ax * k:(ax + aw) * k]
     u, v = uv
     t = {"r": cut(u, v + d, d, h), "f": cut(u + d, v + d, w, h), "l": cut(u + d + w, v + d, d, h), "b": cut(u + 2 * d + w, v + d, w, h), "t": cut(u + d, v, w, d)}
     if mirror: t = {k: a[:, ::-1] for k, a in ({**t, "r": t["l"], "l": t["r"]}).items()}
@@ -363,20 +469,29 @@ def worn(tex, leg, model, img):
     return out
 
 
+def cloth_maps(s, k):
+    """입은 그림 두 장(갑옷·신발, 다리)을 한 칸 k 도트로"""
+    global K
+    old, K = K, k
+    tex, leg = (np.zeros((32 * k, 64 * k, 4), np.uint8) for _ in range(2))
+    body(s, tex); boots(s, tex); legs(s, leg)
+    K = old
+    return tex, leg
+
+
 def main():
     A = PACK / "textures"; views, icons = [], Image.new("RGB", (4 * 140, len(IDS) * 140), (70, 74, 84))
     for d in ("item/armor", "entity/equipment/humanoid", "entity/equipment/humanoid_leggings"): (A / d).mkdir(parents=True, exist_ok=True)
     m = lambda n: {"type": "minecraft:model", "model": f"jhrpg:item/armor/{n}"}
     for row, (s, ids) in enumerate(IDS.items()):
-        tex, leg = np.zeros((32 * K, 64 * K, 4), np.uint8), np.zeros((32 * K, 64 * K, 4), np.uint8)
-        body(s, tex); boots(s, tex); legs(s, leg)
+        tex, leg = cloth_maps(s, WORN); small = cloth_maps(s, K)
         Image.fromarray(tex).save(A / f"entity/equipment/humanoid/{s}.png"); Image.fromarray(leg).save(A / f"entity/equipment/humanoid_leggings/{s}.png")
         write_json(PACK / f"equipment/{s}.json", {"layers": {k: [{"texture": f"jhrpg:{s}"}] for k in ("humanoid", "humanoid_leggings")}})
         h = helm(s); model = h.model(ids[0]); img = Image.fromarray(h.img)
         assert all(-16 <= v <= 32 for e in h.els for v in e["from"] + e["to"]), s
         img.save(A / f"item/armor/{ids[0]}_worn.png"); write_json(PACK / f"models/item/armor/{ids[0]}_worn.json", model)
         for slot, name in enumerate(ids):
-            im = Image.fromarray(icon(s, slot, tex, leg, h, model)); im.save(A / f"item/armor/{name}.png")
+            im = Image.fromarray(icon(s, slot, *small, h, model)); im.save(A / f"item/armor/{name}.png")
             big = im.resize((128, 128), Image.NEAREST); icons.paste(big, (slot * 140 + 6, row * 140 + 6), big)
             write_json(PACK / f"models/item/armor/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"jhrpg:item/armor/{name}"}})
             write_json(PACK / f"items/armor/{name}.json", {"model": m(name) if slot else {"type": "minecraft:select", "property": "minecraft:display_context",
