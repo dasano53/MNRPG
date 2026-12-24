@@ -44,8 +44,11 @@ public final class RpgCommand implements TabExecutor {
                 case "cap" -> { if (admin) cap(sender, args); else deny(sender); }
                 case "reload" -> { if (admin) reload(sender); else deny(sender); }
                 case "town" -> {
-                    if (admin && sender instanceof Player p && args.length >= 2 && args[1].equals("build")) plugin.town().build(p);
-                    else if (admin) sender.sendMessage("사용법: /rpg town build  (마을 중심이 될 자리에 서서)");
+                    if (admin && args.length >= 2 && args[1].equals("build")) {
+                        if (sender instanceof Player p) plugin.town().build(p);
+                        else plugin.town().build(sender);
+                    }
+                    else if (admin) sender.sendMessage("사용법: /rpg town build  (마을 중심이 될 자리에 서서. 서버 창에서는 town.yml 의 자리에)");
                     else deny(sender);
                 }
                 case "enhance" -> plugin.enhanceGui().open(player(sender));

@@ -5,30 +5,24 @@
 6줄 상자 창의 제목 자리에 폰트 jhrpg:menu 의 그림 글자를 넣어 창 전체(위 메뉴 + 아래 인벤토리)를 덮는다.
 칸에는 보이지 않는 아이템(jhrpg:blank)이 놓이고, 타일 그림이 놓인 칸을 누르면 그 기능이 열린다.
 타일 배치(TILES)와 크기는 plugin 의 Menu.java 와 반드시 같아야 한다.
-판·금테·메달·문양은 다른 창과 같은 그림(emblems.py)을 쓴다. 타일은 화면 크기의 두 배로 그린다.
+판·금선·상징은 다른 창과 같은 것(emblems.py)을 쓴다. 그림은 모두 화면 크기의 두 배로 그린다.
 """
 import json
 from PIL import Image, ImageDraw
 
-from emblems import (AMETHYST, BRASS, CX, CY, EH, EW, INK, IRON, RUBY, SAPPHIRE, SYMBOLS, THEMES, WOOD,
-                     at, medal, mix, pattern, shape)
-from gen_board import HEX, J, ROOT, frame_lines, title_text
-from gen_board import WIDTH as BOARD_W
+from emblems import AMETHYST, CX, CY, EH, EW, INK, IRON, RUBY, SAPPHIRE, SYMBOLS, THEMES, WOOD, at, mix, shape
+from gen_board import HEX, J, ROOT
 
 W, H = 240, 250                 # 화면 크기. 창(176x222)보다 좌우 32, 위로 24 크다
 OX, OY = 32, 24
-FX0, FX1, FY0, FY1 = OX - 9, OX + 184, 2, OY + 221      # 틀의 바깥 선
 
 HEX |= {
     "뉴": "0000000010001000100010000FFC000000007FFF041004100410041004100410",
     "메": "0000000000123F9220922092209220F220922092209220921F92001200120012",
     "광": "000000003F840084008400870084048404047FF400000FF81004100410040FF8",
-    "닫": "000000003F84200420042007200420041F84000400001FFC1000100010000FFC",
     "마": "0000000000043F84208420842084208720842084208420841F84000400040004",
-    "문": "000000001FFC1004100410040FFC000000007FFF008010801080100010000FFC",
     "보": "0000000000001004100410041FFC100410040FFC0080008000807FFF00000000",
     "산": "000000000404040404040A070A04110420840004000410041000100010000FFC",
-    "양": "000000000E04110420872084208411070E04000400000FF81004100410040FF8",
     "을": "000000000FF81004100410040FF800007FFF000000001FFC00041FF810000FFC",
     "정": "000000003F84040404040A3C0A0411042084000400000FF81004100410040FF8",
 }
@@ -56,20 +50,22 @@ def mine(img):
     shape(img, at([(-6, -15), (3, -17), (11, -13), (15, -5), (14, 3), (10, -4), (4, -9), (-5, -12)]), *IRON)
 
 
-def cross(img):
-    for s in (1, -1):
-        shape(img, at([(-8, -6), (-6, -8), (8, 6), (6, 8)], s), *BRASS)
-
-
 # 이 화면에서만 쓰는 상징. 나머지는 emblems.py 의 SYMBOLS 를 그대로 쓴다
-EXTRA = {"castle": (castle, (62, 50, 36)), "mine": (mine, (30, 58, 66)), "cross": (cross, (70, 40, 30))}
+EXTRA = {"castle": (castle,), "mine": (mine,)}
 
 
 # ───────────────────────── 타일 ─────────────────────────
+# 규격 (그림 px, 화면 크기의 두 배): 칸 36, 타일은 칸보다 사방 2 작아서 타일 사이는 늘 4.
+# 큰 타일은 3x2칸, 작은 타일은 3x1칸 두 가지뿐이고 상징·글씨 자리가 종류마다 같다.
+CELL, GAP = 36, 2
+NAME_H = 22                     # 큰 타일 아래 이름 줄
+LIGHT, MID, DARK = (c[:3] for c in THEMES["quest"][0])
+PANEL, HEADER = THEMES["quest"][1:3]
+IVORY = (255, 246, 222)
 
-def label(img, text, cx, y, theme):
-    """16px 글자. 색은 창 제목과 같은 방식 (밝은 상아색 → 영역 색)"""
-    light, mid, _ = THEMES[theme][0]
+
+def label(img, text, cx, y, k=1):
+    """16px 글자의 k 배. 위는 상아색, 아래로 갈수록 금색"""
     x, on = 0, set()
     for c in text:
         if c != " ":
@@ -77,144 +73,123 @@ def label(img, text, cx, y, theme):
                 bits = int(HEX[c][row * 4:row * 4 + 4], 16)
                 on |= {(x + i, row) for i in range(16) if bits >> (15 - i) & 1}
         x += 8 if c == " " else 17
-    x0 = cx - x // 2
-    for a, b in {(a + p, b + q) for a, b in on for p in (-1, 0, 1) for q in (-1, 0, 1)}:
+    x0 = cx - (min(a for a, _ in on) + max(a for a, _ in on) + 1) * k // 2      # 획이 있는 곳의 가운데
+    px = {(a * k + i, b * k + j) for a, b in on for i in range(k) for j in range(k)}
+    for a, b in {(a + i, b + j) for a, b in px for i in (-1, 0, 1) for j in (-1, 0, 1)}:
         img.putpixel((x0 + a, y + b), INK)
-    for a, b in on:
-        img.putpixel((x0 + a, y + b), mix((255, 250, 236), mix(light, mid, 0.35)[:3], b / 15) + (255,))
+    for a, b in px:
+        img.putpixel((x0 + a, y + b), mix(IVORY, mix(LIGHT, MID, 0.3)[:3], b / (16 * k)) + (255,))
 
 
-def edge(img, theme):
-    """타일 테두리: 다른 창의 틀과 같은 어두운 이중선"""
-    _, mid, dark = THEMES[theme][0]
-    d = ImageDraw.Draw(img)
-    w, h = img.width - 1, img.height - 1
-    d.rectangle([0, 0, w, h], outline=INK)
-    d.rectangle([1, 1, w - 1, h - 1], outline=mix(dark, mid, 0.3)[:3] + (255,))
-    d.rectangle([2, 2, w - 2, h - 2], outline=INK)
-
-
-def big(w, h, symbol, theme, text):
-    """큰 타일: 영역 무늬 + 메달 + 상징, 아래에 이름판"""
-    (light, mid, dark), panel, header, _ = THEMES[theme]
-    draw, tint = EXTRA.get(symbol) or SYMBOLS[symbol]
-    art = Image.new("RGBA", (EW, EH), panel + (255,))
-    over = Image.new("RGBA", (EW, EH), (0, 0, 0, 0))
-    pattern(over, theme)
-    medal(over, tint, theme)
-    draw(over)
-    art.alpha_composite(over)
-    img = Image.new("RGBA", (w, h), panel + (255,))
-    cy = 32 if h < 100 else 44
-    img.paste(art.crop((CX - w // 2, max(0, CY - cy), CX - w // 2 + w, EH)), (0, max(0, cy - CY)))
-    d = ImageDraw.Draw(img)
-    y0 = h - 22
-    d.rectangle([0, y0, w, h], fill=header + (255,))
-    d.line([0, y0 - 1, w, y0 - 1], fill=INK)
-    d.line([0, y0, w, y0], fill=mix(dark, mid, 0.5)[:3] + (255,))
-    half = len(text) * 17 // 2 + 9
-    for s in (1, -1):                       # 이름 양옆의 마름모와 선
-        x = w // 2 + s * half
-        for i in range(4, 22):
-            if 3 < x + s * i < w - 3:
-                img.putpixel((x + s * i, h - 11), mix(mid, header, i / 22)[:3] + (255,))
-        shape(img, [(x - 2, h - 11), (x, h - 13), (x + 2, h - 11), (x, h - 9)], light, mid, dark)
-    label(img, text, w // 2, h - 20, theme)
-    edge(img, theme)
-    return img
-
-
-def flat(w, h, symbol, theme, text):
-    """납작한 타일: 왼쪽에 상징, 오른쪽에 이름"""
-    (_, mid, _), panel, header, _ = THEMES[theme]
-    img = Image.new("RGBA", (w, h))
-    for x in range(w):                      # 상징 쪽이 은은하게 밝다
-        ImageDraw.Draw(img).line([x, 0, x, h], fill=mix(mix(header, mid, 0.16), panel, min(1, x // 4 * 4 / (w * 0.8))) + (255,))
-    draw = (EXTRA.get(symbol) or SYMBOLS[symbol])[0]
+def icon(symbol, size=None):
+    """상징을 여백 없이 잘라 온다. size 를 주면 그 네모 안에 맞춰 줄인다"""
     ink = Image.new("RGBA", (EW, EH), (0, 0, 0, 0))
-    draw(ink)
+    (EXTRA.get(symbol) or SYMBOLS[symbol])[0](ink)
     ink = ink.crop(ink.getbbox())
-    if ink.height > h - 8:                  # 위아래 테두리에 닿지 않게 줄인다
-        ink = ink.resize((round(ink.width * (h - 8) / ink.height), h - 8), Image.Resampling.NEAREST)
-    ix = w // 2 if not text else 24 if w > 80 else 19
-    img.alpha_composite(ink, (ix - ink.width // 2, (h - ink.height) // 2))
-    if text:
-        label(img, text, (ix + 14 + w - 4) // 2, h // 2 - 8, theme)
-    edge(img, theme)
-    return img
+    if size:
+        k = size / max(ink.size)
+        ink = ink.resize((round(ink.width * k), round(ink.height * k)), Image.Resampling.LANCZOS)
+    return ink
 
 
-def profile(w, h, theme):
-    """왼쪽 첫 칸에는 플레이어 머리 아이템이 놓인다"""
-    img = Image.new("RGBA", (w, h), THEMES[theme][2] + (255,))
-    edge(img, theme)
-    mid = THEMES[theme][0][1]
+def glow(img, cx, cy, r, color, k):
+    for y in range(max(0, cy - r), min(img.height, cy + r)):
+        for x in range(max(0, cx - r), min(img.width, cx + r)):
+            q = 1 - ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 / r
+            if q > 0:
+                img.putpixel((x, y), mix(img.getpixel((x, y))[:3], color, q * k) + (255,))
+
+
+def tile(w, h, symbol, theme, text):
+    """모든 타일이 같은 판과 금선을 쓰고, 상징 뒤의 빛만 영역 색이다"""
+    w, h = w * CELL - GAP * 2, h * CELL - GAP * 2
+    img = Image.new("RGBA", (w, h))
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, 35, h - 1], fill=INK)
-    d.rectangle([1, 1, 34, h - 2], fill=THEMES[theme][1] + (255,), outline=mid)
-    label(img, "내 정보", 71, h // 2 - 8, theme)
+    for y in range(h):
+        d.line([0, y, w, y], fill=mix(mix(PANEL, MID, 0.10), PANEL, y / h) + (255,))
+    color = THEMES[theme][0][1][:3]
+    line = mix(DARK, PANEL, 0.25) + (255,)
+    if h > CELL:                            # 큰 타일: 위에 상징, 아래에 이름
+        cx, cy = w // 2, (h - NAME_H) // 2 + 1
+        glow(img, cx, cy, 40, color, 0.42)
+        d.rectangle([0, h - NAME_H, w, h], fill=HEADER + (255,))
+        d.line([0, h - NAME_H, w, h - NAME_H], fill=line)
+        label(img, text, cx, h - NAME_H + 3)
+        ink = icon(symbol)
+    else:                                   # 작은 타일: 왼쪽 네모에 상징, 오른쪽에 이름
+        cx, cy = h // 2, h // 2
+        d.rectangle([0, 0, h - 1, h], fill=HEADER + (255,))
+        box = img.crop((0, 0, h, h))
+        glow(box, cx, cy, 20, color, 0.42)
+        img.paste(box, (0, 0))
+        d.line([h, 0, h, h], fill=line)
+        label(img, text, h + (w - h) // 2, h // 2 - 8)
+        ink = icon(symbol, 24) if symbol else None
+    if ink:
+        img.alpha_composite(ink, (cx - ink.width // 2, cy - ink.height // 2))
+    d.rectangle([0, 0, w - 1, h - 1], outline=INK)
+    d.rectangle([1, 1, w - 2, h - 2], outline=line)
+    d.line([1, 1, w - 2, 1], fill=mix(DARK, MID, 0.45) + (255,))
     return img
 
 
-# 이름, 첫 칸(열, 줄), 크기(칸), 상징, 영역, 글씨 : Menu.java 의 Tile 과 같은 배치
+# 이름, 첫 칸(열, 줄), 크기(칸), 상징, 빛의 영역 색, 글씨 : Menu.java 의 Tile 과 같은 배치
+# 내 정보의 상징 자리에는 플레이어 머리 아이템이 놓인다
 TILES = [
-    ("TOWN", 0, 0, 3, 2, "castle", "quest", "마을"), ("DUNGEON", 3, 0, 3, 3, "gate", "dungeon", "던전"),
-    ("MINE", 6, 0, 3, 2, "mine", "job", "광산"), ("SHOP", 0, 2, 3, 2, "coins", "shop", "상점"),
-    ("PROFILE", 3, 3, 3, 1, None, "dungeon", None), ("ENHANCE", 6, 2, 3, 2, "anvil", "forge", "강화"),
-    ("QUEST", 0, 4, 3, 1, "scroll", "quest", "의뢰"), ("SKILL", 3, 4, 3, 1, "sword_shield", "skill", "권능"),
-    ("ACCESSORY", 6, 4, 3, 1, "gem", "jewel", "장신구"), ("CODEX", 0, 5, 2, 1, "skull", "codex", "도감"),
-    ("JOB", 2, 5, 2, 1, "tools", "job", "직업"), ("PARTY", 4, 5, 2, 1, "shield", "party", "파티"),
-    ("ART", 6, 5, 2, 1, "laurel", "quest", "문양"), ("CLOSE", 8, 5, 1, 1, "cross", "forge", None),
+    ("TOWN", 0, 0, 3, 2, "castle", "quest", "마을"),
+    ("DUNGEON", 3, 0, 3, 2, "gate", "forge", "던전"),
+    ("MINE", 6, 0, 3, 2, "mine", "job", "광산"),
+    ("QUEST", 0, 2, 3, 2, "scroll", "quest", "의뢰"),
+    ("ENHANCE", 3, 2, 3, 2, "anvil", "forge", "강화"),
+    ("SHOP", 6, 2, 3, 2, "coins", "shop", "상점"),
+    ("SKILL", 0, 4, 3, 1, "sword_shield", "skill", "권능"),
+    ("ACCESSORY", 3, 4, 3, 1, "gem", "jewel", "장신구"),
+    ("CODEX", 6, 4, 3, 1, "skull", "codex", "도감"),
+    ("JOB", 0, 5, 3, 1, "tools", "job", "직업"),
+    ("PARTY", 3, 5, 3, 1, "shield", "party", "파티"),
+    ("PROFILE", 6, 5, 3, 1, None, "quest", "내 정보"),
 ]
 
 
 # ───────────────────────── 틀 ─────────────────────────
 
 def frame():
-    """의뢰 창과 같은 갈색 판·금선 틀"""
-    theme = "quest"
-    (light, mid, dark), panel, header, _ = THEMES[theme]
-    lines = frame_lines(theme)
-    big_w = (BOARD_W - W) // 2                              # 제목 글자 함수가 440 폭 그림의 가운데에 쓴다
-    img = Image.new("RGBA", (BOARD_W, H), (0, 0, 0, 0))
+    """의뢰 창과 같은 갈색 판·금선 틀. 타일 판에서 사방 같은 여백(PAD)을 둔다"""
+    PAD, EDGE, TITLE = 12, 6, 44
+    img = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    x0, x1 = FX0 + big_w, FX1 + big_w
-    d.rectangle([x0, FY0, x1, FY1], fill=panel + (255,))
-    for i, c in enumerate(lines):
-        d.rectangle([x0 + i, FY0 + i, x1 - i, FY1 - i], outline=c)
-    y1 = OY + 9                                             # 제목 줄
-    d.rectangle([x0 + 6, FY0 + 6, x1 - 6, y1], fill=header + (255,))
-    for y, c in ((y1 + 1, INK), (y1 + 2, lines[4]), (y1 + 3, INK)):
-        d.line([x0 + 5, y, x1 - 5, y], fill=c)
-    cx, cy = BOARD_W // 2, (FY0 + 6 + y1) // 2
-    for s in (1, -1):
-        e = cx + s * 25
-        for i in range(52):
-            img.putpixel((e + s * (i + 4), cy), mix(mid, header, i / 52)[:3] + (255,))
-        shape(img, [(e - 3, cy), (e, cy - 3), (e + 3, cy), (e, cy + 3)], light, mid, dark)
-    title_text(img, "메뉴", cy, mix(light, mid, 0.35)[:3])
-    y = OY + 131                                            # 메뉴와 인벤토리 사이 장식
-    for s in (1, -1):
-        for i in range(84):
-            img.putpixel((cx + s * i, y), mix(mid, panel, i / 84)[:3] + (255,))
-    shape(img, [(cx - 5, y), (cx, y - 4), (cx + 5, y), (cx, y + 4)], light, mid, dark)
-    for row, y in enumerate((138, 156, 174, 196)):          # 인벤토리 칸
-        for c in range(9):
-            a, b = big_w + OX + 7 + c * 18, OY + y
-            d.rectangle([a, b, a + 17, b + 17], fill=(18, 14, 13, 255), outline=mix(dark, panel, 0.35 if row == 3 else 0.6)[:3] + (255,))
-    y = FY1 - 3
-    shape(img, [(cx - 3, y), (cx, y - 2), (cx + 3, y), (cx, y + 2)], light, mid, dark)
-    img = img.crop((big_w, 0, big_w + W, H)).resize((W * 2, H * 2), Image.Resampling.NEAREST)
     gx, gy = (OX + 7) * 2, (OY + 17) * 2
-    d = ImageDraw.Draw(img)
-    d.rectangle([gx - 3, gy - 3, gx + 326, gy + 218], fill=INK)
-    d.rectangle([gx - 2, gy - 2, gx + 325, gy + 217], outline=dark)
-    for name, c, r, w, h, symbol, theme, text in TILES:
-        if name == "PROFILE":
-            t = profile(w * 36, h * 36, theme)
-        else:
-            t = (big if h > 1 else flat)(w * 36, h * 36, symbol, theme, text)
-        img.paste(t, (gx + c * 36, gy + r * 36))
+    gw, gh = 9 * CELL, 6 * CELL
+    ix0, ix1 = gx - PAD, gx + gw + PAD - 1                  # 금선 안쪽
+    top = gy - PAD - TITLE
+    bottom = (OY + 214) * 2 + PAD - 1
+    gold, soft = mix(DARK, MID, 0.45) + (255,), mix(DARK, PANEL, 0.25) + (255,)
+    for i, c in enumerate((INK, mix(PANEL, MID, 0.22) + (255,), mix(PANEL, MID, 0.12) + (255,), INK, gold, gold)):
+        q = EDGE - i
+        d.rectangle([ix0 - q, top - q, ix1 + q, bottom + q], fill=PANEL + (255,), outline=c)
+    # 제목 줄
+    d.rectangle([ix0, top, ix1, gy - PAD - 1], fill=HEADER + (255,))
+    d.rectangle([ix0, gy - PAD - 2, ix1, gy - PAD - 1], fill=gold)
+    cx, cy = gx + gw // 2, top + (TITLE - 2) // 2
+    label(img, "메뉴", cx, cy - 16, 2)
+    for s in (1, -1):
+        e = cx + s * 52
+        for i in range(6, 90):
+            d.line([e + s * i, cy, e + s * i, cy + 1], fill=mix(MID, HEADER, i / 90) + (255,))
+        shape(img, [(e - 5, cy), (e, cy - 5), (e + 5, cy), (e, cy + 5)], *THEMES["quest"][0])
+    # 메뉴와 인벤토리 사이
+    y = (gy + gh + (OY + 138) * 2) // 2
+    for i in range(gw // 2):
+        for s in (1, -1):
+            img.putpixel((cx + s * i, y), mix(mix(DARK, MID, 0.3), PANEL, i / (gw / 2)) + (255,))
+    shape(img, [(cx - 4, y), (cx, y - 4), (cx + 4, y), (cx, y + 4)], *THEMES["quest"][0])
+    # 인벤토리 칸
+    for row, y in enumerate((138, 156, 174, 196)):
+        for c in range(9):
+            a, b = gx + c * CELL + 1, (OY + y) * 2 + 1
+            d.rectangle([a, b, a + 33, b + 33], fill=(17, 13, 12, 255), outline=soft if row == 3 else mix(DARK, PANEL, 0.6) + (255,))
+    for _, c, r, w, h, symbol, theme, text in TILES:
+        img.paste(tile(w, h, symbol, theme, text), (gx + c * CELL + GAP, gy + r * CELL + GAP))
     return img
 
 

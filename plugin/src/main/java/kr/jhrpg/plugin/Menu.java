@@ -34,20 +34,18 @@ import static kr.jhrpg.plugin.Weapons.line;
 public final class Menu implements Listener, CommandExecutor {
     /** 첫 칸(열, 줄)과 크기(칸). command 가 없는 타일은 click 에서 따로 처리한다. */
     enum Tile {
-        TOWN(0, 0, 3, 2, "마을", "준비 중입니다", null),
-        DUNGEON(3, 0, 3, 3, "던전", "던전을 골라 입장한다", null),
+        TOWN(0, 0, 3, 2, "마을", "광장으로 이동한다", null),
+        DUNGEON(3, 0, 3, 2, "던전", "던전을 골라 입장한다", null),
         MINE(6, 0, 3, 2, "광산", "준비 중입니다", null),
-        SHOP(0, 2, 3, 2, "상점", "골드로 물건을 산다", "shop"),
-        PROFILE(3, 3, 3, 1, "내 정보", "누르면 채팅에 자세히", "rpg"),
-        ENHANCE(6, 2, 3, 2, "강화", "손에 든 장비를 강화한다", "enhance"),
-        QUEST(0, 4, 3, 1, "의뢰", "의뢰를 받고 보상을 받는다", "quest"),
-        SKILL(3, 4, 3, 1, "권능", "권능을 칸에 장착한다", "skill"),
-        ACCESSORY(6, 4, 3, 1, "장신구", "반지·목걸이·귀걸이를 낀다", "accessory"),
-        CODEX(0, 5, 2, 1, "도감", "처치한 몬스터와 보너스", "codex"),
-        JOB(2, 5, 2, 1, "직업", "채광·낚시 레벨", "job"),
-        PARTY(4, 5, 2, 1, "파티", "파티를 만들고 초대한다", "party"),
-        ART(6, 5, 2, 1, "큰 문양", "켜면 긴 창에도 문양이 나온다", null),
-        CLOSE(8, 5, 1, 1, "닫기", null, null);
+        QUEST(0, 2, 3, 2, "의뢰", "의뢰를 받고 보상을 받는다", "quest"),
+        ENHANCE(3, 2, 3, 2, "강화", "손에 든 장비를 강화한다", "enhance"),
+        SHOP(6, 2, 3, 2, "상점", "골드로 물건을 산다", "shop"),
+        SKILL(0, 4, 3, 1, "권능", "권능을 칸에 장착한다", "skill"),
+        ACCESSORY(3, 4, 3, 1, "장신구", "반지·목걸이·귀걸이를 낀다", "accessory"),
+        CODEX(6, 4, 3, 1, "도감", "처치한 몬스터와 보너스", "codex"),
+        JOB(0, 5, 3, 1, "직업", "채광·낚시 레벨", "job"),
+        PARTY(3, 5, 3, 1, "파티", "파티를 만들고 초대한다", "party"),
+        PROFILE(6, 5, 3, 1, "내 정보", "누르면 채팅에 자세히", "rpg");
 
         final int col, row, width, height;
         final String title, tip, command;
@@ -134,12 +132,11 @@ public final class Menu implements Listener, CommandExecutor {
             out.add(Weapons.DIVIDER);
             out.addAll(Gear.statLines(plugin.gear().stats(p)));
         }
-        if (tile == Tile.ART) {
+        out.add(line(tile.tip, NamedTextColor.GRAY));
+        if (tile == Tile.PROFILE) { // 글이 그림과 겹치는 화면(GUI 배율 4)에서 끈다
             boolean on = plugin.ui().largeArt(p);
-            out.add(line(on ? "지금 켜짐" : "지금 꺼짐", on ? NamedTextColor.GREEN : NamedTextColor.WHITE));
+            out.add(line("Shift+클릭: 긴 창의 큰 문양 " + (on ? "끄기" : "켜기"), NamedTextColor.GRAY));
         }
-        if (tile.tip != null) out.add(line(tile.tip, NamedTextColor.GRAY));
-        if (tile == Tile.ART) out.add(line("글이 그림과 겹쳐 보이면 끄세요 (GUI 배율 4)", NamedTextColor.GRAY));
         return out;
     }
 
@@ -153,7 +150,8 @@ public final class Menu implements Listener, CommandExecutor {
         if (e.getClickedInventory() != holder.inventory || !(e.getWhoClicked() instanceof Player p)) return;
         if (!e.isLeftClick() && !e.isRightClick()) return;
         var tile = Tile.at(e.getSlot());
-        if (tile != null) p.getScheduler().run(plugin, t -> click(p, holder.inventory, tile), null); // 클릭 처리 중에는 창을 닫거나 열 수 없다
+        boolean shift = e.isShiftClick();
+        if (tile != null) p.getScheduler().run(plugin, t -> click(p, holder.inventory, tile, shift), null); // 클릭 처리 중에는 창을 닫거나 열 수 없다
     }
 
     @EventHandler
@@ -161,22 +159,24 @@ public final class Menu implements Listener, CommandExecutor {
         if (e.getView().getTopInventory().getHolder(false) instanceof Holder) e.setCancelled(true);
     }
 
-    private void click(Player p, Inventory inv, Tile tile) {
+    private void click(Player p, Inventory inv, Tile tile, boolean shift) {
         if (!p.getOpenInventory().getTopInventory().equals(inv)) return; // 두 번 누른 경우
+        if (tile == Tile.PROFILE && shift) {
+            plugin.ui().setLargeArt(p, !plugin.ui().largeArt(p));
+            fill(p, inv);
+            p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
+            return;
+        }
         switch (tile) {
-            case TOWN, MINE -> {
+            case MINE -> {
                 p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
                 p.sendMessage(line(tile.title + "은 준비 중입니다.", NamedTextColor.GRAY));
-            }
-            case ART -> {
-                plugin.ui().setLargeArt(p, !plugin.ui().largeArt(p));
-                fill(p, inv);
-                p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
             }
             default -> {
                 p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
                 p.closeInventory();
-                if (tile == Tile.DUNGEON) plugin.town().openDungeons(p);
+                if (tile == Tile.TOWN) plugin.town().travel(p);
+                else if (tile == Tile.DUNGEON) plugin.town().openDungeons(p);
                 else if (tile.command != null) p.performCommand("jhrpg:" + tile.command);
             }
         }
