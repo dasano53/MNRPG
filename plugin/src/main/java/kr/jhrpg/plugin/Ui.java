@@ -8,10 +8,13 @@ import io.papermc.paper.registry.data.dialog.action.DialogAction;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.object.ObjectContents;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -29,7 +32,7 @@ public final class Ui {
     /** 버튼 하나는 한 번만, 창을 띄워 두고 10분 안에만 누를 수 있다 (오래된 창의 버튼으로 두 번 사는 것 방지) */
     private static final ClickCallback.Options ONCE = ClickCallback.Options.builder()
             .uses(1).lifetime(Duration.ofMinutes(10)).build();
-    private static final int TEXT_WIDTH = 300;
+    private static final int TEXT_WIDTH = 380;
 
     private final JhRpgPlugin plugin;
 
@@ -72,6 +75,19 @@ public final class Ui {
         return b.build();
     }
 
+    /** 진행도 막대. 조금이라도 진행했으면 한 칸은 채우고, 다 채우기 전에는 끝 칸을 비워 둔다. */
+    static Component bar(int now, int max, int cells, TextColor filled, TextColor empty) {
+        int n = now <= 0 ? 0 : now >= max ? cells : Math.clamp((long) now * cells / max, 1, cells - 1);
+        return Component.empty()
+                .append(Component.text("■".repeat(n), filled))
+                .append(Component.text("■".repeat(cells - n), empty));
+    }
+
+    /** 글자 크기로 그려지는 아이템 그림. item 은 마크 아이템 그림 이름. */
+    static Component sprite(String item) {
+        return Component.object(ObjectContents.sprite(Key.key("items"), Key.key("item/" + item))).color(NamedTextColor.WHITE);
+    }
+
     static Component lines(List<Component> lines) {
         return Component.join(JoinConfiguration.newlines(), lines);
     }
@@ -80,18 +96,20 @@ public final class Ui {
 
     /**
      * 창을 띄운다. 버튼이 없으면 알림 창(확인 버튼 하나).
+     * @param medal 문양의 메달 안에 놓을 아이템 (없으면 null)
      * @param back 닫기 버튼을 눌렀을 때 할 일 (null 이면 그냥 닫힘, 아니면 "뒤로" 버튼)
      */
-    public void show(Player p, String title, List<? extends DialogBody> body, List<? extends DialogInput> inputs,
-                     List<ActionButton> buttons, int columns, Consumer<Player> back) {
+    void show(Player p, Board.Art art, ItemStack medal, List<? extends DialogBody> body, List<? extends DialogInput> inputs,
+              List<ActionButton> buttons, int columns, Consumer<Player> back) {
+        var frame = Board.frame(art, medal, body, inputs, buttons.size(), columns);
         var exit = back == null
                 ? ActionButton.builder(Component.text("닫기")).width(120).build()
                 : button(Component.text("◀ 뒤로"), List.of(), 120, back);
-        var base = DialogBase.builder(Component.text(title))
+        var base = DialogBase.builder(frame.title())
                 .canCloseWithEscape(true)
                 .pause(false)
                 .afterAction(DialogBase.DialogAfterAction.CLOSE)
-                .body(body)
+                .body(frame.body())
                 .inputs(inputs)
                 .build();
         var type = buttons.isEmpty() ? DialogType.notice(exit)
@@ -99,14 +117,15 @@ public final class Ui {
         p.showDialog(Dialog.create(f -> f.empty().base(base).type(type)));
     }
 
-    public void show(Player p, String title, List<? extends DialogBody> body, List<ActionButton> buttons, int columns, Consumer<Player> back) {
-        show(p, title, body, List.of(), buttons, columns, back);
+    void show(Player p, Board.Art art, List<? extends DialogBody> body, List<ActionButton> buttons, int columns, Consumer<Player> back) {
+        show(p, art, null, body, List.of(), buttons, columns, back);
     }
 
     /** 예/아니오 창 */
-    public void confirm(Player p, String title, List<? extends DialogBody> body,
-                        Component yes, Consumer<Player> onYes, Component no, Consumer<Player> onNo) {
-        var base = DialogBase.builder(Component.text(title)).canCloseWithEscape(true).pause(false).body(body).build();
+    void confirm(Player p, Board.Art art, List<? extends DialogBody> body,
+                 Component yes, Consumer<Player> onYes, Component no, Consumer<Player> onNo) {
+        var frame = Board.frame(art, null, body, List.of(), 0, 1); // 예/아니오 버튼은 창 아래쪽에 따로 놓인다
+        var base = DialogBase.builder(frame.title()).canCloseWithEscape(true).pause(false).body(frame.body()).build();
         var type = DialogType.confirmation(button(yes, List.of(), 120, onYes), button(no, List.of(), 120, onNo));
         p.showDialog(Dialog.create(f -> f.empty().base(base).type(type)));
     }

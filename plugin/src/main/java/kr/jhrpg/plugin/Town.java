@@ -16,7 +16,6 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.io.File;
@@ -218,10 +217,10 @@ public final class Town implements Listener {
                     Weapons.line("보상 " + d.rewards().gold() + "G, 경험치 " + d.rewards().exp() + " 외", NamedTextColor.GRAY),
                     Weapons.line(ok ? "누르면 입장" : "레벨이 부족합니다", ok ? NamedTextColor.YELLOW : NamedTextColor.RED));
             var id = d.id();
-            buttons.add(plugin.ui().button(Weapons.line(d.name() + "  Lv." + d.minLevel(), ok ? NamedTextColor.GOLD : NamedTextColor.DARK_GRAY),
+            buttons.add(plugin.ui().button(Weapons.line(d.name() + "  Lv." + d.minLevel(), ok ? NamedTextColor.GOLD : NamedTextColor.GRAY),
                     tip, 200, pl -> plugin.dungeons().enter(pl, id)));
         }
-        plugin.ui().show(p, "던전 안내", List.of(Ui.text(
+        plugin.ui().show(p, Board.Art.DUNGEONS, List.of(Ui.text(
                 Weapons.line("파티장이 입장하면 파티원도 함께 들어갑니다.", NamedTextColor.GRAY))), buttons, 1, null);
     }
 

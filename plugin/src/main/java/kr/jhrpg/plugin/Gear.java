@@ -200,7 +200,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             body.add(slotBody(slot, worn));
             int owned = owned(p, slot).size();
             var label = Weapons.line(slot.displayName + (worn == null ? " 끼우기" : " 바꾸기"),
-                            worn == null && owned == 0 ? NamedTextColor.DARK_GRAY : NamedTextColor.YELLOW)
+                            worn == null && owned == 0 ? NamedTextColor.GRAY : NamedTextColor.YELLOW)
                     .append(Weapons.line("  (" + owned + ")", NamedTextColor.GRAY));
             buttons.add(plugin.ui().button(label, List.of(Weapons.line("인벤토리에 있는 " + slot.displayName + " " + owned + "개", NamedTextColor.GRAY)),
                     120, pl -> openSlot(pl, slot)));
@@ -208,9 +208,9 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         var total = new ArrayList<Component>();
         total.add(Weapons.line("장비 능력치 합계 (방어구·장신구·도감)", NamedTextColor.GOLD));
         var stats = statLines(stats(p));
-        total.addAll(stats.isEmpty() ? List.of(Weapons.line("장비 능력치가 없습니다.", NamedTextColor.GRAY)) : stats);
+        total.addAll(stats.isEmpty() ? List.of(Weapons.line("장비 능력치가 없습니다.", NamedTextColor.GRAY)) : List.of(oneLine(stats)));
         body.add(Ui.text(total));
-        plugin.ui().show(p, "장신구", body, buttons, ACCESSORY_SLOTS.size(), null);
+        plugin.ui().show(p, Board.Art.ACCESSORY, body, buttons, ACCESSORY_SLOTS.size(), null);
     }
 
     private void openSlot(Player p, Slot slot) {
@@ -225,7 +225,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             equip(pl, slot, index, item);
             open(pl);
         })));
-        plugin.ui().show(p, slot.displayName, List.of(slotBody(slot, worn), Ui.text(owned.isEmpty()
+        plugin.ui().show(p, Board.Art.valueOf(slot.name()), List.of(slotBody(slot, worn), Ui.text(owned.isEmpty()
                         ? Weapons.line("인벤토리에 " + slot.displayName + " 종류가 없습니다.", NamedTextColor.GRAY)
                         : Weapons.line("끼울 " + slot.displayName + " 종류를 고르세요. 마우스를 올리면 능력치가 보입니다.", NamedTextColor.GRAY))),
                 buttons, 1, this::open);
@@ -239,8 +239,12 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         }
         var lines = new ArrayList<Component>();
         lines.add(Weapons.line(slot.displayName + ": ", NamedTextColor.GRAY).append(worn.getItemMeta().displayName()));
-        lines.addAll(statLines(itemStats(worn)));
+        lines.add(oneLine(statLines(itemStats(worn))));
         return Ui.item(worn, lines);
+    }
+
+    private static Component oneLine(List<Component> parts) {
+        return Component.join(net.kyori.adventure.text.JoinConfiguration.separator(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)), parts);
     }
 
     /** 인벤토리에 있는 이 부위 장신구: 인벤토리 칸 번호 → 그때의 아이템 */

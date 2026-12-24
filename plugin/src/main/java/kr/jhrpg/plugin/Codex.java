@@ -1,12 +1,11 @@
 package kr.jhrpg.plugin;
 
-import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import kr.jhrpg.plugin.DungeonConfig.MobDef;
 import kr.jhrpg.plugin.GearConfig.Stats;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -16,7 +15,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
@@ -133,30 +131,28 @@ public final class Codex implements Listener, CommandExecutor {
         head.add(Weapons.line("일반 몬스터 " + rules.kills() + "마리, 보스 " + rules.bossKills() + "번 처치로 완성", NamedTextColor.GRAY));
         head.addAll(Gear.statLines(bonus(p)));
         body.add(Ui.text(head));
+        var buttons = new ArrayList<ActionButton>();
         for (var mob : cfg().mobs().values()) {
             int n = counts.getOrDefault(mob.id(), 0), need = need(mob);
-            var desc = new ArrayList<Component>();
-            ItemStack icon;
+            var tip = new ArrayList<Component>();
+            Component label;
             if (n == 0) {
-                icon = ItemStack.of(Material.GRAY_DYE);
-                icon.editMeta(m -> m.displayName(Weapons.line("???", NamedTextColor.DARK_GRAY)));
-                desc.add(Weapons.line("??? — 아직 만나지 못한 몬스터", NamedTextColor.DARK_GRAY));
-                desc.add(Weapons.line("출현: " + where(mob), NamedTextColor.GRAY));
+                label = Ui.sprite("gray_dye").append(Weapons.line(" ???", NamedTextColor.GRAY));
+                tip.add(Weapons.line("아직 만나지 못한 몬스터", NamedTextColor.GRAY));
             } else {
-                var egg = Material.matchMaterial(mob.type().name() + "_SPAWN_EGG");
-                icon = ItemStack.of(egg == null ? Material.BOOK : egg);
                 boolean complete = n >= need;
-                if (complete) icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
                 var title = mob.name() + (mob.boss() != null ? " (보스)" : "");
-                icon.editMeta(m -> m.displayName(Weapons.line(title, complete ? NamedTextColor.GOLD : NamedTextColor.WHITE)));
-                desc.add(Weapons.line(title, complete ? NamedTextColor.GOLD : NamedTextColor.WHITE)
-                        .append(Weapons.line("   처치 " + Math.min(n, need) + " / " + need, complete ? NamedTextColor.GREEN : NamedTextColor.YELLOW)));
-                desc.add(Weapons.line("체력 " + (int) mob.hp() + " · 출현: " + where(mob), NamedTextColor.GRAY));
-                if (complete) desc.add(Weapons.line("완성! 보너스 적용 중", NamedTextColor.GOLD));
+                label = Ui.sprite(mob.type().getKey().getKey() + "_spawn_egg")
+                        .append(Weapons.line(" " + title, complete ? NamedTextColor.GOLD : NamedTextColor.WHITE))
+                        .append(Weapons.line("  " + Math.min(n, need) + "/" + need, complete ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+                tip.add(Weapons.line(title, NamedTextColor.GOLD));
+                tip.add(Weapons.line("체력 " + (int) mob.hp(), NamedTextColor.WHITE));
+                if (complete) tip.add(Weapons.line("완성! 보너스 적용 중", NamedTextColor.GREEN));
             }
-            body.add(Ui.item(icon, desc));
+            tip.add(Weapons.line("출현: " + where(mob), NamedTextColor.GRAY));
+            buttons.add(plugin.ui().button(label, tip, 200, this::open));
         }
-        plugin.ui().show(p, "몬스터 도감", body, List.of(), 1, null);
+        plugin.ui().show(p, Board.Art.CODEX, body, buttons, 2, null);
     }
 
     /** 이 몬스터가 나오는 사냥터·던전 이름들 */
