@@ -33,19 +33,22 @@ gear:
   lord_plate:    {name: 군주의 흉갑,   slot: CHEST, material: NETHERITE_CHESTPLATE, level: 18, hp: 28, defense: 0.13, attack: 0.06}
   lord_legs:     {name: 군주의 다리갑옷, slot: LEGS, material: NETHERITE_LEGGINGS,  level: 18, hp: 21, defense: 0.1, attack: 0.05}
   lord_boots:    {name: 군주의 철화,   slot: FEET,  material: NETHERITE_BOOTS,      level: 18, hp: 9, defense: 0.06, attack: 0.03}
-  # ── 장신구 ──
-  copper_ring:   {name: 구리 반지,     slot: RING,     material: GOLD_NUGGET,          attack: 0.03}
-  ember_ring:    {name: 잿불 반지,     slot: RING,     material: GOLD_NUGGET, level: 5, attack: 0.06, crit: 0.02}
-  wind_pendant:  {name: 바람결 목걸이, slot: NECKLACE, material: AMETHYST_SHARD,       hp: 6}
-  ash_pendant:   {name: 잿빛 목걸이,   slot: NECKLACE, material: AMETHYST_SHARD, level: 5, hp: 10, defense: 0.03}
-  glass_earring: {name: 유리 귀걸이,   slot: EARRING,  material: PRISMARINE_CRYSTALS,  crit: 0.03}
-  ember_earring: {name: 잿불 귀걸이,   slot: EARRING,  material: PRISMARINE_CRYSTALS, level: 5, crit: 0.05, attack: 0.02}
-  frost_ring:    {name: 서릿결 반지,   slot: RING,     material: GOLD_NUGGET, level: 10, attack: 0.09, crit: 0.03}
-  frost_pendant: {name: 서리관 목걸이, slot: NECKLACE, material: AMETHYST_SHARD, level: 10, hp: 16, defense: 0.04}
-  frost_earring: {name: 서릿결 귀걸이, slot: EARRING,  material: PRISMARINE_CRYSTALS, level: 10, crit: 0.07, attack: 0.03}
-  lord_ring:     {name: 군주의 반지,   slot: RING,     material: GOLD_NUGGET,          level: 18, attack: 0.13, crit: 0.04}
-  lord_earring:  {name: 군주의 귀걸이, slot: EARRING,  material: PRISMARINE_CRYSTALS,  level: 18, crit: 0.09, attack: 0.05}
-  heart_pendant: {name: 숲의 심장,     slot: NECKLACE, material: AMETHYST_SHARD,       level: 18, hp: 26, defense: 0.05}
+  # ── 장신구 (tier: 아래 weapon-tiers 의 등급. 레벨과 이름 색이 등급을 따른다. 그림은 리소스팩 accessory/<id>, tools/gen_accessories.py) ──
+  copper_ring:   {name: 구리 반지,     tier: novice, slot: RING,     material: GOLD_NUGGET,         attack: 0.03}
+  wind_pendant:  {name: 바람결 목걸이, tier: novice, slot: NECKLACE, material: AMETHYST_SHARD,      hp: 6}
+  glass_earring: {name: 유리 귀걸이,   tier: novice, slot: EARRING,  material: PRISMARINE_CRYSTALS, crit: 0.03}
+  ember_ring:    {name: 잿불 반지,     tier: ash,    slot: RING,     material: GOLD_NUGGET,         attack: 0.06, crit: 0.02}
+  ash_pendant:   {name: 잿빛 목걸이,   tier: ash,    slot: NECKLACE, material: AMETHYST_SHARD,      hp: 10, defense: 0.03}
+  ember_earring: {name: 잿불 귀걸이,   tier: ash,    slot: EARRING,  material: PRISMARINE_CRYSTALS, crit: 0.05, attack: 0.02}
+  frost_ring:    {name: 서릿결 반지,   tier: frost,  slot: RING,     material: GOLD_NUGGET,         attack: 0.09, crit: 0.03}
+  frost_pendant: {name: 서리관 목걸이, tier: frost,  slot: NECKLACE, material: AMETHYST_SHARD,      hp: 16, defense: 0.04}
+  frost_earring: {name: 서릿결 귀걸이, tier: frost,  slot: EARRING,  material: PRISMARINE_CRYSTALS, crit: 0.07, attack: 0.03}
+  lord_ring:     {name: 군주의 반지,   tier: lord,   slot: RING,     material: GOLD_NUGGET,         attack: 0.13, crit: 0.04}
+  heart_pendant: {name: 숲의 심장,     tier: lord,   slot: NECKLACE, material: AMETHYST_SHARD,      hp: 26, defense: 0.05}
+  lord_earring:  {name: 군주의 귀걸이, tier: lord,   slot: EARRING,  material: PRISMARINE_CRYSTALS, crit: 0.09, attack: 0.05}
+  blood_ring:    {name: 혈월의 반지,   tier: blood,  slot: RING,     material: GOLD_NUGGET,         attack: 0.18, crit: 0.06}
+  blood_pendant: {name: 혈월의 목걸이, tier: blood,  slot: NECKLACE, material: AMETHYST_SHARD,      hp: 40, defense: 0.07}
+  blood_earring: {name: 혈월의 귀걸이, tier: blood,  slot: EARRING,  material: PRISMARINE_CRYSTALS, crit: 0.13, attack: 0.08}
 
 # 무기 승급·제작 재료. from 은 아이템 설명에 나오는 얻는 곳. 그림은 리소스팩 core/<id> (tools/gen_items.py)
 # 드롭은 dungeons.yml 의 {item: core, id: <재료 id>}
@@ -77,6 +80,14 @@ weapon-tiers:
     gold: 40000
     color: "#ff3355"
     names: {AXE: 대낫}
+
+# 장신구가 그 등급으로 올라올 때 드는 재료·골드. 같은 부위의 아래 등급 장신구를 손에 들고 올린다.
+# 무기처럼 강화 창(/강화)에서 승급하고, craft 등급은 제작 창(/제작)에서 만든다.
+accessory-costs:
+  ash:   {cost: {ash: 2}, gold: 500}
+  frost: {cost: {frost: 3}, gold: 1500}
+  lord:  {cost: {lord: 4}, gold: 4000}
+  blood: {cost: {lord: 10, frost_crown: 1, ember_heart: 1, stone_heart: 1}, gold: 15000}
 
 # 상점 (/상점). 위에서부터 차례로 칸에 놓인다.
 # item: protect_scroll | skill_card:<등급> | gear:<장비 id> | weapon:<무기 종류> | <바닐라 아이템 이름>

@@ -10,6 +10,7 @@ import kr.jhrpg.plugin.GearConfig.Slot;
 import kr.jhrpg.plugin.GearConfig.Stats;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
@@ -63,12 +64,13 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().build());
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay()
                 .addHiddenComponents(DataComponentTypes.UNBREAKABLE, DataComponentTypes.ATTRIBUTE_MODIFIERS).build());
+        if (def.slot().accessory()) item.setData(DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key("jhrpg:accessory/" + def.id()));
         item.editMeta(meta -> meta.setUnbreakable(true));
         var cfg = plugin.config();
         var enh = plugin.weapons().enhancement(item);
         int total = Weapons.total(enh);
         item.editMeta(meta -> {
-            var name = Component.text(def.name(), NamedTextColor.GOLD);
+            var name = Component.text(def.name(), def.tier() == null ? NamedTextColor.GOLD : TextColor.color(def.tier().color()));
             if (total > 0) name = name.append(Component.text(" +" + total, NamedTextColor.YELLOW));
             meta.displayName(name.decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
             var lore = new ArrayList<Component>();
@@ -82,6 +84,12 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             lore.addAll(plugin.weapons().enhanceLines(enh, cfg.gearNodeEffects()));
             meta.lore(lore);
         });
+    }
+
+    /** 강화 수치를 남긴 채 다음 등급 장신구로 바꾼다 */
+    void promote(ItemStack item, GearDef next) {
+        item.editPersistentDataContainer(pdc -> pdc.set(gearKey, PersistentDataType.STRING, next.id()));
+        plugin.weapons().refund(item);
     }
 
     static java.util.List<Component> statLines(Stats s) {
@@ -243,7 +251,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         return Ui.item(worn, lines);
     }
 
-    private static Component oneLine(List<Component> parts) {
+    static Component oneLine(List<Component> parts) {
         return Component.join(net.kyori.adventure.text.JoinConfiguration.separator(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)), parts);
     }
 
@@ -276,6 +284,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         var old = acc.put(slot, one);
         saveAccessories(p, acc);
         if (old != null) {
+            refresh(old);
             for (var left : inv.addItem(old).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
         }
         p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 1.2f);
@@ -290,6 +299,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             return;
         }
         saveAccessories(p, acc);
+        refresh(worn);
         p.getInventory().addItem(worn);
         p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1f, 0.8f);
     }

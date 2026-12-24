@@ -131,44 +131,41 @@ public final class EnhanceGui {
                 enhance(pl, node, Boolean.TRUE.equals(view.getBoolean("scroll")));
             }));
         }
-        var tier = plugin.weapons().of(item) == null ? null : plugin.weapons().next(plugin.weapons().tier(item));
-        if (tier != null) {
-            var missing = plugin.weapons().missing(p, tier);
-            buttons.add(plugin.ui().button(line("승급 ▶ " + tier.name(), missing == null ? TextColor.color(tier.color()) : NamedTextColor.GRAY),
-                    promoteTip(p, item, tier), 134, this::promote));
+        var up = plugin.weapons().upgrade(item);
+        if (up != null && !up.tier().craft()) {
+            var missing = plugin.weapons().missing(p, up.tier());
+            buttons.add(plugin.ui().button(line("승급 ▶ " + up.to(), missing == null ? TextColor.color(up.tier().color()) : NamedTextColor.GRAY),
+                    promoteTip(p, up), 134, this::promote));
         }
-        if (plugin.weapons().of(item) != null) buttons.addAll(craftButton());
+        if (up != null) buttons.addAll(craftButton());
         plugin.ui().show(p, Board.Art.FORGE_ITEM, item, body, inputs, buttons, nodes, null);
     }
 
     /** 최종 무기 제작 창으로 가는 버튼 (제작 등급이 있을 때만) */
     private List<ActionButton> craftButton() {
         var tier = plugin.craft().tier();
-        return tier == null ? List.of() : List.of(plugin.ui().button(line(tier.name() + " 무기 제작", TextColor.color(tier.color())),
-                List.of(line("보스 재료를 모아 최종 무기를 만듭니다.", NamedTextColor.GRAY)), 134, plugin.craft()::open));
+        return tier == null ? List.of() : List.of(plugin.ui().button(line(tier.name() + " 장비 제작", TextColor.color(tier.color())),
+                List.of(line("보스 재료를 모아 최종 무기·장신구를 만듭니다.", NamedTextColor.GRAY)), 134, plugin.craft()::open));
     }
 
     // ── 승급 ──
 
-    private List<Component> promoteTip(Player p, ItemStack item, GearConfig.Tier tier) {
-        var now = plugin.weapons().tier(item);
-        double base = plugin.config().weapons().get(plugin.weapons().of(item)).damage();
-        var tip = new ArrayList<Component>(List.of(
-                line(String.format("공격력 %.1f ▶ %.1f", base * now.power(), base * tier.power()), NamedTextColor.GREEN),
-                line("강화 수치는 그대로, 강화 기회 +" + Weapons.PROMOTE_ATTEMPTS, NamedTextColor.WHITE),
-                line("반드시 성공합니다.", NamedTextColor.GRAY)));
-        tip.addAll(plugin.weapons().costLines(p, tier));
+    private List<Component> promoteTip(Player p, Weapons.Upgrade up) {
+        var tip = new ArrayList<Component>(up.change());
+        tip.add(line("강화 수치는 그대로, 강화 기회 +" + Weapons.PROMOTE_ATTEMPTS, NamedTextColor.WHITE));
+        tip.add(line("반드시 성공합니다.", NamedTextColor.GRAY));
+        tip.addAll(plugin.weapons().costLines(p, up.tier()));
         return tip;
     }
 
-    /** 누른 순간 손에 든 무기를 다음 등급으로 올린다 */
+    /** 누른 순간 손에 든 무기·장신구를 다음 등급으로 올린다 */
     private void promote(Player p) {
-        var item = p.getInventory().getItemInMainHand();
-        var tier = plugin.weapons().of(item) == null ? null : plugin.weapons().next(plugin.weapons().tier(item));
-        if (tier == null) {
+        var up = plugin.weapons().upgrade(p.getInventory().getItemInMainHand());
+        if (up == null || up.tier().craft()) {
             open(p);
             return;
         }
+        var tier = up.tier();
         var missing = plugin.weapons().missing(p, tier);
         if (missing != null) {
             p.sendMessage(line(missing, NamedTextColor.RED));
@@ -176,14 +173,16 @@ public final class EnhanceGui {
             open(p);
             return;
         }
+        if (!Weapons.single(p)) return;
         plugin.weapons().pay(p, tier);
-        plugin.weapons().promote(item, tier);
+        var item = p.getInventory().getItemInMainHand();
+        up.apply().accept(item);
         p.getInventory().setItemInMainHand(item);
         sound(p, Sound.BLOCK_ANVIL_USE, 0.8f);
         sound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.2f);
         plugin.sprites().play(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", 2, 1, null);
         plugin.ui().show(p, Board.Art.FORGE_SUCCESS, item, List.of(Ui.text(
-                line(tier.name() + " 등급으로 승급했습니다!", TextColor.color(tier.color())),
+                line(up.to() + " (으)로 승급했습니다!", TextColor.color(tier.color())),
                 line("강화 기회 " + plugin.weapons().enhancement(item).attemptsLeft() + "/" + plugin.config().enhancement().attempts(), NamedTextColor.WHITE))),
                 List.of(), List.of(plugin.ui().button("강화 창으로", NamedTextColor.WHITE, 150, this::open)), 1, null);
     }
@@ -216,7 +215,7 @@ public final class EnhanceGui {
 
     /** 강화하고 결과 창을 띄운다. 강화하지 못했으면 강화 창으로 돌아간다. */
     private void enhance(Player p, int node, boolean wantScroll) {
-        var before = p.getInventory().getItemInMainHand().clone();
+        var before = p.getInventory().getItemInMainHand().asOne();
         var result = attempt(p, node, wantScroll);
         if (result == null) {
             open(p);
@@ -265,6 +264,8 @@ public final class EnhanceGui {
             sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
             return null;
         }
+        if (!Weapons.single(p)) return null;
+        item = p.getInventory().getItemInMainHand();
         Enhancement enh = plugin.weapons().enhancement(item);
         int level = enh.node(node);
         if (enh.attemptsLeft() <= 0 || level >= rules.maxLevel()) {

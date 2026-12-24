@@ -39,6 +39,7 @@ public final class RpgCommand implements TabExecutor {
             switch (sub) {
                 case "info" -> info(sender);
                 case "stat" -> stat(sender, args);
+                case "gear" -> { if (admin) gear(sender, args); else deny(sender); }
                 case "weapon" -> { if (admin) weapon(sender, args); else deny(sender); }
                 case "exp" -> { if (admin) exp(sender, args); else deny(sender); }
                 case "cap" -> { if (admin) cap(sender, args); else deny(sender); }
@@ -105,6 +106,12 @@ public final class RpgCommand implements TabExecutor {
         var tier = args.length > 2 ? plugin.gearConfig().tier(args[2]) : tiers.getFirst();
         if (tier == null) throw new IllegalArgumentException("없는 등급: " + args[2] + " (" + String.join("|", tiers.stream().map(GearConfig.Tier::id).toList()) + ")");
         p.getInventory().addItem(plugin.weapons().create(parse(WeaponType.class, args[1]), tier));
+    }
+
+    private void gear(CommandSender sender, String[] args) {
+        var def = args.length < 2 ? null : plugin.gearConfig().gear().get(args[1]);
+        if (def == null) throw new IllegalArgumentException("사용법: /rpg gear <gear.yml 의 장비 id>");
+        player(sender).getInventory().addItem(plugin.gear().create(def));
     }
 
     private void core(CommandSender sender, String[] args) {
@@ -187,7 +194,7 @@ public final class RpgCommand implements TabExecutor {
     }
 
     private void help(CommandSender sender) {
-        sender.sendMessage(Component.text("/rpg, /rpg stat <스탯> [수], /강화, /rpg weapon <종류>, /rpg exp <수>, /rpg gold <수>, /rpg scroll [수], /rpg sprite <이름> [가로] [속도], /rpg cap <레벨>, /rpg reload", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("/rpg, /rpg stat <스탯> [수], /강화, /rpg weapon <종류>, /rpg gear <장비 id>, /rpg exp <수>, /rpg gold <수>, /rpg scroll [수], /rpg sprite <이름> [가로] [속도], /rpg cap <레벨>, /rpg reload", NamedTextColor.GRAY));
     }
 
     private static void deny(CommandSender sender) {
@@ -233,9 +240,10 @@ public final class RpgCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         List<String> options = switch (args.length) {
-            case 1 -> List.of("stat", "enhance", "weapon", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "cap", "reload", "town");
+            case 1 -> List.of("stat", "enhance", "weapon", "gear", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "cap", "reload", "town");
             case 2 -> switch (args[0].toLowerCase()) {
                 case "stat" -> Arrays.stream(Stat.values()).map(Enum::name).toList();
+                case "gear" -> List.copyOf(plugin.gearConfig().gear().keySet());
                 case "weapon" -> Arrays.stream(WeaponType.values()).map(Enum::name).toList();
                 case "sprite" -> plugin.sprites().ids().stream().sorted().toList();
                 case "card" -> java.util.stream.Stream.concat(java.util.stream.Stream.of("all"),

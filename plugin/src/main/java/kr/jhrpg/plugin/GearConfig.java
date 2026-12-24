@@ -29,8 +29,8 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
         }
     }
 
-    /** level: 이 레벨부터 능력치가 붙는다 */
-    public record GearDef(String id, String name, Slot slot, Material material, int level, Stats stats) {}
+    /** level: 이 레벨부터 능력치가 붙는다. tier: 장신구 등급 (방어구는 null) */
+    public record GearDef(String id, String name, Slot slot, Material material, int level, Stats stats, Tier tier) {}
 
     /** 승급·제작 재료. from: 얻는 곳 */
     public record Part(String id, String name, String from, int color) {}
@@ -44,6 +44,15 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
         public String weaponName(WeaponType type) { return name + " " + names.getOrDefault(type, type.displayName); }
     }
 
+    /** 장신구의 다음 등급 (같은 부위), 없거나 드는 재료가 정해지지 않았으면 null */
+    public GearDef next(GearDef def) {
+        int i = def.tier() == null ? tiers.size() : tiers.indexOf(tier(def.tier().id())) + 1;
+        if (i >= tiers.size()) return null;
+        for (var g : gear.values())
+            if (g.slot() == def.slot() && g.tier().id().equals(tiers.get(i).id())) return g.tier().cost().isEmpty() ? null : g;
+        return null;
+    }
+
     public Tier tier(String id) {
         for (var t : tiers) if (t.id().equals(id)) return t;
         return null;
@@ -53,6 +62,43 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
     public record ShopEntry(String spec, int amount, long price) {}
 
     public static GearConfig load(FileConfiguration c) {
+        var parts = new LinkedHashMap<String, Part>();
+        var ps = c.getConfigurationSection("materials");
+        if (ps != null) for (var id : ps.getKeys(false))
+            parts.put(id, new Part(id, ps.getString(id + ".name", id), ps.getString(id + ".from", ""), color(ps.getString(id + ".color"), "gear.yml: materials." + id)));
+
+        var tiers = new ArrayList<Tier>();
+        var ts = c.getConfigurationSection("weapon-tiers");
+        if (ts != null) for (var id : ts.getKeys(false)) {
+            var t = ts.getConfigurationSection(id);
+            var where = "gear.yml: weapon-tiers." + id;
+            var cost = cost(t, parts, where);
+            var names = new EnumMap<WeaponType, String>(WeaponType.class);
+            var ns = t.getConfigurationSection("names");
+            if (ns != null) for (var type : ns.getKeys(false)) {
+                try {
+                    names.put(WeaponType.valueOf(type), ns.getString(type));
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException(where + ".names 에 없는 무기 종류: " + type);
+                }
+            }
+            var tier = new Tier(id, t.getString("name", id), t.getInt("level", 1), t.getDouble("power", 1),
+                    cost, t.getLong("gold"), color(t.getString("color"), where), t.getBoolean("craft"), Collections.unmodifiableMap(names));
+            if (tier.power() <= 0) throw new IllegalArgumentException(where + ".power 는 0보다 커야 함");
+            if (!tiers.isEmpty() && cost.isEmpty()) throw new IllegalArgumentException(where + " 재료(cost)가 없음");
+            if (tiers.isEmpty() && tier.craft()) throw new IllegalArgumentException(where + " 첫 등급은 craft 가 될 수 없음");
+            tiers.add(tier);
+        }
+        if (tiers.isEmpty()) tiers.add(new Tier("novice", "견습", 1, 1, Map.of(), 0, 0xFFAA00, false, Map.of()));
+
+        // 장신구 등급: 무기 등급과 이름·레벨·색이 같고 드는 재료만 다르다
+        var accessoryTiers = new LinkedHashMap<String, Tier>();
+        for (var tier : tiers) {
+            var a = c.getConfigurationSection("accessory-costs." + tier.id());
+            accessoryTiers.put(tier.id(), new Tier(tier.id(), tier.name(), tier.level(), 1,
+                    a == null ? Map.of() : cost(a, parts, "gear.yml: accessory-costs." + tier.id()), a == null ? 0 : a.getLong("gold"), tier.color(), tier.craft(), Map.of()));
+        }
+
         var gear = new LinkedHashMap<String, GearDef>();
         var gs = c.getConfigurationSection("gear");
         if (gs != null) for (var id : gs.getKeys(false)) {
@@ -68,44 +114,11 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
             if (material == null || !material.isItem()) throw new IllegalArgumentException(where + ".material 잘못됨: " + g.getString("material"));
             if (!slot.accessory() && !material.getEquipmentSlot().name().equals(slot.name()))
                 throw new IllegalArgumentException(where + ".material 이 " + slot + " 부위 아이템이 아님: " + material);
-            gear.put(id, new GearDef(id, g.getString("name", id), slot, material, g.getInt("level", 1), new Stats(
-                    g.getDouble("hp"), g.getDouble("defense"), g.getDouble("attack"), g.getDouble("crit"))));
+            var tier = slot.accessory() ? accessoryTiers.get(g.getString("tier", tiers.getFirst().id())) : null;
+            if (slot.accessory() && tier == null) throw new IllegalArgumentException(where + ".tier 가 weapon-tiers 에 없음: " + g.getString("tier"));
+            gear.put(id, new GearDef(id, g.getString("name", id), slot, material, g.getInt("level", tier == null ? 1 : tier.level()), new Stats(
+                    g.getDouble("hp"), g.getDouble("defense"), g.getDouble("attack"), g.getDouble("crit")), tier));
         }
-
-        var parts = new LinkedHashMap<String, Part>();
-        var ps = c.getConfigurationSection("materials");
-        if (ps != null) for (var id : ps.getKeys(false))
-            parts.put(id, new Part(id, ps.getString(id + ".name", id), ps.getString(id + ".from", ""), color(ps.getString(id + ".color"), "gear.yml: materials." + id)));
-
-        var tiers = new ArrayList<Tier>();
-        var ts = c.getConfigurationSection("weapon-tiers");
-        if (ts != null) for (var id : ts.getKeys(false)) {
-            var t = ts.getConfigurationSection(id);
-            var where = "gear.yml: weapon-tiers." + id;
-            var cost = new LinkedHashMap<String, Integer>();
-            var cs = t.getConfigurationSection("cost");
-            if (cs != null) for (var part : cs.getKeys(false)) {
-                if (!parts.containsKey(part)) throw new IllegalArgumentException(where + ".cost 에 materials 에 없는 재료: " + part);
-                if (cs.getInt(part) < 1) throw new IllegalArgumentException(where + ".cost." + part + " 는 1 이상");
-                cost.put(part, cs.getInt(part));
-            }
-            var names = new EnumMap<WeaponType, String>(WeaponType.class);
-            var ns = t.getConfigurationSection("names");
-            if (ns != null) for (var type : ns.getKeys(false)) {
-                try {
-                    names.put(WeaponType.valueOf(type), ns.getString(type));
-                } catch (IllegalArgumentException e) {
-                    throw new IllegalArgumentException(where + ".names 에 없는 무기 종류: " + type);
-                }
-            }
-            var tier = new Tier(id, t.getString("name", id), t.getInt("level", 1), t.getDouble("power", 1),
-                    Collections.unmodifiableMap(cost), t.getLong("gold"), color(t.getString("color"), where), t.getBoolean("craft"), Collections.unmodifiableMap(names));
-            if (tier.power() <= 0) throw new IllegalArgumentException(where + ".power 는 0보다 커야 함");
-            if (!tiers.isEmpty() && cost.isEmpty()) throw new IllegalArgumentException(where + " 재료(cost)가 없음");
-            if (tiers.isEmpty() && tier.craft()) throw new IllegalArgumentException(where + " 첫 등급은 craft 가 될 수 없음");
-            tiers.add(tier);
-        }
-        if (tiers.isEmpty()) tiers.add(new Tier("novice", "견습", 1, 1, Map.of(), 0, 0xFFAA00, false, Map.of()));
 
         var shop = new ArrayList<ShopEntry>();
         for (var m : c.getMapList("shop")) {
@@ -118,6 +131,18 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
         }
         if (shop.size() > 45) throw new IllegalArgumentException("gear.yml: shop 은 45개까지");
         return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), List.copyOf(shop));
+    }
+
+    /** cost: {재료 id: 개수} */
+    private static Map<String, Integer> cost(org.bukkit.configuration.ConfigurationSection s, Map<String, Part> parts, String where) {
+        var cost = new LinkedHashMap<String, Integer>();
+        var cs = s.getConfigurationSection("cost");
+        if (cs != null) for (var part : cs.getKeys(false)) {
+            if (!parts.containsKey(part)) throw new IllegalArgumentException(where + ".cost 에 materials 에 없는 재료: " + part);
+            if (cs.getInt(part) < 1) throw new IllegalArgumentException(where + ".cost." + part + " 는 1 이상");
+            cost.put(part, cs.getInt(part));
+        }
+        return Collections.unmodifiableMap(cost);
     }
 
     private static int color(String s, String where) {

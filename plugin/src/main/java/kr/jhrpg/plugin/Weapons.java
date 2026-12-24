@@ -94,18 +94,58 @@ public final class Weapons {
         return tier == null ? tiers.getFirst() : tier;
     }
 
-    /** 승급으로 올라갈 다음 등급. 없거나 제작으로만 만드는 등급이면 null */
-    public Tier next(Tier tier) {
+    /** 다음 등급, 없으면 null */
+    private Tier next(Tier tier) {
         var tiers = plugin.gearConfig().tiers();
         int i = tiers.indexOf(tier) + 1;
-        return i < tiers.size() && !tiers.get(i).craft() ? tiers.get(i) : null;
+        return i < tiers.size() ? tiers.get(i) : null;
     }
 
-    /** 강화 수치는 그대로 두고 등급만 바꾼다. 강화 기회를 조금 되돌려준다. */
-    void promote(ItemStack item, Tier tier) {
+    /** 무기·장신구가 다음 등급으로 올라가는 길. change: 능력치 변화 설명, apply: 아이템을 실제로 바꾸는 일 */
+    record Upgrade(Tier tier, String from, String to, List<Component> change, java.util.function.Consumer<ItemStack> apply) {}
+
+    /** 더 오를 등급이 없거나 등급이 없는 아이템이면 null. tier.craft() 면 강화 창이 아니라 제작 창에서 올린다. */
+    Upgrade upgrade(ItemStack item) {
+        var type = of(item);
+        if (type != null) {
+            var now = tier(item);
+            var next = next(now);
+            double base = plugin.config().weapons().get(type).damage();
+            return next == null ? null : new Upgrade(next, now.weaponName(type), next.weaponName(type),
+                    List.of(line(String.format("공격력 %.1f ▶ %.1f", base * now.power(), base * next.power()), NamedTextColor.GREEN)), i -> promote(i, next));
+        }
+        var def = plugin.gear().of(item);
+        var next = def == null ? null : plugin.gearConfig().next(def);
+        return next == null ? null : new Upgrade(next.tier(), def.name(), next.name(),
+                List.of(Gear.oneLine(Gear.statLines(def.stats())), line("▶ ", NamedTextColor.GREEN).append(Gear.oneLine(Gear.statLines(next.stats())))),
+                i -> plugin.gear().promote(i, next));
+    }
+
+    /** 겹쳐 든 장비는 하나만 손에 남기고 나머지를 빈 칸으로 옮긴다 (한 번 값으로 여러 개가 바뀌지 않게). 빈 칸이 없으면 false */
+    static boolean single(Player p) {
+        var inv = p.getInventory();
+        var item = inv.getItemInMainHand();
+        if (item.getAmount() <= 1) return true;
+        int slot = inv.firstEmpty();
+        if (slot < 0) {
+            p.sendMessage(line("겹친 장비를 나눌 빈 칸이 인벤토리에 필요합니다.", NamedTextColor.RED));
+            return false;
+        }
+        inv.setItem(slot, item.asQuantity(item.getAmount() - 1));
+        inv.setItemInMainHand(item.asOne());
+        return true;
+    }
+
+    /** 강화 수치는 그대로 두고 등급만 바꾼다 */
+    private void promote(ItemStack item, Tier tier) {
+        item.editPersistentDataContainer(pdc -> pdc.set(tierKey, PersistentDataType.STRING, tier.id()));
+        refund(item);
+    }
+
+    /** 승급한 장비의 강화 기회를 조금 되돌려주고 설명을 다시 그린다 */
+    void refund(ItemStack item) {
         var rules = plugin.config().enhancement();
         var enh = enhancement(item);
-        item.editPersistentDataContainer(pdc -> pdc.set(tierKey, PersistentDataType.STRING, tier.id()));
         setEnhancement(item, new Enhancement(Math.min(rules.attempts(), enh.attemptsLeft() + PROMOTE_ATTEMPTS), enh.nodes(), false));
     }
 
@@ -129,7 +169,7 @@ public final class Weapons {
         item.editPersistentDataContainer(pdc -> pdc.set(coreKey, PersistentDataType.STRING, part.id()));
         item.editMeta(meta -> {
             meta.displayName(line(part.name(), TextColor.color(part.color())));
-            meta.lore(lines(NamedTextColor.GRAY, "무기 승급(/강화)과 제작(/제작)에 쓰는 재료.", "얻는 곳: " + part.from()));
+            meta.lore(lines(NamedTextColor.GRAY, "장비 승급(/강화)과 제작(/제작)에 쓰는 재료.", "얻는 곳: " + part.from()));
         });
         return item;
     }
