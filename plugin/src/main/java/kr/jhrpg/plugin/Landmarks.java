@@ -12,7 +12,7 @@ import java.util.List;
  */
 final class Landmarks {
     /** 던전 입구 안내인이 설 자리 */
-    record Gate(double x, int y, double z, float yaw, String name) {}
+    record Gate(String id, double x, int y, double z, float yaw, String name) {}
 
     /** 앞면 가운데가 (ox, oz) 이고 (fx, fz) 를 바라보는 자리. u = 앞에서 봐서 옆, v = 안쪽으로 */
     private record Frame(int ox, int oz, int fx, int fz) {
@@ -701,7 +701,7 @@ final class Landmarks {
             if (p.level() == 0) continue;
             var f = facing(p);
             float yaw = f.fz > 0 ? 0 : f.fx < 0 ? 90 : 180;
-            out.add(new Gate(f.x(4, 1), p.y() + 1, f.z(4, 1), yaw, p.name() + " 안내인"));
+            out.add(new Gate(p.id(), f.x(4, 1), p.y() + 1, f.z(4, 1), yaw, p.name() + " 안내인"));
         }
         return out;
     }

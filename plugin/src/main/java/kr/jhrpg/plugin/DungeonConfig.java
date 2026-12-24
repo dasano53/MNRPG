@@ -38,7 +38,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
     /** 던전 테마: 보상 상자 모양(items/chest/<이름>_*)과 빛깔 */
     public enum Theme {
-        ASH(0xffb27a), FROST(0x8fe6ff), EMBER(0xff7a2a), MOSS(0x7be05a);
+        ASH(0xffb27a), FROST(0x8fe6ff), EMBER(0xff7a2a), MOSS(0x7be05a), MOON(0xffb8dc);
 
         public final int color;
 

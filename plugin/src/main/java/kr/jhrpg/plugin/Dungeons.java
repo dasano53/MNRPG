@@ -489,12 +489,19 @@ public final class Dungeons implements Listener, TabExecutor {
         static final Palette MOSS = new Palette(Material.MOSSY_STONE_BRICKS, Material.CHISELED_STONE_BRICKS, Material.MOSSY_STONE_BRICKS,
                 Material.MOSS_BLOCK, Material.MOSSY_COBBLESTONE, Material.MOSSY_COBBLESTONE, Material.MOSSY_COBBLESTONE_WALL,
                 Material.MOSSY_STONE_BRICKS, Material.MOSSY_STONE_BRICK_SLAB, Material.VERDANT_FROGLIGHT);
+        static final Palette MOON = new Palette(Material.STRIPPED_CHERRY_WOOD, Material.CHISELED_QUARTZ_BLOCK, Material.PURPUR_BLOCK,
+                Material.CALCITE, Material.SMOOTH_QUARTZ, Material.PURPUR_BLOCK, Material.DIORITE_WALL,
+                Material.CHERRY_LOG, Material.CHERRY_SLAB, Material.PEARLESCENT_FROGLIGHT);
     }
 
     /** 원형 경기장: 바닥 문양 + 둘레 벽 + 빛 기둥 8개 */
     private void buildArena(Location c, DungeonDef def) {
         final int RADIUS = def.arenaRadius(), RING = RADIUS / 2;
-        var m = def.theme() == DungeonConfig.Theme.MOSS ? Palette.MOSS : Palette.DARK;
+        var m = switch (def.theme()) {
+            case MOSS -> Palette.MOSS;
+            case MOON -> Palette.MOON;
+            default -> Palette.DARK;
+        };
         var w = c.getWorld();
         int cx = c.getBlockX(), cz = c.getBlockZ();
         for (int x = -RADIUS - 2; x <= RADIUS + 2; x++) {

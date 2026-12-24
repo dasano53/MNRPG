@@ -96,6 +96,84 @@ quests:
       exp: 1000
       drops:
         - {item: gear, id: frost_pendant, chance: 1}
+  ember_throne:
+    name: 불씨의 주인
+    desc: 던전 잿불 왕좌를 클리어하세요.
+    type: dungeon
+    target: ember_throne
+    amount: 1
+    requires: [frost_crypt]
+    min-level: 15
+    rewards:
+      gold: 5000
+      exp: 2000
+      drops:
+        - {item: core, id: lord, amount: 3, chance: 1}
+  colossus:
+    name: 거상을 깨운 자들
+    desc: 여럿이 힘을 모아 잠든 거상의 뜰 토벌에 성공하세요. 처음 성공하면 서버 레벨 상한이 30으로 오릅니다.
+    type: dungeon
+    target: colossus_garden
+    amount: 1
+    requires: [ember_throne]
+    rewards:
+      gold: 8000
+      exp: 3000
+      drops:
+        - {item: core, id: stone_heart, chance: 1}
+  petal_letter:
+    name: 꽃비에 실려 온 편지
+    desc: 은파항 남쪽 다리를 건너 달맞이 벚꽃섬으로 가세요. 꽃비 숲에서 떡메 달토끼를 처치하세요.
+    type: kill
+    target: moon_rabbit
+    amount: 20
+    requires: [colossus]
+    min-level: 20
+    rewards:
+      gold: 4000
+      exp: 4000
+      drops:
+        - {item: protect_scroll, amount: 5, chance: 1}
+  goblin_game:
+    name: 도깨비와 씨름 한 판
+    desc: 벚꽃섬의 꽃도깨비를 처치하세요.
+    type: kill
+    target: dokkaebi
+    amount: 25
+    requires: [petal_letter]
+    min-level: 22
+    rewards:
+      gold: 6000
+      exp: 6000
+      drops:
+        - {item: core, id: lord, amount: 4, chance: 1}
+  night_lanterns:
+    name: 걸어 다니는 석등
+    desc: 달그림자 언덕의 석등 정령을 처치하세요.
+    type: kill
+    target: stone_lantern
+    amount: 30
+    requires: [goblin_game]
+    min-level: 25
+    rewards:
+      gold: 8000
+      exp: 8000
+      drops:
+        - {item: skill_card, grade: LEGENDARY, chance: 1}
+  moon_shrine:
+    name: 아홉 번째 꼬리
+    desc: 던전 달그림자 사당에서 구미호 은월을 물리치세요.
+    type: dungeon
+    target: moon_shrine
+    amount: 1
+    requires: [night_lanterns]
+    rewards:
+      gold: 12000
+      exp: 12000
+      drops:
+        - {item: core, id: frost_crown, chance: 1}
+        - {item: core, id: ember_heart, chance: 1}
+        - {item: core, id: stone_heart, chance: 1}
   # ── 일일 ──
   daily_hunt:
     name: "[일일] 마을 주변 소탕"

@@ -108,10 +108,21 @@ final class Continent extends ChunkGenerator implements Listener {
         var done = new NamespacedKey(plugin, "continent_built");
         if (!world.getPersistentDataContainer().has(done)) {
             plugin.town().buildAt(world);
-            for (var g : Landmarks.gates(this)) plugin.town().spawnGuide(new Location(world, g.x() + 0.5, g.y(), g.z() + 0.5, g.yaw(), 0), g.name());
             world.getPersistentDataContainer().set(done, PersistentDataType.BYTE, (byte) 1);
-        }
+            guides(world, "");
+        } else guides(world, "ash_gate frost_gate ember_gate moss_gate"); // 안내인 기록이 없던 때 만든 월드에는 이 넷이 서 있다
         Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> announce(), 40, 20);
+    }
+
+    /** 아직 안내인이 없는 던전 입구에 세운다. 이미 있는 대륙에 던전이 늘어도 채워진다 */
+    private void guides(World world, String before) {
+        var key = new NamespacedKey(plugin, "continent_guides");
+        var pdc = world.getPersistentDataContainer();
+        var have = new LinkedHashSet<>(List.of(pdc.getOrDefault(key, PersistentDataType.STRING, before).split(" ")));
+        for (var g : Landmarks.gates(this)) {
+            if (have.add(g.id())) plugin.town().spawnGuide(new Location(world, g.x() + 0.5, g.y(), g.z() + 0.5, g.yaw(), 0), g.name());
+        }
+        pdc.set(key, PersistentDataType.STRING, String.join(" ", have).trim());
     }
 
     /** 서버를 끄기 전에 캔 자리를 되돌린다 */

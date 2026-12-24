@@ -171,7 +171,11 @@ final class Boss {
         return def.boss().fx().equals("ember");
     }
 
-    /** 맞은 뒤끝: 불 보스는 불을 붙이고, 이끼 보스는 발을 묶는다 */
+    private boolean moon() {
+        return def.boss().fx().equals("moon");
+    }
+
+    /** 맞은 뒤끝: 불 보스는 불을 붙이고, 나머지는 발을 묶는다 */
     private void afflict(Player p, int ticks) {
         if (fire()) p.setFireTicks(Math.max(p.getFireTicks(), ticks));
         else p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 1, false, true, true));
@@ -291,7 +295,7 @@ final class Boss {
                 at -> plugin.fxModels().play(fx("sword"), at, (float) (s.radius() / 2.4)),
                 at -> {
                     ember(at.clone().add(0, 0.5, 0), 25, s.radius() / 2);
-                    at.getWorld().playSound(at, fire() ? Sound.BLOCK_ANVIL_LAND : Sound.BLOCK_DEEPSLATE_BREAK, 1f, 0.5f);
+                    at.getWorld().playSound(at, fire() ? Sound.BLOCK_ANVIL_LAND : moon() ? Sound.BLOCK_AMETHYST_CLUSTER_BREAK : Sound.BLOCK_DEEPSLATE_BREAK, 1f, 0.5f);
                     at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.1f);
                 },
                 p -> afflict(p, 40));
@@ -524,6 +528,11 @@ final class Boss {
     }
 
     private void ember(Location at, int count, double spread) {
+        if (moon()) {
+            at.getWorld().spawnParticle(Particle.CHERRY_LEAVES, at.clone().add(0, 1, 0), count, spread, 0.6, spread);
+            at.getWorld().spawnParticle(Particle.END_ROD, at, count / 2, spread, 0.4, spread, 0.05);
+            return;
+        }
         if (!fire()) {
             at.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, at, count, spread, 0.4, spread);
             at.getWorld().spawnParticle(Particle.BLOCK, at, count * 2, spread, 0.3, spread, Material.MOSS_BLOCK.createBlockData());

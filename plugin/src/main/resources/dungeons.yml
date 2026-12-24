@@ -1,7 +1,7 @@
 # 정현공책RPG 던전·사냥터 설정. 서버에서 /rpg reload 로 다시 읽는다.
 #
 # 진행: /던전 입장 <id>  →  카운트다운  →  웨이브를 모두 처치  →  보스  →  보상 후 귀환
-#       보스를 잡으면 던전 테마(theme: ash | frost | ember | moss)에 맞는 상자가 내려오고, 저마다 우클릭해서 자기 보상을 받는다.
+#       보스를 잡으면 던전 테마(theme: ash | frost | ember | moss | moon)에 맞는 상자가 내려오고, 저마다 우클릭해서 자기 보상을 받는다.
 # raid: true 인 던전은 토벌: 파티가 아니어도 누구나 합류하고, 사람이 많을수록 보스가 튼튼해진다.
 # 던전 월드(jh_dungeon)는 처음 쓸 때 자동으로 만들고 경기장도 자동으로 짓는다.
 
@@ -99,6 +99,39 @@ dungeons:
         - {item: gear, id: lord_boots, chance: 0.15}
         - {item: gear, id: lord_ring, chance: 0.08}
         - {item: gear, id: lord_earring, chance: 0.08}
+
+  moon_shrine:
+    name: 달그림자 사당
+    min-level: 25
+    arena-x: 1400
+    arena-radius: 20
+    theme: moon   # 보상 상자 모양
+    countdown: 5
+    waves:
+      - [[moon_rabbit, 5]]
+      - [[moon_rabbit, 3], [dokkaebi, 2]]
+      - [[dokkaebi, 2], [stone_lantern, 3]]
+    boss: moon_fox
+    rewards:
+      gold: 4000
+      exp: 4500
+      drops:
+        - {item: core, id: lord, amount: 3, chance: 1}
+        - {item: core, id: lord, amount: 2, chance: 0.5}
+        # 혈월 제작 재료: 보스마다 돌지 않아도 조금씩 모인다
+        - {item: core, id: frost_crown, chance: 0.15}
+        - {item: core, id: ember_heart, chance: 0.15}
+        - {item: core, id: stone_heart, chance: 0.15}
+        - {item: protect_scroll, amount: 5, chance: 1}
+        - {item: skill_card, grade: EPIC, chance: 0.5}
+        - {item: skill_card, grade: LEGENDARY, chance: 0.18}
+        - {item: gear, id: lord_helm, chance: 0.15}
+        - {item: gear, id: lord_plate, chance: 0.12}
+        - {item: gear, id: lord_legs, chance: 0.12}
+        - {item: gear, id: lord_boots, chance: 0.15}
+        - {item: gear, id: lord_ring, chance: 0.1}
+        - {item: gear, id: lord_earring, chance: 0.1}
+        - {item: gear, id: heart_pendant, chance: 0.08}
 
   # 토벌: 여럿이 함께 잡는 거대 보스. 웨이브 없이 바로 보스가 나온다
   colossus_garden:
@@ -223,6 +256,43 @@ fields:
       - {item: skill_card, grade: RARE, chance: 0.06}
       - {item: skill_card, grade: EPIC, chance: 0.015}
       - {item: gear, id: frost_earring, chance: 0.01}
+
+  petal_grove:
+    name: 꽃비 숲
+    world: jh_land
+    x: 385
+    z: 190
+    radius: 24
+    level: 21
+    max-mobs: 9
+    respawn: 4
+    spawns:
+      - [moon_rabbit, 3]
+      - [dokkaebi, 1]
+    drops:
+      - {item: protect_scroll, chance: 0.07}
+      - {item: core, id: lord, chance: 0.04}
+      - {item: skill_card, grade: RARE, chance: 0.06}
+      - {item: skill_card, grade: EPIC, chance: 0.02}
+      - {item: gear, id: lord_ring, chance: 0.004}
+  moon_hill:
+    name: 달그림자 언덕
+    world: jh_land
+    x: 515
+    z: 255
+    radius: 24
+    level: 26
+    max-mobs: 9
+    respawn: 4
+    spawns:
+      - [dokkaebi, 2]
+      - [stone_lantern, 2]
+    drops:
+      - {item: protect_scroll, chance: 0.08}
+      - {item: core, id: lord, chance: 0.06}
+      - {item: skill_card, grade: EPIC, chance: 0.03}
+      - {item: skill_card, grade: LEGENDARY, chance: 0.004}
+      - {item: gear, id: lord_earring, chance: 0.005}
 
 # 도감 (/도감): 일반 몬스터는 kills 마리, 보스는 boss-kills 번 처치하면 완성.
 # 완성한 항목마다 bonus 만큼 영구 능력치 (hp: 최대 체력 +, attack: 평타 % 증가)
@@ -350,6 +420,53 @@ mobs:
       swords: {count: 5, radius: 3, windup: 1.5, damage: 16}
       ring: {radius: 15, windup: 1.3, damage: 18}
       phase2: {model: jhboss_colossus2, at: 0.5, text: "의 가슴이 갈라지며 숲의 심장이 드러났습니다!"}
+
+  # ── 벚꽃섬 ── (모델: tools/gen_blossom.py)
+  moon_rabbit:
+    name: 떡메 달토끼
+    type: HUSK
+    hp: 170
+    damage: 9
+    speed: 0.29
+    model: jhmob_moon_rabbit
+    slash: "#ffb0d4"
+  dokkaebi:
+    name: 꽃도깨비
+    type: WITHER_SKELETON
+    hp: 270
+    damage: 12
+    speed: 0.25
+    model: jhmob_dokkaebi
+    slash: "#6fe0d0"
+  stone_lantern:
+    name: 석등 정령
+    type: HUSK
+    hp: 330
+    damage: 13
+    speed: 0.21
+    scale: 1.1
+    model: jhmob_lantern
+    slash: "#ffd884"
+  moon_fox:
+    name: 구미호 은월
+    type: ZOMBIE
+    hp: 3200
+    damage: 14
+    speed: 0.27
+    scale: 1.8
+    model: jhboss_fox
+    # 발톱 가르기 → 꼬리 휘돌리기 → 달 떨구기 → 덮치기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_blossom.py 의 HIT)
+    boss:
+      fx: moon
+      hp-per-player: 0.6
+      pattern-interval: 3
+      patterns: [fissure, ring, swords, slam]
+      fissure: {length: 18, width: 2, windup: 1.1, damage: 22}
+      ring: {radius: 11, windup: 1.3, damage: 22}
+      swords: {count: 5, radius: 2.8, windup: 1.5, damage: 20}
+      slam: {radius: 6.5, windup: 1.2, damage: 24}
+      phase2: {model: jhboss_fox2, at: 0.5, text: "이 아홉 꼬리를 펼쳤습니다!"}
+      summon: {mob: moon_rabbit, count: 2}
 
   # ── 사냥터 몬스터 ──
   thorn_spider:
