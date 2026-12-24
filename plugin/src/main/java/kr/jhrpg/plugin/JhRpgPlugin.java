@@ -35,6 +35,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Ui ui;
     private Hud hud;
     private FxModels fxModels;
+    private MobModels mobModels;
 
     @Override
     public void onEnable() {
@@ -53,6 +54,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         sprites = new Sprites(this);
         ui = new Ui(this);
         fxModels = FxModels.create(this);
+        mobModels = new MobModels(this);
         skills = new Skills(this);
         combat = new Combat(this);
         enhanceGui = new EnhanceGui(this);
@@ -72,6 +74,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(skills, this);
         pm.registerEvents(combat, this);
         pm.registerEvents(dungeons, this);
+        pm.registerEvents(mobModels, this);
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
@@ -173,5 +176,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Ui ui() { return ui; }
     public Hud hud() { return hud; }
     public FxModels fxModels() { return fxModels; }
+    MobModels mobModels() { return mobModels; }
     public EnhanceGui enhanceGui() { return enhanceGui; }
 }

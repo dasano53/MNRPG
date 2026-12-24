@@ -92,6 +92,7 @@ final class Fields implements Listener {
             var def = plugin.dungeonConfig().mobs().get(pick(f, rnd));
             var e = Mobs.spawn(def, at, ent -> ent.getPersistentDataContainer().set(fieldKey, PersistentDataType.STRING, f.id()));
             alive.add(e.getUniqueId());
+            plugin.mobModels().attach(e, def);
             return;
         }
     }

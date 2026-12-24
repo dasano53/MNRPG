@@ -77,7 +77,7 @@ public class FxModels {
 
                 @Override
                 public void close() {
-                    tracker.close();
+                    if (!tracker.isClosed()) tracker.close();
                 }
             };
         }

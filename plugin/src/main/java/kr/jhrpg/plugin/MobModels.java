@@ -1,0 +1,56 @@
+package kr.jhrpg.plugin;
+
+import kr.jhrpg.plugin.DungeonConfig.MobDef;
+import org.bukkit.Particle;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityRemoveEvent;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 일반 몬스터의 3D 모델 (dungeons.yml 의 mobs.<id>.model). 보스 모델은 Boss 가 직접 다룬다.
+ * 모델에 있어야 하는 동작: idle, walk (BetterModel 이 알아서 재생) / spawn, attack, death (여기서 재생)
+ */
+final class MobModels implements Listener {
+    private final JhRpgPlugin plugin;
+    private final Map<UUID, FxModels.Animator> models = new ConcurrentHashMap<>();
+
+    MobModels(JhRpgPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    void attach(LivingEntity e, MobDef def) {
+        if (def.model() == null || def.boss() != null) return;
+        var anim = plugin.fxModels().attach(e, def.model());
+        models.put(e.getUniqueId(), anim);
+        anim.play("spawn");
+        e.getWorld().spawnParticle(Particle.LARGE_SMOKE, e.getLocation().add(0, 0.3, 0), 14, 0.4, 0.2, 0.4, 0.02);
+    }
+
+    /** 막히거나 무적이어도 휘두른 것은 보이도록 취소된 피해도 받는다 */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onAttack(EntityDamageByEntityEvent e) {
+        var anim = models.get(e.getDamager().getUniqueId());
+        if (anim != null) anim.play("attack");
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(EntityDeathEvent e) {
+        var anim = models.get(e.getEntity().getUniqueId());
+        if (anim != null) anim.play("death");
+    }
+
+    /** 몬스터가 사라져도 BetterModel 모델은 남으므로 직접 치운다 */
+    @EventHandler
+    public void onRemove(EntityRemoveEvent e) {
+        var anim = models.remove(e.getEntity().getUniqueId());
+        if (anim != null) anim.close();
+    }
+}

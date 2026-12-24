@@ -59,6 +59,9 @@ final class Boss {
         this.brain = entity.getScheduler().runAtFixedRate(plugin, t -> think(), null, 40L, TICK);
     }
 
+    /** 모델의 death 동작 길이 */
+    private static final int DEATH_TICKS = 40;
+
     boolean is(Entity e) {
         return e.getUniqueId().equals(entity.getUniqueId());
     }
@@ -75,13 +78,18 @@ final class Boss {
         if (brain != null) brain.cancel();
         bar.progress(0f);
         anim.play("death");
+        // 엔티티가 사라져도 모델은 남으므로 쓰러지는 동작(2초)이 끝나면 직접 치운다
+        plugin.getServer().getGlobalRegionScheduler().runDelayed(plugin, t -> anim.close(), DEATH_TICKS);
         for (var p : run.online()) hideBar(p);
     }
 
     void remove() {
         if (brain != null) brain.cancel();
         for (var p : run.online()) hideBar(p);
-        if (entity.isValid()) entity.remove();
+        if (entity.isValid()) {
+            anim.close();
+            entity.remove();
+        }
     }
 
     private double hpRatio() {

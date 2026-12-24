@@ -283,6 +283,7 @@ public final class Dungeons implements Listener, TabExecutor {
             pdc.set(mobKey, PersistentDataType.STRING, def.id());
         });
         run.mobs.add(e.getUniqueId());
+        plugin.mobModels().attach(e, def);
         if (e instanceof Mob mob) mob.setTarget(nearest(run, e.getLocation()));
         return e;
     }

@@ -218,12 +218,14 @@ mobs:
     hp: 60
     damage: 6
     speed: 0.25
+    model: jhmob_cinder_soldier
   cinder_knight:
     name: 잿불 기사
     type: WITHER_SKELETON
     hp: 110
     damage: 8
     speed: 0.25
+    model: jhmob_cinder_knight
   ember_lord:
     name: 잿불 군주 바르칸
     type: ZOMBIE
@@ -241,6 +243,7 @@ mobs:
       ring: {radius: 9, windup: 1.3, damage: 18}
       swords: {count: 4, radius: 2.4, windup: 1.5, damage: 15}
       phase2: {model: jhboss_ember_lord2, at: 0.5}
+      summon: {mob: cinder_soldier, count: 2}   # 체력 절반: 변신하며 병사를 일으킨다
 
   # ── 사냥터 몬스터 ──
   thorn_spider:
