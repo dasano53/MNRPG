@@ -29,16 +29,25 @@ import java.util.concurrent.ThreadLocalRandom;
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
- * 생활 직업 (/직업): 채광·낚시로 직업 경험치와 강화석을 얻는다.
+ * 생활 직업 (/직업): 채광·낚시로 직업 경험치와 강화석을 얻는다. 요리는 Cooking 이 맡고 레벨만 여기서 다룬다.
  * - 직업 레벨·경험치는 플레이어 PDC jhrpg:job_<직업> = [레벨, 경험치].
  * - 직업 레벨이 오를수록 강화석·보호권이 나올 확률이 오른다.
  * - 강화석은 강화기에서 골드와 함께 쓴다 (EnhanceGui).
  */
 public final class Jobs implements Listener, CommandExecutor {
     public enum Job {
-        MINING("채광"), FISHING("낚시");
-        final String display;
-        Job(String display) { this.display = display; }
+        MINING("채광", Material.IRON_PICKAXE, "광석을 캐면 경험치와 강화석"),
+        FISHING("낚시", Material.FISHING_ROD, "물고기를 낚으면 경험치·강화석·가끔 보호권"),
+        COOKING("요리", Material.SMOKER, "화덕(훈연기)에서 회복·버프 음식을 만든다");
+
+        final String display, tip;
+        final Material icon;
+
+        Job(String display, Material icon, String tip) {
+            this.display = display;
+            this.icon = icon;
+            this.tip = tip;
+        }
     }
 
     public record OreDef(int exp, double stone, int amount) {}
@@ -133,10 +142,16 @@ public final class Jobs implements Listener, CommandExecutor {
 
     public int level(Player p, Job job) { return data(p, job)[0]; }
 
+    /** "12 / 80" 또는 "최대" */
+    String progress(Player p, Job job) {
+        var d = data(p, job);
+        return d[0] >= cfg().levelCap() ? "최대" : d[1] + " / " + cfg().need(d[0]);
+    }
+
     /** 직업 레벨에 따른 확률 배율 */
     private double multiplier(int level) { return 1 + cfg().chancePerLevel() * (level - 1); }
 
-    private void addExp(Player p, Job job, int exp) {
+    void addExp(Player p, Job job, int exp) {
         var d = data(p, job);
         int level = d[0], cur = d[1] + exp;
         var c = cfg();
@@ -169,7 +184,7 @@ public final class Jobs implements Listener, CommandExecutor {
         }
     }
 
-    private static void give(Player p, ItemStack item) {
+    static void give(Player p, ItemStack item) {
         for (var left : p.getInventory().addItem(item).values()) p.getWorld().dropItem(p.getLocation(), left);
     }
 
@@ -201,22 +216,21 @@ public final class Jobs implements Listener, CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player p)) return true;
-        var c = cfg();
         var body = new java.util.ArrayList<io.papermc.paper.registry.data.dialog.body.DialogBody>();
         for (var job : Job.values()) {
-            var d = data(p, job);
-            boolean max = d[0] >= c.levelCap();
-            var icon = ItemStack.of(job == Job.MINING ? Material.IRON_PICKAXE : Material.FISHING_ROD);
-            body.add(Ui.item(icon, java.util.List.of(
-                    Component.text(job.display + " Lv." + d[0], NamedTextColor.YELLOW)
-                            .append(Component.text(max ? "  (최대)" : "  " + d[1] + " / " + c.need(d[0]), NamedTextColor.GRAY)),
-                    Component.text(String.format("강화석 확률 x%.2f", multiplier(d[0])), NamedTextColor.LIGHT_PURPLE),
-                    Component.text(job == Job.MINING ? "광석을 캐면 경험치와 강화석" : "물고기를 낚으면 경험치·강화석·가끔 보호권", NamedTextColor.GRAY))));
+            int level = level(p, job);
+            var lines = new java.util.ArrayList<Component>();
+            lines.add(Component.text(job.display + " Lv." + level, NamedTextColor.YELLOW)
+                    .append(Component.text("  " + progress(p, job), NamedTextColor.GRAY)));
+            if (job != Job.COOKING) lines.add(Component.text(String.format("강화석 확률 x%.2f", multiplier(level)), NamedTextColor.LIGHT_PURPLE));
+            lines.add(Component.text(job.tip, NamedTextColor.GRAY));
+            body.add(Ui.item(ItemStack.of(job.icon), lines));
         }
         body.add(Ui.item(stone(1), java.util.List.of(
                 Component.text("보유 강화석 " + countStones(p) + "개", NamedTextColor.LIGHT_PURPLE),
                 Component.text("강화기(/강화)에서 강화할 때 씁니다.", NamedTextColor.GRAY))));
-        plugin.ui().show(p, Board.Art.JOBS, body, java.util.List.of(), 1, null);
+        plugin.ui().show(p, Board.Art.JOBS, body,
+                java.util.List.of(plugin.ui().button("요리 창 열기", NamedTextColor.YELLOW, 150, plugin.cooking()::open)), 1, null);
         return true;
     }
 }

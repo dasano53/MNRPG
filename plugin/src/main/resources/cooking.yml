@@ -1,0 +1,29 @@
+# 요리 설정. 서버에서 /rpg reload 로 다시 읽는다.
+#
+# 화덕(훈연기)을 우클릭하면 요리 창이 열린다. /요리 로도 볼 수 있지만 요리는 화덕 가까이에서만 된다.
+# 요리 레벨은 jobs.yml 의 level-cap, exp-per-level 을 채광·낚시와 함께 쓴다.
+#
+# 음식마다:
+#   level   필요한 요리 레벨        exp     한 번 만들 때 직업 경험치    amount  한 번에 나오는 개수
+#   needs   재료 {바닐라 아이템: 개수}
+#   heal    최대 체력의 몇 비율을 회복하는가 (0.25 = 25%)     mana    최대 마나의 몇 비율
+#   buff    {hp, defense, attack, crit} : gear.yml 의 능력치와 같은 단위. 버프는 한 번에 하나만 걸린다.
+#   minutes 버프가 이어지는 시간(분)
+# 좋은 품질은 효과가 1.25배, 완벽한 품질은 1.5배다.
+#
+# 음식을 새로 넣으면 tools/gen_food.py 에 같은 id 의 그림 함수를 더하고 다시 실행한다.
+
+# 음식을 먹고 다음 음식을 먹기까지 (초)
+eat-cooldown: 10
+
+foods:
+  campfire_potato: {name: 숯불 통감자,    level: 1,  exp: 4,  amount: 2, heal: 0.25, needs: {POTATO: 3}}
+  fish_skewer:     {name: 냇가 생선꼬치,  level: 1,  exp: 5,  amount: 2, heal: 0.30, needs: {COD: 2, STICK: 1}}
+  garden_salad:    {name: 텃밭 샐러드,    level: 3,  exp: 6,  amount: 2, heal: 0.15, mana: 0.40, needs: {CARROT: 2, BEETROOT: 1}}
+  mushroom_soup:   {name: 숲속 버섯 수프, level: 5,  exp: 8,  amount: 1, heal: 0.30, minutes: 5, buff: {hp: 6}, needs: {BROWN_MUSHROOM: 1, RED_MUSHROOM: 1, BOWL: 1}}
+  honey_toast:     {name: 꿀 바른 토스트, level: 7,  exp: 10, amount: 1, heal: 0.20, minutes: 5, buff: {crit: 0.05}, needs: {BREAD: 1, HONEY_BOTTLE: 1}}
+  hunter_stew:     {name: 사냥꾼 스튜,    level: 10, exp: 14, amount: 1, heal: 0.35, minutes: 6, buff: {attack: 0.08}, needs: {BEEF: 2, POTATO: 1, CARROT: 1}}
+  salmon_steak:    {name: 연어 구이 정식, level: 13, exp: 18, amount: 1, heal: 0.40, minutes: 6, buff: {defense: 0.06}, needs: {SALMON: 2, KELP: 1}}
+  pumpkin_tart:    {name: 노을 호박 타르트, level: 16, exp: 22, amount: 1, heal: 0.20, mana: 0.60, minutes: 6, buff: {crit: 0.08}, needs: {PUMPKIN: 1, SUGAR: 1, EGG: 1}}
+  ember_ribs:      {name: 불티 갈비,      level: 20, exp: 28, amount: 1, heal: 0.40, minutes: 8, buff: {attack: 0.12, crit: 0.03}, needs: {PORKCHOP: 3, SWEET_BERRIES: 2, HONEY_BOTTLE: 1}}
+  harvest_feast:   {name: 풍년 잔칫상,    level: 25, exp: 40, amount: 1, heal: 0.50, mana: 0.50, minutes: 10, buff: {hp: 10, defense: 0.05, attack: 0.10, crit: 0.04}, needs: {BEEF: 2, SALMON: 1, BREAD: 1, GOLDEN_CARROT: 1}}

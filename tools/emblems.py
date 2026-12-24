@@ -551,6 +551,18 @@ def broken(img):
         shape(img, at([(x, y - 1), (x + 2, y), (x, y + 2)]), *IRON)
 
 
+def pot(img):
+    """김이 오르는 솥"""
+    d = ImageDraw.Draw(img)
+    for x in (-8, 0, 8):
+        d.line(at([(x, -11), (x + 2, -14), (x - 1, -17), (x + 1, -20)]), fill=(236, 226, 206, 255), width=2)
+    for s in (1, -1):
+        shape(img, at([(14, -2), (19, -2), (19, 4), (14, 4)], s), *BRASS)
+    shape(img, at([(-15, -4), (15, -4), (14, 7), (9, 13), (-9, 13), (-14, 7)]), *IRON)
+    shape(img, at([(-17, -8), (17, -8), (17, -4), (-17, -4)]), *IRON)
+    shape(img, at([(-9, 17), (-5, 13), (0, 18), (5, 13), (9, 17), (4, 20), (-4, 20)]), (255, 236, 150, 255), (255, 150, 56, 255), (200, 60, 36, 255))
+
+
 # 상징: (그리는 함수, 메달 안쪽 빛깔). none 은 빈 메달 (그 자리에 진짜 아이템이 놓인다)
 SYMBOLS = {"scroll": (scroll, (74, 56, 36)), "lock": (lock, (44, 52, 66)), "laurel": (laurel, (50, 62, 38)),
            "swords": (swords, (86, 38, 32)), "gate": (gate, (70, 46, 34)), "star": (star, (84, 66, 30)),
@@ -562,7 +574,7 @@ SYMBOLS = {"scroll": (scroll, (74, 56, 36)), "lock": (lock, (44, 52, 66)), "laur
            "skull": (skull, (92, 30, 28)), "tools": (tools, (32, 74, 70)),
            "none_forge": (None, (126, 54, 26)), "none_shop": (None, (62, 78, 40)),
            "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
-           "broken": (broken, (70, 22, 24))}
+           "broken": (broken, (70, 22, 24)), "pot": (pot, (110, 52, 28))}
 
 
 def emblem(name, theme="quest"):

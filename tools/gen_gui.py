@@ -25,6 +25,9 @@ J = ROOT / "packs/rpg/assets/jhrpg"
 SIDE = 14                          # 창 양옆으로 나가는 폭
 W = 176 + SIDE * 2
 SHOP_TOP, SHOP_BODY, TAB, ALTAR, SKILL_BODY = 0xE000, 0xE001, 0xE002, 0xE003, 0xE004
+COOK_TOP, COOK_BODY = 0xE005, 0xE006
+BAR, NEEDLE, STRIP = 0xE030, 0xE031, 0xE038          # 불 맞추기 막대. STRIP + n 은 폭 2^n
+BAR_W = 164
 SKILL_TOP = 0xE010                 # + WeaponType 순서
 DIGITS = "0123456789,"
 DIGIT_W, DIGIT_Y = 6, 94
@@ -37,6 +40,8 @@ BELOW = 8                          # 창 아래로 나가는 높이
 X0 = board.CX - 88                 # 440px 도화지에서 창의 x = 0 인 자리
 
 INK = (13, 10, 9, 255)
+board.HEX |= {"요": "00000000000007F00808100410041004080807F00220022002207FFF00000000",
+              "리": "0000000000043F840084008400843F0420042004200420041F84000400040004"}
 
 
 def rgb(h, a=255):
@@ -169,6 +174,60 @@ def skill(title, symbol):
     w.divider(98)
     w.bag()
     return w
+
+
+def cook():
+    w = Window(SHOP_ROWS, "요리", "pot", "forge")
+    w.close()
+    for row in (1, 2):
+        for col in range(0, 9, 2):
+            w.slot(col, row, bright=True)
+    w.divider(80)
+    for col in (1, 3, 4, 5, 7):
+        w.slot(col, 4, bright=True)
+    w.bag()
+    return w
+
+
+def cook_bar():
+    img = frame(BAR_W, 10, (22, 16, 14, 255), GOLD_D, GOLD)
+    ImageDraw.Draw(img).rectangle([2, 2, BAR_W - 3, 7], fill=(58, 44, 38, 255))
+    return img
+
+
+def needle():
+    img = Image.new("RGBA", (5, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([1, 0, 3, 15], fill=INK)
+    d.line([2, 1, 2, 14], fill=(255, 255, 255, 255))
+    for y in (0, 15):
+        d.line([0, y, 4, y], fill=GOLD_L)
+    return img
+
+
+def batch(text, on):
+    """한 번에 만들 횟수 단추"""
+    img = frame(16, 16, (92, 62, 30, 255) if on else (40, 31, 27, 255), GOLD if on else GOLD_D, GOLD_L if on else None)
+    x = 3
+    for ch in text:
+        rows = ("000", "000", "101", "010", "101", "101", "000") if ch == "x" else DIGIT_ROWS[ch].split()
+        for j, bits in enumerate(rows):
+            for i, bit in enumerate(bits):
+                if bit == "1":
+                    img.putpixel((x + i, 5 + j), (255, 246, 222, 255) if on else (190, 170, 140, 255))
+        x += len(rows[0]) + 1
+    return img
+
+
+def cook_icon():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.line([5, 0, 6, 2], fill=ST); d.line([9, 0, 10, 2], fill=ST)
+    d.rectangle([1, 4, 14, 5], fill=ST, outline=SD)
+    d.polygon([(2, 6), (13, 6), (12, 11), (10, 12), (5, 12), (3, 11)], fill=SD, outline=INK)
+    d.line([4, 7, 4, 10], fill=ST)
+    d.line([4, 15, 6, 13, 8, 15, 10, 13, 12, 15], fill=FM); d.line([5, 15, 11, 15], fill=FL)
+    return img
 
 
 # ───────────────────────── 겹쳐 놓는 작은 그림 ─────────────────────────
@@ -448,6 +507,19 @@ def main():
     glyph("tab", tab, chr(TAB), 34)
     glyph("altar", glow(26, GOLD_L, light), chr(ALTAR), 67)
     glyph("digits", digits(), DIGITS, DIGIT_Y)
+    cook_w = cook()
+    top, body = cook_w.pieces()
+    glyph("cook_top", top, chr(COOK_TOP), HEAD_Y)
+    glyph("cook_body", body, chr(COOK_BODY), CUT)
+    # 부제목에 쓰는 글자. y 6 이 글줄의 윗변이다
+    glyph("cook_bar", cook_bar(), chr(BAR), 6)
+    glyph("cook_needle", needle(), chr(NEEDLE), 3)
+    for n in range(6):
+        glyph(f"cook_strip_{n}", Image.new("RGBA", (1 << n, 6), (255, 255, 255, 255)), chr(STRIP + n), 8)
+    item("gui/cook", cook_icon())
+    for n in "135":
+        item(f"gui/x{n}", batch("x" + n, False))
+        item(f"gui/x{n}_on", batch("x" + n, True))
     write_json(J / "font/gui.json", {"providers": providers})
 
     item("gui/prev", arrow(1))

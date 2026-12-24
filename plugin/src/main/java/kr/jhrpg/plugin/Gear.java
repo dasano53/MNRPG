@@ -124,9 +124,9 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         return def == null ? Stats.NONE : itemStats(def, plugin.weapons().enhancement(item));
     }
 
-    /** 입은 방어구(제 부위에 있는 것만) + 끼운 장신구 + 도감 보너스 합계. 피해 감소는 60% 상한. */
+    /** 입은 방어구(제 부위에 있는 것만) + 끼운 장신구 + 도감 보너스 + 음식 버프 합계. 피해 감소는 60% 상한. */
     public Stats stats(Player p) {
-        var total = plugin.codex().bonus(p);
+        var total = plugin.codex().bonus(p).plus(plugin.cooking().bonus(p));
         for (var item : p.getInventory().getArmorContents()) {
             var def = of(item);
             if (def != null && !def.slot().accessory()) total = total.plus(itemStats(item));
@@ -203,7 +203,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
                     120, pl -> openSlot(pl, slot)));
         }
         var total = new ArrayList<Component>();
-        total.add(Weapons.line("장비 능력치 합계 (방어구·장신구·도감)", NamedTextColor.GOLD));
+        total.add(Weapons.line("능력치 합계 (방어구·장신구·도감·음식)", NamedTextColor.GOLD));
         var stats = statLines(stats(p));
         total.addAll(stats.isEmpty() ? List.of(Weapons.line("장비 능력치가 없습니다.", NamedTextColor.GRAY)) : List.of(oneLine(stats)));
         body.add(Ui.text(total));

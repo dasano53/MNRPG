@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "jhrpg:item/food/ember_ribs_locked"
+  }
+}

@@ -1,10 +1,12 @@
 package kr.jhrpg.plugin;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import kr.jhrpg.core.CookTiming;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -31,6 +33,9 @@ final class ChestUi implements Listener {
     static final int SHOP_TOP = 0xE000, SHOP_BODY = 0xE001, TAB = 0xE002, ALTAR = 0xE003, SKILL_BODY = 0xE004;
     /** + WeaponType 순서. 제목과 문양이 무기마다 다르다. */
     static final int SKILL_TOP = 0xE010;
+    static final int COOK_TOP = 0xE005, COOK_BODY = 0xE006;
+    /** 요리 불 맞추기 막대. STRIP + n 은 폭 2^n 인 흰 띠 (글자 색으로 물들인다) */
+    private static final int BAR = 0xE030, NEEDLE = 0xE031, STRIP = 0xE038, BAR_W = 164, BAR_PAD = 2, NEEDLE_W = 5;
     static final int TAB_W = 20, ALTAR_W = 26;
     private static final int SIDE = 14, BG_W = 176 + SIDE * 2, DIGIT_W = 6;
     /** 클라이언트가 상자 창 제목을 그리기 시작하는 x */
@@ -46,10 +51,14 @@ final class ChestUi implements Listener {
     /** 창 제목에 그림을 쌓는다. x 는 창 왼쪽 끝이 0 이고, 글리프 폭은 그림보다 1 크다. */
     static final class Art {
         private final TextComponent.Builder out = Component.text();
-        private int cursor = TITLE_X;
+        private int cursor;
+
+        /** 빈 그림. x 0 에서 시작한다. */
+        private Art() {}
 
         /** 배경은 글리프 높이 제한 때문에 위(제목·문양)와 아래로 나뉘어 있다 */
         Art(int top, int body) {
+            cursor = TITLE_X;
             put(-SIDE, top, BG_W).put(-SIDE, body, BG_W);
         }
 
@@ -62,10 +71,32 @@ final class ChestUi implements Listener {
             return draw(x, digits, digits.length() * (DIGIT_W + 1), color);
         }
 
+        private Component end(int x) { return out.append(Glyphs.space(x - cursor)).build(); }
+
         private Art draw(int x, String text, int advance, TextColor color) {
             out.append(Glyphs.space(x - cursor)).append(Component.text(text, color).font(FONT));
             cursor = x + advance;
             return this;
+        }
+    }
+
+    /** 화면 가운데 부제목에 띄우는 막대: 바탕, 좋음·완벽 칸, 바늘. 폭이 늘 같아 흔들리지 않는다. */
+    static Component cookBar(CookTiming t, double at) {
+        int inner = BAR_W - BAR_PAD * 2;
+        var bar = new Art().put(0, BAR, BAR_W);
+        zone(bar, t.target() - t.good(), t.target() + t.good(), TextColor.color(0xE8A83C));
+        zone(bar, t.target() - t.perfect(), t.target() + t.perfect(), TextColor.color(0x6CE05A));
+        return bar.put(BAR_PAD + (int) Math.round(at * inner) - NEEDLE_W / 2, NEEDLE, NEEDLE_W).end(BAR_W)
+                .shadowColor(ShadowColor.none());
+    }
+
+    private static void zone(Art bar, double from, double to, TextColor color) {
+        int inner = BAR_W - BAR_PAD * 2;
+        int x = BAR_PAD + Math.max(0, (int) Math.round(from * inner)), end = BAR_PAD + Math.min(inner, (int) Math.round(to * inner));
+        while (x < end) {
+            int bit = 31 - Integer.numberOfLeadingZeros(Math.min(32, end - x));
+            bar.draw(x, Character.toString(STRIP + bit), (1 << bit) + 1, color);
+            x += 1 << bit;
         }
     }
 

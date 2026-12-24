@@ -89,6 +89,8 @@ public final class Hud implements Runnable {
         b.append(Glyphs.space(2));
         bar(b, Glyphs.MP_BASE, profile.mana() / maxMana, (int) profile.mana() + "/" + (int) maxMana);
         b.append(Component.text(" " + profile.gold() + "G", NamedTextColor.GOLD));
+        var food = plugin.cooking().remaining(p);
+        if (food != null) b.append(Component.text(" 음식 " + food, NamedTextColor.GREEN));
         return b.build();
     }
 

@@ -25,6 +25,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Town town;
     private Codex codex;
     private Jobs jobs;
+    private Cooking cooking;
+    private CookingConfig cookingConfig;
     private Parties parties;
     private Jobs.JobsConfig jobsConfig;
     private Gear gear;
@@ -63,6 +65,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         gear = new Gear(this);
         codex = new Codex(this);
         jobs = new Jobs(this);
+        cooking = new Cooking(this);
         parties = new Parties(this);
         shop = new Shop(this);
         quests = new Quests(this);
@@ -79,6 +82,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
+        pm.registerEvents(cooking, this);
         pm.registerEvents(parties, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
@@ -89,6 +93,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("accessory").setExecutor(gear);
         getCommand("codex").setExecutor(codex);
         getCommand("job").setExecutor(jobs);
+        getCommand("cook").setExecutor(cooking);
         getCommand("party").setExecutor(parties);
         getCommand("party").setTabCompleter(parties);
         getCommand("shop").setExecutor(shop);
@@ -120,6 +125,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public void onDisable() {
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
+        if (cooking != null) cooking.shutdown();
         if (profiles != null) profiles.saveAllNow();
         try {
             if (store != null) store.close();
@@ -140,12 +146,14 @@ public final class JhRpgPlugin extends JavaPlugin {
         var questConfig = QuestConfig.load(loadYaml("quests.yml"), dungeonConfig, gearConfig.gear().keySet());
         var townConfig = Town.TownConfig.load(loadYaml("town.yml"));
         var jobsConfig = Jobs.JobsConfig.load(loadYaml("jobs.yml"));
+        var cookingConfig = CookingConfig.load(loadYaml("cooking.yml"));
         // 모두 문제없이 읽혔을 때만 바꾼다
         this.gearConfig = gearConfig;
         this.dungeonConfig = dungeonConfig;
         this.questConfig = questConfig;
         this.townConfig = townConfig;
         this.jobsConfig = jobsConfig;
+        this.cookingConfig = cookingConfig;
     }
 
     /** 데이터 폴더의 yml (없으면 기본 파일을 꺼내 둔다) */
@@ -166,6 +174,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Town town() { return town; }
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }
+    public Cooking cooking() { return cooking; }
+    public CookingConfig cookingConfig() { return cookingConfig; }
     public Parties parties() { return parties; }
     public Jobs.JobsConfig jobsConfig() { return jobsConfig; }
     public Dungeons dungeons() { return dungeons; }

@@ -245,6 +245,7 @@ final class Village {
                 }
                 put(at(p, -half + 1, 2, 0), HAY_BLOCK);
                 put(at(p, half - 1, 2, 0), PUMPKIN);
+                face(at(p, half - 1, back - 2, 0), SMOKER, front); // 요리 화덕
                 for (int e : new int[]{-1, 1}) { // 앞 가판대
                     put(at(p, e * 4, -2, 0), BARREL);
                     put(at(p, e * 4, -3, 0), e < 0 ? MELON : HAY_BLOCK);

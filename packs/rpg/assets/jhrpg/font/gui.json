@@ -116,6 +116,96 @@
       "chars": [
         "0123456789,"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_top.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue005"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_body.png",
+      "ascent": -21,
+      "height": 178,
+      "chars": [
+        "\ue006"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_bar.png",
+      "ascent": 7,
+      "height": 10,
+      "chars": [
+        "\ue030"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_needle.png",
+      "ascent": 10,
+      "height": 16,
+      "chars": [
+        "\ue031"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_strip_0.png",
+      "ascent": 5,
+      "height": 6,
+      "chars": [
+        "\ue038"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_strip_1.png",
+      "ascent": 5,
+      "height": 6,
+      "chars": [
+        "\ue039"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_strip_2.png",
+      "ascent": 5,
+      "height": 6,
+      "chars": [
+        "\ue03a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_strip_3.png",
+      "ascent": 5,
+      "height": 6,
+      "chars": [
+        "\ue03b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_strip_4.png",
+      "ascent": 5,
+      "height": 6,
+      "chars": [
+        "\ue03c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/cook_strip_5.png",
+      "ascent": 5,
+      "height": 6,
+      "chars": [
+        "\ue03d"
+      ]
     }
   ]
 }

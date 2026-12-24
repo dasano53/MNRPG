@@ -43,7 +43,7 @@ public final class Menu implements Listener, CommandExecutor {
         SKILL(0, 4, 3, 1, "권능", "권능을 칸에 장착한다", "skill"),
         ACCESSORY(3, 4, 3, 1, "장신구", "반지·목걸이·귀걸이를 낀다", "accessory"),
         CODEX(6, 4, 3, 1, "도감", "처치한 몬스터와 보너스", "codex"),
-        JOB(0, 5, 3, 1, "직업", "채광·낚시 레벨", "job"),
+        JOB(0, 5, 3, 1, "직업", "채광·낚시·요리 레벨", "job"),
         PARTY(3, 5, 3, 1, "파티", "파티를 만들고 초대한다", "party"),
         PROFILE(6, 5, 3, 1, "내 정보", "누르면 채팅에 자세히", "rpg");
 
