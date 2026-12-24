@@ -9,6 +9,7 @@ import kr.jhrpg.plugin.RpgConfig.Grade;
 import kr.jhrpg.plugin.RpgConfig.SkillDef;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -183,11 +184,22 @@ public final class Skills implements Listener {
             case JUDGMENT -> judgment(p, skill, damage, color);
             case FISSURE -> fissure(p, skill, damage);
             case SWORDFALL -> swordfall(p, skill, damage);
+            case BOLT -> bolt(p, skill, damage);
+            case FIELD -> field(p, skill, damage, color);
         }
         if (skill.type() != RpgConfig.SkillType.LEAP) plugin.fxModels().play(skill.type(), p.getLocation(), skill.grade(), color);
     }
 
     // ── 스킬 기본 동작 ──
+
+    /** 설정에 sprite 가 있으면 그것을, 없으면 기본 그림을 재생한다. 가운데가 기준인 그림(FACING)은 허리 높이로 올린다. */
+    private void sprite(Location at, SkillDef s, String fallback, double width, int ticks, Player viewer) {
+        var id = s.sprite() != null ? s.sprite() : fallback;
+        var sheet = id == null ? null : plugin.sprites().sheet(id);
+        if (sheet == null) return;
+        var spot = sheet.mode() == Sprites.Mode.FACING && s.sprite() != null ? at.clone().add(0, 1.2, 0) : at;
+        plugin.sprites().play(spot, id, width, Math.max(1, (int) Math.ceil(sheet.frames() / (double) ticks)), viewer);
+    }
 
     private void dash(Player p, SkillDef s, double damage, int color) {
         var fx = plugin.effects();
@@ -203,7 +215,7 @@ public final class Skills implements Listener {
         var from = p.getLocation().toVector();
         var to = from.clone().add(dir.clone().multiply(s.range()));
         for (var target : enemiesNear(p, Math.abs(s.range()) + 2)) {
-            if (distanceToSegment(target.getLocation().toVector(), from, to) < 1.8) hit(p, target, damage);
+            if (distanceToSegment(target.getLocation().toVector(), from, to) < reach(target)) hit(p, target, damage);
         }
         p.setVelocity(dir.multiply(s.range() * 0.35).setY(0.2));
         p.getWorld().spawnParticle(Particle.SWEEP_ATTACK, p.getLocation().add(0, 1, 0), 6, 0.6, 0.3, 0.6);
@@ -212,7 +224,7 @@ public final class Skills implements Listener {
 
     private void slam(Player p, SkillDef s, double damage, int color) {
         plugin.effects().ring(p.getLocation(), s.range(), color, 6);
-        plugin.sprites().play(p.getLocation(), "sword-whirlwind-ground", s.range() * 2.2, 1, null);
+        sprite(p.getLocation(), s, "sword-whirlwind-ground", s.range() * 2.2, 40, null);
         plugin.effects().slash(Effects.inFront(p, 0.6, 1.4), p.getYaw(), (float) (Math.PI / 2), Math.max(2, s.range() * 0.6), color, 160, 6);
         for (var target : enemiesNear(p, s.range())) {
             hit(p, target, damage);
@@ -291,9 +303,9 @@ public final class Skills implements Listener {
     private void guard(Player p, SkillDef s) {
         long ms = (long) (s.durationSec() * 1000);
         for (var e : p.getNearbyEntities(s.range(), s.range(), s.range())) {
-            if (e instanceof Player ally) guardOne(ally, s.power(), ms);
+            if (e instanceof Player ally) guardOne(ally, s, ms);
         }
-        guardOne(p, s.power(), ms);
+        guardOne(p, s, ms);
         p.getWorld().playSound(p.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 0.8f);
     }
 
@@ -332,7 +344,7 @@ public final class Skills implements Listener {
             front[0] = Math.min(s.range(), front[0] + perTick);
             var to = from.clone().add(dir.clone().multiply(front[0]));
             for (var target : enemiesNear(start, s.range() + 2)) {
-                if (distanceToSegment(target.getLocation().toVector(), from, to) > 1.8 || !done.add(target.getUniqueId())) continue;
+                if (distanceToSegment(target.getLocation().toVector(), from, to) > reach(target) || !done.add(target.getUniqueId())) continue;
                 hit(p, target, damage);
                 target.setVelocity(new Vector(0, 0.45, 0));
                 target.setFireTicks(Math.max(target.getFireTicks(), 60));
@@ -341,11 +353,59 @@ public final class Skills implements Listener {
         }, null, 1L, 1L);
     }
 
-    /** 앞쪽 가장 가까운 적(없으면 5칸 앞)에게 거대한 검을 떨어뜨린다. 꽂히는 순간 범위 피해 */
-    private void swordfall(Player p, SkillDef s, double damage) {
+    /** 앞쪽 가장 가까운 적의 발밑, 없으면 5칸 앞 바닥 */
+    private static Location aim(Player p) {
         var target = enemiesNear(p, 14).stream().filter(e -> inFront(p, e))
                 .min(java.util.Comparator.comparingDouble(e -> e.getLocation().distanceSquared(p.getLocation()))).orElse(null);
-        var at = Boss.ground(target != null ? target.getLocation() : Effects.inFront(p, 5, 0));
+        return Boss.ground(target != null ? target.getLocation() : Effects.inFront(p, 5, 0));
+    }
+
+    /** 바라보는 쪽으로 곧게 뻗는 참격·광선. 벽에 막히고, 길 위의 적을 모두 꿰뚫는다 */
+    private void bolt(Player p, SkillDef s, double damage) {
+        var eye = p.getEyeLocation();
+        var dir = eye.getDirection();
+        var wall = p.getWorld().rayTraceBlocks(eye, dir, s.range(), org.bukkit.FluidCollisionMode.NEVER, true);
+        var from = eye.toVector();
+        var to = wall != null ? wall.getHitPosition() : from.clone().add(dir.clone().multiply(s.range()));
+        sprite(eye.clone().subtract(0, 0.4, 0).add(dir.clone().multiply(0.6)), s, "sword-energy-wave", s.range(), 30, p);
+        for (var target : enemiesNear(p, s.range() + 2)) {
+            var body = target.getBoundingBox();
+            if (distanceToSegment(body.getCenter(), from, to) > 0.9 + Math.max(body.getWidthX(), body.getHeight()) / 2) continue;
+            hit(p, target, damage);
+            target.setVelocity(dir.clone().setY(0).multiply(0.4).setY(0.25));
+        }
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.7f);
+        p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_THROW, 1f, 1.2f);
+    }
+
+    /** 장판이 한 번 치는 간격(틱) */
+    private static final int FIELD_PULSE = 8;
+
+    /** 잠시 남아 여러 번 치는 장판. 활·스태프는 앞의 적 발밑에 펼치고, 다른 무기는 몸을 따라다닌다 */
+    private void field(Player p, SkillDef s, double damage, int color) {
+        var fixed = s.weapon() == WeaponType.BOW || s.weapon() == WeaponType.STAFF ? aim(p) : null;
+        int pulses = Math.max(1, s.hits());
+        sprite(fixed != null ? fixed : p.getLocation(), s, "zephyr-cyclone-spin-ground", s.range() * 2.2, pulses * FIELD_PULSE, null);
+        int[] n = {0};
+        p.getScheduler().runAtFixedRate(plugin, task -> {
+            if (n[0]++ >= pulses || p.isDead()) {
+                task.cancel();
+                return;
+            }
+            var c = fixed != null ? fixed : p.getLocation();
+            if (fixed == null) plugin.effects().slash(c.clone().add(0, 1, 0), p.getYaw() + n[0] * 90, 0f, s.range() * 0.8, color, 170, 6);
+            plugin.effects().ring(c, s.range(), color, 6);
+            for (var target : enemiesNear(c, s.range())) {
+                hit(p, target, damage);
+                target.setNoDamageTicks(0);
+            }
+            c.getWorld().playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7f, 1.5f);
+        }, null, 1L, FIELD_PULSE);
+    }
+
+    /** 앞쪽 가장 가까운 적(없으면 5칸 앞)에게 거대한 검을 떨어뜨린다. 꽂히는 순간 범위 피해 */
+    private void swordfall(Player p, SkillDef s, double damage) {
+        var at = aim(p);
         at.setYaw(p.getYaw());
         at.setPitch(0);
         plugin.fxModels().play("jhfx_ember_sword", at, (float) (s.range() / 2.4));
@@ -364,10 +424,10 @@ public final class Skills implements Listener {
         }, null, Boss.SWORD_HIT);
     }
 
-    private void guardOne(Player target, double reduction, long ms) {
+    private void guardOne(Player target, SkillDef s, long ms) {
         plugin.effects().ring(target.getLocation(), 1.6, 0xffd36a, 6);
-        plugin.sprites().play(target.getLocation().add(0, 1, 0), "bubble-shield", 2.0, 1, null);
-        plugin.combat().grantGuard(target, reduction, ms);
+        sprite(s.sprite() == null ? target.getLocation().add(0, 1, 0) : target.getLocation(), s, "bubble-shield", 2.4, 60, null);
+        plugin.combat().grantGuard(target, s.power(), ms);
         target.getWorld().spawnParticle(Particle.ENCHANT, target.getLocation().add(0, 1, 0), 30, 0.5, 0.8, 0.5);
         target.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, (int) (ms / 50), 0, false, false, true));
     }
@@ -402,6 +462,11 @@ public final class Skills implements Listener {
     private static boolean inFront(Player p, Entity e) {
         var to = e.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
         return to.lengthSquared() < 1e-6 || to.normalize().dot(p.getLocation().getDirection().setY(0).normalize()) > 0.3;
+    }
+
+    /** 돌진·균열이 닿는 거리. 거대한 보스는 몸 가운데가 멀어도 몸 가장자리에 닿으면 맞는다 */
+    private static double reach(LivingEntity target) {
+        return Math.max(1.8, 1.5 + target.getWidth() / 2);
     }
 
     private static double distanceToSegment(Vector point, Vector a, Vector b) {

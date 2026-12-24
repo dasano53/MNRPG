@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "jhrpg:item/skill/spear_wall_locked"
+  }
+}

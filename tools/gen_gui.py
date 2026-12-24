@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 import gen_board as board
-from emblems import EH, EW, GOLD, GOLD_D, GOLD_L, SYMBOLS, THEMES, emblem, mix, shape
+from emblems import EH, EW, GOLD, GOLD_D, GOLD_L, PATTERNS, SYMBOLS, THEMES, emblem, mix, shape
 from gen_widgets import STYLES, frame
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,11 +24,11 @@ J = ROOT / "packs/rpg/assets/jhrpg"
 # ChestUi.java 와 같은 값
 SIDE = 14                          # 창 양옆으로 나가는 폭
 W = 176 + SIDE * 2
-SHOP_TOP, SHOP_BODY, TAB, ALTAR, SKILL_BODY = 0xE000, 0xE001, 0xE002, 0xE003, 0xE004
+SHOP_TOP, SHOP_BODY, TAB, ALTAR = 0xE000, 0xE001, 0xE002, 0xE003
 COOK_TOP, COOK_BODY = 0xE005, 0xE006
 BAR, NEEDLE, STRIP = 0xE030, 0xE031, 0xE038          # 불 맞추기 막대. STRIP + n 은 폭 2^n
 BAR_W = 164
-SKILL_TOP = 0xE010                 # + WeaponType 순서
+SKILL_TOP, SKILL_BODY = 0xE010, 0xE018   # + WeaponType 순서
 DIGITS = "0123456789,"
 DIGIT_W, DIGIT_Y = 6, 94
 SHOP_ROWS, SKILL_ROWS = 5, 6
@@ -63,7 +63,7 @@ class Window:
         board.head(self.img, 0, title, theme, inset)
         # 문양: 틀 안쪽과 제목 띠 아래에 들어오는 부분만
         art = emblem(symbol, theme)
-        keep = 86 if theme == "skill" else 92                       # 권능 문양 양옆의 작은 마법진은 잘리므로 뺀다
+        keep = 86 if theme.startswith("skill") else 92                       # 권능 문양 양옆의 작은 마법진은 잘리므로 뺀다
         top = max(0, HEAD_Y + 34 - (MEDAL_Y - EH // 2))
         part = art.crop((EW // 2 - keep, top, EW // 2 + keep, EH // 2 + CUT - MEDAL_Y))
         self.img.alpha_composite(part, (board.CX - keep, MEDAL_Y - EH // 2 + top - HEAD_Y))
@@ -139,8 +139,17 @@ TINY = {"F": ["1111", "1000", "1110", "1000", "1000"], "Q": ["0110", "1001", "10
 ALTAR_COLS = (1, 3, 5, 7)
 
 
-def skill(title, symbol):
-    w = Window(SKILL_ROWS, title, symbol, "skill")
+def weapon_theme(weapon, color):
+    """권능 창을 그 무기의 고유 색으로"""
+    c = rgb(color)
+    THEMES[f"skill_{weapon}"] = ((c4(mix(c, (255, 255, 255), 0.55)), c4(mix(c, (0, 0, 0), 0.12)), c4(mix(c, (0, 0, 0), 0.55))),
+                                 mix(c[:3], (19, 16, 22), 0.94), mix(c[:3], (22, 18, 26), 0.84), "round")
+    PATTERNS[f"skill_{weapon}"] = PATTERNS["skill"]
+    return f"skill_{weapon}"
+
+
+def skill(title, symbol, theme):
+    w = Window(SKILL_ROWS, title, symbol, theme)
     w.close()
     top, _, line, (light, gold, _) = STYLES["normal"]
     w.paste(frame(18, 18, top + (255,), line, gold), 151, 17)        # 도움말
@@ -170,6 +179,7 @@ def skill(title, symbol):
                     if bit == "1":
                         w.rect(kx + n, 59 + j, kx + n, 59 + j, w.light)
             kx += len(TINY[ch][0]) + 1
+    for col in range(1, 8):
         w.slot(col, 5, bright=True)                                  # 배운 권능
     w.divider(98)
     w.bag()
@@ -422,6 +432,125 @@ def i_meteor(d, c):
     d.polygon([(13, 1), (13, 5), (8, 12), (3, 7), (9, 1)], fill=FD); d.polygon([(11, 3), (8, 10), (5, 7)], fill=FM); d.ellipse([2, 6, 9, 13], fill=rgb("#6a4038"), outline=FL); d.point([(5, 9), (6, 11)], fill=INK)
 
 
+def beam(d, c, core=WH):
+    """왼쪽 아래에서 오른쪽 위로 뻗는 광선"""
+    d.line([2, 13, 12, 3], fill=c, width=5); d.line([2, 13, 12, 3], fill=core, width=2)
+
+
+def whirl(d, c, inner=WH):
+    """몸을 도는 회오리"""
+    for a in (20, 200): d.arc([1, 3, 14, 13], a, a + 130, fill=c, width=2)
+    for a in (110, 290): d.arc([4, 5, 11, 11], a, a + 120, fill=inner)
+
+
+def crescent(d, c, core):
+    """오른쪽으로 날아가는 초승달 참격"""
+    d.polygon([(4, 1), (10, 3), (13, 8), (10, 12), (4, 14), (8, 11), (9, 8), (8, 4)], fill=c)
+    d.line([6, 2, 10, 5, 11, 8, 10, 11, 6, 13], fill=core)
+
+
+def i_shield_bash(d, c):
+    d.polygon([(4, 1), (11, 1), (11, 6), (8, 10), (7, 10), (4, 6)], fill=ST, outline=SD); d.line([7, 2, 7, 8], fill=GO, width=2)
+    d.line([1, 13, 4, 11, 6, 13, 9, 13, 11, 11, 14, 13], fill=c); d.line([2, 9, 1, 7], fill=WH); d.line([13, 9, 14, 7], fill=WH)
+
+
+def i_sword_wave(d, c):
+    crescent(d, c, WH); d.line([1, 8, 5, 8], fill=GO); d.line([2, 5, 4, 5], fill=c); d.line([2, 11, 4, 11], fill=c)
+
+
+def i_sanctuary(d, c):
+    d.ellipse([1, 8, 14, 14], outline=GO); d.ellipse([4, 10, 11, 12], outline=c)
+    d.line([7, 1, 7, 10], fill=WH, width=2); d.line([4, 4, 11, 4], fill=WH, width=2)
+
+
+def i_iron_will(d, c):
+    d.polygon([(4, 5), (5, 3), (11, 3), (12, 5), (12, 10), (10, 12), (5, 12), (3, 9)], fill=ST, outline=SD)
+    for x in (5, 7, 9): d.line([x, 4, x, 7], fill=SD)
+    d.line([4, 8, 9, 8], fill=INK); d.line([2, 2, 1, 1], fill=FM); d.line([13, 2, 14, 1], fill=FM); d.line([7, 1, 8, 1], fill=FM)
+
+
+def i_ember_wave(d, c):
+    crescent(d, FD, FL); d.line([2, 4, 6, 6], fill=FM); d.line([1, 8, 7, 8], fill=FL); d.line([2, 12, 6, 10], fill=FM)
+
+
+def i_inferno_wheel(d, c):
+    whirl(d, FD, FM)
+    for x, y in ((3, 3), (12, 12), (12, 3), (3, 12)): d.point((x, y), fill=FL)
+    blade(d, 4, 11, 11, 4)
+
+
+def i_knife_fan(d, c):
+    for x, y in ((2, 4), (7, 1), (12, 4)):
+        d.line([7, 13, x, y], fill=ST); d.line([(7 + x) // 2, (13 + y) // 2, x, y], fill=WH)
+    d.rectangle([6, 11, 8, 14], fill=c)
+
+
+def i_shadow_burst(d, c):
+    for a in range(0, 360, 45):
+        r = math.radians(a + 22); d.polygon([(7.5 + 3 * math.cos(r - .5), 7.5 + 3 * math.sin(r - .5)), (7.5 + 7 * math.cos(r), 7.5 + 7 * math.sin(r)), (7.5 + 3 * math.cos(r + .5), 7.5 + 3 * math.sin(r + .5))], fill=c)
+    d.ellipse([4, 4, 11, 11], fill=rgb("#1c1030"), outline=WH)
+
+
+def i_phantom_rush(d, c):
+    for x, f in ((1, rgb("#4a2c78")), (5, c), (9, WH)): d.polygon([(x, 13), (x + 2, 6), (x + 1, 3), (x + 4, 2), (x + 5, 5), (x + 3, 13)], fill=f)
+
+
+def i_piercing_ray(d, c):
+    beam(d, c); star(d, 12, 3, 2, WH)
+
+
+def i_spear_wall(d, c):
+    for x in (3, 7, 11):
+        d.line([x, 6, x, 14], fill=WO, width=2); d.polygon([(x, 1), (x + 1, 1), (x + 2, 5), (x - 1, 5)], fill=ST)
+    d.line([1, 10, 14, 10], fill=c, width=2)
+
+
+def i_whirl_spear(d, c):
+    whirl(d, c); d.line([3, 12, 11, 4], fill=WO, width=2); d.polygon([(13, 2), (13, 5), (10, 2)], fill=WH)
+
+
+def i_war_cry(d, c):
+    d.polygon([(1, 5), (6, 6), (6, 10), (1, 11)], fill=c); d.line([2, 7, 5, 7], fill=WH)
+    for r in (3, 5, 7): d.arc([6 - r, 8 - r, 6 + r, 8 + r], -45, 45, fill=FL if r < 7 else FM)
+
+
+def i_earth_split(d, c):
+    d.polygon([(1, 14), (14, 14), (14, 9), (1, 9)], fill=WO); d.polygon([(5, 9), (10, 9), (8, 14), (7, 14)], fill=INK); d.line([7, 9, 7, 13], fill=FM)
+    d.polygon([(3, 2), (12, 2), (10, 6), (5, 6)], fill=ST, outline=WH); d.line([7, 1, 7, 7], fill=GO)
+
+
+def i_blood_cyclone(d, c):
+    whirl(d, c); d.polygon([(5, 5), (9, 4), (10, 8), (7, 8)], fill=ST, outline=WH); d.line([7, 8, 5, 12], fill=WO, width=2)
+
+
+def i_piercing_shot(d, c):
+    d.line([1, 8, 12, 8], fill=c, width=3); d.line([1, 8, 12, 8], fill=WH); d.polygon([(11, 4), (15, 8), (11, 12)], fill=WH)
+    for x in (4, 8): d.arc([x - 1, 3, x + 2, 13], 90, 270, fill=SD)
+
+
+def i_gale_leap(d, c):
+    d.arc([2, 9, 13, 14], 0, 300, fill=c, width=2); d.arc([4, 6, 11, 10], 40, 330, fill=WH); d.polygon([(7, 0), (11, 5), (4, 5)], fill=c, outline=WH)
+
+
+def i_storm_field(d, c):
+    whirl(d, c); d.ellipse([6, 6, 9, 9], fill=WH, outline=SD)
+
+
+def i_frost_lance(d, c):
+    beam(d, rgb("#5cc8ff"), rgb("#e4faff")); d.polygon([(14, 1), (13, 7), (8, 2)], fill=WH); d.line([4, 5, 4, 7], fill=WH); d.line([9, 12, 11, 12], fill=WH)
+
+
+def i_flame_pillar(d, c):
+    d.polygon([(4, 13), (3, 8), (6, 5), (7, 1), (10, 5), (12, 8), (11, 13)], fill=FD); d.polygon([(5, 13), (6, 8), (8, 5), (10, 9), (10, 13)], fill=FM)
+    d.polygon([(7, 13), (7, 10), (8, 9), (9, 13)], fill=FL); d.line([2, 14, 13, 14], fill=FL)
+
+
+def i_blizzard(d, c):
+    for a in (0, 60, 120):
+        r = math.radians(a); d.line([7.5 - 6 * math.cos(r), 7.5 - 6 * math.sin(r), 7.5 + 6 * math.cos(r), 7.5 + 6 * math.sin(r)], fill=WH)
+    d.ellipse([5, 5, 10, 10], outline=c); star(d, 2, 12, 1, c); star(d, 13, 2, 1, c)
+
+
 def skill_icon(sid, weapon_color, grade):
     """등급 색 테두리 + 무기 색 바탕 + 권능 그림. (배움, 못 배움) 두 장"""
     base = rgb(weapon_color)
@@ -495,13 +624,14 @@ def main():
     titles = {name: (title, symbol) for name, title, symbol, _ in board.TOPS}
     weapons = weapon_types()
     shop_w = shop()
-    skills = [skill(*titles[f"SKILL_{w}"]) for w in weapons]
+    colors = {w: c for w, c, _, _ in powers()}
+    skills = [skill(*titles[f"SKILL_{w}"], weapon_theme(w, colors[w])) for w in weapons]
     top, body = shop_w.pieces()
     glyph("shop_top", top, chr(SHOP_TOP), HEAD_Y)
     glyph("shop_body", body, chr(SHOP_BODY), CUT)
     for i, w in enumerate(skills):
         glyph(f"skill_top_{weapons[i].lower()}", w.pieces()[0], chr(SKILL_TOP + i), HEAD_Y)
-    glyph("skill_body", skills[0].pieces()[1], chr(SKILL_BODY), CUT)
+        glyph(f"skill_body_{weapons[i].lower()}", w.pieces()[1], chr(SKILL_BODY + i), CUT)
     light, mid, _ = THEMES["skill"][0]
     tab = glow(20, GOLD_L, GOLD)
     glyph("tab", tab, chr(TAB), 34)
@@ -548,7 +678,7 @@ def main():
         for i, v in enumerate(v for v in icons.values() if v[0] == name):
             for y, im in ((72, v[1]), (108, v[1] if i < 3 else v[2])):
                 if y == 108 or i < 3:
-                    sheet.alpha_composite(im, (ox + 8 + ALTAR_COLS[i] * 18, oy + y))
+                    sheet.alpha_composite(im, (ox + 8 + (ALTAR_COLS[i] if y == 72 else 1 + i) * 18, oy + y))
     (ROOT / "build").mkdir(exist_ok=True)
     sheet.resize((sheet.width * s, sheet.height * s), Image.NEAREST).save(ROOT / "build/gui_preview.png")
     print(f"생성 완료: 창 {1 + len(weapons)}종, 권능 아이콘 {len(icons)}개 -> packs/rpg\n미리보기: build/gui_preview.png")

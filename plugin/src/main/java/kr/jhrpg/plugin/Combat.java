@@ -136,10 +136,16 @@ public final class Combat implements Listener {
         if (dealt <= 0) return;
         var max = target.getAttribute(Attribute.MAX_HEALTH);
         double left = Math.max(0, target.getHealth() - dealt);
+        double full = max == null ? target.getHealth() : max.getValue();
+        // 체력 상한을 넘는 보스는 피해를 나눠 받는다. 보여 줄 때는 원래 크기로 되돌린다
+        double tough = plugin.dungeons().toughness(target);
+        dealt *= tough;
+        left *= tough;
+        full *= tough;
         var text = Component.text(String.format(wasCrit ? "%.0f!" : "%.0f", dealt),
                         wasCrit ? NamedTextColor.GOLD : NamedTextColor.WHITE, TextDecoration.BOLD)
                 .append(Component.newline())
-                .append(Component.text(String.format("%.0f / %.0f", Math.ceil(left), max == null ? target.getHealth() : max.getValue()), NamedTextColor.RED)
+                .append(Component.text(String.format("%.0f / %.0f", Math.ceil(left), full), NamedTextColor.RED)
                         .decoration(TextDecoration.BOLD, false));
         var rnd = ThreadLocalRandom.current();
         var at = target.getLocation().add(rnd.nextDouble(-0.4, 0.4), target.getHeight() + 0.5, rnd.nextDouble(-0.4, 0.4));

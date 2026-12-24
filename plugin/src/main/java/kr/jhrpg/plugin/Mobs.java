@@ -22,6 +22,9 @@ final class Mobs {
     /** 모든 RPG 몬스터에 붙는 몬스터 id (dungeons.yml 의 mobs 키). 의뢰 처치 집계에 쓴다. */
     static final NamespacedKey MOB_KEY = new NamespacedKey("jhrpg", "mob");
 
+    /** 마인크래프트 체력 상한. 이보다 튼튼한 보스는 받는 피해를 줄여서 만든다 (Boss.toughness) */
+    static final double MAX_HP = 1024;
+
     private Mobs() {}
 
     /** RPG 몬스터면 id, 아니면 null */
@@ -36,8 +39,8 @@ final class Mobs {
         return at.getWorld().spawn(at, cls, ent -> {
             ent.customName(Component.text(def.name(), def.boss() != null ? NamedTextColor.DARK_RED : NamedTextColor.RED));
             ent.setCustomNameVisible(def.boss() == null);
-            setBase(ent, Attribute.MAX_HEALTH, def.hp());
-            ent.setHealth(def.hp());
+            setBase(ent, Attribute.MAX_HEALTH, Math.min(MAX_HP, def.hp()));
+            ent.setHealth(Math.min(MAX_HP, def.hp()));
             setBase(ent, Attribute.ATTACK_DAMAGE, def.damage());
             setBase(ent, Attribute.MOVEMENT_SPEED, def.speed());
             setBase(ent, Attribute.FOLLOW_RANGE, 48);

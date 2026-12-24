@@ -268,11 +268,11 @@ public final class Town implements Listener {
             boolean ok = level >= d.minLevel();
             var tip = List.of(
                     Weapons.line("입장 Lv." + d.minLevel() + " 이상", ok ? NamedTextColor.GREEN : NamedTextColor.RED),
-                    Weapons.line("웨이브 " + d.waves().size() + "개 + 보스", NamedTextColor.GRAY),
+                    Weapons.line(d.raid() ? "토벌: 거대 보스를 누구나 합류해 함께 잡습니다" : "웨이브 " + d.waves().size() + "개 + 보스", NamedTextColor.GRAY),
                     Weapons.line("보상 " + d.rewards().gold() + "G, 경험치 " + d.rewards().exp() + " 외", NamedTextColor.GRAY),
                     Weapons.line(ok ? "누르면 입장" : "레벨이 부족합니다", ok ? NamedTextColor.YELLOW : NamedTextColor.RED));
             var id = d.id();
-            buttons.add(plugin.ui().button(Weapons.line(d.name() + "  Lv." + d.minLevel(), ok ? NamedTextColor.GOLD : NamedTextColor.GRAY),
+            buttons.add(plugin.ui().button(Weapons.line((d.raid() ? "[토벌] " : "") + d.name() + "  Lv." + d.minLevel(), ok ? NamedTextColor.GOLD : NamedTextColor.GRAY),
                     tip, 200, pl -> plugin.dungeons().enter(pl, id)));
         }
         plugin.ui().show(p, Board.Art.DUNGEONS, List.of(Ui.text(

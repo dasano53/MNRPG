@@ -29,11 +29,29 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_body_sword.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue018"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/skill_top_greatsword.png",
       "ascent": 67,
       "height": 88,
       "chars": [
         "\ue011"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_body_greatsword.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue019"
       ]
     },
     {
@@ -47,11 +65,29 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_body_dagger.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue01a"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/skill_top_spear.png",
       "ascent": 67,
       "height": 88,
       "chars": [
         "\ue013"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_body_spear.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue01b"
       ]
     },
     {
@@ -65,11 +101,29 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_body_axe.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue01c"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/skill_top_bow.png",
       "ascent": 67,
       "height": 88,
       "chars": [
         "\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_body_bow.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue01d"
       ]
     },
     {
@@ -83,11 +137,11 @@
     },
     {
       "type": "bitmap",
-      "file": "jhrpg:font/gui/skill_body.png",
+      "file": "jhrpg:font/gui/skill_body_staff.png",
       "ascent": -21,
       "height": 196,
       "chars": [
-        "\ue004"
+        "\ue01e"
       ]
     },
     {

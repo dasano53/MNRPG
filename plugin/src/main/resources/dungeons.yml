@@ -1,6 +1,8 @@
 # 정현공책RPG 던전·사냥터 설정. 서버에서 /rpg reload 로 다시 읽는다.
 #
 # 진행: /던전 입장 <id>  →  카운트다운  →  웨이브를 모두 처치  →  보스  →  보상 후 귀환
+#       보스를 잡으면 던전 테마(theme: ash | frost | ember | moss)에 맞는 상자가 내려오고, 저마다 우클릭해서 자기 보상을 받는다.
+# raid: true 인 던전은 토벌: 파티가 아니어도 누구나 합류하고, 사람이 많을수록 보스가 튼튼해진다.
 # 던전 월드(jh_dungeon)는 처음 쓸 때 자동으로 만들고 경기장도 자동으로 짓는다.
 
 dungeons:
@@ -9,6 +11,7 @@ dungeons:
     min-level: 1
     # 경기장 자리 (던전 월드 안의 X 좌표). 던전마다 다르게, 200 이상 떨어뜨린다.
     arena-x: 0
+    theme: ash   # 보상 상자 모양
     countdown: 5
     # 웨이브마다 [몬스터 id, 마리 수] 목록. 다 잡으면 다음 웨이브.
     waves:
@@ -37,6 +40,7 @@ dungeons:
     name: 서리 묘소
     min-level: 10
     arena-x: 300
+    theme: frost   # 보상 상자 모양
     countdown: 5
     waves:
       - [[frost_ghoul, 4]]
@@ -63,6 +67,7 @@ dungeons:
     name: 잿불 왕좌
     min-level: 15
     arena-x: 600
+    theme: ember   # 보상 상자 모양
     countdown: 5
     waves:
       - [[cinder_soldier, 5]]
@@ -83,6 +88,31 @@ dungeons:
         - {item: gear, id: frost_boots, chance: 0.2}
         - {item: gear, id: ember_ring, chance: 0.12}
         - {item: gear, id: ember_earring, chance: 0.12}
+
+  # 토벌: 여럿이 함께 잡는 거대 보스. 웨이브 없이 바로 보스가 나온다
+  colossus_garden:
+    name: 잠든 거상의 뜰
+    raid: true
+    min-level: 15
+    arena-x: 1000
+    arena-radius: 24
+    theme: moss
+    countdown: 30   # 다른 사람이 합류할 시간
+    waves: []
+    boss: moss_colossus
+    rewards:
+      gold: 2500
+      exp: 1800
+      drops:
+        - {item: protect_scroll, amount: 5, chance: 1}
+        - {item: skill_card, grade: RARE, chance: 0.6}
+        - {item: skill_card, grade: EPIC, chance: 0.5}
+        - {item: skill_card, grade: LEGENDARY, chance: 0.2}
+        - {item: gear, id: frost_plate, chance: 0.2}
+        - {item: gear, id: frost_legs, chance: 0.2}
+        - {item: gear, id: frost_ring, chance: 0.15}
+        - {item: gear, id: frost_pendant, chance: 0.15}
+        - {item: gear, id: frost_earring, chance: 0.15}
 
 # 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
 # spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
@@ -246,6 +276,27 @@ mobs:
       swords: {count: 4, radius: 2.4, windup: 1.5, damage: 15}
       phase2: {model: jhboss_ember_lord2, at: 0.5}
       summon: {mob: cinder_soldier, count: 2}   # 체력 절반: 변신하며 병사를 일으킨다
+
+  # ── 잠든 거상의 뜰 (토벌) ──
+  moss_colossus:
+    name: 이끼 거상 오르둔
+    type: IRON_GOLEM
+    hp: 2400            # 보스는 1024 를 넘겨도 된다
+    damage: 14
+    speed: 0.2
+    scale: 2.6          # 키 약 9칸
+    model: jhboss_colossus
+    # 두 주먹 강타 → 땅 가르기 → 바위 비 → 발 구르기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_colossus.py 의 HIT)
+    boss:
+      fx: moss          # 공격 이펙트 색 (jhfx_<fx>_*). 없으면 ember
+      hp-per-player: 0.8   # 함께 싸우는 사람이 한 명 늘 때마다 체력 +80%
+      pattern-interval: 3.5
+      patterns: [slam, fissure, swords, ring]
+      slam: {radius: 8, windup: 1.3, damage: 20}
+      fissure: {length: 22, width: 2.4, windup: 1.1, damage: 18}
+      swords: {count: 5, radius: 3, windup: 1.5, damage: 16}
+      ring: {radius: 15, windup: 1.3, damage: 18}
+      phase2: {model: jhboss_colossus2, at: 0.5, text: "의 가슴이 갈라지며 숲의 심장이 드러났습니다!"}
 
   # ── 사냥터 몬스터 ──
   thorn_spider:

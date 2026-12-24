@@ -30,9 +30,9 @@ import java.util.function.Consumer;
  * 글리프 코드와 좌표는 tools/gen_gui.py 와 반드시 같아야 한다.
  */
 final class ChestUi implements Listener {
-    static final int SHOP_TOP = 0xE000, SHOP_BODY = 0xE001, TAB = 0xE002, ALTAR = 0xE003, SKILL_BODY = 0xE004;
-    /** + WeaponType 순서. 제목과 문양이 무기마다 다르다. */
-    static final int SKILL_TOP = 0xE010;
+    static final int SHOP_TOP = 0xE000, SHOP_BODY = 0xE001, TAB = 0xE002, ALTAR = 0xE003;
+    /** + WeaponType 순서. 제목, 문양, 색이 무기마다 다르다. */
+    static final int SKILL_TOP = 0xE010, SKILL_BODY = 0xE018;
     static final int COOK_TOP = 0xE005, COOK_BODY = 0xE006;
     /** 요리 불 맞추기 막대. STRIP + n 은 폭 2^n 인 흰 띠 (글자 색으로 물들인다) */
     private static final int BAR = 0xE030, NEEDLE = 0xE031, STRIP = 0xE038, BAR_W = 164, BAR_PAD = 2, NEEDLE_W = 5;

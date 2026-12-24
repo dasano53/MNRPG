@@ -7,6 +7,7 @@ import kr.jhrpg.plugin.RpgConfig.SkillDef;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -51,7 +52,7 @@ public final class SkillGui {
         var loadout = book.loadout(weapon);
         var types = WeaponType.values();
 
-        var art = new ChestUi.Art(ChestUi.SKILL_TOP + weapon.ordinal(), ChestUi.SKILL_BODY)
+        var art = new ChestUi.Art(ChestUi.SKILL_TOP + weapon.ordinal(), ChestUi.SKILL_BODY + weapon.ordinal())
                 .put(6 + (1 + weapon.ordinal()) * 18, ChestUi.TAB, ChestUi.TAB_W);
         if (picked != null)
             for (int i = 0; i < SkillBook.SLOTS; i++) art.put(3 + altarCol(i) * 18, ChestUi.ALTAR, ChestUi.ALTAR_W);
@@ -67,7 +68,7 @@ public final class SkillGui {
         for (int i = 0; i < types.length; i++) {
             var type = types[i];
             var icon = ChestUi.label(plugin.weapons().icon(type), List.of(
-                    line(type.displayName, type == weapon ? NamedTextColor.GOLD : NamedTextColor.WHITE),
+                    line(type.displayName, TextColor.color(plugin.config().weapons().get(type).color())),
                     type == weapon ? line("지금 보는 무기", NamedTextColor.GRAY) : line("누르면 이 무기의 권능 보기", NamedTextColor.YELLOW)));
             ui.set(1 + i, WEAPON_ROW, icon, pl -> { click(pl); open(pl, type); });
         }
@@ -108,8 +109,8 @@ public final class SkillGui {
                     : line("누르면 장착", NamedTextColor.YELLOW));
             var icon = ChestUi.icon("skill/" + def.id() + (known ? "" : "_locked"), text);
             if (known && equipped) icon.editMeta(m -> m.setEnchantmentGlintOverride(true));
-            // 장착 칸과 같은 열에 맞춘다. 권능이 5개 이상이면 왼쪽부터 채운다.
-            ui.set(skills.size() <= SkillBook.SLOTS ? altarCol(i) : i, LIST_ROW, icon, pl -> pick(pl, weapon, def, picked));
+            // 배경의 칸은 가운데 7개. 권능이 8개 이상이면 왼쪽 끝부터 채운다.
+            ui.set(skills.size() <= 7 ? 1 + i : i, LIST_ROW, icon, pl -> pick(pl, weapon, def, picked));
         }
         ui.open(p);
     }

@@ -515,6 +515,24 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/hud/icon_bolt.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/hud/icon_field.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/hud/banner.png",
       "ascent": -4,
       "height": 22,

@@ -19,7 +19,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                           double chargeDistance, double chargeWindup, double chargeDamage,
                           String summonMob, int summonCount,
                           int meteorCount, double meteorRadius, double meteorWindup, double meteorDamage,
-                          List<Pattern> patterns, Fissure fissure, Ring ring, Swords swords, Phase2 phase2) {}
+                          String fx, double hpPerPlayer, List<Pattern> patterns, Fissure fissure, Ring ring, Swords swords, Phase2 phase2) {}
 
     /** 보스 공격 종류. patterns 에 적은 순서대로 돌아가며 쓴다 */
     public enum Pattern { SLAM, CHARGE, METEOR, FISSURE, RING, SWORDS }
@@ -33,8 +33,17 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     /** 발밑으로 떨어지는 검 */
     public record Swords(int count, double radius, double windup, double damage) {}
 
-    /** 체력 비율이 at 이하가 되면 model 로 갈아입고 공격이 강해진다 */
-    public record Phase2(String model, double at) {}
+    /** 체력 비율이 at 이하가 되면 model 로 갈아입고 공격이 강해진다. text: 그때 보스 이름 뒤에 붙일 말 (없으면 기본 문구) */
+    public record Phase2(String model, double at, String text) {}
+
+    /** 던전 테마: 보상 상자 모양(items/chest/<이름>_*)과 빛깔 */
+    public enum Theme {
+        ASH(0xffb27a), FROST(0x8fe6ff), EMBER(0xff7a2a), MOSS(0x7be05a);
+
+        public final int color;
+
+        Theme(int color) { this.color = color; }
+    }
 
     public record WaveEntry(String mob, int count) {}
 
@@ -43,7 +52,8 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
     public record Rewards(long gold, long exp, List<Drop> drops) {}
 
-    public record DungeonDef(String id, String name, int minLevel, int arenaX, int countdownSec,
+    /** raid: 파티가 아니어도 누구나 합류하는 토벌 */
+    public record DungeonDef(String id, String name, boolean raid, int minLevel, int arenaX, int arenaRadius, Theme theme, int countdownSec,
                              List<List<WaveEntry>> waves, String boss, Rewards rewards) {}
 
     public record FieldSpawn(String mob, int weight) {}
@@ -76,15 +86,15 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                         b.getString("summon.mob"), b.getInt("summon.count", 0),
                         b.getInt("meteor.count", 0), b.getDouble("meteor.radius", 2.5),
                         b.getDouble("meteor.windup", 1.4), b.getDouble("meteor.damage", 8),
-                        patterns(b, where),
+                        b.getString("fx", "ember"), Math.max(0, b.getDouble("hp-per-player", 0)), patterns(b, where),
                         new Fissure(b.getDouble("fissure.length", 14), b.getDouble("fissure.width", 1.6),
                                 b.getDouble("fissure.windup", 1.1), b.getDouble("fissure.damage", 10)),
                         new Ring(b.getDouble("ring.radius", 9), b.getDouble("ring.windup", 1.3), b.getDouble("ring.damage", 10)),
                         new Swords(b.getInt("swords.count", 4), b.getDouble("swords.radius", 2.4),
                                 b.getDouble("swords.windup", 1.5), b.getDouble("swords.damage", 10)),
-                        b.getString("phase2.model") == null ? null : new Phase2(b.getString("phase2.model"), b.getDouble("phase2.at", 0.5)));
+                        b.getString("phase2.model") == null ? null : new Phase2(b.getString("phase2.model"), b.getDouble("phase2.at", 0.5), b.getString("phase2.text")));
             }
-            if (m.getDouble("hp", 20) > 1024) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한)");
+            if (boss == null && m.getDouble("hp", 20) > Mobs.MAX_HP) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한. 보스만 넘길 수 있음)");
             mobs.put(id, new MobDef(id, m.getString("name", id), type, positive(m, "hp", 20, where),
                     m.getDouble("damage", 2), m.getDouble("speed", 0.25), m.getDouble("scale", 1),
                     m.getString("model"), color(m.getString("slash", "#dfe6ee"), where + ".slash"), boss));
@@ -114,8 +124,17 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
             if (boss == null || !mobs.containsKey(boss)) throw new IllegalArgumentException(where + ".boss 없는 몬스터: " + boss);
             if (mobs.get(boss).boss() == null) throw new IllegalArgumentException(where + ".boss 몬스터에 boss: 설정이 없음");
 
+            Theme theme;
+            try {
+                theme = Theme.valueOf(d.getString("theme", "ash").toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException(where + ".theme 잘못됨: " + d.getString("theme") + " (가능: " + Arrays.toString(Theme.values()) + ")");
+            }
+            int radius = d.getInt("arena-radius", 16);
+            if (radius < 12 || radius > 32) throw new IllegalArgumentException(where + ".arena-radius 는 12~32");
+
             var drops = drops(d.getMapList("rewards.drops"), where + ".rewards.drops", gearIds);
-            dungeons.put(id, new DungeonDef(id, d.getString("name", id), d.getInt("min-level", 1), d.getInt("arena-x", 0),
+            dungeons.put(id, new DungeonDef(id, d.getString("name", id), d.getBoolean("raid"), d.getInt("min-level", 1), d.getInt("arena-x", 0), radius, theme,
                     d.getInt("countdown", 5), List.copyOf(waves), boss,
                     new Rewards(d.getLong("rewards.gold"), d.getLong("rewards.exp"), drops)));
         }

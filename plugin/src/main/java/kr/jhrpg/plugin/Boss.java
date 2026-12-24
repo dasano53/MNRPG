@@ -8,6 +8,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
@@ -15,6 +16,8 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -46,6 +49,7 @@ final class Boss {
     private double sinceLast;
     private boolean busy, summoned, enraged, phase2;
     private int step; // 다음에 쓸 패턴 순번
+    private double toughness;
 
     Boss(JhRpgPlugin plugin, Dungeons dungeons, Dungeons.Run run, LivingEntity entity, MobDef def) {
         this.plugin = plugin;
@@ -54,6 +58,7 @@ final class Boss {
         this.entity = entity;
         this.def = def;
         this.anim = plugin.fxModels().attach(entity, def.model());
+        crowd(run.players.size());
         this.bar = BossBar.bossBar(Component.text(def.name(), NamedTextColor.RED, TextDecoration.BOLD), 1f,
                 BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
         this.brain = entity.getScheduler().runAtFixedRate(plugin, t -> think(), null, 40L, TICK);
@@ -64,6 +69,16 @@ final class Boss {
 
     boolean is(Entity e) {
         return e.getUniqueId().equals(entity.getUniqueId());
+    }
+
+    /** 받는 피해를 이만큼으로 나눈다: 체력 상한을 넘는 몫 × 함께 싸우는 사람 몫 */
+    double toughness() {
+        return toughness;
+    }
+
+    /** 지금 n 명이 싸운다. 한 번 늘어난 체력은 사람이 나가도 줄지 않는다 (남은 비율은 그대로) */
+    void crowd(int n) {
+        toughness = Math.max(toughness, Math.max(1, def.hp() / Mobs.MAX_HP) * (1 + def.boss().hpPerPlayer() * Math.max(0, n - 1)));
     }
 
     void showBar(Player p) {
@@ -92,7 +107,7 @@ final class Boss {
         }
     }
 
-    private double hpRatio() {
+    double hpRatio() {
         var max = entity.getAttribute(Attribute.MAX_HEALTH);
         return entity.getHealth() / (max == null ? def.hp() : max.getValue());
     }
@@ -125,7 +140,7 @@ final class Boss {
         sinceLast += TICK / 20.0;
         if (sinceLast < b.intervalSec() * (enraged ? 0.5 : 1)) return;
         sinceLast = 0;
-        var target = dungeons.nearest(run, entity.getLocation());
+        var target = victim();
         if (target == null) return;
         switch (b.patterns().get(step++ % b.patterns().size())) {
             case SLAM -> slam();
@@ -138,6 +153,28 @@ final class Boss {
             case RING -> ring();
             case SWORDS -> swords();
         }
+    }
+
+    /** 패턴이 노릴 사람. 토벌에서는 가까운 사람만 계속 노리지 않게 아무나 고른다 */
+    private Player victim() {
+        var all = targets();
+        if (!run.def.raid() || all.isEmpty()) return dungeons.nearest(run, entity.getLocation());
+        return all.get(ThreadLocalRandom.current().nextInt(all.size()));
+    }
+
+    /** 이 보스 색의 이펙트 모델 이름 */
+    private String fx(String name) {
+        return "jhfx_" + def.boss().fx() + "_" + name;
+    }
+
+    private boolean fire() {
+        return def.boss().fx().equals("ember");
+    }
+
+    /** 맞은 뒤끝: 불 보스는 불을 붙이고, 이끼 보스는 발을 묶는다 */
+    private void afflict(Player p, int ticks) {
+        if (fire()) p.setFireTicks(Math.max(p.getFireTicks(), ticks));
+        else p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 1, false, true, true));
     }
 
     private void freeze(boolean frozen) {
@@ -162,7 +199,8 @@ final class Boss {
                 return;
             }
             task.cancel();
-            plugin.fxModels().play(RpgConfig.SkillType.SLAM, c, RpgConfig.Grade.EPIC, WARN);
+            if (fire()) plugin.fxModels().play(RpgConfig.SkillType.SLAM, c, RpgConfig.Grade.EPIC, WARN);
+            else plugin.fxModels().play(fx("core"), c, (float) (b.slamRadius() / (RING_RADIUS / 2)));
             c.getWorld().spawnParticle(Particle.EXPLOSION, c.clone().add(0, 0.5, 0), 4, 1.5, 0.2, 1.5);
             c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.6f);
             for (var p : run.online()) {
@@ -249,14 +287,14 @@ final class Boss {
         var s = def.boss().swords();
         freeze(true);
         anim.play("swords");
-        rain(s.count() + (phase2 ? 3 : 0), s.radius(), s.windup(), s.damage(), SWORD_HIT, 16,
-                at -> plugin.fxModels().play("jhfx_ember_sword", at, (float) (s.radius() / 2.4)),
+        rain(Math.max(s.count(), run.players.size() + 2) + (phase2 ? 3 : 0), s.radius(), s.windup(), s.damage(), SWORD_HIT, 16,
+                at -> plugin.fxModels().play(fx("sword"), at, (float) (s.radius() / 2.4)),
                 at -> {
                     ember(at.clone().add(0, 0.5, 0), 25, s.radius() / 2);
-                    at.getWorld().playSound(at, Sound.BLOCK_ANVIL_LAND, 1f, 0.5f);
+                    at.getWorld().playSound(at, fire() ? Sound.BLOCK_ANVIL_LAND : Sound.BLOCK_DEEPSLATE_BREAK, 1f, 0.5f);
                     at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.1f);
                 },
-                p -> p.setFireTicks(Math.max(p.getFireTicks(), 40)));
+                p -> afflict(p, 40));
     }
 
     /**
@@ -330,7 +368,7 @@ final class Boss {
                 return;
             }
             if (t[0] - windup < 2) {
-                for (var d : dirs) plugin.fxModels().play("jhfx_ember_fissure", start.clone().setDirection(d), (float) (f.length() / FISSURE_LENGTH));
+                for (var d : dirs) plugin.fxModels().play(fx("fissure"), start.clone().setDirection(d), (float) (f.length() / FISSURE_LENGTH));
                 start.getWorld().playSound(start, Sound.ENTITY_GENERIC_EXPLODE, 1.3f, 0.6f);
                 start.getWorld().playSound(start, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.5f, 0.6f);
             }
@@ -344,7 +382,7 @@ final class Boss {
                     hit.add(p.getUniqueId());
                     p.damage(f.damage(), entity);
                     p.setVelocity(new Vector(0, 0.75, 0));
-                    p.setFireTicks(Math.max(p.getFireTicks(), 40));
+                    afflict(p, 40);
                     break;
                 }
             }
@@ -384,14 +422,14 @@ final class Boss {
                 t[0] += 2;
                 return;
             }
-            if (t[0] - windup < 2) blast(c, "jhfx_ember_ring", scale, inner, r.radius(), r.damage());
+            if (t[0] - windup < 2) blast(c, fx("ring"), scale, inner, r.radius(), r.damage());
             if (phase2 && t[0] - windup < CORE_DELAY) {
                 warnCircle(c, inner, (t[0] - windup) / (double) CORE_DELAY);
                 t[0] += 2;
                 return;
             }
             task.cancel();
-            if (phase2) blast(c, "jhfx_ember_core", scale, 0, inner, r.damage());
+            if (phase2) blast(c, fx("core"), scale, 0, inner, r.damage());
             recover(16);
         }, null, 1L, 2L);
     }
@@ -407,7 +445,7 @@ final class Boss {
             if (d < from || d > to || Math.abs(off.getY()) > 3) continue;
             p.damage(damage, entity);
             p.setVelocity(new Vector(0, 0.8, 0));
-            p.setFireTicks(Math.max(p.getFireTicks(), 60));
+            afflict(p, 60);
         }
     }
 
@@ -430,8 +468,10 @@ final class Boss {
             anim = plugin.fxModels().attach(entity, def.boss().phase2().model());
             anim.play("emerge");
             bar.color(BossBar.Color.YELLOW);
-            run.notice(plugin.config().message("dungeon-phase2", ph("boss", def.name())), 3);
-            plugin.fxModels().play("jhfx_ember_core", c, 0.8f);
+            var text = def.boss().phase2().text();
+            run.notice(text == null ? plugin.config().message("dungeon-phase2", ph("boss", def.name()))
+                    : Component.text(def.name(), NamedTextColor.GOLD, TextDecoration.BOLD).append(Component.text(text, NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)), 3);
+            plugin.fxModels().play(fx("core"), c, run.def.raid() ? 1.8f : 0.8f);
             w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.6f, 0.5f);
             ember(c.clone().add(0, 2, 0), 120, 1.5);
             for (var p : targets()) { // 피해 없이 밀어내기만
@@ -483,7 +523,12 @@ final class Boss {
         return at;
     }
 
-    private static void ember(Location at, int count, double spread) {
+    private void ember(Location at, int count, double spread) {
+        if (!fire()) {
+            at.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, at, count, spread, 0.4, spread);
+            at.getWorld().spawnParticle(Particle.BLOCK, at, count * 2, spread, 0.3, spread, Material.MOSS_BLOCK.createBlockData());
+            return;
+        }
         at.getWorld().spawnParticle(Particle.FLAME, at, count, spread, 0.4, spread, 0.06);
         at.getWorld().spawnParticle(Particle.LAVA, at, count / 5, spread, 0.2, spread);
     }

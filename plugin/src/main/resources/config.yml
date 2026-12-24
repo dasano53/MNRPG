@@ -71,43 +71,67 @@ weapons:
 # grade: COMMON(일반, 처음부터 앎) / RARE(희귀) / EPIC(영웅) / LEGENDARY(전설) — 희귀 이상은 스킬 카드 필요
 # type: DASH(돌진 베기) / SLAM(주변 강타) / FLURRY(연속 베기) / VOLLEY(화살 여러 발) / HEAL(주변 회복)
 #       FISSURE(앞으로 달리는 균열) / SWORDFALL(거대한 검 낙하, range = 폭발 반지름)
+#       BOLT(바라보는 쪽으로 곧게 꿰뚫음, range = 길이) / FIELD(hits 번 치는 장판. 활·스태프는 적 발밑, 나머지는 몸을 따라다님)
 #       LEAP(뛰어올라 내려찍기) / GUARD(주변 아군 받는 피해 power 비율만큼 감소, duration 초)
 # power: 스킬 계수(무기 공격력 * power * 스킬 배율), cooldown: 초, mana: 마나 소모, invuln: 시전 후 무적 초
+# sprite: 기본 그림 대신 쓸 도트 이펙트 (sprites.yml 의 이름, 없어도 됨)
+# 권능을 새로 넣으면 아이콘도 만든다: tools/gen_gui.py 에 i_<id> 함수 추가 → python tools/gen_gui.py → python tools/pack.py deploy
 powers:
   SWORD:
     - { id: shield_charge, name: 방패 돌진, grade: COMMON, type: DASH, power: 1.2, range: 5, cooldown: 6, mana: 15, desc: 앞으로 돌진하며 경로의 적을 벤다 }
     - { id: rally, name: 결속의 외침, grade: COMMON, type: HEAL, power: 4, range: 8, cooldown: 20, mana: 30, desc: 주변 아군의 체력을 회복한다 }
+    - { id: shield_bash, name: 방패 강타, grade: RARE, type: SLAM, power: 1.7, range: 3.5, cooldown: 9, mana: 20, desc: 방패로 땅을 내리쳐 둘러싼 적을 밀쳐 낸다 }
+    - { id: sword_wave, name: 검기, grade: RARE, type: BOLT, power: 1.8, range: 11, sprite: sword-energy-wave, cooldown: 8, mana: 20, desc: 검을 휘둘러 곧게 뻗는 검기를 날린다 }
     - { id: bulwark, name: 철벽 선언, grade: EPIC, type: GUARD, power: 0.4, range: 8, duration: 6, cooldown: 30, mana: 35, desc: 주변 아군이 받는 피해를 줄인다 }
+    - { id: sanctuary, name: 빛의 성역, grade: EPIC, type: FIELD, power: 0.55, hits: 8, range: 4.5, sprite: rune-circle-ground, cooldown: 18, mana: 32, desc: 몸 둘레에 빛의 성역을 두르고 다가오는 적을 태운다 }
     - { id: verdict, name: 심판의 마법진, grade: LEGENDARY, type: JUDGMENT, power: 3.5, range: 5, invuln: 1.5, cooldown: 25, mana: 40, desc: 발밑에 성스러운 마법진을 펼쳐 하늘의 빛으로 주변 적을 심판한다 (무적) }
   GREATSWORD:
     - { id: ember_fissure, name: 균열 참격, grade: COMMON, type: FISSURE, power: 1.6, range: 10, cooldown: 8, mana: 20, desc: 땅을 내리쳐 불의 균열을 앞으로 달리게 한다 }
     - { id: blazing_rush, name: 업화 돌진, grade: COMMON, type: DASH, power: 1.5, range: 5, cooldown: 7, mana: 18, desc: 대검을 앞세워 돌진하며 크게 벤다 }
+    - { id: iron_will, name: 강철 의지, grade: RARE, type: GUARD, power: 0.35, range: 1, duration: 5, cooldown: 20, mana: 20, desc: 이를 악물고 버텨 받는 피해를 줄인다 }
+    - { id: ember_wave, name: 잿불 참파, grade: RARE, type: BOLT, power: 2.1, range: 9, sprite: sword-flame-blade, cooldown: 10, mana: 24, desc: 대검을 크게 휘둘러 불의 칼날을 날린다 }
     - { id: ember_dive, name: 잿불 낙하, grade: EPIC, type: LEAP, power: 2.6, range: 5, invuln: 0.8, cooldown: 16, mana: 30, desc: 뛰어올라 대검으로 내려찍는다 (무적) }
+    - { id: inferno_wheel, name: 겁화의 수레, grade: EPIC, type: FIELD, power: 0.7, hits: 8, range: 4.5, cooldown: 18, mana: 34, desc: 대검을 빙글빙글 돌리며 걸어 다닌다 }
     - { id: lords_blade, name: 군주의 검, grade: LEGENDARY, type: SWORDFALL, power: 4.8, range: 5, cooldown: 28, mana: 45, desc: 앞의 적에게 거대한 잿불 검을 떨어뜨린다 }
   DAGGER:
     - { id: flurry, name: 난도질, grade: COMMON, type: FLURRY, power: 0.5, hits: 5, range: 3, cooldown: 5, mana: 12, desc: 앞의 적을 빠르게 여러 번 벤다 }
     - { id: shadow_step, name: 그림자 걸음, grade: COMMON, type: DASH, power: 0.8, range: 7, invuln: 0.8, cooldown: 4, mana: 10, desc: 짧게 순간 이동하며 벤다 (무적) }
+    - { id: knife_fan, name: 비수 뿌리기, grade: RARE, type: VOLLEY, power: 0.55, hits: 7, cooldown: 8, mana: 16, desc: 품속의 비수를 부채꼴로 던진다 }
+    - { id: shadow_burst, name: 그림자 파열, grade: RARE, type: SLAM, power: 1.9, range: 3.5, sprite: void-rift-slash, cooldown: 9, mana: 20, desc: 발밑의 그림자를 터뜨려 주변을 벤다 }
     - { id: blade_storm, name: 칼날 회오리, grade: EPIC, type: FLURRY, power: 0.45, hits: 9, range: 4, cooldown: 12, mana: 25, desc: 오래 회전하며 여러 번 벤다 }
+    - { id: phantom_rush, name: 환영 질주, grade: EPIC, type: DASH, power: 2.6, range: 10, invuln: 1, cooldown: 14, mana: 26, desc: 환영처럼 멀리 내달리며 모두 벤다 (무적) }
     - { id: moonless, name: 무월, grade: LEGENDARY, type: FLURRY, power: 0.6, hits: 14, range: 4, invuln: 1, cooldown: 30, mana: 45, desc: 달 없는 밤처럼 쉬지 않고 몰아친다 }
   SPEAR:
     - { id: lunge, name: 꿰뚫기, grade: COMMON, type: DASH, power: 1.6, range: 7, cooldown: 7, mana: 15, desc: 길게 돌진하며 찌른다 }
     - { id: sweep, name: 휩쓸기, grade: COMMON, type: SLAM, power: 1.0, range: 4, cooldown: 9, mana: 18, desc: 창을 크게 휘둘러 주변을 친다 }
+    - { id: piercing_ray, name: 섬광창, grade: RARE, type: BOLT, power: 2.0, range: 12, sprite: ice-lance-throw, cooldown: 9, mana: 22, desc: 창끝에 모은 빛을 곧게 쏘아 꿰뚫는다 }
+    - { id: spear_wall, name: 창벽, grade: RARE, type: GUARD, power: 0.3, range: 6, duration: 6, sprite: elemental-orb-guard, cooldown: 24, mana: 24, desc: 창을 세워 주변 아군이 받는 피해를 줄인다 }
     - { id: skyward, name: 승천, grade: EPIC, type: LEAP, power: 2.2, range: 4, invuln: 1, cooldown: 14, mana: 25, desc: 높이 뛰어올라 내려찍는다 (무적) }
+    - { id: whirl_spear, name: 선풍창, grade: EPIC, type: FIELD, power: 0.6, hits: 9, range: 4.5, cooldown: 16, mana: 28, desc: 창을 돌려 몸 둘레에 회오리를 일으킨다 }
     - { id: comet_lance, name: 혜성창, grade: LEGENDARY, type: DASH, power: 4.0, range: 12, invuln: 0.6, cooldown: 25, mana: 40, desc: 혜성처럼 멀리 관통한다 }
   AXE:
     - { id: ground_smash, name: 대지 강타, grade: COMMON, type: SLAM, power: 1.8, range: 4, cooldown: 8, mana: 20, desc: 땅을 내리쳐 주변 적을 띄운다 }
     - { id: cleave, name: 쪼개기, grade: COMMON, type: DASH, power: 2.2, range: 3, cooldown: 12, mana: 25, desc: 앞으로 짧게 내딛으며 크게 벤다 }
+    - { id: war_cry, name: 분노의 포효, grade: RARE, type: GUARD, power: 0.4, range: 1, duration: 4, sprite: sunburst, cooldown: 20, mana: 20, desc: 포효하며 고통을 잊는다. 받는 피해가 줄어든다 }
+    - { id: earth_split, name: 대지 가르기, grade: RARE, type: BOLT, power: 2.3, range: 9, sprite: sword-earth-splitter, cooldown: 11, mana: 26, desc: 도끼로 땅을 찍어 앞을 곧게 가른다 }
     - { id: quake, name: 지각 붕괴, grade: EPIC, type: LEAP, power: 3.0, range: 5, cooldown: 18, mana: 30, desc: 뛰어올라 땅을 무너뜨린다 }
+    - { id: blood_cyclone, name: 핏빛 회오리, grade: EPIC, type: FIELD, power: 0.8, hits: 7, range: 4, sprite: sword-whirlwind-ground, cooldown: 18, mana: 32, desc: 도끼를 휘두르며 돌아 둘레를 휩쓴다 }
     - { id: titan_fall, name: 거인의 몰락, grade: LEGENDARY, type: SLAM, power: 6.0, range: 6, cooldown: 35, mana: 50, desc: 모든 힘을 실은 일격 }
   BOW:
     - { id: volley, name: 일제 사격, grade: COMMON, type: VOLLEY, power: 0.7, hits: 5, cooldown: 6, mana: 15, desc: 부채꼴로 화살을 쏜다 }
     - { id: retreat_shot, name: 후퇴 사격, grade: COMMON, type: DASH, power: 0.5, range: -6, invuln: 0.6, cooldown: 8, mana: 12, desc: 뒤로 물러나며 벤다 (무적) }
+    - { id: piercing_shot, name: 관통 사격, grade: RARE, type: BOLT, power: 2.0, range: 16, sprite: arrow-shot, cooldown: 8, mana: 20, desc: 한 줄로 선 적을 모두 꿰뚫는 화살을 쏜다 }
+    - { id: gale_leap, name: 돌개바람 도약, grade: RARE, type: LEAP, power: 1.6, range: 4, invuln: 0.6, sprite: zephyr-cyclone-spin, cooldown: 12, mana: 20, desc: 바람을 타고 뛰어올라 내려앉으며 주변을 밀친다 (무적) }
     - { id: arrow_rain, name: 화살비, grade: EPIC, type: VOLLEY, power: 0.6, hits: 11, cooldown: 14, mana: 28, desc: 넓게 화살을 퍼붓는다 }
+    - { id: storm_field, name: 폭풍의 눈, grade: EPIC, type: FIELD, power: 0.7, hits: 9, range: 4.5, cooldown: 17, mana: 30, desc: 앞의 적 발밑에 칼바람을 불러 가둔다 }
     - { id: starfall_shot, name: 유성 사격, grade: LEGENDARY, type: VOLLEY, power: 0.9, hits: 17, cooldown: 28, mana: 45, desc: 하늘을 덮는 화살 }
   STAFF:
     - { id: heal, name: 치유의 빛, grade: COMMON, type: HEAL, power: 6, range: 10, cooldown: 10, mana: 30, desc: 주변 아군을 크게 회복한다 }
     - { id: arcane_burst, name: 비전 폭발, grade: COMMON, type: SLAM, power: 2.0, range: 5, cooldown: 7, mana: 25, desc: 주변에 마력을 터뜨린다 }
+    - { id: frost_lance, name: 서리 창, grade: RARE, type: BOLT, power: 3.2, range: 13, sprite: sword-frost-plunge, cooldown: 7, mana: 26, desc: 얼음 창을 곧게 쏘아 꿰뚫는다 }
+    - { id: flame_pillar, name: 불기둥, grade: RARE, type: FIELD, power: 1.1, hits: 5, range: 3, sprite: lava-vent, cooldown: 11, mana: 32, desc: 앞의 적 발밑에서 불기둥이 솟는다 }
     - { id: ward, name: 수호의 장막, grade: EPIC, type: GUARD, power: 0.3, range: 10, duration: 8, cooldown: 30, mana: 40, desc: 주변 아군이 받는 피해를 줄인다 }
+    - { id: blizzard, name: 눈보라, grade: EPIC, type: FIELD, power: 1.1, hits: 9, range: 6, sprite: ice-spikes, cooldown: 20, mana: 45, desc: 앞쪽 넓은 땅에 눈보라를 일으킨다 }
     - { id: meteor, name: 별무리 낙하, grade: LEGENDARY, type: SLAM, power: 5.0, range: 7, cooldown: 30, mana: 60, desc: 넓은 범위에 별을 떨어뜨린다 }
 
 messages:
@@ -143,7 +167,10 @@ messages:
   dungeon-summon: "<red><boss></red><white> 이(가) 부하를 불러냅니다!"
   dungeon-enrage: "<dark_red><boss></dark_red><white> 이(가) 광폭해집니다!"
   dungeon-phase2: "<gold><bold><boss></bold></gold><red>의 갑옷이 깨지고 불씨가 드러났습니다!</red>"
-  dungeon-clear: "<gold><bold>던전 클리어!</bold></gold> <white>잠시 후 돌아갑니다"
+  dungeon-chest: "<gold><bold>던전 클리어!</bold></gold> <white>가운데 보상 상자를 우클릭하세요"
+  dungeon-return: "<gray>잠시 후 돌아갑니다"
+  raid-open: "<gold>[토벌]</gold> <white><player></white><gray> 님이 <yellow><name></yellow> 토벌을 시작합니다. <sec>초 뒤 시작 <green><u>[눌러서 합류]</u></green>"
+  raid-late: "<red>보스가 거의 쓰러져 이제는 합류할 수 없습니다."
   dungeon-reward: "<gold>보상</gold> <white><list>"
   dungeon-left: "<gray>던전에서 나왔습니다."
   dungeon-fallen: "<red>던전에서 쓰러져 귀환했습니다."
