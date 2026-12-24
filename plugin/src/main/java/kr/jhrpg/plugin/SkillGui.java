@@ -20,8 +20,8 @@ import static kr.jhrpg.plugin.Weapons.line;
 
 /**
  * 권능 장착 창 (상자형).
- * 위: 무기 계열 고르기 / 가운데: 제단의 장착 칸 4개 (F, ⇧F, Q, ⇧Q — 누르면 해제) / 아래: 그 무기의 권능 목록
- * 권능을 누르면 빈 칸에 장착하고, 칸이 다 찼거나 이미 장착했으면 제단이 빛나면서 넣을 칸을 고른다.
+ * 위: 무기 계열 고르기 / 가운데: 장착 칸 4개 (F, ⇧F, Q, ⇧Q — 누르면 해제) / 아래: 그 무기의 권능 목록
+ * 권능을 누르면 빈 칸에 장착하고, 칸이 다 찼거나 이미 장착했으면 장착 칸이 빛나면서 넣을 칸을 고른다.
  */
 public final class SkillGui {
     private final JhRpgPlugin plugin;
@@ -35,15 +35,15 @@ public final class SkillGui {
         open(p, held != null ? held : WeaponType.SWORD);
     }
 
-    /** 배경 그림(tools/gen_gui.py)의 줄: 무기, 제단(장착 칸), 권능 목록 */
-    private static final int WEAPON_ROW = 0, ALTAR_ROW = 2, LIST_ROW = 4, ROWS = 5;
+    /** 배경 그림(tools/gen_gui.py)의 줄: 문양(닫기·도움말), 무기, 장착 칸, 권능 목록 */
+    private static final int TOP_ROW = 0, WEAPON_ROW = 1, ALTAR_ROW = 3, LIST_ROW = 5, ROWS = 6;
 
-    /** 제단 4칸은 1, 3, 5, 7 열에 있다 */
+    /** 장착 칸 4개는 1, 3, 5, 7 열에 있다 */
     private static int altarCol(int i) { return 1 + i * 2; }
 
     private void open(Player p, WeaponType weapon) { open(p, weapon, null); }
 
-    /** @param picked 제단에 놓으려고 고른 권능 (없으면 null) */
+    /** @param picked 칸을 옮기려고 고른 권능 (없으면 null) */
     private void open(Player p, WeaponType weapon, SkillDef picked) {
         var profile = plugin.profiles().get(p);
         if (profile == null) return;
@@ -51,12 +51,13 @@ public final class SkillGui {
         var loadout = book.loadout(weapon);
         var types = WeaponType.values();
 
-        var art = new ChestUi.Art(ChestUi.SKILL_BG).put(6 + (1 + weapon.ordinal()) * 18, ChestUi.TAB, ChestUi.TAB_W);
+        var art = new ChestUi.Art(ChestUi.SKILL_TOP + weapon.ordinal(), ChestUi.SKILL_BODY)
+                .put(6 + (1 + weapon.ordinal()) * 18, ChestUi.TAB, ChestUi.TAB_W);
         if (picked != null)
-            for (int i = 0; i < SkillBook.SLOTS; i++) art.put(4 + altarCol(i) * 18, ChestUi.ALTAR, ChestUi.ALTAR_W);
+            for (int i = 0; i < SkillBook.SLOTS; i++) art.put(3 + altarCol(i) * 18, ChestUi.ALTAR, ChestUi.ALTAR_W);
         var ui = new ChestUi.Page(ROWS, art)
-                .set(0, WEAPON_ROW, ChestUi.closeIcon(), Player::closeInventory)
-                .set(8, WEAPON_ROW, ChestUi.blank(List.of(
+                .set(0, TOP_ROW, ChestUi.closeIcon(), Player::closeInventory)
+                .set(8, TOP_ROW, ChestUi.blank(List.of(
                         line("권능 쓰는 법", NamedTextColor.GOLD),
                         line("F / Shift+F / Q / Shift+Q 로 1~4번 칸 사용", NamedTextColor.WHITE),
                         line("해당 계열 무기를 주 손에 들었을 때만 쓸 수 있다.", NamedTextColor.GRAY),
@@ -107,7 +108,7 @@ public final class SkillGui {
                     : line("누르면 장착", NamedTextColor.YELLOW));
             var icon = ChestUi.icon("skill/" + def.id() + (known ? "" : "_locked"), text);
             if (known && equipped) icon.editMeta(m -> m.setEnchantmentGlintOverride(true));
-            // 제단과 같은 열에 맞춘다. 권능이 5개 이상이면 왼쪽부터 채운다.
+            // 장착 칸과 같은 열에 맞춘다. 권능이 5개 이상이면 왼쪽부터 채운다.
             ui.set(skills.size() <= SkillBook.SLOTS ? altarCol(i) : i, LIST_ROW, icon, pl -> pick(pl, weapon, def, picked));
         }
         ui.open(p);

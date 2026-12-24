@@ -53,13 +53,12 @@ public final class Shop implements CommandExecutor {
         long gold = gold(p);
         var digits = String.format(Locale.ROOT, "%,d", gold);
         if (digits.length() > 9) digits = Long.toString(gold); // 표시 칸에 9글자까지 들어간다
-        var number = Integer.toString(page + 1);
-        var art = new ChestUi.Art(ChestUi.SHOP_BG)
-                .number(142 - number.length() * 7 / 2, number, TextColor.color(0x3A2418))
-                .number(48, digits, TextColor.color(0xFFE9A8));
-        var ui = new ChestUi.Page(1 + ROWS, art).set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
-        if (page > 0) ui.set(6, 0, ChestUi.icon("gui/prev", List.of(Weapons.line("이전 쪽", NamedTextColor.WHITE))), pl -> open(pl, page - 1));
-        if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(Weapons.line("다음 쪽", NamedTextColor.WHITE))), pl -> open(pl, page + 1));
+        var art = new ChestUi.Art(ChestUi.SHOP_TOP, ChestUi.SHOP_BODY)
+                .number(64, digits, TextColor.color(0xFFE9A8));
+        var ui = new ChestUi.Page(2 + ROWS, art) // 맨 윗줄은 문양, 맨 아랫줄은 지갑
+                .set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
+        if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(Weapons.line("이전 쪽 (" + page + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, page - 1));
+        if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(Weapons.line("다음 쪽 (" + (page + 2) + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, page + 1));
 
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < goods.size(); i++) {
             var entry = goods.get(page * PER_PAGE + i);

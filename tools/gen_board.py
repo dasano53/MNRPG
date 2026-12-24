@@ -124,19 +124,19 @@ def mirror(img):
     img.paste(img.crop((0, 0, HALF, img.height)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (HALF, 0))
 
 
-def panel(img, y0, y1, theme):
+def panel(img, y0, y1, theme, inset=INSET):
     d = ImageDraw.Draw(img)
-    d.rectangle([INSET, y0, HALF, y1], fill=THEMES[theme][1] + (245,))
+    d.rectangle([inset, y0, HALF, y1], fill=THEMES[theme][1] + (245,))
     for i, c in enumerate(frame_lines(theme)):
-        d.line([INSET + i, y0, INSET + i, y1], fill=c)
+        d.line([inset + i, y0, inset + i, y1], fill=c)
 
 
-def deco_corner(img, y, down, theme):
+def deco_corner(img, y, down, theme, inset=INSET):
     """영역마다 모양이 다른 모서리 장식"""
     d = ImageDraw.Draw(img)
     (light, mid, dark), _, _, kind = THEMES[theme]
     s = 1 if down else -1
-    x = INSET + 4
+    x = inset + 4
     reach = 26 if down else 9
     if kind == "step":      # 계단식 금선
         for off, long, c in ((0, 26, light), (4, 17, mid), (8, 9, dark)):
@@ -184,29 +184,33 @@ def title_text(img, text, cy, tone):
                 img.putpixel((xx, yy), OUTLINE)
 
 
-def top_piece(title, symbol, theme):
-    """symbol 이 None 이면 문양 없는 낮은 조각"""
+def head(img, f, title, theme, inset=INSET):
+    """윗변 f 부터 이미지 끝까지: 틀, 제목 띠, 모서리 장식. 좁은 창(gen_gui.py)은 inset 을 키워 쓴다."""
     (light, mid_c, dark), _, header, _ = THEMES[theme]
-    img = Image.new("RGBA", (WIDTH, TOP_H if symbol else SLIM_H), CLEAR)
     d = ImageDraw.Draw(img)
-    f = FRAME_Y - TOP_Y
-    panel(img, f, img.height - 1, theme)
+    panel(img, f, img.height - 1, theme, inset)
     lines = frame_lines(theme)
     for i, c in enumerate(lines):
-        d.line([INSET + i, f + i, HALF, f + i], fill=c)
+        d.line([inset + i, f + i, HALF, f + i], fill=c)
     y0, y1 = f + 6, f + 30
-    d.rectangle([INSET + 6, y0, HALF, y1], fill=header + (250,))
-    d.line([INSET + 6, y1 + 1, HALF, y1 + 1], fill=OUTLINE)
-    d.line([INSET + 5, y1 + 2, HALF, y1 + 2], fill=lines[4])
-    d.line([INSET + 6, y1 + 3, HALF, y1 + 3], fill=OUTLINE)
+    d.rectangle([inset + 6, y0, HALF, y1], fill=header + (250,))
+    d.line([inset + 6, y1 + 1, HALF, y1 + 1], fill=OUTLINE)
+    d.line([inset + 5, y1 + 2, HALF, y1 + 2], fill=lines[4])
+    d.line([inset + 6, y1 + 3, HALF, y1 + 3], fill=OUTLINE)
     mid = (y0 + y1) // 2
     end = CX - len(title) * 8 - 18
-    for x in range(end - 70, end):
+    for x in range(max(end - 70, inset + 8), end):
         img.putpixel((x, mid), mix(header, mid_c, (x - end + 70) / 70) + (255,))
     shape(img, [(end, mid), (end + 3, mid - 3), (end + 6, mid), (end + 3, mid + 3)], light, mid_c, dark)
-    deco_corner(img, y1 + 8, True, theme)
+    deco_corner(img, y1 + 8, True, theme, inset)
     mirror(img)
     title_text(img, title, mid, mix(light, mid_c, 0.35)[:3])
+
+
+def top_piece(title, symbol, theme):
+    """symbol 이 None 이면 문양 없는 낮은 조각"""
+    img = Image.new("RGBA", (WIDTH, TOP_H if symbol else SLIM_H), CLEAR)
+    head(img, FRAME_Y - TOP_Y, title, theme)
     if symbol:
         # 빈 메달은 놓이는 아이템의 가운데(y 98)에 맞춰 6 내린다
         img.alpha_composite(emblem(symbol, theme), (CX - EW // 2, EMBLEM_Y - TOP_Y + (6 if symbol.startswith("none") else 0)))
@@ -220,15 +224,15 @@ def mid_piece(theme):
     return img
 
 
-def bottom_piece(theme):
+def bottom_piece(theme, inset=INSET):
     light, mid, dark = THEMES[theme][0]
     img = Image.new("RGBA", (WIDTH, BOTTOM_H), CLEAR)
     d = ImageDraw.Draw(img)
     e = BOTTOM_H - 1
-    panel(img, 0, e, theme)
+    panel(img, 0, e, theme, inset)
     for i, c in enumerate(frame_lines(theme)):
-        d.line([INSET + i, e - i, HALF, e - i], fill=c)
-    deco_corner(img, e - 8, False, theme)
+        d.line([inset + i, e - i, HALF, e - i], fill=c)
+    deco_corner(img, e - 8, False, theme, inset)
     mirror(img)
     y = e - 4
     shape(img, [(CX - 5, y), (CX, y - 4), (CX + 5, y), (CX, y + 4)], light, mid, dark)

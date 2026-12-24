@@ -2,26 +2,98 @@
   "providers": [
     {
       "type": "bitmap",
-      "file": "jhrpg:font/gui/shop.png",
-      "ascent": 45,
-      "height": 224,
+      "file": "jhrpg:font/gui/shop_top.png",
+      "ascent": 67,
+      "height": 88,
       "chars": [
         "\ue000"
       ]
     },
     {
       "type": "bitmap",
-      "file": "jhrpg:font/gui/skill.png",
-      "ascent": 45,
-      "height": 242,
+      "file": "jhrpg:font/gui/shop_body.png",
+      "ascent": -21,
+      "height": 178,
       "chars": [
         "\ue001"
       ]
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_top_sword.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue010"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_top_greatsword.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue011"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_top_dagger.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue012"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_top_spear.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue013"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_top_axe.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_top_bow.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_top_staff.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue016"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/skill_body.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/tab.png",
-      "ascent": -3,
+      "ascent": -21,
       "height": 20,
       "chars": [
         "\ue002"
@@ -30,8 +102,8 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/gui/altar.png",
-      "ascent": -37,
-      "height": 24,
+      "ascent": -54,
+      "height": 26,
       "chars": [
         "\ue003"
       ]
@@ -39,7 +111,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/gui/digits.png",
-      "ascent": -9,
+      "ascent": -81,
       "height": 8,
       "chars": [
         "0123456789,"

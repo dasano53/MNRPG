@@ -28,9 +28,11 @@ import java.util.function.Consumer;
  * 글리프 코드와 좌표는 tools/gen_gui.py 와 반드시 같아야 한다.
  */
 final class ChestUi implements Listener {
-    static final int SHOP_BG = 0xE000, SKILL_BG = 0xE001, TAB = 0xE002, ALTAR = 0xE003;
-    static final int TAB_W = 20, ALTAR_W = 24;
-    private static final int SIDE = 22, BG_W = 176 + SIDE * 2, DIGIT_W = 6;
+    static final int SHOP_TOP = 0xE000, SHOP_BODY = 0xE001, TAB = 0xE002, ALTAR = 0xE003, SKILL_BODY = 0xE004;
+    /** + WeaponType 순서. 제목과 문양이 무기마다 다르다. */
+    static final int SKILL_TOP = 0xE010;
+    static final int TAB_W = 20, ALTAR_W = 26;
+    private static final int SIDE = 14, BG_W = 176 + SIDE * 2, DIGIT_W = 6;
     /** 클라이언트가 상자 창 제목을 그리기 시작하는 x */
     private static final int TITLE_X = 8;
     private static final Key FONT = Key.key("jhrpg:gui");
@@ -46,8 +48,9 @@ final class ChestUi implements Listener {
         private final TextComponent.Builder out = Component.text();
         private int cursor = TITLE_X;
 
-        Art(int background) {
-            put(-SIDE, background, BG_W);
+        /** 배경은 글리프 높이 제한 때문에 위(제목·문양)와 아래로 나뉘어 있다 */
+        Art(int top, int body) {
+            put(-SIDE, top, BG_W).put(-SIDE, body, BG_W);
         }
 
         Art put(int x, int glyph, int width) {
