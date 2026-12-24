@@ -5,7 +5,6 @@ import io.papermc.paper.registry.data.dialog.body.ItemDialogBody;
 import io.papermc.paper.registry.data.dialog.body.PlainMessageDialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
-import kr.jhrpg.core.WeaponType;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -57,19 +56,6 @@ final class Board {
     private static final int MAX_CONTENT = 294;
 
     private Board() {}
-
-    /** 권능 창 그림. default 가 없어서 무기 종류를 늘리고 여기를 빠뜨리면 컴파일되지 않는다. */
-    static Art skillArt(WeaponType weapon) {
-        return switch (weapon) {
-            case SWORD -> Art.SKILL_SWORD;
-            case DAGGER -> Art.SKILL_DAGGER;
-            case SPEAR -> Art.SKILL_SPEAR;
-            case AXE -> Art.SKILL_AXE;
-            case BOW -> Art.SKILL_BOW;
-            case STAFF -> Art.SKILL_STAFF;
-            case GREATSWORD -> Art.SKILL_GREATSWORD;
-        };
-    }
 
     /**
      * 창 내용에 맞는 크기의 그림 제목과, 문양 자리를 앞에 넣은 본문을 만든다.

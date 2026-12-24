@@ -72,6 +72,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         var pm = getServer().getPluginManager();
         pm.registerEvents(profiles, this);
         pm.registerEvents(skills, this);
+        pm.registerEvents(new ChestUi(this), this);
         pm.registerEvents(combat, this);
         pm.registerEvents(dungeons, this);
         pm.registerEvents(mobModels, this);

@@ -1,7 +1,6 @@
 package kr.jhrpg.plugin;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.registry.data.dialog.ActionButton;
 import kr.jhrpg.core.SkillBook;
 import kr.jhrpg.core.WeaponType;
 import kr.jhrpg.plugin.RpgConfig.SkillDef;
@@ -20,9 +19,9 @@ import java.util.List;
 import static kr.jhrpg.plugin.Weapons.line;
 
 /**
- * 권능 장착 창 (Dialog).
- * 위: 무기 계열 바꾸기 / 가운데: 장착 칸 4개 (F, ⇧F, Q, ⇧Q — 누르면 해제) / 아래: 그 무기의 권능 목록
- * 권능을 누르면 빈 칸에 장착하고, 칸이 다 찼거나 이미 장착했으면 넣을 칸을 고르는 창이 뜬다.
+ * 권능 장착 창 (상자형).
+ * 위: 무기 계열 고르기 / 가운데: 제단의 장착 칸 4개 (F, ⇧F, Q, ⇧Q — 누르면 해제) / 아래: 그 무기의 권능 목록
+ * 권능을 누르면 빈 칸에 장착하고, 칸이 다 찼거나 이미 장착했으면 제단이 빛나면서 넣을 칸을 고른다.
  */
 public final class SkillGui {
     private final JhRpgPlugin plugin;
@@ -36,90 +35,101 @@ public final class SkillGui {
         open(p, held != null ? held : WeaponType.SWORD);
     }
 
-    private void open(Player p, WeaponType weapon) {
+    /** 배경 그림(tools/gen_gui.py)의 줄: 무기, 제단(장착 칸), 권능 목록 */
+    private static final int WEAPON_ROW = 0, ALTAR_ROW = 2, LIST_ROW = 4, ROWS = 5;
+
+    /** 제단 4칸은 1, 3, 5, 7 열에 있다 */
+    private static int altarCol(int i) { return 1 + i * 2; }
+
+    private void open(Player p, WeaponType weapon) { open(p, weapon, null); }
+
+    /** @param picked 제단에 놓으려고 고른 권능 (없으면 null) */
+    private void open(Player p, WeaponType weapon, SkillDef picked) {
         var profile = plugin.profiles().get(p);
         if (profile == null) return;
         var book = profile.skills();
-        var types = WeaponType.values();
-        var prev = types[(weapon.ordinal() + types.length - 1) % types.length];
-        var next = types[(weapon.ordinal() + 1) % types.length];
-
-        var buttons = new ArrayList<ActionButton>();
-        buttons.add(plugin.ui().button("◀ " + prev.displayName, NamedTextColor.GRAY, 150, pl -> { click(pl); open(pl, prev); }));
-        buttons.add(plugin.ui().button(next.displayName + " ▶", NamedTextColor.GRAY, 150, pl -> { click(pl); open(pl, next); }));
-
         var loadout = book.loadout(weapon);
+        var types = WeaponType.values();
+
+        var art = new ChestUi.Art(ChestUi.SKILL_BG).put(6 + (1 + weapon.ordinal()) * 18, ChestUi.TAB, ChestUi.TAB_W);
+        if (picked != null)
+            for (int i = 0; i < SkillBook.SLOTS; i++) art.put(4 + altarCol(i) * 18, ChestUi.ALTAR, ChestUi.ALTAR_W);
+        var ui = new ChestUi.Page(ROWS, art)
+                .set(0, WEAPON_ROW, ChestUi.closeIcon(), Player::closeInventory)
+                .set(8, WEAPON_ROW, ChestUi.blank(List.of(
+                        line("권능 쓰는 법", NamedTextColor.GOLD),
+                        line("F / Shift+F / Q / Shift+Q 로 1~4번 칸 사용", NamedTextColor.WHITE),
+                        line("해당 계열 무기를 주 손에 들었을 때만 쓸 수 있다.", NamedTextColor.GRAY),
+                        line("검과 방패 외의 무기는 보조 손을 비워야 한다.", NamedTextColor.GRAY),
+                        line("희귀 이상 권능은 스킬 카드로 배운다.", NamedTextColor.GRAY))), null);
+
+        for (int i = 0; i < types.length; i++) {
+            var type = types[i];
+            var icon = ChestUi.label(plugin.weapons().icon(type), List.of(
+                    line(type.displayName, type == weapon ? NamedTextColor.GOLD : NamedTextColor.WHITE),
+                    type == weapon ? line("지금 보는 무기", NamedTextColor.GRAY) : line("누르면 이 무기의 권능 보기", NamedTextColor.YELLOW)));
+            ui.set(1 + i, WEAPON_ROW, icon, pl -> { click(pl); open(pl, type); });
+        }
+
         for (int i = 0; i < SkillBook.SLOTS; i++) {
+            int slot = i;
             var def = loadout[i] == null ? null : plugin.config().skillById().get(loadout[i]);
             var key = "[" + Skills.KEY_LABELS[i] + "] ";
-            int slot = i;
+            var hint = picked != null ? line("누르면 이 칸에 " + picked.name() + " 넣기", NamedTextColor.YELLOW)
+                    : def != null ? line("누르면 해제", NamedTextColor.YELLOW)
+                    : line("아래 권능을 눌러 장착", NamedTextColor.GRAY);
+            ItemStack icon;
             if (def == null) {
-                buttons.add(plugin.ui().button(line(key + "빈 칸", NamedTextColor.GRAY),
-                        List.of(line("아래 권능을 눌러 장착", NamedTextColor.GRAY)), 150, pl -> open(pl, weapon)));
+                icon = ChestUi.blank(List.of(line(key + "빈 칸", NamedTextColor.GRAY), hint));
             } else {
-                var tip = new ArrayList<>(describe(def));
-                tip.add(line("누르면 해제", NamedTextColor.YELLOW));
-                buttons.add(plugin.ui().button(line(key + def.name(), def.grade().color), tip, 150, pl -> {
-                    var pr = plugin.profiles().get(pl);
-                    if (pr != null) pr.skills().unequip(weapon, slot);
-                    click(pl);
-                    open(pl, weapon);
-                }));
+                var text = describe(def);
+                text.set(0, line(key, NamedTextColor.GRAY).append(text.getFirst()));
+                text.add(hint);
+                icon = ChestUi.icon("skill/" + def.id(), text);
             }
+            ui.set(altarCol(i), ALTAR_ROW, icon, pl -> {
+                if (picked != null) book.equip(weapon, slot, picked.id());
+                else book.unequip(weapon, slot);
+                click(pl);
+                open(pl, weapon);
+            });
         }
 
-        for (var def : plugin.config().skills().get(weapon)) {
+        var skills = plugin.config().skills().get(weapon);
+        for (int i = 0; i < Math.min(9, skills.size()); i++) {
+            var def = skills.get(i);
             boolean known = book.knows(def.id());
             boolean equipped = Arrays.asList(loadout).contains(def.id());
-            var tip = new ArrayList<>(describe(def));
-            tip.add(!known ? line("미습득 — 스킬 카드가 필요하다", NamedTextColor.RED)
+            var text = describe(def);
+            text.add(!known ? line("미습득 — 스킬 카드가 필요하다", NamedTextColor.RED)
+                    : def == picked ? line("위에서 넣을 칸을 고르세요 (다시 누르면 취소)", NamedTextColor.AQUA)
                     : equipped ? line("장착 중 — 누르면 칸 옮기기", NamedTextColor.GREEN)
                     : line("누르면 장착", NamedTextColor.YELLOW));
-            var label = line((equipped ? "✔ " : "") + "[" + def.grade().displayName + "] " + def.name(),
-                    known ? def.grade().color : NamedTextColor.GRAY);
-            buttons.add(plugin.ui().button(label, tip, 150, pl -> pick(pl, weapon, def)));
+            var icon = ChestUi.icon("skill/" + def.id() + (known ? "" : "_locked"), text);
+            if (known && equipped) icon.editMeta(m -> m.setEnchantmentGlintOverride(true));
+            // 제단과 같은 열에 맞춘다. 권능이 5개 이상이면 왼쪽부터 채운다.
+            ui.set(skills.size() <= SkillBook.SLOTS ? altarCol(i) : i, LIST_ROW, icon, pl -> pick(pl, weapon, def, picked));
         }
-
-        plugin.ui().show(p, Board.skillArt(weapon), List.of(Ui.text(
-                line("권능은 해당 계열 무기를 주 손에 들었을 때만 쓸 수 있다.", NamedTextColor.WHITE),
-                line("F / Shift+F / Q / Shift+Q 로 1~4번 칸 사용", NamedTextColor.GRAY),
-                line("검과 방패 외의 무기는 보조 손을 비워야 한다. 희귀 이상 권능은 스킬 카드로 배운다.", NamedTextColor.GRAY))),
-                buttons, 2, null);
+        ui.open(p);
     }
 
-    private void pick(Player p, WeaponType weapon, SkillDef def) {
+    /** 빈 칸이 있으면 바로 장착하고, 칸이 다 찼거나 이미 장착했으면 넣을 칸을 고르게 한다. */
+    private void pick(Player p, WeaponType weapon, SkillDef def, SkillDef picked) {
         var profile = plugin.profiles().get(p);
         if (profile == null) return;
         var book = profile.skills();
         if (!book.knows(def.id())) {
             p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.5f);
-            open(p, weapon);
             return;
         }
+        click(p);
         int empty = book.firstEmpty(weapon);
         if (empty >= 0 && !Arrays.asList(book.loadout(weapon)).contains(def.id())) {
             book.equip(weapon, empty, def.id());
-            click(p);
             open(p, weapon);
-            return;
+        } else {
+            open(p, weapon, def == picked ? null : def);
         }
-        // 넣을 칸 고르기
-        var loadout = book.loadout(weapon);
-        var buttons = new ArrayList<ActionButton>();
-        for (int i = 0; i < SkillBook.SLOTS; i++) {
-            var cur = loadout[i] == null ? null : plugin.config().skillById().get(loadout[i]);
-            int slot = i;
-            buttons.add(plugin.ui().button(line("[" + Skills.KEY_LABELS[i] + "] " + (cur == null ? "빈 칸" : cur.name()),
-                            cur == null ? NamedTextColor.GRAY : cur.grade().color),
-                    List.of(line("이 칸에 " + def.name() + " 넣기", NamedTextColor.YELLOW)), 150, pl -> {
-                        var pr = plugin.profiles().get(pl);
-                        if (pr != null) pr.skills().equip(weapon, slot, def.id());
-                        click(pl);
-                        open(pl, weapon);
-                    }));
-        }
-        plugin.ui().show(p, Board.skillArt(weapon), List.of(Ui.text(line(def.name() + " 을(를) 넣을 칸을 고르세요.", def.grade().color))),
-                buttons, 2, pl -> open(pl, weapon));
     }
 
     private static void click(Player p) {
@@ -128,6 +138,7 @@ public final class SkillGui {
 
     private static List<Component> describe(SkillDef def) {
         var lines = new ArrayList<Component>();
+        lines.add(line("[" + def.grade().displayName + "] " + def.name(), def.grade().color));
         lines.add(line(def.desc(), NamedTextColor.WHITE));
         lines.add(line(String.format("재사용 %.0f초 · 마나 %.0f · 계수 %.1f", def.cooldownSec(), def.mana(), def.power()), NamedTextColor.DARK_AQUA));
         if (def.invulnSec() > 0) lines.add(line(String.format("무적 %.1f초", def.invulnSec()), NamedTextColor.AQUA));

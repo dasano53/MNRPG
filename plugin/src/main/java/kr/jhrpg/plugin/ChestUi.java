@@ -1,0 +1,132 @@
+package kr.jhrpg.plugin;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/**
+ * 도트 그림을 배경으로 깐 상자형 창. 제목 자리에 폰트 jhrpg:gui 의 그림 글자를 넣고 그 위에 아이템을 놓는다.
+ * 글리프 코드와 좌표는 tools/gen_gui.py 와 반드시 같아야 한다.
+ */
+final class ChestUi implements Listener {
+    static final int SHOP_BG = 0xE000, SKILL_BG = 0xE001, TAB = 0xE002, ALTAR = 0xE003;
+    static final int TAB_W = 20, ALTAR_W = 24;
+    private static final int SIDE = 22, BG_W = 176 + SIDE * 2, DIGIT_W = 6;
+    /** 클라이언트가 상자 창 제목을 그리기 시작하는 x */
+    private static final int TITLE_X = 8;
+    private static final Key FONT = Key.key("jhrpg:gui");
+
+    private final JhRpgPlugin plugin;
+
+    ChestUi(JhRpgPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    /** 창 제목에 그림을 쌓는다. x 는 창 왼쪽 끝이 0 이고, 글리프 폭은 그림보다 1 크다. */
+    static final class Art {
+        private final TextComponent.Builder out = Component.text();
+        private int cursor = TITLE_X;
+
+        Art(int background) {
+            put(-SIDE, background, BG_W);
+        }
+
+        Art put(int x, int glyph, int width) {
+            return draw(x, Character.toString(glyph), width + 1, NamedTextColor.WHITE);
+        }
+
+        /** 숫자와 쉼표만 */
+        Art number(int x, String digits, TextColor color) {
+            return draw(x, digits, digits.length() * (DIGIT_W + 1), color);
+        }
+
+        private Art draw(int x, String text, int advance, TextColor color) {
+            out.append(Glyphs.space(x - cursor)).append(Component.text(text, color).font(FONT));
+            cursor = x + advance;
+            return this;
+        }
+    }
+
+    /** 창 하나. 내용이 바뀌면 새로 만들어 다시 연다. */
+    static final class Page implements InventoryHolder {
+        private final Inventory inv;
+        private final Map<Integer, Consumer<Player>> actions = new HashMap<>();
+
+        Page(int rows, Art art) {
+            inv = Bukkit.createInventory(this, rows * 9, art.out.build());
+        }
+
+        /** @param action 눌렀을 때 할 일 (null 이면 보기만 하는 아이템) */
+        Page set(int col, int row, ItemStack item, Consumer<Player> action) {
+            int slot = row * 9 + col;
+            inv.setItem(slot, item);
+            if (action != null) actions.put(slot, action);
+            return this;
+        }
+
+        void open(Player p) { p.openInventory(inv); }
+
+        @Override
+        public Inventory getInventory() { return inv; }
+    }
+
+    /** 리소스팩 그림을 입힌 표시용 아이템. 첫 줄이 이름, 나머지가 설명. */
+    @SuppressWarnings("UnstableApiUsage")
+    static ItemStack icon(String model, List<Component> text) {
+        var item = ItemStack.of(Material.PAPER);
+        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:" + model));
+        return label(item, text);
+    }
+
+    static ItemStack label(ItemStack item, List<Component> text) {
+        item.editMeta(m -> {
+            m.displayName(text.getFirst());
+            m.lore(text.subList(1, text.size()));
+        });
+        return item;
+    }
+
+    /** 배경에 이미 그려진 단추 위에 놓는 투명한 아이템 */
+    static ItemStack blank(List<Component> text) { return icon("gui/blank", text); }
+
+    static ItemStack closeIcon() { return blank(List.of(Weapons.line("닫기", NamedTextColor.RED))); }
+
+    // 창 안의 아이템은 그림일 뿐이므로, 창이 열려 있는 동안에는 자기 가방까지 모든 이동을 막는다
+
+    @EventHandler
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder(false) instanceof Page page)) return;
+        e.setCancelled(true);
+        if (e.getClickedInventory() != page.inv || (e.getClick() != ClickType.LEFT && e.getClick() != ClickType.RIGHT)) return;
+        var action = page.actions.get(e.getSlot());
+        if (action == null || !(e.getWhoClicked() instanceof Player p)) return;
+        // 클릭 처리 중에는 창을 열고 닫을 수 없어 다음 틱에 한다. 그새 창이 바뀌었으면 무시한다.
+        p.getScheduler().run(plugin, t -> {
+            if (p.getOpenInventory().getTopInventory().getHolder(false) == page) action.accept(p);
+        }, null);
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent e) {
+        if (e.getView().getTopInventory().getHolder(false) instanceof Page) e.setCancelled(true);
+    }
+}

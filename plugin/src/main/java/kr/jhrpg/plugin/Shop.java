@@ -1,9 +1,9 @@
 package kr.jhrpg.plugin;
 
-import io.papermc.paper.registry.data.dialog.ActionButton;
 import kr.jhrpg.plugin.GearConfig.ShopEntry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -14,11 +14,12 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
-/** /상점 (Dialog 창): gear.yml 의 shop 목록을 골드로 산다. 목록 → 물건 창(그림·설명) → 구매. */
+/** /상점 (상자형 창): gear.yml 의 shop 목록을 골드로 산다. 물건을 누르면 바로 산다. */
 public final class Shop implements CommandExecutor {
     private final JhRpgPlugin plugin;
 
@@ -42,36 +43,47 @@ public final class Shop implements CommandExecutor {
         return meta != null && meta.hasDisplayName() ? meta.displayName() : Component.translatable(item.translationKey());
     }
 
-    public void open(Player p) {
+    private static final int COLS = 9, ROWS = 3, PER_PAGE = COLS * ROWS;
+
+    public void open(Player p) { open(p, 0); }
+
+    private void open(Player p, int page) {
+        var goods = plugin.gearConfig().shop();
+        int last = Math.max(0, (goods.size() - 1) / PER_PAGE);
         long gold = gold(p);
-        var buttons = new ArrayList<ActionButton>();
-        for (var entry : plugin.gearConfig().shop()) {
-            var icon = item(entry.spec(), entry.amount(), false);
-            var meta = icon.getItemMeta();
-            var tip = new ArrayList<Component>(meta != null && meta.hasLore() ? meta.lore() : List.of());
-            var label = Component.text().append(name(icon))
-                    .append(Component.text(icon.getAmount() > 1 ? " x" + icon.getAmount() : "", NamedTextColor.GRAY))
-                    .append(Component.text("  " + entry.price() + "G", gold >= entry.price() ? NamedTextColor.GOLD : NamedTextColor.RED))
-                    .build();
-            buttons.add(plugin.ui().button(label, tip, 190, pl -> detail(pl, entry)));
+        var digits = String.format(Locale.ROOT, "%,d", gold);
+        if (digits.length() > 9) digits = Long.toString(gold); // 표시 칸에 9글자까지 들어간다
+        var number = Integer.toString(page + 1);
+        var art = new ChestUi.Art(ChestUi.SHOP_BG)
+                .number(142 - number.length() * 7 / 2, number, TextColor.color(0x3A2418))
+                .number(48, digits, TextColor.color(0xFFE9A8));
+        var ui = new ChestUi.Page(1 + ROWS, art).set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
+        if (page > 0) ui.set(6, 0, ChestUi.icon("gui/prev", List.of(Weapons.line("이전 쪽", NamedTextColor.WHITE))), pl -> open(pl, page - 1));
+        if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(Weapons.line("다음 쪽", NamedTextColor.WHITE))), pl -> open(pl, page + 1));
+
+        for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < goods.size(); i++) {
+            var entry = goods.get(page * PER_PAGE + i);
+            ui.set(i % COLS, 1 + i / COLS, display(entry, gold), pl -> {
+                buy(pl, entry);
+                open(pl, page);
+            });
         }
-        plugin.ui().show(p, Board.Art.SHOP, List.of(Ui.text(
-                Weapons.line("보유 골드 " + gold + "G", NamedTextColor.GOLD),
-                Weapons.line("물건을 눌러 자세히 보고 살 수 있습니다.", NamedTextColor.GRAY))), buttons, 2, null);
+        ui.open(p);
     }
 
-    private void detail(Player p, ShopEntry entry) {
+    /** 진열용 아이템: 원래 설명 아래에 가격을 붙인다 */
+    private ItemStack display(ShopEntry entry, long gold) {
         var icon = item(entry.spec(), entry.amount(), false);
-        long gold = gold(p);
-        var desc = new ArrayList<Component>();
-        desc.add(name(icon).append(Component.text(icon.getAmount() > 1 ? " x" + icon.getAmount() : "", NamedTextColor.GRAY)));
-        desc.add(Weapons.line("가격 " + entry.price() + "G  (보유 " + gold + "G)", gold >= entry.price() ? NamedTextColor.GOLD : NamedTextColor.RED));
-        if (icon.getItemMeta() != null && icon.getItemMeta().hasLore()) desc.addAll(icon.getItemMeta().lore());
-        var buy = plugin.ui().button(Component.text("구매  " + entry.price() + "G", NamedTextColor.YELLOW), List.of(), 160, pl -> {
-            buy(pl, entry);
-            detail(pl, entry);
+        boolean enough = gold >= entry.price();
+        icon.editMeta(m -> {
+            var lore = new ArrayList<Component>(m.hasLore() ? m.lore() : List.of());
+            if (!lore.isEmpty()) lore.add(Component.empty());
+            lore.add(Weapons.line("구매가 : ", NamedTextColor.GOLD)
+                    .append(Weapons.line(String.format(Locale.ROOT, "%,dG", entry.price()), enough ? NamedTextColor.YELLOW : NamedTextColor.RED)));
+            lore.add(enough ? Weapons.line("누르면 바로 삽니다", NamedTextColor.GRAY) : Weapons.line("골드가 부족합니다", NamedTextColor.RED));
+            m.lore(lore);
         });
-        plugin.ui().show(p, Board.Art.SHOP_ITEM, icon, List.of(Ui.text(desc)), List.of(), List.of(buy), 1, this::open);
+        return icon;
     }
 
     /**
