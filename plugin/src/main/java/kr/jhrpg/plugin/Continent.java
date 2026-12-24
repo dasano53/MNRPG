@@ -59,6 +59,10 @@ final class Continent extends ChunkGenerator implements Listener {
     private final int w, h;
     private final int[] map;
     final Map<String, Place> places = new LinkedHashMap<>();
+    /** 뱃사공. to 는 건너편 뱃사공의 id */
+    record Ferry(String id, String name, int x, int z, String to, String dest) {}
+
+    final Map<String, Ferry> ferries = new LinkedHashMap<>();
     /** 길마다 지나는 점 [x, z] */
     final List<List<int[]>> roads = new ArrayList<>();
     private Canvas canvas;
@@ -78,6 +82,11 @@ final class Continent extends ChunkGenerator implements Listener {
             for (var id : ps.getKeys(false)) {
                 var p = ps.getConfigurationSection(id);
                 places.put(id, new Place(id, p.getString("name"), p.getString("kind"), p.getInt("level"), p.getInt("x"), p.getInt("y"), p.getInt("z"), p.getInt("flat"), p.getInt("radius")));
+            }
+            var fs = c.getConfigurationSection("ferries");
+            for (var id : fs.getKeys(false)) {
+                var f = fs.getConfigurationSection(id);
+                ferries.put(id, new Ferry(id, f.getString("name"), f.getInt("x"), f.getInt("z"), f.getString("to"), f.getString("dest")));
             }
             for (var r : c.getList("roads")) {
                 var road = new ArrayList<int[]>();
@@ -122,7 +131,24 @@ final class Continent extends ChunkGenerator implements Listener {
         for (var g : Landmarks.gates(this)) {
             if (have.add(g.id())) plugin.town().spawnGuide(new Location(world, g.x() + 0.5, g.y(), g.z() + 0.5, g.yaw(), 0), g.name());
         }
+        for (var f : ferries.values()) {
+            if (have.add(f.id())) plugin.town().spawnFerryman(dock(world, f), f.name());
+        }
         pdc.set(key, PersistentDataType.STRING, String.join(" ", have).trim());
+    }
+
+    private Location dock(World world, Ferry f) {
+        return new Location(world, f.x() + 0.5, top(f.x(), f.z()) + 1, f.z() + 0.5);
+    }
+
+    /** 말을 건 뱃사공의 건너편으로 태워 준다 */
+    void sail(Player p, Location ferryman) {
+        var from = ferries.values().stream().min(Comparator.comparingDouble(f -> dock(ferryman.getWorld(), f).distanceSquared(ferryman))).orElseThrow();
+        p.teleportAsync(dock(ferryman.getWorld(), ferries.get(from.to())).add(0, 0, 2)).thenAccept(ok -> {
+            if (!ok) return;
+            p.playSound(p.getLocation(), Sound.ENTITY_BOAT_PADDLE_WATER, 1f, 0.9f);
+            p.sendMessage(Component.text("배를 타고 " + from.dest() + "에 도착했습니다.", NamedTextColor.AQUA));
+        });
     }
 
     /** 서버를 끄기 전에 캔 자리를 되돌린다 */

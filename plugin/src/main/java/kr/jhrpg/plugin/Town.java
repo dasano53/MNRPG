@@ -35,7 +35,7 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
  */
 public final class Town implements Listener {
 
-    public enum Role { SHOP, ENHANCE, DUNGEON, SKILL, QUEST, ACCESSORY, WILD }
+    public enum Role { SHOP, ENHANCE, DUNGEON, SKILL, QUEST, ACCESSORY, WILD, FERRY }
 
     public record NpcDef(String name, Role role, Villager.Profession profession) {}
 
@@ -136,6 +136,11 @@ public final class Town implements Listener {
     void spawnGuide(Location at, String name) {
         at.getChunk();
         npc(at, new NpcDef(name, Role.DUNGEON, Villager.Profession.CARTOGRAPHER));
+    }
+
+    void spawnFerryman(Location at, String name) {
+        at.getChunk();
+        npc(at, new NpcDef(name, Role.FERRY, Villager.Profession.FISHERMAN));
     }
 
     /** 마을에서 다시 시작할 자리. 마을이 없으면 null */
@@ -285,6 +290,7 @@ public final class Town implements Listener {
             case SKILL -> plugin.skillGui().open(p);
             case QUEST -> plugin.quests().open(p);
             case ACCESSORY -> plugin.gear().open(p);
+            case FERRY -> plugin.continent().sail(p, e.getRightClicked().getLocation());
             case WILD -> {
                 p.teleportAsync(Bukkit.getWorlds().getFirst().getSpawnLocation());
                 p.sendMessage(Component.text("야생 월드로 왔습니다. 메뉴의 마을을 누르면 돌아옵니다.", NamedTextColor.GOLD));

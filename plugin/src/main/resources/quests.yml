@@ -174,6 +174,61 @@ quests:
         - {item: core, id: frost_crown, chance: 1}
         - {item: core, id: ember_heart, chance: 1}
         - {item: core, id: stone_heart, chance: 1}
+  drowned_crew:
+    name: 돌아오지 못한 선원들
+    desc: 은파항 동쪽 길을 따라 새벽 등대섬으로 가세요. 물가를 떠도는 따개비 선원을 처치하세요.
+    type: kill
+    target: drowned_sailor
+    amount: 30
+    requires: [moon_shrine]
+    min-level: 27
+    rewards:
+      gold: 10000
+      exp: 14000
+      drops:
+        - {item: protect_scroll, amount: 8, chance: 1}
+  wreck_tide:
+    name: 난파선을 진 괴물
+    desc: 여럿이 힘을 모아 난파선의 만 토벌에 성공하세요. 처음 성공하면 서버 레벨 상한이 40으로 오릅니다.
+    type: dungeon
+    target: wreck_tide
+    amount: 1
+    requires: [drowned_crew]
+    rewards:
+      gold: 16000
+      exp: 16000
+      drops:
+        - {item: core, id: lord, amount: 8, chance: 1}
+        - {item: skill_card, grade: LEGENDARY, chance: 1}
+  lamp_sea:
+    name: 바다에 켜진 등불
+    desc: 등대섬의 뱃사공에게 말을 걸어 소라고둥 섬으로 건너가세요. 등불 해파리를 처치하세요.
+    type: kill
+    target: lamp_jelly
+    amount: 35
+    requires: [wreck_tide]
+    min-level: 30
+    rewards:
+      gold: 14000
+      exp: 22000
+      drops:
+        - {item: core, id: frost_crown, chance: 1}
+        - {item: protect_scroll, amount: 8, chance: 1}
+  crab_guard:
+    name: 집게 장수의 텃세
+    desc: 소라고둥 섬을 차지한 집게 장수를 처치하세요.
+    type: kill
+    target: crab_captain
+    amount: 40
+    requires: [lamp_sea]
+    min-level: 33
+    rewards:
+      gold: 18000
+      exp: 30000
+      drops:
+        - {item: core, id: ember_heart, chance: 1}
+        - {item: core, id: stone_heart, chance: 1}
+        - {item: skill_card, grade: LEGENDARY, chance: 1}
   # ── 일일 ──
   daily_hunt:
     name: "[일일] 마을 주변 소탕"

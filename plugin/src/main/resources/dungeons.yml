@@ -161,6 +161,35 @@ dungeons:
         - {item: gear, id: lord_earring, chance: 0.15}
         - {item: gear, id: heart_pendant, chance: 0.2}
 
+  wreck_tide:
+    name: 난파선의 만
+    raid: true
+    min-level: 28
+    arena-x: 1800
+    arena-radius: 26
+    theme: tide
+    countdown: 30
+    waves: []
+    boss: wreck_hermit
+    rewards:
+      gold: 7000
+      exp: 8000
+      drops:
+        - {item: core, id: lord, amount: 6, chance: 1}
+        - {item: core, id: frost_crown, chance: 0.35}
+        - {item: core, id: ember_heart, chance: 0.35}
+        - {item: core, id: stone_heart, chance: 0.35}
+        - {item: protect_scroll, amount: 8, chance: 1}
+        - {item: skill_card, grade: EPIC, chance: 0.7}
+        - {item: skill_card, grade: LEGENDARY, chance: 0.35}
+        - {item: gear, id: lord_helm, chance: 0.2}
+        - {item: gear, id: lord_plate, chance: 0.2}
+        - {item: gear, id: lord_legs, chance: 0.2}
+        - {item: gear, id: lord_boots, chance: 0.2}
+        - {item: gear, id: lord_ring, chance: 0.18}
+        - {item: gear, id: lord_earring, chance: 0.18}
+        - {item: gear, id: heart_pendant, chance: 0.2}
+
 # 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
 # spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
 # drops 는 처치할 때마다 굴린다 (던전 drops 와 같은 형식)
@@ -293,6 +322,43 @@ fields:
       - {item: skill_card, grade: EPIC, chance: 0.03}
       - {item: skill_card, grade: LEGENDARY, chance: 0.004}
       - {item: gear, id: lord_earring, chance: 0.005}
+  lighthouse_shore:
+    name: 등대섬 물가
+    world: jh_land
+    x: 624
+    z: 74
+    radius: 20
+    level: 28
+    max-mobs: 9
+    respawn: 4
+    spawns:
+      - [drowned_sailor, 3]
+      - [lamp_jelly, 1]
+    drops:
+      - {item: protect_scroll, chance: 0.09}
+      - {item: core, id: lord, chance: 0.07}
+      - {item: skill_card, grade: EPIC, chance: 0.035}
+      - {item: skill_card, grade: LEGENDARY, chance: 0.005}
+      - {item: gear, id: lord_ring, chance: 0.005}
+  conch_isle:
+    name: 소라고둥 섬
+    world: jh_land
+    x: 888
+    z: 82
+    radius: 26
+    level: 33
+    max-mobs: 10
+    respawn: 4
+    spawns:
+      - [lamp_jelly, 2]
+      - [crab_captain, 3]
+    drops:
+      - {item: protect_scroll, chance: 0.1}
+      - {item: core, id: lord, chance: 0.09}
+      - {item: skill_card, grade: EPIC, chance: 0.04}
+      - {item: skill_card, grade: LEGENDARY, chance: 0.008}
+      - {item: gear, id: lord_earring, chance: 0.006}
+      - {item: gear, id: heart_pendant, chance: 0.003}
 
 # 도감 (/도감): 일반 몬스터는 kills 마리, 보스는 boss-kills 번 처치하면 완성.
 # 완성한 항목마다 bonus 만큼 영구 능력치 (hp: 최대 체력 +, attack: 평타 % 증가)
@@ -467,6 +533,53 @@ mobs:
       slam: {radius: 6.5, windup: 1.2, damage: 24}
       phase2: {model: jhboss_fox2, at: 0.5, text: "이 아홉 꼬리를 펼쳤습니다!"}
       summon: {mob: moon_rabbit, count: 2}
+
+  # ── 은파항 앞바다 ── (모델: tools/gen_tide.py)
+  drowned_sailor:
+    name: 따개비 선원
+    type: HUSK
+    hp: 400
+    damage: 15
+    speed: 0.25
+    model: jhmob_sailor
+    slash: "#7ff0ea"
+  lamp_jelly:
+    name: 등불 해파리
+    type: HUSK
+    hp: 460
+    damage: 16
+    speed: 0.23
+    model: jhmob_jelly
+    slash: "#e0a8ff"
+  crab_captain:
+    name: 집게 장수
+    type: WITHER_SKELETON
+    hp: 620
+    damage: 19
+    speed: 0.24
+    scale: 1.1
+    model: jhmob_crab
+    slash: "#ff9a6a"
+  wreck_hermit:
+    name: 난파선 소라게 무르간
+    type: IRON_GOLEM
+    hp: 5200
+    damage: 20
+    speed: 0.21
+    scale: 2.2
+    model: jhboss_hermit
+    # 집게 가르기 → 껍데기 회전 → 닻 부르기 → 두 집게 강타. windup 은 모델 동작과 맞춰져 있다 (tools/gen_tide.py 의 HIT)
+    boss:
+      fx: tide
+      hp-per-player: 0.8
+      pattern-interval: 3.2
+      patterns: [fissure, ring, swords, slam]
+      fissure: {length: 24, width: 2.6, windup: 1.1, damage: 28}
+      ring: {radius: 15, windup: 1.3, damage: 28}
+      swords: {count: 6, radius: 3.2, windup: 1.5, damage: 26}
+      slam: {radius: 8.5, windup: 1.3, damage: 32}
+      phase2: {model: jhboss_hermit2, at: 0.5, text: "의 난파선이 갈라지며 심해의 빛이 쏟아집니다!"}
+      summon: {mob: drowned_sailor, count: 2}
 
   # ── 사냥터 몬스터 ──
   thorn_spider:

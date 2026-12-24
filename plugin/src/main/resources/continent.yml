@@ -9,7 +9,7 @@ places:
   port: {name: 은파항, kind: port, x: 400, y: 64, z: -56, flat: 46, radius: 70}
   hamlet: {name: 구름마루 산마을, kind: village, x: -770, y: 88, z: -160, flat: 40, radius: 60}
   mine: {name: 쇠울림 광산, kind: mine, x: -220, y: 72, z: 285, flat: 34, radius: 60}
-  lighthouse: {name: 새벽 등대섬, kind: lighthouse, x: 640, y: 67, z: 40, flat: 14, radius: 50}
+  lighthouse: {name: 새벽 등대섬, kind: lighthouse, level: 28, x: 640, y: 67, z: 40, flat: 14, radius: 50}
   shrine: {name: 달맞이 벚꽃섬, kind: shrine, level: 25, x: 440, y: 68, z: 220, flat: 24, radius: 80}
   ash_gate: {name: 잿빛 회랑, kind: ash, level: 1, x: -20, y: 68, z: 190, flat: 22, radius: 34}
   frost_gate: {name: 서리 묘소, kind: frost, level: 10, x: -470, y: 92, z: -440, flat: 22, radius: 34}
@@ -20,6 +20,11 @@ places:
   rime_valley: {name: 서릿발 골짜기, kind: field, x: -540, y: 80, z: -320, flat: 30, radius: 0}
   red_canyon: {name: 붉은 협곡, kind: field, x: -830, y: 66, z: 370, flat: 26, radius: 0}
   cinder_waste: {name: 재의 들판, kind: field, x: 560, y: 74, z: -250, flat: 30, radius: 0}
+
+# 뱃사공: 말을 걸면 to 의 뱃사공 앞으로 태워 준다. dest 는 도착 알림에 쓰는 이름
+ferries:
+  dock_lighthouse: {name: 소라고둥 섬 뱃사공, x: 650, z: 56, to: dock_conch, dest: 소라고둥 섬}
+  dock_conch: {name: 등대섬 뱃사공, x: 830, z: 84, to: dock_lighthouse, dest: 새벽 등대섬}
 
 # 길: 지명 id 또는 [x, z] 를 잇는다
 roads:

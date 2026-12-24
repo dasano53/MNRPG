@@ -492,6 +492,9 @@ public final class Dungeons implements Listener, TabExecutor {
         static final Palette MOON = new Palette(Material.STRIPPED_CHERRY_WOOD, Material.CHISELED_QUARTZ_BLOCK, Material.PURPUR_BLOCK,
                 Material.CALCITE, Material.SMOOTH_QUARTZ, Material.PURPUR_BLOCK, Material.DIORITE_WALL,
                 Material.CHERRY_LOG, Material.CHERRY_SLAB, Material.PEARLESCENT_FROGLIGHT);
+        static final Palette TIDE = new Palette(Material.DARK_PRISMARINE, Material.PRISMARINE_BRICKS, Material.DARK_PRISMARINE,
+                Material.SMOOTH_SANDSTONE, Material.SANDSTONE, Material.PRISMARINE_BRICKS, Material.PRISMARINE_WALL,
+                Material.STRIPPED_DARK_OAK_LOG, Material.DARK_OAK_SLAB, Material.SEA_LANTERN);
     }
 
     /** 원형 경기장: 바닥 문양 + 둘레 벽 + 빛 기둥 8개 */
@@ -500,6 +503,7 @@ public final class Dungeons implements Listener, TabExecutor {
         var m = switch (def.theme()) {
             case MOSS -> Palette.MOSS;
             case MOON -> Palette.MOON;
+            case TIDE -> Palette.TIDE;
             default -> Palette.DARK;
         };
         var w = c.getWorld();

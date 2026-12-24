@@ -699,6 +699,10 @@ final class Landmarks {
         var out = new ArrayList<Gate>();
         for (var p : land.places.values()) {
             if (p.level() == 0) continue;
+            if (p.kind().equals("lighthouse")) { // 탑과 창고를 비켜 남쪽 마당에
+                out.add(new Gate(p.id(), p.x() + 4, p.y() + 1, p.z() + 11, 0, p.name() + " 안내인"));
+                continue;
+            }
             var f = facing(p);
             float yaw = f.fz > 0 ? 0 : f.fx < 0 ? 90 : 180;
             out.add(new Gate(p.id(), f.x(4, 1), p.y() + 1, f.z(4, 1), yaw, p.name() + " 안내인"));
