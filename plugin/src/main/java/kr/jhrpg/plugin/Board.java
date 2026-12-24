@@ -1,0 +1,135 @@
+package kr.jhrpg.plugin;
+
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.body.ItemDialogBody;
+import io.papermc.paper.registry.data.dialog.body.PlainMessageDialogBody;
+import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * 다이얼로그 뒤에 깔리는 영역별 창 그림. 창 제목 자리에 폰트 jhrpg:board 의 그림 글자를 넣는다.
+ * 글리프 코드와 크기, Theme·Art 의 순서는 tools/gen_board.py 와 반드시 같아야 한다.
+ */
+@SuppressWarnings("UnstableApiUsage")
+final class Board {
+    enum Theme { QUEST, FORGE, SHOP, PARTY, SKILL, JEWEL, CODEX, JOB, DUNGEON }
+
+    /** 제목 글씨와 문양은 그림에 들어 있다 */
+    enum Art {
+        QUEST_BOARD(Theme.QUEST), QUEST_LOCKED(Theme.QUEST), QUEST_DONE(Theme.QUEST), QUEST_KILL(Theme.QUEST),
+        QUEST_LEVEL(Theme.QUEST), QUEST_DUNGEON(Theme.QUEST), QUEST_ABANDON(Theme.QUEST),
+        FORGE(Theme.FORGE), FORGE_ITEM(Theme.FORGE), SHOP(Theme.SHOP), SHOP_ITEM(Theme.SHOP),
+        PARTY(Theme.PARTY), PARTY_INVITE(Theme.PARTY), PARTY_LEAVE(Theme.PARTY),
+        SKILL_SWORD(Theme.SKILL), SKILL_DAGGER(Theme.SKILL), SKILL_SPEAR(Theme.SKILL),
+        SKILL_AXE(Theme.SKILL), SKILL_BOW(Theme.SKILL), SKILL_STAFF(Theme.SKILL),
+        ACCESSORY(Theme.JEWEL), RING(Theme.JEWEL), NECKLACE(Theme.JEWEL), EARRING(Theme.JEWEL),
+        CODEX(Theme.CODEX), JOBS(Theme.JOB), DUNGEONS(Theme.DUNGEON);
+
+        final Theme theme;
+
+        Art(Theme theme) { this.theme = theme; }
+    }
+
+    record Frame(Component title, List<DialogBody> body) {}
+
+    private static final Key FONT = Key.key("jhrpg:board");
+    private static final int TOP = 0xE000, SLIM = 0xE080, PIECES = 0xE100;
+    private static final int BACK_1 = 0xF801, BACK_BOARD = 0xF802, START = 0xF803, END = 0xF804;
+    private static final int GRID_Y = 67, MID_H = 11, MAX_MID = 40;
+
+    /** 26.3 다이얼로그 배치: 본문 시작 y, 본문 요소 사이 간격 */
+    private static final int BODY_Y = 63, TOP_END = 144, SPACING = 10, PADDING = 2;
+    /** 문양 자리 높이. 이 다음 본문이 TOP_END 에서 시작한다. */
+    private static final int ART_LINES = 7, ART_H = textHeight(ART_LINES);
+    /** 내용이 이보다 길면 문양을 뺀다 (화면 높이 360, 즉 1080p 의 GUI 배율 3 에서 스크롤 없이 들어가는 높이) */
+    private static final int MAX_CONTENT = 294;
+
+    private Board() {}
+
+    /**
+     * 창 내용에 맞는 크기의 그림 제목과, 문양 자리를 앞에 넣은 본문을 만든다.
+     * @param medal 메달 안에 놓을 아이템 (이름이 _ITEM 인 Art 에서만, 없으면 null)
+     */
+    static Frame frame(Art art, ItemStack medal, List<? extends DialogBody> body, List<? extends DialogInput> inputs, int buttons, int columns) {
+        int content = -SPACING;
+        for (var b : body) content += SPACING + height(b);
+        for (var i : inputs) content += SPACING + (i instanceof TextDialogInput ? 33 : 17);
+        if (buttons > 0) {
+            int rows = Math.ceilDiv(buttons, columns);
+            content += SPACING + rows * 20 + (rows - 1) * 2;
+        }
+        boolean full = content + ART_H + SPACING <= MAX_CONTENT;
+        var out = new ArrayList<DialogBody>();
+        if (full && medal != null) {
+            // 한 줄(17) + 간격 10 + 아이템 칸 44 = ART_H. 아이템 그림이 메달 가운데에 온다.
+            out.add(Ui.text(Component.text(" ")));
+            out.add(DialogBody.item(medal).showTooltip(true).showDecorations(true).width(16).height(ART_H - SPACING - textHeight(1)).build());
+        } else if (full) {
+            out.add(Ui.text(Collections.nCopies(ART_LINES, Component.text(" "))));
+        } else if (medal != null) {
+            out.add(Ui.item(medal, List.of()));
+        }
+        content += full ? ART_H + SPACING : medal != null ? 16 + SPACING : 0;
+        out.addAll(body);
+        return new Frame(title(art, full, content), out);
+    }
+
+    private static Component title(Art art, boolean full, int content) {
+        int first = full ? (TOP_END - GRID_Y) / MID_H : 0;
+        int end = Math.clamp(Math.ceilDiv(BODY_Y + content + PADDING - GRID_Y, MID_H), first, MAX_MID - 1);
+        var sb = new StringBuilder().appendCodePoint(START);
+        int top = (full ? TOP : SLIM) + art.ordinal() * 2;
+        int pieces = PIECES + art.theme.ordinal() * MAX_MID * 4;
+        piece(sb, top, top + 1);
+        for (int k = first; k < end; k++) piece(sb, pieces + k, pieces + MAX_MID + k);
+        piece(sb, pieces + MAX_MID * 2 + end, pieces + MAX_MID * 3 + end);
+        sb.appendCodePoint(END);
+        return Component.text(sb.toString(), NamedTextColor.WHITE).font(FONT).shadowColor(ShadowColor.none());
+    }
+
+    /** 왼쪽·오른쪽 반쪽을 붙여 그리고 처음 자리로 돌아온다 (글리프 폭은 그림보다 1 크다) */
+    private static void piece(StringBuilder sb, int left, int right) {
+        sb.appendCodePoint(left).appendCodePoint(BACK_1).appendCodePoint(right).appendCodePoint(BACK_1).appendCodePoint(BACK_BOARD);
+    }
+
+    // ── 높이 계산 (클라이언트가 글을 줄바꿈하는 방식을 어림한다) ──
+
+    private static int textHeight(int lines) { return lines * 9 + 8; }
+
+    static int height(DialogBody body) {
+        if (body instanceof PlainMessageDialogBody text) return textHeight(lineCount(text));
+        var item = (ItemDialogBody) body;
+        return item.description() == null ? item.height() : Math.max(item.height(), textHeight(lineCount(item.description())));
+    }
+
+    private static int lineCount(PlainMessageDialogBody text) {
+        int lines = 0, max = text.width() - 8;
+        for (var line : PlainTextComponentSerializer.plainText().serialize(text.contents()).split("\n", -1)) {
+            lines++;
+            int x = 0;
+            for (var word : line.split("(?<= )")) {
+                int w = width(word.stripTrailing());
+                if (x > 0 && x + w > max) {
+                    lines++;
+                    x = 0;
+                }
+                x += width(word);
+            }
+        }
+        return lines;
+    }
+
+    private static int width(String s) {
+        return s.codePoints().map(c -> c == ' ' ? 4 : c >= 0x1100 ? 8 : 6).sum();
+    }
+}

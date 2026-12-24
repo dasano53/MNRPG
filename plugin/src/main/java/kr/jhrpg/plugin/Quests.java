@@ -1,10 +1,14 @@
 package kr.jhrpg.plugin;
 
 import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import kr.jhrpg.plugin.QuestConfig.QuestDef;
 import kr.jhrpg.plugin.QuestConfig.Type;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -14,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.time.LocalDate;
@@ -125,14 +130,24 @@ public final class Quests implements Listener, CommandExecutor {
         return true;
     }
 
-    private static String badge(State state) {
-        return switch (state) {
-            case READY -> "[완료] ";
-            case ACTIVE -> "[진행] ";
-            case AVAILABLE -> "[새 의뢰] ";
-            case LOCKED -> "[잠김] ";
-            case DONE -> "[끝] ";
+    /** 진행도 빈 칸 색 (갈색 버튼·게시판 위) */
+    private static final TextColor EMPTY_CELL = TextColor.color(0x5E5044);
+    private static final TextColor FOLD_COLOR = TextColor.color(0xF0DCB0);
+
+    /** 글자 크기로 그려지는 아이템 그림 */
+    private static Component icon(QuestDef q, State state) {
+        var item = switch (state) {
+            case READY -> "emerald";
+            case DONE -> "book";
+            case LOCKED -> "barrier";
+            case AVAILABLE -> q.daily() ? "clock_00" : "writable_book";
+            case ACTIVE -> switch (q.type()) {
+                case KILL -> "iron_sword";
+                case LEVEL -> "experience_bottle";
+                case DUNGEON -> "trial_key";
+            };
         };
+        return Ui.sprite(item);
     }
 
     private static NamedTextColor color(State state) {
@@ -144,45 +159,114 @@ public final class Quests implements Listener, CommandExecutor {
         };
     }
 
-    /** 의뢰 한 줄 설명 (목록 버튼 툴팁·상세 창 공용) */
-    private List<Component> describe(Player p, QuestDef q, State state, Map<String, Integer> active, Map<String, Integer> done) {
-        var lines = new ArrayList<Component>();
-        lines.add(Weapons.line(q.desc(), NamedTextColor.WHITE));
-        if (state == State.ACTIVE || state == State.READY)
-            lines.add(Weapons.line("진행 " + progressOf(p, q, active) + " / " + q.amount(), NamedTextColor.AQUA));
-        else if (q.type() != Type.LEVEL)
-            lines.add(Weapons.line("목표 " + q.amount() + (q.type() == Type.KILL ? "마리" : "회"), NamedTextColor.GRAY));
-        lines.add(Weapons.line("보상: " + rewardText(q), NamedTextColor.GOLD));
-        lines.add(switch (state) {
+    private static Component title(QuestDef q, State state) {
+        return Component.empty().append(icon(q, state)).append(Component.text(" "))
+                .append(Weapons.line(q.name(), state == State.AVAILABLE ? NamedTextColor.WHITE : color(state)));
+    }
+
+    /** 진행 중이면 "■■■□□ 3/5", 아니면 목표 */
+    private Component goal(Player p, QuestDef q, State state, Map<String, Integer> active, int cells) {
+        if (state == State.ACTIVE || state == State.READY) {
+            int now = Math.min(q.amount(), progressOf(p, q, active));
+            return Ui.bar(now, q.amount(), cells, color(state), EMPTY_CELL)
+                    .append(Weapons.line(" " + now + "/" + q.amount(), NamedTextColor.WHITE));
+        }
+        return Weapons.line("목표 " + target(q), NamedTextColor.GRAY);
+    }
+
+    private static String target(QuestDef q) {
+        return switch (q.type()) {
+            case KILL -> q.amount() + "마리 처치";
+            case DUNGEON -> q.amount() + "회 클리어";
+            case LEVEL -> "Lv." + q.amount() + " 달성";
+        };
+    }
+
+    private Component status(Player p, QuestDef q, State state, Map<String, Integer> done) {
+        return switch (state) {
             case LOCKED -> Weapons.line(lockReason(p, q, done), NamedTextColor.RED);
             case AVAILABLE -> Weapons.line(q.daily() ? "매일 받을 수 있는 의뢰" : "받을 수 있는 의뢰", NamedTextColor.YELLOW);
             case ACTIVE -> Weapons.line("진행 중", NamedTextColor.GRAY);
             case READY -> Weapons.line("조건 달성! 보상을 받으세요", NamedTextColor.GREEN);
             case DONE -> Weapons.line(q.daily() ? "오늘 완료함 (내일 다시)" : "완료함", NamedTextColor.DARK_GRAY);
-        });
-        return lines;
+        };
     }
 
-    /** 게시판: 의뢰 목록. 완료 가능한 것부터 보여 준다. */
+    /** 게시판: 지금 할 수 있는 의뢰만. 완료 가능한 것부터 보여 주고, 잠긴 것과 끝낸 것은 따로 묶는다. */
     public void open(Player p) {
         var active = read(p, activeKey);
         var done = read(p, doneKey);
-        var list = new ArrayList<>(defs().values());
-        list.sort(Comparator.comparingInt(q -> switch (state(p, q, active, done)) {
-            case READY -> 0;
-            case ACTIVE -> 1;
-            case AVAILABLE -> 2;
-            case LOCKED -> 3;
-            case DONE -> 4;
-        }));
+        var byState = new EnumMap<State, List<QuestDef>>(State.class);
+        for (var s : State.values()) byState.put(s, new ArrayList<>());
+        for (var q : defs().values()) byState.get(state(p, q, active, done)).add(q);
+
         var buttons = new ArrayList<ActionButton>();
-        for (var q : list) {
-            var state = state(p, q, active, done);
-            buttons.add(plugin.ui().button(Weapons.line(badge(state) + q.name(), color(state)),
-                    describe(p, q, state, active, done), 190, pl -> detail(pl, q.id())));
+        var summary = new ArrayList<Component>();
+        for (var s : List.of(State.READY, State.ACTIVE, State.AVAILABLE)) {
+            var quests = byState.get(s);
+            for (var q : quests) buttons.add(questButton(p, q, s, active, done));
+            if (!quests.isEmpty()) summary.add(Weapons.line(switch (s) {
+                case READY -> "보상 대기 ";
+                case ACTIVE -> "진행 중 ";
+                default -> "새 의뢰 ";
+            } + quests.size(), color(s)));
         }
-        plugin.ui().show(p, "의뢰 게시판", List.of(Ui.text(
-                Weapons.line("의뢰를 눌러 자세히 보고 받거나 보상을 받습니다.", NamedTextColor.GRAY))), buttons, 2, null);
+        var head = summary.isEmpty() ? Weapons.line("지금 할 수 있는 의뢰가 없습니다.", NamedTextColor.GRAY)
+                : Component.join(JoinConfiguration.separator(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)), summary);
+        for (var s : List.of(State.LOCKED, State.DONE)) {
+            int n = byState.get(s).size();
+            if (n > 0) buttons.add(plugin.ui().button(foldTitle(s) + " " + n + "개 보기", FOLD_COLOR, BUTTON_WIDTH, pl -> openFolded(pl, s)));
+        }
+        plugin.ui().show(p, Board.Art.QUEST_BOARD, List.of(Ui.text(head)), buttons, 2, null);
+    }
+
+    private static final int BUTTON_WIDTH = 200;
+
+    private static String foldTitle(State s) { return s == State.LOCKED ? "잠긴 의뢰" : "끝낸 의뢰"; }
+
+    private ActionButton questButton(Player p, QuestDef q, State state, Map<String, Integer> active, Map<String, Integer> done) {
+        var label = title(q, state);
+        if (state == State.ACTIVE) label = label.append(Component.text("  ")).append(goal(p, q, state, active, 5));
+        return plugin.ui().button(label, tooltip(p, q, state, active, done), BUTTON_WIDTH, pl -> detail(pl, q.id()));
+    }
+
+    private static final TextColor TIP_HEAD = TextColor.color(0xF6DEA0), TIP_TEXT = TextColor.color(0xF0E6D2),
+            TIP_DESC = TextColor.color(0xC9B99F), TIP_LABEL = TextColor.color(0x9A8060), TIP_LINE = TextColor.color(0x685236);
+
+    /** 의뢰 버튼에 마우스를 올리면 뜨는 설명 */
+    private List<Component> tooltip(Player p, QuestDef q, State state, Map<String, Integer> active, Map<String, Integer> done) {
+        var divider = Component.text(" ".repeat(36), TIP_LINE, TextDecoration.STRIKETHROUGH);
+        boolean started = state == State.ACTIVE || state == State.READY;
+        var out = new ArrayList<Component>();
+        out.add(icon(q, state).append(Component.text(" " + q.name(), TIP_HEAD)));
+        out.add(divider);
+        out.add(Component.text(q.desc(), TIP_DESC));
+        out.add(Component.empty());
+        out.add(started ? Component.text("진행  ", TIP_LABEL).append(goal(p, q, state, active, 10))
+                : Component.text("목표  ", TIP_LABEL).append(Component.text(target(q), TIP_TEXT)));
+        out.add(Component.text("보상", TIP_LABEL));
+        out.addAll(rewardLines(q));
+        out.add(divider);
+        out.add(status(p, q, state, done).color(switch (state) {
+            case LOCKED -> TextColor.color(0xE0705A);
+            case READY -> TextColor.color(0x9CCB6A);
+            case AVAILABLE -> TIP_HEAD;
+            case ACTIVE -> TIP_TEXT;
+            case DONE -> TIP_LABEL;
+        }));
+        return out;
+    }
+
+    /** 잠긴 의뢰 / 끝낸 의뢰만 모은 창 */
+    private void openFolded(Player p, State fold) {
+        var active = read(p, activeKey);
+        var done = read(p, doneKey);
+        var buttons = new ArrayList<ActionButton>();
+        for (var q : defs().values())
+            if (state(p, q, active, done) == fold) buttons.add(questButton(p, q, fold, active, done));
+        plugin.ui().show(p, fold == State.LOCKED ? Board.Art.QUEST_LOCKED : Board.Art.QUEST_DONE, List.of(Ui.text(Weapons.line(
+                fold == State.LOCKED ? "마우스를 올리면 여는 조건이 보입니다." : "이미 보상을 받은 의뢰입니다.", NamedTextColor.GRAY))),
+                buttons, 2, this::open);
     }
 
     private void detail(Player p, String id) {
@@ -194,9 +278,10 @@ public final class Quests implements Listener, CommandExecutor {
         var active = read(p, activeKey);
         var done = read(p, doneKey);
         var state = state(p, q, active, done);
-        var lines = new ArrayList<Component>();
-        lines.add(Weapons.line(badge(state) + q.name(), color(state)));
-        lines.addAll(describe(p, q, state, active, done));
+        var body = new ArrayList<DialogBody>();
+        body.add(Ui.text(title(q, state), Component.empty(), Weapons.line(q.desc(), NamedTextColor.WHITE)));
+        body.add(Ui.text(goal(p, q, state, active, 20), status(p, q, state, done)));
+        body.addAll(rewardBody(q));
         var buttons = new ArrayList<ActionButton>();
         switch (state) {
             case AVAILABLE -> buttons.add(plugin.ui().button("수락하기", NamedTextColor.YELLOW, 150, pl -> {
@@ -208,7 +293,7 @@ public final class Quests implements Listener, CommandExecutor {
                 open(pl);
             }));
             case ACTIVE -> buttons.add(plugin.ui().button("포기하기", NamedTextColor.RED, 150, pl ->
-                    plugin.ui().confirm(pl, "의뢰 포기", List.of(Ui.text(Weapons.line("'" + q.name() + "' 의뢰를 포기할까요? 진행도가 사라집니다.", NamedTextColor.WHITE))),
+                    plugin.ui().confirm(pl, Board.Art.QUEST_ABANDON, List.of(Ui.text(Weapons.line("'" + q.name() + "' 의뢰를 포기할까요? 진행도가 사라집니다.", NamedTextColor.WHITE))),
                             Weapons.line("포기", NamedTextColor.RED), pp -> {
                                 act(pp, id, State.ACTIVE);
                                 open(pp);
@@ -216,7 +301,52 @@ public final class Quests implements Listener, CommandExecutor {
                             Weapons.line("취소", NamedTextColor.GRAY), pp -> detail(pp, id))));
             default -> { }
         }
-        plugin.ui().show(p, "의뢰", List.of(Ui.text(lines)), buttons, 1, this::open);
+        boolean folded = state == State.LOCKED || state == State.DONE;
+        var art = switch (q.type()) {
+            case KILL -> Board.Art.QUEST_KILL;
+            case LEVEL -> Board.Art.QUEST_LEVEL;
+            case DUNGEON -> Board.Art.QUEST_DUNGEON;
+        };
+        plugin.ui().show(p, art, body, buttons, 1,
+                folded ? pl -> openFolded(pl, state) : this::open);
+    }
+
+    /** 상세 창의 보상: 골드·경험치는 글로, 아이템은 그림으로 */
+    private List<DialogBody> rewardBody(QuestDef q) {
+        var r = q.rewards();
+        var money = new ArrayList<Component>();
+        if (r.gold() > 0) money.add(Weapons.line(r.gold() + "G", NamedTextColor.GOLD));
+        if (r.exp() > 0) money.add(Weapons.line("경험치 " + r.exp(), NamedTextColor.GREEN));
+        var out = new ArrayList<DialogBody>();
+        out.add(Ui.text(Weapons.line("──── 보상 ────", NamedTextColor.GOLD),
+                Component.join(JoinConfiguration.separator(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)), money)));
+        for (var d : r.drops()) {
+            ItemStack item;
+            Component name;
+            switch (d.item()) {
+                case "protect_scroll" -> {
+                    item = plugin.enhanceGui().protectScroll(d.amount());
+                    name = Weapons.line("장비 보호권", NamedTextColor.AQUA);
+                }
+                case "gear" -> {
+                    var def = plugin.gearConfig().gear().get(d.gear());
+                    item = plugin.gear().create(def);
+                    item.setAmount(d.amount());
+                    name = Weapons.line(def.name(), NamedTextColor.GOLD);
+                }
+                default -> {
+                    item = SkillGui.cardIcon(d.grade());
+                    item.setAmount(d.amount());
+                    name = Weapons.line(d.grade().displayName + " 권능 카드", d.grade().color);
+                    var shown = name;
+                    item.editMeta(meta -> meta.displayName(shown));
+                }
+            }
+            if (d.amount() > 1) name = name.append(Weapons.line(" x" + d.amount(), NamedTextColor.WHITE));
+            if (d.chance() < 1) name = name.append(Weapons.line(" (" + Math.round(d.chance() * 100) + "% 확률)", NamedTextColor.GRAY));
+            out.add(Ui.item(item, List.of(name)));
+        }
+        return out;
     }
 
     /** 버튼을 누른 순간의 상태가 창을 띄울 때와 같을 때만 처리한다 (오래된 창 버튼 방지) */
@@ -262,19 +392,26 @@ public final class Quests implements Listener, CommandExecutor {
         return "";
     }
 
-    private static String rewardText(QuestDef q) {
-        var parts = new ArrayList<String>();
+    /** 설명 상자의 보상: 한 줄에 하나씩 */
+    private List<Component> rewardLines(QuestDef q) {
+        var out = new ArrayList<Component>();
         var r = q.rewards();
-        if (r.gold() > 0) parts.add(r.gold() + "G");
-        if (r.exp() > 0) parts.add("경험치 " + r.exp());
+        if (r.gold() > 0) out.add(reward("gold_ingot", r.gold() + "G", TIP_TEXT));
+        if (r.exp() > 0) out.add(reward("experience_bottle", "경험치 " + r.exp(), TIP_TEXT));
         for (var d : r.drops()) {
-            var name = switch (d.item()) {
-                case "protect_scroll" -> "장비 보호권";
-                case "gear" -> "장비";
-                default -> d.grade().displayName + " 권능 카드";
+            var line = switch (d.item()) {
+                case "protect_scroll" -> reward("paper", "장비 보호권", TIP_TEXT);
+                case "gear" -> reward("iron_chestplate", plugin.gearConfig().gear().get(d.gear()).name(), TIP_TEXT);
+                default -> reward("paper", d.grade().displayName + " 권능 카드", d.grade().color);
             };
-            parts.add(d.chance() < 1 ? name + "(" + Math.round(d.chance() * 100) + "%)" : name);
+            if (d.amount() > 1) line = line.append(Component.text(" x" + d.amount(), TIP_TEXT));
+            if (d.chance() < 1) line = line.append(Component.text(" " + Math.round(d.chance() * 100) + "%", TIP_LABEL));
+            out.add(line);
         }
-        return String.join(", ", parts);
+        return out;
+    }
+
+    private static Component reward(String item, String text, TextColor color) {
+        return Component.empty().append(Ui.sprite(item)).append(Component.text(" " + text, color));
     }
 }

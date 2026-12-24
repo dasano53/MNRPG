@@ -90,7 +90,7 @@ public final class EnhanceGui {
         var rules = cfg.enhancement();
         var item = p.getInventory().getItemInMainHand();
         if (!enhanceable(item)) {
-            plugin.ui().show(p, "강화기", List.of(Ui.text(
+            plugin.ui().show(p, Board.Art.FORGE, List.of(Ui.text(
                     line("강화할 무기·방어구·장신구를 주 손에 들고 다시 열어 주세요.", NamedTextColor.WHITE),
                     line("강화석은 채광·낚시(/직업), 보호권은 상점에서 얻을 수 있습니다.", NamedTextColor.GRAY))), List.of(), 1, null);
             return;
@@ -114,7 +114,7 @@ public final class EnhanceGui {
                 enh.attemptsLeft() > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
 
         var body = new ArrayList<DialogBody>();
-        body.add(Ui.item(item, nodeLines));
+        body.add(Ui.text(nodeLines));
         body.add(Ui.text(
                 line("보유  " + gold + "G   강화석 " + stones + "개   보호권 " + scrolls + "장", NamedTextColor.WHITE),
                 line("성공: 노드 +1   실패: 기회와 재료만 소모", NamedTextColor.GRAY),
@@ -146,14 +146,14 @@ public final class EnhanceGui {
                 if (need > 0) tip.add(line("강화석 " + need + "개", stones >= need ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.RED));
             }
             var label = line(def.name() + " +" + level + (max ? " (최대)" : " ▶ +" + (level + 1)),
-                    can ? NamedTextColor.YELLOW : NamedTextColor.DARK_GRAY);
+                    can ? NamedTextColor.YELLOW : NamedTextColor.GRAY);
             int node = i;
-            buttons.add(plugin.ui().button(label, tip, 140, (pl, view) -> {
+            buttons.add(plugin.ui().button(label, tip, 134, (pl, view) -> {
                 attempt(pl, node, Boolean.TRUE.equals(view.getBoolean("scroll")));
                 open(pl);
             }));
         }
-        plugin.ui().show(p, "강화기", body, inputs, buttons, nodes, null);
+        plugin.ui().show(p, Board.Art.FORGE_ITEM, item, body, inputs, buttons, nodes, null);
     }
 
     private void attempt(Player p, int node, boolean wantScroll) {

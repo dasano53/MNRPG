@@ -145,7 +145,7 @@ public final class Parties implements Listener, TabExecutor {
         say(p, target.getName() + " 님을 초대했습니다.", NamedTextColor.GREEN);
         say(target, p.getName() + " 님이 파티에 초대했습니다. /파티 수락 또는 /파티 거절 (60초)", NamedTextColor.YELLOW);
         target.playSound(target.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.5f);
-        plugin.ui().confirm(target, "파티 초대", List.of(Ui.text(
+        plugin.ui().confirm(target, Board.Art.PARTY_INVITE, List.of(Ui.text(
                         Component.text(p.getName() + " 님이 파티에 초대했습니다.", NamedTextColor.WHITE),
                         Component.text("파티원 " + party.members.size() + "명 · 60초 안에 답해 주세요", NamedTextColor.GRAY))),
                 Component.text("수락", NamedTextColor.GREEN), this::accept,
@@ -242,7 +242,7 @@ public final class Parties implements Listener, TabExecutor {
             lines.add(Component.text("파티를 만들거나 다른 사람을 초대하면 던전에 함께 들어가고 처치 보상을 나눕니다.", NamedTextColor.GRAY));
             buttons.add(plugin.ui().button("파티 만들기", NamedTextColor.GREEN, 150, pl -> { create(pl); info(pl); }));
             buttons.add(plugin.ui().button("초대하기", NamedTextColor.YELLOW, 150, this::inviteForm));
-            plugin.ui().show(p, "파티", List.of(Ui.text(lines)), buttons, 2, null);
+            plugin.ui().show(p, Board.Art.PARTY, List.of(Ui.text(lines)), buttons, 2, null);
             return;
         }
         boolean leader = party.isLeader(p);
@@ -274,10 +274,10 @@ public final class Parties implements Listener, TabExecutor {
         lines.add(Component.text("파티 채팅: /파티 채팅 <말>", NamedTextColor.GRAY));
         if (leader) buttons.add(plugin.ui().button("초대하기", NamedTextColor.YELLOW, 150, this::inviteForm));
         buttons.add(plugin.ui().button("파티 나가기", NamedTextColor.RED, 150, pl ->
-                plugin.ui().confirm(pl, "파티 나가기", List.of(Ui.text(Component.text("파티에서 나갈까요?", NamedTextColor.WHITE))),
+                plugin.ui().confirm(pl, Board.Art.PARTY_LEAVE, List.of(Ui.text(Component.text("파티에서 나갈까요?", NamedTextColor.WHITE))),
                         Component.text("나가기", NamedTextColor.RED), pp -> { if (of(pp) != null) leave(pp); },
                         Component.text("취소", NamedTextColor.GRAY), this::info)));
-        plugin.ui().show(p, "파티", List.of(Ui.text(lines)), buttons, 2, null);
+        plugin.ui().show(p, Board.Art.PARTY, List.of(Ui.text(lines)), buttons, 2, null);
     }
 
     /** 이름을 적어 초대하는 창 */
@@ -290,7 +290,7 @@ public final class Parties implements Listener, TabExecutor {
             else invite(pl, target);
             info(pl);
         });
-        plugin.ui().show(p, "파티 초대", List.of(Ui.text(Component.text("접속 중인 플레이어 이름을 적어 주세요.", NamedTextColor.GRAY))),
+        plugin.ui().show(p, Board.Art.PARTY_INVITE, null, List.of(Ui.text(Component.text("접속 중인 플레이어 이름을 적어 주세요.", NamedTextColor.GRAY))),
                 List.of(input), List.of(send), 1, this::info);
     }
 

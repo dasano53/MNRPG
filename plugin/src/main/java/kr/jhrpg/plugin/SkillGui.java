@@ -54,7 +54,7 @@ public final class SkillGui {
             var key = "[" + Skills.KEY_LABELS[i] + "] ";
             int slot = i;
             if (def == null) {
-                buttons.add(plugin.ui().button(line(key + "빈 칸", NamedTextColor.DARK_GRAY),
+                buttons.add(plugin.ui().button(line(key + "빈 칸", NamedTextColor.GRAY),
                         List.of(line("아래 권능을 눌러 장착", NamedTextColor.GRAY)), 150, pl -> open(pl, weapon)));
             } else {
                 var tip = new ArrayList<>(describe(def));
@@ -76,11 +76,11 @@ public final class SkillGui {
                     : equipped ? line("장착 중 — 누르면 칸 옮기기", NamedTextColor.GREEN)
                     : line("누르면 장착", NamedTextColor.YELLOW));
             var label = line((equipped ? "✔ " : "") + "[" + def.grade().displayName + "] " + def.name(),
-                    known ? def.grade().color : NamedTextColor.DARK_GRAY);
+                    known ? def.grade().color : NamedTextColor.GRAY);
             buttons.add(plugin.ui().button(label, tip, 150, pl -> pick(pl, weapon, def)));
         }
 
-        plugin.ui().show(p, "권능 — " + weapon.displayName, List.of(Ui.text(
+        plugin.ui().show(p, Board.Art.valueOf("SKILL_" + weapon.name()), List.of(Ui.text(
                 line("권능은 해당 계열 무기를 주 손에 들었을 때만 쓸 수 있다.", NamedTextColor.WHITE),
                 line("F / Shift+F / Q / Shift+Q 로 1~4번 칸 사용", NamedTextColor.GRAY),
                 line("검과 방패 외의 무기는 보조 손을 비워야 한다. 희귀 이상 권능은 스킬 카드로 배운다.", NamedTextColor.GRAY))),
@@ -118,7 +118,7 @@ public final class SkillGui {
                         open(pl, weapon);
                     }));
         }
-        plugin.ui().show(p, "권능 장착", List.of(Ui.text(line(def.name() + " 을(를) 넣을 칸을 고르세요.", def.grade().color))),
+        plugin.ui().show(p, Board.Art.valueOf("SKILL_" + weapon.name()), List.of(Ui.text(line(def.name() + " 을(를) 넣을 칸을 고르세요.", def.grade().color))),
                 buttons, 2, pl -> open(pl, weapon));
     }
 
@@ -134,10 +134,15 @@ public final class SkillGui {
         return lines;
     }
 
-    @SuppressWarnings("UnstableApiUsage")
     static ItemStack cardIcon(SkillDef def) {
+        return cardIcon(def.grade());
+    }
+
+    /** 등급별 카드 그림 (어떤 권능인지는 정해지지 않은 카드) */
+    @SuppressWarnings("UnstableApiUsage")
+    static ItemStack cardIcon(RpgConfig.Grade grade) {
         var item = ItemStack.of(Material.PAPER);
-        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:skill_card/" + def.grade().name().toLowerCase()));
+        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:skill_card/" + grade.name().toLowerCase()));
         return item;
     }
 }

@@ -55,7 +55,7 @@ public final class Shop implements CommandExecutor {
                     .build();
             buttons.add(plugin.ui().button(label, tip, 190, pl -> detail(pl, entry)));
         }
-        plugin.ui().show(p, "상점", List.of(Ui.text(
+        plugin.ui().show(p, Board.Art.SHOP, List.of(Ui.text(
                 Weapons.line("보유 골드 " + gold + "G", NamedTextColor.GOLD),
                 Weapons.line("물건을 눌러 자세히 보고 살 수 있습니다.", NamedTextColor.GRAY))), buttons, 2, null);
     }
@@ -66,11 +66,12 @@ public final class Shop implements CommandExecutor {
         var desc = new ArrayList<Component>();
         desc.add(name(icon).append(Component.text(icon.getAmount() > 1 ? " x" + icon.getAmount() : "", NamedTextColor.GRAY)));
         desc.add(Weapons.line("가격 " + entry.price() + "G  (보유 " + gold + "G)", gold >= entry.price() ? NamedTextColor.GOLD : NamedTextColor.RED));
+        if (icon.getItemMeta() != null && icon.getItemMeta().hasLore()) desc.addAll(icon.getItemMeta().lore());
         var buy = plugin.ui().button(Component.text("구매  " + entry.price() + "G", NamedTextColor.YELLOW), List.of(), 160, pl -> {
             buy(pl, entry);
             detail(pl, entry);
         });
-        plugin.ui().show(p, "상점", List.of(Ui.item(icon, desc)), List.of(buy), 1, this::open);
+        plugin.ui().show(p, Board.Art.SHOP_ITEM, icon, List.of(Ui.text(desc)), List.of(), List.of(buy), 1, this::open);
     }
 
     /**

@@ -216,7 +216,7 @@ public final class Jobs implements Listener, CommandExecutor {
         body.add(Ui.item(stone(1), java.util.List.of(
                 Component.text("보유 강화석 " + countStones(p) + "개", NamedTextColor.LIGHT_PURPLE),
                 Component.text("강화기(/강화)에서 강화할 때 씁니다.", NamedTextColor.GRAY))));
-        plugin.ui().show(p, "생활 직업", body, java.util.List.of(), 1, null);
+        plugin.ui().show(p, Board.Art.JOBS, body, java.util.List.of(), 1, null);
         return true;
     }
 }
