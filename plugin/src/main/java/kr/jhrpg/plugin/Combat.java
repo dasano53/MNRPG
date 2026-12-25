@@ -1,5 +1,7 @@
 package kr.jhrpg.plugin;
 
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.entity.Entity;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import kr.jhrpg.core.PlayerProfile;
 import kr.jhrpg.core.WeaponType;
@@ -99,7 +101,21 @@ public final class Combat implements Listener {
     }
 
     @EventHandler
-    public void onSwing(PrePlayerAttackEntityEvent e) { charge = e.getPlayer().getAttackCooldown(); }
+    public void onSwing(PrePlayerAttackEntityEvent e) {
+        charge = e.getPlayer().getAttackCooldown();
+        // 반도 안 찬 연타는 그대로 무적 시간에 막히게 둔다
+        if (charge >= 0.5) openUp(e.getAttacked());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onArrowHit(ProjectileHitEvent e) {
+        if (e.getEntity().getShooter() instanceof Player && e.getHitEntity() != null) openUp(e.getHitEntity());
+    }
+
+    /** 방금 다른 사람에게 맞은 몬스터도 이번 피해를 다 받게 한다. 그냥 두면 여럿이 때릴 때 서로의 피해가 지워진다 */
+    private static void openUp(Entity target) {
+        if (target instanceof LivingEntity mob && Mobs.idOf(mob) != null) mob.setNoDamageTicks(0);
+    }
 
     /** 활 평타: 쏘는 순간의 무기·능력치로 피해를 정해 화살에 적는다 */
     @EventHandler(ignoreCancelled = true)

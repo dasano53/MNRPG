@@ -3,6 +3,8 @@
 # 진행: /던전 입장 <id>  →  카운트다운  →  웨이브를 모두 처치  →  보스  →  보상 후 귀환
 #       보스를 잡으면 던전 테마(theme: ash | frost | ember | moss | moon | tide | sun | dragon)에 맞는 상자가 내려오고, 저마다 우클릭해서 자기 보상을 받는다.
 # raid: true 인 던전은 토벌: 파티가 아니어도 누구나 합류하고, 사람이 많을수록 보스가 튼튼해진다.
+# 보스 체력은 권장 레벨 장비로 처음 잡을 때 걸리는 시간에 맞췄다 (분, 보스만): 잿빛 회랑 3, 서리 묘소 5, 잿불 왕좌 7, 거상 11,
+#       달그림자 사당 10, 난파선 15, 해무덤 22, 화산룡 11. hp-per-player 0.9 라서 여럿이 싸워도 비슷하게 걸린다.
 # 던전 월드(jh_dungeon)는 처음 쓸 때 자동으로 만들고 경기장도 자동으로 짓는다.
 
 dungeons:
@@ -531,13 +533,14 @@ mobs:
   ash_sentinel:
     name: 잿빛 파수꾼
     type: ZOMBIE
-    hp: 400
+    hp: 2000
     damage: 5
     speed: 0.2
     scale: 1.4
     model: jhboss_sentinel
     # 보스 패턴 (초 단위). 체력 50% 에 한 번 부하 소환, 25% 아래에서 광폭화(패턴 간격 절반)
     boss:
+      hp-per-player: 0.9
       pattern-interval: 6
       patterns: [slam, leap, charge]
       slam: {radius: 5, windup: 1.2, damage: 8}
@@ -572,13 +575,14 @@ mobs:
   frost_warden:
     name: 서리관 묘지기
     type: WITHER_SKELETON
-    hp: 1000
+    hp: 6900
     damage: 9
     speed: 0.22
     scale: 1.5
     model: jhboss_warden
     # 강타 → 돌진 → 고드름 비(움직이며) → 거대 고드름(멈춰서) 순서로 돈다. 50% 에 2단계 + 묘소 기사 소환, 25% 아래 광폭화
     boss:
+      hp-per-player: 0.9
       fx: frost
       patterns: [meteor, glacier, blizzard]
       pattern-interval: 4
@@ -608,7 +612,7 @@ mobs:
   ember_lord:
     name: 잿불 군주 바르칸
     type: ZOMBIE
-    hp: 1024
+    hp: 14000
     damage: 10
     speed: 0.23
     scale: 1.8
@@ -616,6 +620,7 @@ mobs:
     # 균열 참격 → 불의 고리 → 검의 비. windup 은 모델 동작의 타격 시각과 맞춰져 있으니 바꾸면 어긋난다
     # (tools/gen_ember_lord.py 의 HIT). 2단계: 균열 세 갈래, 고리 뒤에 안쪽도 폭발, 검 세 자루 추가
     boss:
+      hp-per-player: 0.9
       pattern-interval: 3.5
       patterns: [fissure, ring, cleave, swords]
       fissure: {length: 14, width: 1.6, windup: 1.1, damage: 16}
@@ -629,7 +634,7 @@ mobs:
   moss_colossus:
     name: 이끼 거상 오르둔
     type: IRON_GOLEM
-    hp: 2400            # 보스는 1024 를 넘겨도 된다
+    hp: 24000            # 보스는 1024 를 넘겨도 된다
     damage: 14
     speed: 0.2
     scale: 2.6          # 키 약 9칸
@@ -637,7 +642,7 @@ mobs:
     # 두 주먹 강타 → 땅 가르기 → 바위 비 → 발 구르기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_colossus.py 의 HIT)
     boss:
       fx: moss          # 공격 이펙트 색 (jhfx_<fx>_*). 없으면 ember
-      hp-per-player: 0.8   # 함께 싸우는 사람이 한 명 늘 때마다 체력 +80%
+      hp-per-player: 0.9   # 함께 싸우는 사람이 한 명 늘 때마다 체력 +90%
       pattern-interval: 3.5
       patterns: [quake, seeds, roots]
       quake: {windup: 1.3, damage: 18, count: 3}                   # 뛰어넘는 돌 물결. count 번
@@ -674,7 +679,7 @@ mobs:
   moon_fox:
     name: 구미호 은월
     type: ZOMBIE
-    hp: 3200
+    hp: 33000
     damage: 14
     speed: 0.27
     scale: 1.8
@@ -682,7 +687,7 @@ mobs:
     # 발톱 가르기 → 꼬리 휘돌리기 → 달 떨구기 → 덮치기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_blossom.py 의 HIT)
     boss:
       fx: moon
-      hp-per-player: 0.6
+      hp-per-player: 0.9
       pattern-interval: 3
       patterns: [mirage, moonlight, tails, foxfire]
       mirage: {size: 1.4, windup: 1.1, damage: 20, count: 4}       # 꿰뚫고 지나가는 분신
@@ -721,7 +726,7 @@ mobs:
   wreck_hermit:
     name: 난파선 소라게 무르간
     type: IRON_GOLEM
-    hp: 5200
+    hp: 46000
     damage: 20
     speed: 0.21
     scale: 2.2
@@ -729,7 +734,7 @@ mobs:
     # 집게 가르기 → 껍데기 회전 → 닻 부르기 → 두 집게 강타. windup 은 모델 동작과 맞춰져 있다 (tools/gen_tide.py 의 HIT)
     boss:
       fx: tide
-      hp-per-player: 0.8
+      hp-per-player: 0.9
       pattern-interval: 3.2
       patterns: [broadside, whirlpool, roll, anchor]
       broadside: {size: 4, windup: 1.4, damage: 27}                # 한 줄 건너 한 줄씩 포격. size = 줄의 폭
@@ -767,7 +772,7 @@ mobs:
   sun_serpent:
     name: 해무리 뱀왕 사르한
     type: IRON_GOLEM
-    hp: 7200
+    hp: 88000
     damage: 25
     speed: 0.2
     scale: 1.9
@@ -776,7 +781,7 @@ mobs:
     # gaze: 번쩍이는 순간 보스를 보고 있으면 맞는다. 등을 돌려 피한다
     boss:
       fx: sun
-      hp-per-player: 0.6
+      hp-per-player: 0.9
       pattern-interval: 3
       patterns: [venom, gaze, burrow, sundial]
       venom: {size: 3, windup: 1.1, damage: 30, count: 3}          # 독 웅덩이가 남는다
@@ -814,7 +819,7 @@ mobs:
   volcano_dragon:
     name: 화산룡 이그람
     type: IRON_GOLEM
-    hp: 11000
+    hp: 45000
     damage: 30
     speed: 0.2
     scale: 1.7
@@ -823,7 +828,7 @@ mobs:
     # breath: 앞쪽을 왼쪽에서 오른쪽으로 쓴다. share: 낙인 찍힌 사람의 원에 넷이 모여 나눠 맞는다 (혼자 싸울 때는 나오지 않는다)
     boss:
       fx: dragon
-      hp-per-player: 0.8
+      hp-per-player: 0.9
       pattern-interval: 2.8
       patterns: [breath, strafe, share, comet, scatter]
       breath: {length: 24, windup: 1.4, damage: 42}                # 쓸어 내는 불숨
