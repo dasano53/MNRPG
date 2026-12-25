@@ -76,7 +76,10 @@ final class Continent extends ChunkGenerator implements Listener {
     /** 길마다 지나는 점 [x, z] */
     final List<List<int[]>> roads = new ArrayList<>();
     private Canvas canvas;
+    /** 들판의 볼거리. canvas 를 그릴 때 채워진다 */
+    List<Wilds.Site> sites = List.of();
     private final Map<UUID, String> at = new HashMap<>();
+    private final Map<UUID, Wilds.Site> found = new HashMap<>();
     /** 캔 자리 → 원래 블록 */
     private final Map<Location, BlockData> regrow = new HashMap<>();
 
@@ -138,6 +141,7 @@ final class Continent extends ChunkGenerator implements Listener {
             guides(world, "");
         } else guides(world, "ash_gate frost_gate ember_gate moss_gate"); // 안내인 기록이 없던 때 만든 월드에는 이 넷이 서 있다
         signposts(world);
+        canvas(); // 이미 만들어진 대륙에서도 볼거리 이름을 띄울 수 있게
         Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> announce(), 40, 20);
     }
 
@@ -257,6 +261,12 @@ final class Continent extends ChunkGenerator implements Listener {
             if (p.getWorld().getName().equals(WORLD)) for (var q : places.values()) {
                 if (Math.hypot(p.getX() - q.x, p.getZ() - q.z) <= q.radius) here = q.id;
             }
+            Wilds.Site site = null;
+            if (here == null && p.getWorld().getName().equals(WORLD)) for (var s : sites) {
+                if (Math.hypot(p.getX() - s.x(), p.getZ() - s.z()) <= s.r() + 4 && Math.abs(p.getY() - s.y()) < 24) site = s;
+            }
+            var was = site == null ? found.remove(p.getUniqueId()) : found.put(p.getUniqueId(), site);
+            if (site != null && !site.equals(was)) plugin.hud().notice(p, Component.text(site.name(), TextColor.color(0xD8E8B8)), 2);
             if (Objects.equals(here, here == null ? at.remove(p.getUniqueId()) : at.put(p.getUniqueId(), here)) || here == null) continue;
             var q = places.get(here);
             var text = Component.text(q.name, NamedTextColor.GOLD, TextDecoration.BOLD);
@@ -293,7 +303,7 @@ final class Continent extends ChunkGenerator implements Listener {
     private static final Material[] BANDS = {Material.TERRACOTTA, Material.TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.YELLOW_TERRACOTTA, Material.TERRACOTTA,
             Material.WHITE_TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.RED_TERRACOTTA, Material.RED_TERRACOTTA, Material.BROWN_TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.LIGHT_GRAY_TERRACOTTA};
 
-    private Material surface(Zone zone, int x, int y, int z) {
+    Material surface(Zone zone, int x, int y, int z) {
         double r = rand(x, 1, z), s = patch(x, z, 11, 5) * 0.75 + r * 0.25;
         return switch (zone) {
             case SEA -> s < 0.45 ? Material.SAND : s < 0.8 ? Material.GRAVEL : Material.CLAY;
@@ -307,14 +317,24 @@ final class Continent extends ChunkGenerator implements Listener {
             case MAGMA -> r < 0.5 ? Material.MAGMA_BLOCK : Material.BLACKSTONE;
             case CANYON -> top(x + 2, z) == y && top(x, z + 2) == y || s < 0.25 ? s > 0.8 ? Material.COARSE_DIRT : Material.RED_SAND : BANDS[Math.floorMod(y, BANDS.length)];
             case MOSS -> s < 0.42 ? Material.MOSS_BLOCK : s > 0.85 ? Material.ROOTED_DIRT : Material.GRASS_BLOCK;
-            case ROAD -> r < 0.62 ? Material.DIRT_PATH : r < 0.8 ? Material.GRAVEL : r < 0.92 ? Material.COARSE_DIRT : Material.COBBLESTONE;
+            case ROAD -> { // 지나는 땅에 맞춘 길. 얼룩은 뭉쳐서 바뀐다
+                double q = patch(x, z, 5, 14) * 0.7 + r * 0.3;
+                yield switch (biomeZone(x, z)) {
+                    case SNOW, CRYSTAL -> q < 0.35 ? Material.PACKED_MUD : q < 0.6 ? Material.GRAVEL : q < 0.75 ? Material.COBBLESTONE : Material.SNOW_BLOCK;
+                    case ASH, MAGMA -> q < 0.4 ? Material.POLISHED_BLACKSTONE_BRICKS : q < 0.52 ? Material.CRACKED_POLISHED_BLACKSTONE_BRICKS : q < 0.7 ? Material.GRAVEL : Material.TUFF_BRICKS;
+                    case CANYON -> q < 0.4 ? Material.SMOOTH_SANDSTONE : q < 0.6 ? Material.CUT_SANDSTONE : q < 0.72 ? Material.PACKED_MUD : Material.SANDSTONE;
+                    case CHERRY -> q < 0.42 ? Material.DIRT_PATH : q < 0.62 ? Material.STONE_BRICKS : q < 0.75 ? Material.MOSSY_STONE_BRICKS : Material.GRAVEL;
+                    case MOSS -> q < 0.4 ? Material.MOSSY_COBBLESTONE : q < 0.6 ? Material.DIRT_PATH : q < 0.75 ? Material.MOSSY_STONE_BRICKS : Material.ROOTED_DIRT;
+                    default -> q < 0.62 ? Material.DIRT_PATH : q < 0.72 ? Material.COARSE_DIRT : q < 0.84 ? Material.GRAVEL : Material.COBBLESTONE;
+                };
+            }
             case FARM -> Material.FARMLAND;
             case CITY -> s < 0.35 ? Material.COBBLESTONE : s < 0.6 ? Material.STONE_BRICKS : s < 0.8 ? Material.ANDESITE : pick(r, Material.GRAVEL, Material.CRACKED_STONE_BRICKS, Material.POLISHED_ANDESITE);
             case GRAVEL -> pick(r, Material.GRAVEL, Material.STONE, Material.ANDESITE, Material.COBBLESTONE, Material.GRAVEL);
         };
     }
 
-    private Material below(Zone zone, int x, int y, int z) {
+    Material below(Zone zone, int x, int y, int z) {
         return switch (zone) {
             case PLAINS, FOREST, CHERRY, PINE, MOSS, ROAD, FARM -> Material.DIRT;
             case BEACH, SEA -> Material.SANDSTONE;
@@ -340,7 +360,7 @@ final class Continent extends ChunkGenerator implements Listener {
             if (i < 0 || j < 0 || i > 15 || j > 15 || y < 1 || y > 300) return;
             var there = out.getType(i, y, j);
             boolean leaf = Tag.LEAVES.isTagged(d.getMaterial());
-            if (there.isAir() || !leaf && (Tag.LEAVES.isTagged(there) || !there.isSolid() && there != Material.WATER) || there == Material.SHORT_GRASS) out.setBlock(i, y, j, d);
+            if (there.isAir() || !leaf && (Tag.LEAVES.isTagged(there) || Tag.SLABS.isTagged(there) || !there.isSolid())) out.setBlock(i, y, j, d);
         };
         for (int gx = Math.floorDiv(cx * 16 - 9, 6); gx <= Math.floorDiv(cx * 16 + 24, 6); gx++) {
             for (int gz = Math.floorDiv(cz * 16 - 9, 6); gz <= Math.floorDiv(cz * 16 + 24, 6); gz++) plant(sink, canvas, gx, gz);
@@ -380,10 +400,18 @@ final class Continent extends ChunkGenerator implements Listener {
         }
         if (canvas.taken(x, z) || lava > 0) return;
         if (top < SEA - 2) {
-            if (top > SEA - 22 && r < 0.10) out.setBlock(i, top + 1, j, Material.SEAGRASS);
+            seabed(out, x, z, i, j, top, r);
             return;
         }
-        if (top < SEA) return;
+        if (top < SEA) {
+            if (r < 0.12 && patch(x, z, 9, 15) > 0.5) switch (biomeZone(x, z)) { case PLAINS, FOREST, PINE, MOSS, CHERRY -> out.setBlock(i, SEA + 1, j, Material.LILY_PAD); default -> {} }
+            return;
+        }
+        var step = step(zone, x, z, top);
+        if (step != null) {
+            out.setBlock(i, top + 1, j, Canvas.data(step));
+            return;
+        }
         double s = patch(x, z, 9, 7);
         String plant = switch (zone) {
             case PLAINS -> r < 0.24 ? "short_grass" : r < 0.27 && s > 0.55 ? pickFlower(x, z) : r < 0.28 ? "bush" : r < 0.4 && patch(x, z, 17, 12) > 0.66 ? "wildflowers[flower_amount=" + (1 + hash(x, 3, z) % 4) + "]" : r > 0.93 && s > 0.6 ? "tall_grass" : null;
@@ -413,6 +441,63 @@ final class Continent extends ChunkGenerator implements Listener {
         if (plant != null && (zone == Zone.FARM || surface(zone, x, top, z) != Material.SAND)) out.setBlock(i, top + 1, j, Canvas.data(plant));
     }
 
+    /** 바로 위 칸으로 한 칸 오르는 자리에 반 칸을 놓아 비탈을 부드럽게 한다. 흙길은 어디서나, 바위땅과 눈밭은 비탈마다 */
+    private String step(Zone zone, int x, int z, int top) {
+        int one = 0, two = 0;
+        for (int[] o : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            if (zone != Zone.ROAD || zone(x + o[0], z + o[1]) == Zone.ROAD) {
+                if (top(x + o[0], z + o[1]) == top + 1) one++;
+                else if (top(x + o[0] * 2, z + o[1] * 2) == top + 1) two++;
+            }
+        }
+        if (zone == Zone.SNOW || zone == Zone.CRYSTAL) return one > 0 ? "snow[layers=" + (5 + hash(x, 16, z) % 2) + "]" : two > 0 ? "snow[layers=3]" : null;
+        if (one == 0) return null;
+        return switch (zone) {
+            case ROAD -> switch (biomeZone(x, z)) {
+                case SNOW, CRYSTAL -> "cobblestone_slab";
+                case ASH, MAGMA -> "polished_blackstone_brick_slab";
+                case CANYON -> "smooth_sandstone_slab";
+                case CHERRY -> "stone_brick_slab";
+                case MOSS -> "mossy_cobblestone_slab";
+                default -> hash(x, 16, z) % 3 == 0 ? "cobblestone_slab" : "spruce_slab";
+            };
+            case ROCK, GRAVEL -> patch(x, z, 7, 16) > 0.4 ? hash(x, 16, z) % 2 == 0 ? "andesite_slab" : "stone_slab" : null;
+            case ASH -> patch(x, z, 7, 16) > 0.4 ? hash(x, 16, z) % 2 == 0 ? "blackstone_slab" : "cobbled_deepslate_slab" : null;
+            case CANYON -> patch(x, z, 7, 16) > 0.35 ? "red_sandstone_slab" : null;
+            default -> null;
+        };
+    }
+
+    /** 바닷속: 얕은 남쪽 바다의 산호밭, 그 밖의 다시마 숲과 해초 */
+    private void seabed(ChunkData out, int x, int z, int i, int j, int top, double r) {
+        int deep = SEA - top;
+        double wood = patch(x, z, 21, 17);
+        if (z > 40 && deep < 16 && wood > 0.62) {
+            String[] kinds = {"tube", "brain", "bubble", "fire", "horn"};
+            String kind = kinds[hash(Math.floorDiv(x, 4), 18, Math.floorDiv(z, 4)) % 5];
+            if (r < 0.3) for (int up = 1; up <= Math.min(deep - 2, 1 + hash(x, 19, z) % 3); up++) out.setBlock(i, top + up, j, Canvas.data(kind + "_coral_block"));
+            else if (r < 0.6) out.setBlock(i, top + 1, j, Canvas.data(kind + (r < 0.45 ? "_coral" : "_coral_fan") + "[waterlogged=true]"));
+            else if (r < 0.66) out.setBlock(i, top + 1, j, Canvas.data("sea_pickle[pickles=3,waterlogged=true]"));
+        } else if (deep > 5 && deep < 30 && wood < 0.4 && r < 0.22) {
+            int tall = Math.min(deep - 2, 4 + hash(x, 19, z) % 14);
+            for (int up = 1; up <= tall; up++) out.setBlock(i, top + up, j, Canvas.data(up == tall ? "kelp[age=25]" : "kelp_plant"));
+        } else if (deep < 24 && r < 0.24) out.setBlock(i, top + 1, j, Material.SEAGRASS);
+    }
+
+    /** 바다 위로 솟은 바위. 북쪽 눈밭 앞바다는 빙산이 된다 */
+    private void seaStack(Canvas.Sink out, int x, int z, int seed) {
+        int bed = top(x, z), tall = SEA + 3 + seed % 7;
+        boolean berg = z < -300 && x < 0;
+        for (int y = bed; y <= tall; y++) {
+            double r = (berg ? 5 : 2.6) * Math.sqrt((tall - y + 1.0) / (tall - bed + 1.0)) + 0.6;
+            for (int a = -6; a <= 6; a++) for (int b = -6; b <= 6; b++) {
+                double v = rand(x + a, y, z + b);
+                if (Math.hypot(a, b) + v * 0.8 > r) continue;
+                out.put(x + a, y, z + b, d(berg ? y >= tall - 1 ? Material.SNOW_BLOCK : v < 0.7 ? Material.PACKED_ICE : Material.BLUE_ICE : y > SEA + 2 && v < 0.3 ? Material.MOSS_BLOCK : pick(v, Material.STONE, Material.ANDESITE, Material.MOSSY_COBBLESTONE)));
+            }
+        }
+    }
+
     private static String pickFlower(int x, int z) {
         String[] f = {"poppy", "dandelion", "oxeye_daisy", "cornflower", "azure_bluet", "allium"};
         return f[(int) (patch(x, z, 23, 11) * f.length) % f.length];
@@ -426,7 +511,7 @@ final class Continent extends ChunkGenerator implements Listener {
         for (int y = Math.min(250, top(x, z) + 45); y >= top(x, z); y--) {
             var m = out.getType(i, y, j);
             if (m.isAir()) continue;
-            if (Tag.LEAVES.isTagged(m) || m.isOccluding() && m != Material.PACKED_ICE && m != Material.BLUE_ICE) out.setBlock(i, y + 1, j, Canvas.data("snow[layers=" + (1 + hash(x, 6, z) % 2) + "]"));
+            if (Tag.LEAVES.isTagged(m) || m.isOccluding() && m != Material.PACKED_ICE && m != Material.BLUE_ICE) out.setBlock(i, y + 1, j, Canvas.data("snow[layers=" + (patch(x, z, 6, 20) > 0.5 ? 2 : 1) + "]"));
             return;
         }
     }
@@ -437,6 +522,12 @@ final class Continent extends ChunkGenerator implements Listener {
         int x = gx * 6 + hash(gx, 21, gz) % 6, z = gz * 6 + hash(gx, 22, gz) % 6, y = top(x, z) + 1;
         var zone = zone(x, z);
         double r = rand(gx, 23, gz), k = rand(gx, 24, gz);
+        if (zone == Zone.SEA && y < SEA - 2 && y > SEA - 24 && r < 0.004) {
+            for (var p : places.values()) if (Math.hypot(x - p.x, z - p.z) < p.flat + 70 && !p.kind.equals("capital")) return;
+            for (int a = -6; a <= 6; a++) for (int b = -6; b <= 6; b++) if (zone(x + a, z + b) != Zone.SEA || canvas.taken(x + a, z + b)) return;
+            seaStack(out, x, z, hash(gx, 25, gz));
+            return;
+        }
         if (y <= SEA || (cell(x, z) & 255) > 0) return;
         for (int[] o : new int[][]{{0, 0}, {3, 0}, {-3, 0}, {0, 3}, {0, -3}}) {
             var n = zone(x + o[0], z + o[1]);
@@ -557,7 +648,7 @@ final class Continent extends ChunkGenerator implements Listener {
         }
     }
 
-    private static void palm(Canvas.Sink out, int x, int y, int z, int height, int seed) {
+    static void palm(Canvas.Sink out, int x, int y, int z, int height, int seed) {
         double a = seed % 628 / 100.0;
         int tx = x, tz = z;
         for (int i = -1; i < height; i++) {
@@ -692,5 +783,8 @@ final class Continent extends ChunkGenerator implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent e) { at.remove(e.getPlayer().getUniqueId()); }
+    public void onQuit(PlayerQuitEvent e) {
+        at.remove(e.getPlayer().getUniqueId());
+        found.remove(e.getPlayer().getUniqueId());
+    }
 }

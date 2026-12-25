@@ -27,7 +27,7 @@ final class Landmarks {
     }
 
     /** 집 한 채의 재료 */
-    private record Look(String beam, String wall, String upper, String roof, String ridge, String base, String wood) {}
+    record Look(String beam, String wall, String upper, String roof, String ridge, String base, String wood) {}
 
     private static final Look[] TOWN = {
             new Look("dark_oak_log", "stone_bricks", "calcite", "deepslate_tile_stairs", "deepslate_tiles", "cobblestone", "dark_oak"),
@@ -35,8 +35,9 @@ final class Landmarks {
             new Look("dark_oak_log", "mud_bricks", "birch_planks", "dark_oak_stairs", "dark_oak_planks", "cobblestone", "dark_oak"),
             new Look("spruce_log", "stone_bricks", "calcite", "mangrove_stairs", "mangrove_planks", "cobblestone", "spruce"),
             new Look("dark_oak_log", "bricks", "smooth_sandstone", "deepslate_brick_stairs", "deepslate_bricks", "stone_bricks", "dark_oak")};
-    private static final Look HARBOR = new Look("spruce_log", "cobblestone", "birch_planks", "warped_stairs", "warped_planks", "stone_bricks", "spruce");
-    private static final Look HILL = new Look("spruce_log", "cobblestone", "stripped_spruce_log", "spruce_stairs", "spruce_planks", "cobblestone", "spruce");
+    static final Look HARBOR = new Look("spruce_log", "cobblestone", "birch_planks", "warped_stairs", "warped_planks", "stone_bricks", "spruce");
+    static final Look TEA = new Look("stripped_cherry_log", "calcite", "cherry_planks", "deepslate_tile_stairs", "deepslate_tiles", "polished_andesite", "cherry");
+    static final Look HILL = new Look("spruce_log", "cobblestone", "stripped_spruce_log", "spruce_stairs", "spruce_planks", "cobblestone", "spruce");
 
     private final Continent land;
     private final Canvas c = new Canvas();
@@ -66,6 +67,7 @@ final class Landmarks {
         }
         details.fields();
         details.roads();
+        land.sites = new Wilds(land, l.c, l).build();
         l.c.connect();
         return l.c;
     }
@@ -127,7 +129,7 @@ final class Landmarks {
     }
 
     /** 앞에서 본 너비(홀수)·깊이·층수. y = 발 디디는 높이 */
-    private void house(Frame f, int width, int depth, int floors, int y, Look k, int seed) {
+    void house(Frame f, int width, int depth, int floors, int y, Look k, int seed) {
         int half = width / 2, back = depth - 1, eave = y + floors * 4;
         boolean gable = seed % 3 != 0; // 용마루가 앞뒤로 뻗는 집 / 길과 나란한 집
         for (int u = -half - 1; u <= half + 1; u++) for (int v = -1; v <= depth; v++) c.take(f.x(u, v), f.z(u, v));
@@ -434,6 +436,22 @@ final class Landmarks {
             for (int i = 8; i < 15; i++) for (int u = 0; u < 3; u++) set(x + e * (8 + u), y + i, z + 3, i == 8 || u == 1 ? "yellow_wool" : "blue_wool");
         }
         tower(x, z - 29, 7, y, 44, false, "dark_prismarine", "gold_block");
+        // 옆마당: 마구간과 병영, 훈련용 허수아비, 정원수
+        house(new Frame(x - 33, z - 14, 1, 0), 11, 8, 1, y, TOWN[1], 12);
+        house(new Frame(x + 33, z - 14, -1, 0), 11, 8, 2, y, TOWN[0], 21);
+        for (int n = 0; n < 4; n++) {
+            int tx = x + 27, tz = z - 30 + n * 4;
+            set(tx, y, tz, "oak_fence");
+            set(tx, y + 1, tz, n % 2 == 0 ? "hay_block" : "target");
+            set(tx, y + 2, tz, "carved_pumpkin[facing=south]");
+            set(x - 27, y, tz, "hay_block");
+            if (n % 2 == 0) set(x - 27, y + 1, tz, "hay_block"); else set(x - 26, y, tz, "water_cauldron[level=3]");
+        }
+        for (int e : new int[]{-1, 1}) for (int[] t : new int[][]{{34, -32}, {38, 2}, {31, 13}, {21, 31}, {11, 13}}) {
+            int tx = x + e * t[0], tz = z + t[1];
+            Continent.broad(this::soft, tx, y, tz, t[1] > 5 ? "cherry" : "oak", 5, 2.6, Continent.hash(tx, 9, tz));
+        }
+        for (int e : new int[]{-1, 1}) for (int t = 10; t < 36; t += 8) streetLamp(x + e * 5, y, z + t, true);
         // 안뜰 분수
         for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) {
             double d = Math.hypot(a, b);
