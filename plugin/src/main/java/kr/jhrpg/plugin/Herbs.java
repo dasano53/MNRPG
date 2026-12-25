@@ -71,8 +71,8 @@ public final class Herbs implements Listener {
         p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, at, 6, 0.25, 0.2, 0.25);
         p.playSound(at, Sound.BLOCK_CAVE_VINES_PICK_BERRIES, 1f, 1.1f);
         plugin.continent().pluck(b);
-        // 요리 레벨이 높으면 가끔 하나 더 나온다
-        int amount = ThreadLocalRandom.current().nextDouble() < plugin.jobs().multiplier(plugin.jobs().level(p, Job.COOKING)) - 1 ? 2 : 1;
+        // 요리 레벨과 약초 포인트가 높으면 가끔 하나 더 나온다
+        int amount = ThreadLocalRandom.current().nextDouble() < plugin.jobs().multiplier(plugin.jobs().level(p, Job.COOKING) + plugin.jobs().pointLevels(p, kr.jhrpg.core.Stat.FARMING)) - 1 ? 2 : 1;
         var part = plugin.gearConfig().parts().get(herb.id());
         Jobs.give(p, plugin.weapons().part(part, amount));
         plugin.jobs().addExp(p, Job.COOKING, 1);

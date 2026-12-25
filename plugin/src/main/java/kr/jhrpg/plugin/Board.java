@@ -35,7 +35,8 @@ final class Board {
         ACCESSORY(Theme.JEWEL), RING(Theme.JEWEL), NECKLACE(Theme.JEWEL), EARRING(Theme.JEWEL),
         CODEX(Theme.CODEX), JOBS(Theme.JOB), DUNGEONS(Theme.DUNGEON),
         SKILL_GREATSWORD(Theme.SKILL),
-        FORGE_SUCCESS(Theme.WIN), FORGE_FAIL(Theme.FAIL), FORGE_BREAK(Theme.FAIL);
+        FORGE_SUCCESS(Theme.WIN), FORGE_FAIL(Theme.FAIL), FORGE_BREAK(Theme.FAIL),
+        ABILITIES(Theme.SKILL);
 
         final Theme theme;
 

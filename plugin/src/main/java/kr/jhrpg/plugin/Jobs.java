@@ -21,6 +21,8 @@ import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
+import kr.jhrpg.core.Stat;
+
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -36,16 +38,18 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
  */
 public final class Jobs implements Listener, CommandExecutor {
     public enum Job {
-        MINING("채광", Material.IRON_PICKAXE, "광석을 캐면 경험치와 강화석"),
-        FISHING("낚시", Material.FISHING_ROD, "물고기를 낚으면 경험치·강화석·가끔 보호권"),
-        COOKING("요리", Material.SMOKER, "꽃을 우클릭해 약초를 캐고, 화덕(훈연기)에서 회복·버프 음식을 만든다"),
-        SMITH("대장장이", Material.ANVIL, "강화·세공·분해로 오르고, 남의 장비를 도우면 두 배 (/대장간)");
+        MINING("채광", Stat.MINING, Material.IRON_PICKAXE, "광석을 캐면 경험치와 강화석"),
+        FISHING("낚시", Stat.FISHING, Material.FISHING_ROD, "물고기를 낚으면 경험치·강화석·가끔 보호권"),
+        COOKING("요리", Stat.COOKING, Material.SMOKER, "꽃을 우클릭해 약초를 캐고, 화덕(훈연기)에서 회복·버프 음식을 만든다"),
+        SMITH("대장장이", Stat.SMITHING, Material.ANVIL, "강화·세공·분해로 오르고, 남의 장비를 도우면 두 배 (/대장간)");
 
         final String display, tip;
+        final Stat stat;
         final Material icon;
 
-        Job(String display, Material icon, String tip) {
+        Job(String display, Stat stat, Material icon, String tip) {
             this.display = display;
+            this.stat = stat;
             this.icon = icon;
             this.tip = tip;
         }
@@ -145,6 +149,14 @@ public final class Jobs implements Listener, CommandExecutor {
 
     public int level(Player p, Job job) { return data(p, job)[0]; }
 
+    /** 생활 포인트까지 더한 솜씨 (레벨 단위). 확률과 품질에만 쓰고, 레벨로 잠긴 것은 level 로 따진다 */
+    public int skill(Player p, Job job) { return level(p, job) + pointLevels(p, job.stat); }
+
+    int pointLevels(Player p, Stat stat) {
+        var profile = plugin.profiles().get(p);
+        return profile == null ? 0 : profile.stat(stat) * plugin.config().lifePointLevels();
+    }
+
     /** "12 / 80" 또는 "최대" */
     String progress(Player p, Job job) {
         var d = data(p, job);
@@ -175,7 +187,7 @@ public final class Jobs implements Listener, CommandExecutor {
     /** extra: 함께 나온 귀한 것 (없으면 null), extraMessage: 그때의 알림 */
     private void reward(Player p, Job job, double stoneChance, int amount, ItemStack extra, String extraMessage) {
         var rnd = ThreadLocalRandom.current();
-        double mul = multiplier(level(p, job));
+        double mul = multiplier(skill(p, job));
         if (rnd.nextDouble() < stoneChance * mul) {
             give(p, stone(amount));
             p.sendActionBar(plugin.config().message("job-stone", ph("count", amount)));
@@ -203,7 +215,7 @@ public final class Jobs implements Listener, CommandExecutor {
         if (p.getInventory().getItemInMainHand().containsEnchantment(Enchantment.SILK_TOUCH)) return;
         addExp(p, Job.MINING, ore.exp());
         // 세공석은 강화석이 잘 나오는 귀한 광석일수록 잘 나온다
-        boolean gem = ThreadLocalRandom.current().nextDouble() < cfg().refineStone() * ore.stone() * multiplier(level(p, Job.MINING));
+        boolean gem = ThreadLocalRandom.current().nextDouble() < cfg().refineStone() * ore.stone() * multiplier(skill(p, Job.MINING));
         reward(p, Job.MINING, ore.stone(), ore.amount(),
                 gem ? plugin.weapons().part(plugin.gearConfig().parts().get(Rolls.Kind.REFINE.stone), 1) : null, "job-gem");
         plugin.quests().progress(p, QuestConfig.Type.MINE, null, 1);
@@ -215,7 +227,7 @@ public final class Jobs implements Listener, CommandExecutor {
         var p = e.getPlayer();
         var c = cfg();
         addExp(p, Job.FISHING, c.fishExp());
-        boolean scroll = ThreadLocalRandom.current().nextDouble() < c.fishScroll() * multiplier(level(p, Job.FISHING));
+        boolean scroll = ThreadLocalRandom.current().nextDouble() < c.fishScroll() * multiplier(skill(p, Job.FISHING));
         reward(p, Job.FISHING, c.fishStone(), 1, scroll ? plugin.enhanceGui().protectScroll(1) : null, "job-scroll");
         plugin.quests().progress(p, QuestConfig.Type.FISH, null, 1);
     }
@@ -227,12 +239,12 @@ public final class Jobs implements Listener, CommandExecutor {
         if (!(sender instanceof Player p)) return true;
         var body = new java.util.ArrayList<io.papermc.paper.registry.data.dialog.body.DialogBody>();
         for (var job : Job.values()) {
-            int level = level(p, job);
+            int level = level(p, job), skill = skill(p, job);
             var lines = new java.util.ArrayList<Component>();
             lines.add(Component.text(job.display + " Lv." + level, NamedTextColor.YELLOW)
                     .append(Component.text("  " + progress(p, job), NamedTextColor.GRAY)));
-            if (job == Job.SMITH) lines.add(Component.text("강화 성공률 +" + Weapons.num(plugin.config().smithing().successPerLevel() * (level - 1) * 100) + "%p", NamedTextColor.LIGHT_PURPLE));
-            else if (job != Job.COOKING) lines.add(Component.text(String.format("강화석 확률 x%.2f", multiplier(level)), NamedTextColor.LIGHT_PURPLE));
+            if (job == Job.SMITH) lines.add(Component.text("강화 성공률 +" + Weapons.num(plugin.config().smithing().successPerLevel() * (skill - 1) * 100) + "%p", NamedTextColor.LIGHT_PURPLE));
+            else if (job != Job.COOKING) lines.add(Component.text(String.format("강화석 확률 x%.2f", multiplier(skill)), NamedTextColor.LIGHT_PURPLE));
             lines.add(Component.text(job.tip, NamedTextColor.GRAY));
             body.add(Ui.item(ItemStack.of(job.icon), lines));
         }

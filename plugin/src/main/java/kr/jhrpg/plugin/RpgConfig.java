@@ -2,6 +2,7 @@ package kr.jhrpg.plugin;
 
 import kr.jhrpg.core.Enhancement;
 import kr.jhrpg.core.Leveling;
+import kr.jhrpg.core.Mastery;
 import kr.jhrpg.core.StatFormula;
 import kr.jhrpg.core.WeaponType;
 import net.kyori.adventure.text.Component;
@@ -22,7 +23,7 @@ public record RpgConfig(
         Leveling leveling,
         double expPerMobHealth,
         double goldPerMobHealth,
-        StatFormula formula,
+        StatFormula formula, long statResetCost, int lifePointLevels, Mastery mastery,
         Enhancement.Rules enhancement,
         long enhanceCostBase,
         int[] stoneCost,
@@ -192,7 +193,10 @@ public record RpgConfig(
                 new Leveling(c.getDouble("leveling.base"), c.getDouble("leveling.exponent")),
                 c.getDouble("exp-per-mob-health", 1),
                 c.getDouble("gold-per-mob-health", 0.5),
-                formula, enhancement, e.getLong("cost-base", 50),
+                formula, Math.max(0, s.getLong("reset-cost-per-level", 100)), Math.max(0, s.getInt("life-point-levels", 2)),
+                new Mastery(new Leveling(c.getDouble("mastery.base", 300), c.getDouble("mastery.exponent", 1.5)),
+                        Math.max(0, c.getInt("mastery.max-level", 20)), c.getDouble("mastery.damage-per-level", 0.01)),
+                enhancement, e.getLong("cost-base", 50),
                 e.getIntegerList("stone-cost").stream().mapToInt(Integer::intValue).map(v -> Math.max(0, v)).toArray(),
                 List.copyOf(nodeEffects), List.copyOf(gearNodeEffects),
                 weapons, skills, Collections.unmodifiableMap(skillById),

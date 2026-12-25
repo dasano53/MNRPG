@@ -24,6 +24,15 @@ stats:
   skill-damage-per-int: 0.03  # 지능 1당 스킬 +3%
   crit-per-dex: 0.01          # 민첩 1당 치명타 +1%
   crit-multiplier: 1.5
+  life-point-levels: 2        # 생활 포인트 1점 = 그 직업 레벨이 이만큼 높은 것과 같은 효과 (레벨로 잠긴 요리는 열리지 않는다)
+  reset-cost-per-level: 100   # 능력치 되돌리기 비용 = 이 값 * 레벨
+
+# 무기 숙련도: 그 무기를 들고 몬스터를 잡으면 얻는 경험치만큼 오른다
+mastery:
+  base: 300                   # 다음 숙련 레벨까지 = base * 레벨^exponent
+  exponent: 1.5
+  max-level: 20
+  damage-per-level: 0.01      # 1레벨마다 그 무기의 평타·권능 피해 +1%
 
 enhancement:
   attempts: 20
@@ -157,6 +166,7 @@ powers:
 
 messages:
   level-up: "<gold><bold>레벨 업!</bold></gold> <yellow>Lv.<level></yellow> <gray>(전투 포인트 +1)</gray>"
+  mastery-up: "<light_purple><bold>숙련도 상승!</bold></light_purple> <white><weapon></white> <yellow>Lv.<level></yellow>"
   level-capped: "<red>서버 레벨 상한(Lv.<cap>)에 도달했습니다.</red>"
   weapon-crafted: "<dark_red><bold>혈월이 떠오릅니다.</bold></dark_red> <yellow><player></yellow> <gray>님이</gray> <red><weapon></red> <gray>을(를) 완성했습니다!</gray>"
   weapon-awakened: "<gold><bold>각성!</bold></gold> <yellow><player></yellow> <gray>님의</gray> <red><weapon></red> <gray>이(가)</gray> <gold>각성 <level>단계</gold><gray>에 이르렀습니다!</gray>"

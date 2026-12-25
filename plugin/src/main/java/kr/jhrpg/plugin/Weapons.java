@@ -189,7 +189,9 @@ public final class Weapons {
         var tier = tier(item);
         var profile = plugin.profiles().get(p);
         double base = plugin.config().weapons().get(of(item)).damage();
-        return profile == null || profile.level() < tier.level() ? base : base * power(item);
+        if (profile == null) return base;
+        base *= plugin.config().mastery().damageMultiplier(profile.mastery(of(item)));
+        return profile.level() < tier.level() ? base : base * power(item);
     }
 
     // ── 승급·제작 재료 ──

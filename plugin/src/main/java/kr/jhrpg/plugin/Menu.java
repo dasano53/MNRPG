@@ -45,7 +45,7 @@ public final class Menu implements Listener, CommandExecutor {
         CODEX(6, 4, 3, 1, "도감", "처치한 몬스터와 보너스", "codex"),
         JOB(0, 5, 3, 1, "직업", "채광·낚시·요리 레벨", "job"),
         PARTY(3, 5, 3, 1, "파티", "파티를 만들고 초대한다", "party"),
-        PROFILE(6, 5, 3, 1, "내 정보", "누르면 채팅에 자세히", "rpg");
+        PROFILE(6, 5, 3, 1, "내 정보", "레벨업 포인트를 나누고 숙련도를 본다", "ability");
 
         final int col, row, width, height;
         final String title, tip, command;
@@ -128,7 +128,7 @@ public final class Menu implements Listener, CommandExecutor {
             var cfg = plugin.config();
             out.add(line("Lv." + profile.level() + "   " + profile.gold() + "G", NamedTextColor.YELLOW));
             out.add(line("경험치 " + profile.exp() + " / " + cfg.leveling().expToNext(profile.level()), NamedTextColor.WHITE));
-            out.add(line("전투 포인트 " + profile.combatPoints(), NamedTextColor.WHITE));
+            out.add(line("남은 포인트  전투 " + profile.combatPoints() + "   생활 " + profile.lifePoints(), NamedTextColor.WHITE));
             out.add(Weapons.DIVIDER);
             out.addAll(Gear.statLines(plugin.gear().stats(p)));
         }

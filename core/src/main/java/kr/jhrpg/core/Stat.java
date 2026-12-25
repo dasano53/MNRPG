@@ -7,7 +7,7 @@ public enum Stat {
     INT("지능", true),
     VIT("체력", true),
     MINING("광질", false),
-    FARMING("농사", false),
+    FARMING("약초", false),
     FISHING("낚시", false),
     COOKING("요리", false),
     SMITHING("대장", false);

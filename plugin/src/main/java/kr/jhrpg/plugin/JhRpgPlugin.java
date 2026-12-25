@@ -28,6 +28,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Town town;
     private Codex codex;
     private Jobs jobs;
+    private Abilities abilities;
     private Cooking cooking;
     private CookingConfig cookingConfig;
     private Parties parties;
@@ -77,6 +78,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         gear = new Gear(this);
         codex = new Codex(this);
         jobs = new Jobs(this);
+        abilities = new Abilities(this);
         cooking = new Cooking(this);
         parties = new Parties(this);
         shop = new Shop(this);
@@ -115,6 +117,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("accessory").setExecutor(gear);
         getCommand("codex").setExecutor(codex);
         getCommand("job").setExecutor(jobs);
+        getCommand("ability").setExecutor(abilities);
         getCommand("cook").setExecutor(cooking);
         getCommand("smith").setExecutor(smith);
         getCommand("party").setExecutor(parties);
@@ -215,6 +218,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     Progress progress() { return progress; }
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }
+    Abilities abilities() { return abilities; }
     public Cooking cooking() { return cooking; }
     public CookingConfig cookingConfig() { return cookingConfig; }
     public Parties parties() { return parties; }

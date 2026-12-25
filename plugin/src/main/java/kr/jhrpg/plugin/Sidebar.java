@@ -100,6 +100,9 @@ final class Sidebar implements Runnable, Listener, CommandExecutor {
         out.add(rule());
         place(p, out);
         if (guide != null) out.add(Component.text(" ").append(guide));
+        var profile = plugin.profiles().get(p);
+        int points = profile.combatPoints() + profile.lifePoints();
+        if (points > 0) out.add(Component.text(" ✚ 능력치 포인트 " + points, NamedTextColor.GREEN).append(Component.text("  /능력치", DIM)));
         var quests = plugin.quests().tracked(p);
         if (!quests.isEmpty()) {
             head(out, "의뢰");

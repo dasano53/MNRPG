@@ -15,6 +15,8 @@ public final class PlayerProfile {
     private double mana;
     private long gold;
     private final SkillBook skills = new SkillBook();
+    /** 무기마다 쌓인 숙련 경험치 */
+    private final Map<WeaponType, Long> mastery = new EnumMap<>(WeaponType.class);
 
     public PlayerProfile(UUID id) {
         this.id = id;
@@ -29,6 +31,10 @@ public final class PlayerProfile {
     public double mana() { return mana; }
     public long gold() { return gold; }
     public SkillBook skills() { return skills; }
+    public long mastery(WeaponType w) { return mastery.getOrDefault(w, 0L); }
+    public Map<WeaponType, Long> mastery() { return Map.copyOf(mastery); }
+
+    public void addMastery(WeaponType w, long exp) { mastery.merge(w, exp, Long::sum); }
 
     public void setMana(double mana) { this.mana = mana; }
 
@@ -71,6 +77,15 @@ public final class PlayerProfile {
         }
         if (level >= levelCap) exp = Math.min(exp, leveling.expToNext(level));
         return gained;
+    }
+
+    /** 쓴 포인트를 모두 돌려받는다. */
+    public void resetStats() {
+        stats.forEach((s, n) -> {
+            if (s.combat) combatPoints += n;
+            else lifePoints += n;
+        });
+        stats.clear();
     }
 
     /** 포인트를 써서 스탯을 올린다. 포인트가 모자라면 false. */

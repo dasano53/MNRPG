@@ -103,7 +103,7 @@ public final class Smith implements Listener, CommandExecutor {
     /** 자기 솜씨와 돕는 대장장이의 솜씨 가운데 나은 쪽, 레벨 단위 (Lv.1 = 0) */
     private double skill(Player p) {
         var h = help(p);
-        double own = plugin.jobs().level(p, Job.SMITH) - 1;
+        double own = plugin.jobs().skill(p, Job.SMITH) - 1;
         return h == null ? own : Math.max(own, (h.level - 1) * h.power);
     }
 
@@ -352,7 +352,7 @@ public final class Smith implements Listener, CommandExecutor {
         }
         var buttons = near.stream().map(o -> {
             int level = plugin.jobs().level(o, Job.SMITH);
-            double perfect = cfg().successPerLevel() * (level - 1) * 100;
+            double perfect = cfg().successPerLevel() * (plugin.jobs().skill(o, Job.SMITH) - 1) * 100;
             return plugin.ui().button(line(o.getName() + "  Lv." + level, NamedTextColor.YELLOW), List.of(
                     line("강화 성공률 +" + Weapons.num(perfect * 0.5) + " ~ " + Weapons.num(perfect * 1.2) + "%p", NamedTextColor.GREEN),
                     line("세공·각인 품질도 좋아집니다.", NamedTextColor.WHITE)), 150, (pl, view) -> ask(pl, o.getUniqueId(), view.getText("fee")));
@@ -448,7 +448,7 @@ public final class Smith implements Listener, CommandExecutor {
         to.addGold(s.fee);
         int hits = s.hits();
         double power = s.hammering.power(hits);
-        helps.put(s.customer, new Help(smith.getUniqueId(), plugin.jobs().level(smith, Job.SMITH), power, System.currentTimeMillis() + cfg().helpSeconds() * 1000L));
+        helps.put(s.customer, new Help(smith.getUniqueId(), plugin.jobs().skill(smith, Job.SMITH), power, System.currentTimeMillis() + cfg().helpSeconds() * 1000L));
         plugin.jobs().addExp(smith, Job.SMITH, 5 + hits * 2);
         var word = hits == KEYS ? "완벽한 망치질!" : hits >= 4 ? "좋은 망치질" : "서툰 망치질";
         smith.showTitle(Title.title(Component.empty(), line(word + "  (" + hits + "/" + KEYS + ")", hits == KEYS ? NamedTextColor.GOLD : NamedTextColor.WHITE),

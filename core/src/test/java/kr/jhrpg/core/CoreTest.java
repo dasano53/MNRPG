@@ -103,6 +103,29 @@ class CoreTest {
     }
 
     @Test
+    void resetGivesBackEveryPoint() {
+        var p = new PlayerProfile(UUID.randomUUID());
+        p.restore(11, 0, 10, 2, java.util.Map.of());
+        assertTrue(p.spend(Stat.STR, 7));
+        assertTrue(p.spend(Stat.MINING, 2));
+        assertFalse(p.spend(Stat.COOKING, 1));
+        p.resetStats();
+        assertEquals(10, p.combatPoints());
+        assertEquals(2, p.lifePoints());
+        assertEquals(0, p.stat(Stat.STR));
+    }
+
+    @Test
+    void masteryLevelsStopAtMax() {
+        var m = new Mastery(new Leveling(100, 1), 3, 0.01); // 100, 200, 300
+        assertEquals(new Mastery.State(0, 99, 100), m.state(99));
+        assertEquals(new Mastery.State(1, 0, 200), m.state(100));
+        assertEquals(new Mastery.State(2, 299, 300), m.state(599));
+        assertEquals(new Mastery.State(3, 0, 0), m.state(1_000_000));
+        assertEquals(1.03, m.damageMultiplier(1_000_000), 1e-9);
+    }
+
+    @Test
     void goldCannotGoNegative() {
         var p = new PlayerProfile(UUID.randomUUID());
         p.addGold(100);

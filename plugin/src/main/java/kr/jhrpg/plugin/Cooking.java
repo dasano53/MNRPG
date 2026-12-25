@@ -399,7 +399,7 @@ public final class Cooking implements Listener, CommandExecutor {
         if (sessions.containsKey(p.getUniqueId())) return;
         food.needs().forEach((m, n) -> take(p, m, n * v.batch));
         if (v.herb != null) plugin.weapons().takeParts(p, Map.of(v.herb.id(), herbs(food, v)));
-        var s = new Session(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength), v.batch, CookTiming.of(level, food.level(), ThreadLocalRandom.current().nextDouble()));
+        var s = new Session(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength), v.batch, CookTiming.of(plugin.jobs().skill(p, Job.COOKING), food.level(), ThreadLocalRandom.current().nextDouble()));
         sessions.put(p.getUniqueId(), s);
         p.closeInventory();
         plugin.hud().notice(p, plugin.config().message("cook-hint"), 6);

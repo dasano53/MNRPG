@@ -182,6 +182,7 @@ public final class Combat implements Listener {
             if (pp == null) continue;
             if (gold > 0) pp.addGold(gold);
             grantExp(p, exp);
+            plugin.abilities().train(p, exp);
         }
     }
 
