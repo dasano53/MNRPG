@@ -91,7 +91,7 @@ public final class Hud implements Runnable {
                 boolean ready = ms == 0 && !locked && profile.mana() >= skill.mana();
                 // 아이콘: 칸 안쪽 (3, 3)
                 b.append(Glyphs.space(-Glyphs.SLOT_ADV + 3));
-                b.append(Glyphs.glyph(Glyphs.ICON_BASE + skill.type().ordinal(), ready ? skill.grade().color : NamedTextColor.DARK_GRAY));
+                b.append(Glyphs.skill(skill.id(), ready ? NamedTextColor.WHITE : NamedTextColor.DARK_GRAY));
                 b.append(Glyphs.space(Glyphs.SLOT_ADV - 3 - Glyphs.ICON_ADV));
                 if (ms > 0) {
                     b.append(Glyphs.space(-Glyphs.SLOT_ADV));

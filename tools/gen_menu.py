@@ -10,7 +10,8 @@
 import json
 from PIL import Image, ImageDraw
 
-from emblems import CX, CY, EH, EW, INK, IRON, RUBY, SYMBOLS, THEMES, at, mix, shape, wings
+from art import art, bright, outline
+from emblems import INK, SYMBOLS, THEMES, mix, shape, wings
 from gen_board import HEX, J, ROOT
 
 W, H = 240, 250                 # 화면 크기. 창(176x222)보다 좌우 32, 위로 24 크다
@@ -26,23 +27,17 @@ HEX |= {
 }
 
 
-# ───────────────────────── 새 상징 ─────────────────────────
-
-def castle(img):
-    for s in (1, -1):
-        shape(img, at([(8, -4), (15, -4), (15, 13), (8, 13)], s), *IRON)
-        shape(img, at([(7, -5), (11, -12), (16, -5)], s), *RUBY)
-    shape(img, at([(-7, -8), (7, -8), (7, 13), (-7, 13)]), *IRON)
-    shape(img, at([(-9, -9), (0, -19), (9, -9)]), *RUBY)
-    d = ImageDraw.Draw(img)
-    d.rectangle([CX - 3, CY + 4, CX + 3, CY + 13], fill=INK)
-    d.rectangle([CX - 1, CY - 4, CX + 1, CY - 1], fill=(255, 206, 110, 255))
-    for x in (-12, 11):
-        d.rectangle([CX + x, CY + 1, CX + x + 1, CY + 4], fill=INK)
+def castle():
+    img = art("w_town_hall", hue=(206, 66, 48))
+    w, h = img.size
+    img.paste((0, 0, 0, 0), (w * 77 // 100, h * 68 // 100, w, h))                 # 옆에 딸린 우물은 뺀다
+    img = img.crop(img.getbbox())
+    img.thumbnail((44, 42), Image.Resampling.LANCZOS)
+    return outline(bright(img, 1.15))
 
 
-# 이 화면에서만 쓰는 상징. 나머지는 emblems.py 의 SYMBOLS 를 그대로 쓴다
-EXTRA = {"castle": (castle,)}
+# 이 화면에서만 쓰는 그림. 나머지는 emblems.py 의 SYMBOLS 를 그대로 쓴다
+EXTRA = {"castle": castle}
 
 
 # ───────────────────────── 타일 ─────────────────────────
@@ -72,15 +67,9 @@ def label(img, text, cx, y, k=1):
         img.putpixel((x0 + a, y + b), mix(IVORY, mix(LIGHT, MID, 0.3)[:3], b / (16 * k)) + (255,))
 
 
-def icon(symbol, size=None):
-    """상징을 여백 없이 잘라 온다. size 를 주면 그 네모 안에 맞춰 줄인다"""
-    ink = Image.new("RGBA", (EW, EH), (0, 0, 0, 0))
-    (EXTRA.get(symbol) or SYMBOLS[symbol])[0](ink)
-    ink = ink.crop(ink.getbbox())
-    if size:
-        k = size / max(ink.size)
-        ink = ink.resize((round(ink.width * k), round(ink.height * k)), Image.Resampling.LANCZOS)
-    return ink
+def icon(symbol):
+    ink = EXTRA[symbol]() if symbol in EXTRA else SYMBOLS[symbol][0]()
+    return ink.crop(ink.getbbox())
 
 
 def glow(img, cx, cy, r, color, k):
@@ -115,7 +104,9 @@ def tile(w, h, symbol, theme, text):
         img.paste(box, (0, 0))
         d.line([h, 0, h, h], fill=line)
         label(img, text, h + (w - h) // 2, h // 2 - 8)
-        ink = icon(symbol, 24) if symbol else None
+        ink = icon(symbol) if symbol else None
+        if ink and max(ink.size) > 30:
+            ink.thumbnail((30, 30), Image.Resampling.LANCZOS)
     if ink:
         img.alpha_composite(ink, (cx - ink.width // 2, cy - ink.height // 2))
     d.rectangle([0, 0, w - 1, h - 1], outline=INK)

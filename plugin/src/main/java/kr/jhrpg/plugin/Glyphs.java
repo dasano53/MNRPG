@@ -13,7 +13,6 @@ final class Glyphs {
 
     static final int HP_BASE = 0xE000, MP_BASE = 0xE020;   // +0..+20
     static final int SLOT_BASE = 0xE040, SLOT_DIM = 0xE044;
-    static final int ICON_BASE = 0xE050;                   // RpgConfig.SkillType 순서 (DASH..FIELD)
     static final int BANNER = 0xE060, COIN = 0xE061, BOWL = 0xE062, GEM = 0xE063;
 
     static final int BAR_ADV = 93, SLOT_ADV = 23, ICON_ADV = 17, GEM_ADV = 24;
@@ -25,6 +24,11 @@ final class Glyphs {
 
     static Component glyph(int code) {
         return Component.text(Character.toString(code)).font(FONT);
+    }
+
+    /** 권능 그림 16x16. 권능마다 글자 하나짜리 폰트 jhrpg:skill/<id> 를 쓴다 (tools/gen_gui.py) */
+    static Component skill(String id, TextColor color) {
+        return Component.text("\uE000").font(Key.key("jhrpg:skill/" + id)).color(color);
     }
 
     static Component glyph(int code, TextColor color) {

@@ -1,0 +1,12 @@
+Icons, skill art and map buildings are based on these CC0 (public domain) packs from OpenGameArt.org.
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+- 496 pixel art icons for medieval/fantasy RPG, by Henrique Lazarini (7Soul1)
+  https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg
+- Idylwild's Inventory / Idylwild's Arcanum, by Idylwild
+  https://opengameart.org/content/idylwilds-inventory
+  https://opengameart.org/content/idylwilds-arcanum
+- Wyrmsun CC0 - over 900 items, collected by Drummyfish from the Wyrmsun game
+  https://opengameart.org/content/wyrmsun-cc0-over-900-items
+
+Source images used: tools/art (recoloured, resized and combined by the generators in tools/).

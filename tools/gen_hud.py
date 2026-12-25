@@ -104,8 +104,6 @@ HP_BASE = 0xE000      # hp_0..hp_20
 MP_BASE = 0xE020      # mp_0..mp_20
 SLOT_BASE = 0xE040    # 장착 칸 틀 4개 (F, ⇧F, Q, ⇧Q)
 SLOT_DIM = 0xE044     # 쿨타임 어둡게 덮개
-ICON_BASE = 0xE050    # 스킬 종류 아이콘
-ICONS = ["DASH", "SLAM", "FLURRY", "VOLLEY", "HEAL", "LEAP", "GUARD", "JUDGMENT", "FISSURE", "SWORDFALL", "BOLT", "FIELD"]  # RpgConfig.SkillType 순서
 BANNER = 0xE060       # 상단 알림 틀
 COIN, BOWL, GEM = 0xE061, 0xE062, 0xE063   # 골드, 음식 효과, 레벨 보석
 SPACE = {0xF800 + i: -(1 << i) for i in range(10)} | {0xF810 + i: (1 << i) for i in range(10)}
@@ -271,54 +269,6 @@ def slot_dim():
     return img
 
 
-def icon(kind):
-    """16x16 흰 아이콘 (글자색으로 등급 색이 입혀진다)"""
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    W = (255, 255, 255, 255)
-    if kind == "DASH":
-        d.line([2, 8, 12, 8], fill=W, width=2); d.polygon([(10, 4), (14, 8), (10, 12)], fill=W)
-        d.line([2, 4, 6, 4], fill=W); d.line([2, 12, 6, 12], fill=W)
-    elif kind == "SLAM":
-        for a in range(0, 360, 45):
-            r = math.radians(a)
-            d.line([8 + 3 * math.cos(r), 8 + 3 * math.sin(r), 8 + 7 * math.cos(r), 8 + 7 * math.sin(r)], fill=W, width=2)
-        d.ellipse([6, 6, 10, 10], fill=W)
-    elif kind == "FLURRY":
-        for o in (-4, 0, 4):
-            d.line([3 + o, 13, 11 + o, 3], fill=W, width=1)
-        d.line([4, 13, 12, 3], fill=W)
-    elif kind == "VOLLEY":
-        for a in (-25, 0, 25):
-            r = math.radians(a - 90)
-            d.line([8, 14, 8 + 11 * math.cos(r), 14 + 11 * math.sin(r)], fill=W)
-        d.polygon([(6, 4), (8, 1), (10, 4)], fill=W)
-    elif kind == "HEAL":
-        d.rectangle([6, 2, 9, 13], fill=W); d.rectangle([2, 6, 13, 9], fill=W)
-    elif kind == "LEAP":
-        d.polygon([(8, 1), (14, 8), (10, 8), (10, 14), (6, 14), (6, 8), (2, 8)], fill=W)
-    elif kind == "GUARD":
-        d.polygon([(8, 1), (14, 3), (13, 10), (8, 15), (3, 10), (2, 3)], outline=W, fill=None)
-        d.polygon([(8, 4), (11, 5), (10, 9), (8, 12), (6, 9), (5, 5)], fill=W)
-    elif kind == "JUDGMENT":
-        d.ellipse([1, 9, 14, 14], outline=W); d.polygon([(7, 0), (8, 0), (10, 11), (5, 11)], fill=W)
-    elif kind == "FISSURE":
-        for x, h in ((0, 4), (4, 7), (8, 10), (12, 14)):
-            d.polygon([(x, 14), (x + 2, 14 - h), (x + 3, 14)], fill=W)
-        d.line([0, 15, 15, 15], fill=W)
-    elif kind == "SWORDFALL":
-        d.rectangle([7, 0, 8, 3], fill=W); d.rectangle([4, 4, 11, 5], fill=W)
-        d.polygon([(6, 6), (9, 6), (9, 11), (8, 14), (7, 14), (6, 11)], fill=W)
-        d.line([1, 11, 3, 14], fill=W); d.line([14, 11, 12, 14], fill=W)
-    elif kind == "BOLT":
-        d.line([1, 14, 11, 4], fill=W, width=3); d.polygon([(8, 2), (15, 0), (13, 7)], fill=W)
-        d.line([1, 8, 4, 5], fill=W); d.line([7, 14, 10, 11], fill=W)
-    elif kind == "FIELD":
-        for a in (0, 120, 240): d.arc([1, 1, 14, 14], a, a + 85, fill=W, width=2)
-        d.ellipse([6, 6, 9, 9], fill=W)
-    return img
-
-
 def banner():
     """상단 알림 틀 240x22 (폰트 글리프는 256px 을 넘으면 안 보인다): 어두운 반투명 띠 + 금색 테두리 장식 (우리 디자인)"""
     w, h = 240, 22
@@ -371,8 +321,6 @@ def main():
     for i, label in enumerate(["F", "^F", "Q", "^Q"]):
         previews.append(glyph(slot_frame(label), f"slot_{i}", SLOT_BASE + i, 15))
     glyph(slot_dim(), "slot_dim", SLOT_DIM, 15)
-    for i, kind in enumerate(ICONS):
-        previews.append(glyph(icon(kind), f"icon_{kind.lower()}", ICON_BASE + i, 12))
     previews.append(glyph(banner(), "banner", BANNER, -4))
     glyph(coin(), "coin", COIN, 8)
     glyph(bowl(), "bowl", BOWL, 8)

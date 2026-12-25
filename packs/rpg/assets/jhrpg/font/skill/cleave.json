@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/skill/cleave.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue000"
+      ]
+    }
+  ]
+}
