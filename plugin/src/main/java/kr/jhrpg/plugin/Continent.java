@@ -2,6 +2,7 @@ package kr.jhrpg.plugin;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.*;
 import org.bukkit.block.Biome;
@@ -9,8 +10,10 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -23,6 +26,9 @@ import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import javax.imageio.ImageIO;
 import java.io.IOException;
@@ -63,6 +69,10 @@ final class Continent extends ChunkGenerator implements Listener {
     record Ferry(String id, String name, int x, int z, String to, String dest) {}
 
     final Map<String, Ferry> ferries = new LinkedHashMap<>();
+    /** 갈림길의 이정표. to 는 가리키는 지명 id */
+    record Junction(int x, int z, List<String> to) {}
+
+    final List<Junction> signs = new ArrayList<>();
     /** 길마다 지나는 점 [x, z] */
     final List<List<int[]>> roads = new ArrayList<>();
     private Canvas canvas;
@@ -88,6 +98,11 @@ final class Continent extends ChunkGenerator implements Listener {
                 var f = fs.getConfigurationSection(id);
                 ferries.put(id, new Ferry(id, f.getString("name"), f.getInt("x"), f.getInt("z"), f.getString("to"), f.getString("dest")));
             }
+            for (var s : c.getMapList("signs")) {
+                var to = ((List<?>) s.get("to")).stream().map(Object::toString).toList();
+                for (var id : to) if (!places.containsKey(id)) throw new IllegalStateException("continent.yml: signs 에 없는 지명: " + id);
+                signs.add(new Junction(((Number) s.get("x")).intValue(), ((Number) s.get("z")).intValue(), to));
+            }
             for (var r : c.getList("roads")) {
                 var road = new ArrayList<int[]>();
                 for (var q : (List<?>) r) {
@@ -108,6 +123,8 @@ final class Continent extends ChunkGenerator implements Listener {
         world.setGameRule(GameRules.KEEP_INVENTORY, true);
         world.setGameRule(GameRules.MOB_GRIEFING, false);
         world.setGameRule(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, 0);
+        world.setGameRule(GameRules.SPREAD_VINES, false);
+        world.setGameRule(GameRules.LOCATOR_BAR, false); // 켜 두면 경험치 막대 자리를 차지한다
         world.setGameRule(GameRules.SPAWN_PATROLS, false);
         world.setGameRule(GameRules.SPAWN_WANDERING_TRADERS, false);
         world.setGameRule(GameRules.SPAWN_PHANTOMS, false);
@@ -120,7 +137,43 @@ final class Continent extends ChunkGenerator implements Listener {
             world.getPersistentDataContainer().set(done, PersistentDataType.BYTE, (byte) 1);
             guides(world, "");
         } else guides(world, "ash_gate frost_gate ember_gate moss_gate"); // 안내인 기록이 없던 때 만든 월드에는 이 넷이 서 있다
+        signposts(world);
         Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> announce(), 40, 20);
+    }
+
+    /** 대륙의 사냥터 {x, z, 반지름}. 둘레에 소품을 놓고 울타리를 비켜 친다 */
+    List<int[]> fields() {
+        return plugin.dungeonConfig().fields().values().stream().filter(f -> f.world().equals(WORLD)).map(f -> new int[]{f.x(), f.z(), f.radius()}).toList();
+    }
+
+    /** 갈림길에 이정표를 세운다. 널빤지는 가리키는 쪽으로 뻗고 앞뒤 어느 쪽에서도 읽힌다 */
+    private void signposts(World world) {
+        var done = new NamespacedKey(plugin, "continent_signs");
+        if (world.getPersistentDataContainer().has(done)) return;
+        for (var s : Landmarks.signs(this)) {
+            world.getChunkAt(s.x() >> 4, s.z() >> 4);
+            for (int i = 0; i < 4; i++) world.getBlockAt(s.x(), s.y() + i, s.z()).setType(i == 0 ? Material.COBBLESTONE_WALL : Material.SPRUCE_FENCE, false);
+            world.getBlockAt(s.x(), s.y() + 4, s.z()).setType(Material.LANTERN, false);
+            for (int n = 0; n < s.to().size(); n++) {
+                var to = s.to().get(n);
+                double dx = to.x - s.x(), dz = to.z - s.z(), len = Math.hypot(dx, dz);
+                dx /= len;
+                dz /= len;
+                float yaw = (float) Math.toDegrees(Math.atan2(dz, dx));
+                String label = to.name + "  " + Math.round(len / 10) * 10 + "m";
+                for (int side : new int[]{1, -1}) {
+                    var at = new Location(world, s.x() + 0.5 + dx * 1.15 - dz * 0.03 * side, s.y() + 3.35 - n * 0.52, s.z() + 0.5 + dz * 1.15 + dx * 0.03 * side, side > 0 ? yaw : yaw + 180, 0);
+                    world.spawn(at, TextDisplay.class, t -> {
+                        t.text(Component.text(side > 0 ? " " + label + " ▶ " : " ◀ " + label + " ", TextColor.color(0xFFF2D0)));
+                        t.setBackgroundColor(Color.fromARGB(255, 92, 62, 38));
+                        t.setLineWidth(400);
+                        t.setBillboard(Display.Billboard.FIXED);
+                        t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1.5f), new Quaternionf()));
+                    });
+                }
+            }
+        }
+        world.getPersistentDataContainer().set(done, PersistentDataType.BYTE, (byte) 1);
     }
 
     /** 아직 안내인이 없는 던전 입구에 세운다. 이미 있는 대륙에 던전이 늘어도 채워진다 */
@@ -173,6 +226,16 @@ final class Continent extends ChunkGenerator implements Listener {
         regrow.clear();
     }
 
+    int width() { return w; }
+
+    int height() { return h; }
+
+    /** 지금 들어서 있는 지명. 없으면 null */
+    Place here(Player p) {
+        var id = at.get(p.getUniqueId());
+        return id == null ? null : places.get(id);
+    }
+
     int top(int x, int z) { return (cell(x, z) >> 16) & 255; }
 
     Zone zone(int x, int z) { return ZONES[(cell(x, z) >> 8) & 255]; }
@@ -214,7 +277,7 @@ final class Continent extends ChunkGenerator implements Listener {
     static double rand(int x, int y, int z) { return (hash(x, y, z) % 100003) / 100003.0; }
 
     /** size 칸마다 바뀌는 부드러운 얼룩 0~1 */
-    private static double patch(int x, int z, int size, int salt) {
+    static double patch(int x, int z, int size, int salt) {
         int gx = Math.floorDiv(x, size), gz = Math.floorDiv(z, size);
         double fx = (x - gx * size) / (double) size, fz = (z - gz * size) / (double) size;
         fx = fx * fx * (3 - 2 * fx);
@@ -323,11 +386,11 @@ final class Continent extends ChunkGenerator implements Listener {
         if (top < SEA) return;
         double s = patch(x, z, 9, 7);
         String plant = switch (zone) {
-            case PLAINS -> r < 0.24 ? "short_grass" : r < 0.27 && s > 0.55 ? pickFlower(x, z) : r < 0.28 ? "bush" : null;
-            case FOREST -> r < 0.16 ? "short_grass" : r < 0.21 ? "fern" : r < 0.222 ? pickFlower(x, z) : null;
-            case PINE -> r < 0.17 ? "fern" : r < 0.24 ? "short_grass" : r < 0.255 ? "sweet_berry_bush[age=3]" : null;
+            case PLAINS -> r < 0.24 ? "short_grass" : r < 0.27 && s > 0.55 ? pickFlower(x, z) : r < 0.28 ? "bush" : r < 0.4 && patch(x, z, 17, 12) > 0.66 ? "wildflowers[flower_amount=" + (1 + hash(x, 3, z) % 4) + "]" : r > 0.93 && s > 0.6 ? "tall_grass" : null;
+            case FOREST -> r < 0.16 ? "short_grass" : r < 0.21 ? "fern" : r < 0.222 ? pickFlower(x, z) : r < 0.45 && s > 0.5 ? "leaf_litter[segment_amount=" + (1 + hash(x, 3, z) % 4) + "]" : r > 0.975 ? "large_fern" : r > 0.965 ? "brown_mushroom" : null;
+            case PINE -> r < 0.17 ? "fern" : r < 0.24 ? "short_grass" : r < 0.255 ? "sweet_berry_bush[age=3]" : r > 0.95 ? "large_fern" : r > 0.94 ? "brown_mushroom" : null;
             case CHERRY -> r < 0.05 + 0.4 * s * s ? "pink_petals[flower_amount=" + (1 + hash(x, 3, z) % 4) + "]" : r > 0.88 ? "short_grass" : null;
-            case MOSS -> r < 0.1 ? "moss_carpet" : r < 0.24 ? "short_grass" : r < 0.27 ? "azalea" : r < 0.28 ? "flowering_azalea" : r < 0.3 ? "fern" : null;
+            case MOSS -> r < 0.1 ? "moss_carpet" : r < 0.24 ? "short_grass" : r < 0.27 ? "azalea" : r < 0.28 ? "flowering_azalea" : r < 0.3 ? "fern" : r > 0.97 ? "large_fern" : r > 0.955 ? "red_mushroom" : r > 0.945 ? "firefly_bush" : null;
             case CANYON -> r < 0.012 ? "dead_bush" : null;
             case FARM -> {
                 int kind = hash(Math.floorDiv(x, 22), 4, Math.floorDiv(z, 16)) % 4;
@@ -335,6 +398,18 @@ final class Continent extends ChunkGenerator implements Listener {
             }
             default -> null;
         };
+        boolean shore = top == SEA && (zone(x + 1, z) == Zone.SEA || zone(x - 1, z) == Zone.SEA || zone(x, z + 1) == Zone.SEA || zone(x, z - 1) == Zone.SEA
+                || top(x + 1, z) < SEA || top(x - 1, z) < SEA || top(x, z + 1) < SEA || top(x, z - 1) < SEA);
+        if (shore && zone != Zone.CANYON && zone != Zone.SNOW && zone != Zone.CRYSTAL && zone != Zone.ASH && zone != Zone.FARM && zone.biome != null && patch(x, z, 12, 13) > 0.55) { // 물가의 갈대밭
+            if (r < 0.45) for (int up = 1; up <= 1 + hash(x, 4, z) % 3; up++) out.setBlock(i, top + up, j, Material.SUGAR_CANE);
+            else if (r > 0.9) out.setBlock(i, top + 1, j, Material.FIREFLY_BUSH);
+            if (r < 0.45 || r > 0.9) return;
+        }
+        if (plant != null && (plant.equals("tall_grass") || plant.equals("large_fern"))) {
+            out.setBlock(i, top + 1, j, Canvas.data(plant + "[half=lower]"));
+            out.setBlock(i, top + 2, j, Canvas.data(plant + "[half=upper]"));
+            return;
+        }
         if (plant != null && (zone == Zone.FARM || surface(zone, x, top, z) != Material.SAND)) out.setBlock(i, top + 1, j, Canvas.data(plant));
     }
 
@@ -369,6 +444,7 @@ final class Continent extends ChunkGenerator implements Listener {
         }
         for (var p : places.values()) if (p.kind.equals("field") && Math.hypot(x - p.x, z - p.z) < p.flat && r > 0.05) return; // 사냥터는 트여 있다
         int seed = hash(gx, 25, gz);
+        if (r > 0.7 && rand(gx, 27, gz) < (switch (zone) { case PLAINS, BEACH -> 0.12; case CANYON, ASH -> 0.05; default -> 0.3; })) litter(out, x, y, z, zone, seed);
         switch (zone) {
             case PLAINS -> { if (r < 0.05) broad(out, x, y, z, k < 0.6 ? "oak" : "birch", 5 + seed % 3, 3.2, seed); else if (r < 0.062) boulder(out, x, y, z, 1.6 + k, seed, Zone.PLAINS); }
             case FOREST -> { if (r < 0.62) { if (k < 0.12) broad(out, x, y, z, "dark_oak", 8 + seed % 3, 4.8, seed); else broad(out, x, y, z, k < 0.72 ? "oak" : "birch", 5 + seed % 4, 2.8 + k, seed); } else if (r < 0.635) boulder(out, x, y, z, 1.5 + k, seed, zone); }
@@ -382,6 +458,42 @@ final class Continent extends ChunkGenerator implements Listener {
             case CANYON -> { if (r < 0.05) for (int i = 0; i < 2 + seed % 3; i++) out.put(x, y + i, z, d(Material.CACTUS)); else if (r < 0.075) hoodoo(out, x, y, z, 7 + seed % 10, seed); }
             case BEACH -> { if (r < 0.035 && y > SEA + 1) palm(out, x, y, z, 7 + seed % 4, seed); }
             case GRAVEL -> { if (r < 0.10) boulder(out, x, y, z, 1.6 + k * 1.6, seed, zone); }
+            default -> {}
+        }
+    }
+
+    /** 나무가 없는 자리의 쓰러진 통나무, 그루터기, 덤불, 뼈 */
+    private void litter(Canvas.Sink out, int x, int y, int z, Zone zone, int seed) {
+        boolean alongX = seed / 3 % 2 == 0;
+        String wood = switch (zone) { case PINE, SNOW -> "spruce"; case CHERRY -> "cherry"; case MOSS -> "dark_oak"; case BEACH -> "stripped_oak"; default -> "oak"; };
+        switch (zone) {
+            case PLAINS, FOREST, PINE, CHERRY, MOSS, SNOW, BEACH -> {
+                int kind = zone == Zone.BEACH ? 0 : seed % 4;
+                if (kind == 0) { // 땅이 고른 곳에만 눕는다
+                    int len = 4 + seed / 11 % 3;
+                    for (int t = 0; t < len; t++) if (top(x + (alongX ? t : 0), z + (alongX ? 0 : t)) != y - 1) return;
+                    for (int t = 0; t < len; t++) {
+                        int lx = x + (alongX ? t : 0), lz = z + (alongX ? 0 : t);
+                        out.put(lx, y, lz, Canvas.data(wood + "_log[axis=" + (alongX ? "x" : "z") + "]"));
+                        if (zone != Zone.BEACH && zone != Zone.SNOW && hash(lx, 28, lz) % 3 == 0) out.put(lx, y + 1, lz, Canvas.data(hash(lx, 29, lz) % 4 == 0 ? "brown_mushroom" : "moss_carpet"));
+                    }
+                } else if (kind == 1) {
+                    out.put(x, y, z, Canvas.data(wood + "_log[axis=y]"));
+                    if (seed % 3 == 0) out.put(x, y + 1, z, Canvas.data("moss_carpet"));
+                } else { // 키 작은 덤불
+                    var leaf = leaves(wood);
+                    out.put(x, y, z, leaf);
+                    for (int n = 0; n < 4; n++) if ((seed >> n + 4 & 1) == 0) {
+                        int bx = x + (n == 0 ? 1 : n == 1 ? -1 : 0), bz = z + (n == 2 ? 1 : n == 3 ? -1 : 0);
+                        if (top(bx, bz) == y - 1) out.put(bx, y, bz, leaf);
+                    }
+                    if (kind == 2) out.put(x, y + 1, z, leaf);
+                }
+            }
+            case ASH, CANYON -> {
+                var bone = Canvas.data("bone_block[axis=y]");
+                for (int e : new int[]{0, 3}) if (top(x + (alongX ? e : 0), z + (alongX ? 0 : e)) == y - 1) for (int i = 0; i < 2 + seed % 2; i++) out.put(x + (alongX ? e : 0), y + i, z + (alongX ? 0 : e), bone);
+            }
             default -> {}
         }
     }
@@ -484,7 +596,7 @@ final class Continent extends ChunkGenerator implements Listener {
 
     // ── 바이옴 ──
 
-    private Zone biomeZone(int x, int z) {
+    Zone biomeZone(int x, int z) {
         for (int s = 0; s < 16; s += 5) for (int[] o : new int[][]{{s, 0}, {-s, 0}, {0, s}, {0, -s}}) {
             var n = zone(x + o[0], z + o[1]);
             if (n != Zone.ROAD) return n;

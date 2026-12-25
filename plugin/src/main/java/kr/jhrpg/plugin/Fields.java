@@ -39,6 +39,12 @@ final class Fields implements Listener {
         Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> tick(), 20, 20);
     }
 
+    /** 지금 서 있는 사냥터. 없으면 null */
+    DungeonConfig.FieldDef here(Player p) {
+        var id = inField.get(p.getUniqueId());
+        return id == null ? null : plugin.dungeonConfig().fields().get(id);
+    }
+
     private void tick() {
         var fields = plugin.dungeonConfig().fields();
         long now = System.currentTimeMillis();

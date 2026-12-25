@@ -1,0 +1,159 @@
+package kr.jhrpg.plugin;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.*;
+
+import static kr.jhrpg.plugin.Weapons.line;
+
+/**
+ * /지도: 대륙 그림 위에 내 자리와 파티원을 표시하고, 지명을 누르면 정보창에 그곳까지의 방향과 거리를 보여 준다.
+ * 길만 알려 주고 옮겨 주지는 않는다. 그림의 자리는 tools/gen_gui.py 의 land() 와 같다.
+ */
+final class Atlas implements CommandExecutor {
+    /** 지도에서 고를 수 있는 곳. near 안에 들어서면 도착이다 */
+    record Spot(String id, String name, String kind, int level, int x, int z, int near) {}
+
+    private static final int COLS = 9, ROWS = 5, MAP_X = 7, MAP_W = 162, MAP_H = 90;
+    private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
+    private static final String[] WINDS = {"남", "남서", "서", "북서", "북", "북동", "동", "남동"};
+
+    private final JhRpgPlugin plugin;
+    private final NamespacedKey goalKey;
+
+    Atlas(JhRpgPlugin plugin) {
+        this.plugin = plugin;
+        this.goalKey = new NamespacedKey(plugin, "map_goal");
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (sender instanceof Player p) open(p);
+        return true;
+    }
+
+    private List<Spot> spots() {
+        var out = new ArrayList<Spot>();
+        for (var q : plugin.continent().places.values()) {
+            if (q.kind().equals("field")) continue; // 사냥터는 아래에서 dungeons.yml 의 이름과 레벨로 넣는다
+            var kind = switch (q.kind()) {
+                case "capital" -> "수도";
+                case "port" -> "항구 마을";
+                case "village" -> "산마을";
+                case "mine" -> "광산";
+                case "lighthouse", "shrine" -> "명소";
+                default -> "던전 입구";
+            };
+            out.add(new Spot(q.id(), q.name(), kind, q.level(), q.x(), q.z(), Math.min(30, q.radius())));
+        }
+        for (var f : plugin.dungeonConfig().fields().values()) {
+            if (f.world().equals(Continent.WORLD)) out.add(new Spot("field:" + f.id(), f.name(), "사냥터", f.level(), f.x(), f.z(), f.radius()));
+        }
+        return out;
+    }
+
+    // ── 창 ──
+
+    void open(Player p) {
+        var profile = plugin.profiles().get(p);
+        if (profile == null) return;
+        var goal = goal(p);
+        var art = new ChestUi.Art(ChestUi.MAP_TOP, ChestUi.MAP_BODY)
+                .put(MAP_X, ChestUi.MAP_LEFT, MAP_W / 2).put(MAP_X + MAP_W / 2, ChestUi.MAP_RIGHT, MAP_W / 2);
+        if (goal != null) pin(art, ChestUi.PIN_GOAL, goal.x, goal.z);
+        var party = plugin.parties().of(p);
+        if (party != null) for (var m : party.online()) if (m != p) pin(art, ChestUi.PIN_PARTY, m.getLocation());
+        pin(art, ChestUi.PIN_YOU, p.getLocation());
+
+        var cells = new TreeMap<Integer, List<Spot>>();
+        for (var s : spots()) cells.computeIfAbsent(cell(s.x, COLS, plugin.continent().width()) + COLS * cell(s.z, ROWS, plugin.continent().height()), k -> new ArrayList<>()).add(s);
+        var page = new ChestUi.Page(ROWS + 1, art);
+        page.set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
+        page.set(8, 0, ChestUi.blank(List.of(line("길 안내 끄기", NamedTextColor.RED),
+                line(goal == null ? "지금은 안내 중인 곳이 없습니다" : "안내 중: " + goal.name, NamedTextColor.GRAY),
+                Component.empty(),
+                line("◆ 나", TextColor.color(0x4FF06A)), line("◆ 파티원", TextColor.color(0x5AB4FF)), line("◎ 안내 중인 곳", TextColor.color(0xFF5A4A)))),
+                q -> choose(q, null));
+        cells.forEach((cell, here) -> page.set(cell % COLS, cell / COLS + 1, ChestUi.blank(describe(p, profile.level(), here, goal)), q -> choose(q, next(here, goal))));
+        page.open(p);
+    }
+
+    private static int cell(int at, int n, int size) { return Math.clamp((at + size / 2) * n / size, 0, n - 1); }
+
+    private void pin(ChestUi.Art art, int glyph, Location at) {
+        if (at.getWorld().getName().equals(Continent.WORLD)) pin(art, glyph, at.getBlockX(), at.getBlockZ());
+    }
+
+    private void pin(ChestUi.Art art, int glyph, int x, int z) {
+        art.put(MAP_X + cell(x, MAP_W, plugin.continent().width()) - ChestUi.PIN_W / 2, glyph + cell(z, MAP_H, plugin.continent().height()) / 2, ChestUi.PIN_W);
+    }
+
+    /** 한 칸에 여러 곳이 있으면 누를 때마다 다음 곳. 끝까지 돌면 안내를 끈다 */
+    private static Spot next(List<Spot> here, Spot goal) {
+        int at = here.indexOf(goal) + 1;
+        return at < here.size() ? here.get(at) : null;
+    }
+
+    private static List<Component> describe(Player p, int level, List<Spot> here, Spot goal) {
+        var out = new ArrayList<Component>();
+        for (var s : here) {
+            if (!out.isEmpty()) out.add(Component.empty());
+            out.add(line((s.equals(goal) ? "▶ " : "") + s.name, NamedTextColor.GOLD));
+            var kind = line(s.kind, NamedTextColor.GRAY);
+            if (s.level > 0) kind = kind.append(line("  Lv." + s.level, level >= s.level ? NamedTextColor.GREEN : NamedTextColor.RED));
+            out.add(kind);
+            if (p.getWorld().getName().equals(Continent.WORLD)) out.add(line(WINDS[turn(p, s, 0)] + "쪽으로 " + distance(p, s) + "m", NamedTextColor.WHITE));
+        }
+        out.add(Component.empty());
+        out.add(line(here.size() > 1 ? "누를 때마다 다음 곳으로 길 안내" : here.getFirst().equals(goal) ? "누르면 길 안내 끄기" : "누르면 길 안내", NamedTextColor.YELLOW));
+        return out;
+    }
+
+    private void choose(Player p, Spot s) {
+        if (s == null) p.getPersistentDataContainer().remove(goalKey);
+        else p.getPersistentDataContainer().set(goalKey, PersistentDataType.STRING, s.id);
+        p.playSound(p.getLocation(), s == null ? Sound.UI_BUTTON_CLICK : Sound.ITEM_BOOK_PAGE_TURN, 0.6f, 1.2f);
+        open(p);
+    }
+
+    // ── 길 안내 ──
+
+    private Spot goal(Player p) {
+        var id = p.getPersistentDataContainer().get(goalKey, PersistentDataType.STRING);
+        return id == null ? null : spots().stream().filter(s -> s.id.equals(id)).findFirst().orElse(null);
+    }
+
+    /** 정보창에 넣을 "↗ 솔바람 고원 230m". 안내 중이 아니면 null. 도착했으면 알리고 끝낸다 */
+    Component guide(Player p) {
+        var s = goal(p);
+        if (s == null) return null;
+        if (!p.getWorld().getName().equals(Continent.WORLD)) return Component.text(s.name + " (대륙에서 안내)", NamedTextColor.GRAY);
+        int far = distance(p, s);
+        if (far <= s.near) {
+            p.getPersistentDataContainer().remove(goalKey);
+            plugin.hud().notice(p, Component.text(s.name + "에 도착했습니다", NamedTextColor.GOLD), 3);
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.7f, 1.4f);
+            return null;
+        }
+        return Component.text(ARROWS[turn(p, s, p.getYaw())] + " ", NamedTextColor.YELLOW)
+                .append(Component.text(s.name + " ", NamedTextColor.WHITE)).append(Component.text(far + "m", NamedTextColor.AQUA));
+    }
+
+    private static int distance(Player p, Spot s) { return (int) Math.hypot(s.x - p.getX(), s.z - p.getZ()); }
+
+    /** yaw 쪽을 앞으로 볼 때 s 가 있는 여덟 방향 (0 = 앞, 시계 방향). 마크의 yaw 0 은 남쪽이다 */
+    private static int turn(Player p, Spot s, float yaw) {
+        double to = Math.toDegrees(Math.atan2(-(s.x - p.getX()), s.z - p.getZ()));
+        return Math.floorMod(Math.round((float) (to - yaw) / 45), 8);
+    }
+}

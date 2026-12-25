@@ -191,6 +191,1284 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/map_top.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue040"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/map_body.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue041"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/map_left.png",
+      "ascent": -22,
+      "height": 90,
+      "chars": [
+        "\ue042"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/map_right.png",
+      "ascent": -22,
+      "height": 90,
+      "chars": [
+        "\ue043"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -17,
+      "height": 11,
+      "chars": [
+        "\ue100"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -19,
+      "height": 11,
+      "chars": [
+        "\ue101"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -21,
+      "height": 11,
+      "chars": [
+        "\ue102"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -23,
+      "height": 11,
+      "chars": [
+        "\ue103"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -25,
+      "height": 11,
+      "chars": [
+        "\ue104"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -27,
+      "height": 11,
+      "chars": [
+        "\ue105"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -29,
+      "height": 11,
+      "chars": [
+        "\ue106"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -31,
+      "height": 11,
+      "chars": [
+        "\ue107"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -33,
+      "height": 11,
+      "chars": [
+        "\ue108"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -35,
+      "height": 11,
+      "chars": [
+        "\ue109"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -37,
+      "height": 11,
+      "chars": [
+        "\ue10a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -39,
+      "height": 11,
+      "chars": [
+        "\ue10b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -41,
+      "height": 11,
+      "chars": [
+        "\ue10c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -43,
+      "height": 11,
+      "chars": [
+        "\ue10d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -45,
+      "height": 11,
+      "chars": [
+        "\ue10e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -47,
+      "height": 11,
+      "chars": [
+        "\ue10f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -49,
+      "height": 11,
+      "chars": [
+        "\ue110"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -51,
+      "height": 11,
+      "chars": [
+        "\ue111"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -53,
+      "height": 11,
+      "chars": [
+        "\ue112"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -55,
+      "height": 11,
+      "chars": [
+        "\ue113"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -57,
+      "height": 11,
+      "chars": [
+        "\ue114"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -59,
+      "height": 11,
+      "chars": [
+        "\ue115"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -61,
+      "height": 11,
+      "chars": [
+        "\ue116"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -63,
+      "height": 11,
+      "chars": [
+        "\ue117"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -65,
+      "height": 11,
+      "chars": [
+        "\ue118"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -67,
+      "height": 11,
+      "chars": [
+        "\ue119"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -69,
+      "height": 11,
+      "chars": [
+        "\ue11a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -71,
+      "height": 11,
+      "chars": [
+        "\ue11b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -73,
+      "height": 11,
+      "chars": [
+        "\ue11c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -75,
+      "height": 11,
+      "chars": [
+        "\ue11d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -77,
+      "height": 11,
+      "chars": [
+        "\ue11e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -79,
+      "height": 11,
+      "chars": [
+        "\ue11f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -81,
+      "height": 11,
+      "chars": [
+        "\ue120"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -83,
+      "height": 11,
+      "chars": [
+        "\ue121"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -85,
+      "height": 11,
+      "chars": [
+        "\ue122"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -87,
+      "height": 11,
+      "chars": [
+        "\ue123"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -89,
+      "height": 11,
+      "chars": [
+        "\ue124"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -91,
+      "height": 11,
+      "chars": [
+        "\ue125"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -93,
+      "height": 11,
+      "chars": [
+        "\ue126"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -95,
+      "height": 11,
+      "chars": [
+        "\ue127"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -97,
+      "height": 11,
+      "chars": [
+        "\ue128"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -99,
+      "height": 11,
+      "chars": [
+        "\ue129"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -101,
+      "height": 11,
+      "chars": [
+        "\ue12a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -103,
+      "height": 11,
+      "chars": [
+        "\ue12b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -105,
+      "height": 11,
+      "chars": [
+        "\ue12c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_you.png",
+      "ascent": -107,
+      "height": 11,
+      "chars": [
+        "\ue12d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -17,
+      "height": 11,
+      "chars": [
+        "\ue140"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -19,
+      "height": 11,
+      "chars": [
+        "\ue141"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -21,
+      "height": 11,
+      "chars": [
+        "\ue142"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -23,
+      "height": 11,
+      "chars": [
+        "\ue143"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -25,
+      "height": 11,
+      "chars": [
+        "\ue144"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -27,
+      "height": 11,
+      "chars": [
+        "\ue145"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -29,
+      "height": 11,
+      "chars": [
+        "\ue146"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -31,
+      "height": 11,
+      "chars": [
+        "\ue147"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -33,
+      "height": 11,
+      "chars": [
+        "\ue148"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -35,
+      "height": 11,
+      "chars": [
+        "\ue149"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -37,
+      "height": 11,
+      "chars": [
+        "\ue14a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -39,
+      "height": 11,
+      "chars": [
+        "\ue14b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -41,
+      "height": 11,
+      "chars": [
+        "\ue14c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -43,
+      "height": 11,
+      "chars": [
+        "\ue14d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -45,
+      "height": 11,
+      "chars": [
+        "\ue14e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -47,
+      "height": 11,
+      "chars": [
+        "\ue14f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -49,
+      "height": 11,
+      "chars": [
+        "\ue150"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -51,
+      "height": 11,
+      "chars": [
+        "\ue151"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -53,
+      "height": 11,
+      "chars": [
+        "\ue152"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -55,
+      "height": 11,
+      "chars": [
+        "\ue153"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -57,
+      "height": 11,
+      "chars": [
+        "\ue154"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -59,
+      "height": 11,
+      "chars": [
+        "\ue155"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -61,
+      "height": 11,
+      "chars": [
+        "\ue156"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -63,
+      "height": 11,
+      "chars": [
+        "\ue157"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -65,
+      "height": 11,
+      "chars": [
+        "\ue158"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -67,
+      "height": 11,
+      "chars": [
+        "\ue159"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -69,
+      "height": 11,
+      "chars": [
+        "\ue15a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -71,
+      "height": 11,
+      "chars": [
+        "\ue15b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -73,
+      "height": 11,
+      "chars": [
+        "\ue15c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -75,
+      "height": 11,
+      "chars": [
+        "\ue15d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -77,
+      "height": 11,
+      "chars": [
+        "\ue15e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -79,
+      "height": 11,
+      "chars": [
+        "\ue15f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -81,
+      "height": 11,
+      "chars": [
+        "\ue160"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -83,
+      "height": 11,
+      "chars": [
+        "\ue161"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -85,
+      "height": 11,
+      "chars": [
+        "\ue162"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -87,
+      "height": 11,
+      "chars": [
+        "\ue163"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -89,
+      "height": 11,
+      "chars": [
+        "\ue164"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -91,
+      "height": 11,
+      "chars": [
+        "\ue165"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -93,
+      "height": 11,
+      "chars": [
+        "\ue166"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -95,
+      "height": 11,
+      "chars": [
+        "\ue167"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -97,
+      "height": 11,
+      "chars": [
+        "\ue168"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -99,
+      "height": 11,
+      "chars": [
+        "\ue169"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -101,
+      "height": 11,
+      "chars": [
+        "\ue16a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -103,
+      "height": 11,
+      "chars": [
+        "\ue16b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -105,
+      "height": 11,
+      "chars": [
+        "\ue16c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_party.png",
+      "ascent": -107,
+      "height": 11,
+      "chars": [
+        "\ue16d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -17,
+      "height": 11,
+      "chars": [
+        "\ue180"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -19,
+      "height": 11,
+      "chars": [
+        "\ue181"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -21,
+      "height": 11,
+      "chars": [
+        "\ue182"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -23,
+      "height": 11,
+      "chars": [
+        "\ue183"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -25,
+      "height": 11,
+      "chars": [
+        "\ue184"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -27,
+      "height": 11,
+      "chars": [
+        "\ue185"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -29,
+      "height": 11,
+      "chars": [
+        "\ue186"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -31,
+      "height": 11,
+      "chars": [
+        "\ue187"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -33,
+      "height": 11,
+      "chars": [
+        "\ue188"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -35,
+      "height": 11,
+      "chars": [
+        "\ue189"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -37,
+      "height": 11,
+      "chars": [
+        "\ue18a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -39,
+      "height": 11,
+      "chars": [
+        "\ue18b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -41,
+      "height": 11,
+      "chars": [
+        "\ue18c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -43,
+      "height": 11,
+      "chars": [
+        "\ue18d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -45,
+      "height": 11,
+      "chars": [
+        "\ue18e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -47,
+      "height": 11,
+      "chars": [
+        "\ue18f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -49,
+      "height": 11,
+      "chars": [
+        "\ue190"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -51,
+      "height": 11,
+      "chars": [
+        "\ue191"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -53,
+      "height": 11,
+      "chars": [
+        "\ue192"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -55,
+      "height": 11,
+      "chars": [
+        "\ue193"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -57,
+      "height": 11,
+      "chars": [
+        "\ue194"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -59,
+      "height": 11,
+      "chars": [
+        "\ue195"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -61,
+      "height": 11,
+      "chars": [
+        "\ue196"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -63,
+      "height": 11,
+      "chars": [
+        "\ue197"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -65,
+      "height": 11,
+      "chars": [
+        "\ue198"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -67,
+      "height": 11,
+      "chars": [
+        "\ue199"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -69,
+      "height": 11,
+      "chars": [
+        "\ue19a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -71,
+      "height": 11,
+      "chars": [
+        "\ue19b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -73,
+      "height": 11,
+      "chars": [
+        "\ue19c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -75,
+      "height": 11,
+      "chars": [
+        "\ue19d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -77,
+      "height": 11,
+      "chars": [
+        "\ue19e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -79,
+      "height": 11,
+      "chars": [
+        "\ue19f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -81,
+      "height": 11,
+      "chars": [
+        "\ue1a0"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -83,
+      "height": 11,
+      "chars": [
+        "\ue1a1"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -85,
+      "height": 11,
+      "chars": [
+        "\ue1a2"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -87,
+      "height": 11,
+      "chars": [
+        "\ue1a3"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -89,
+      "height": 11,
+      "chars": [
+        "\ue1a4"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -91,
+      "height": 11,
+      "chars": [
+        "\ue1a5"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -93,
+      "height": 11,
+      "chars": [
+        "\ue1a6"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -95,
+      "height": 11,
+      "chars": [
+        "\ue1a7"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -97,
+      "height": 11,
+      "chars": [
+        "\ue1a8"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -99,
+      "height": 11,
+      "chars": [
+        "\ue1a9"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -101,
+      "height": 11,
+      "chars": [
+        "\ue1aa"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -103,
+      "height": 11,
+      "chars": [
+        "\ue1ab"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -105,
+      "height": 11,
+      "chars": [
+        "\ue1ac"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/pin_goal.png",
+      "ascent": -107,
+      "height": 11,
+      "chars": [
+        "\ue1ad"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/cook_bar.png",
       "ascent": 7,
       "height": 10,

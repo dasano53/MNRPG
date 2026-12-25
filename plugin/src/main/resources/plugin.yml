@@ -11,6 +11,12 @@ commands:
   menu:
     description: 모든 창을 한곳에서 여는 메뉴
     aliases: [메뉴]
+  map:
+    description: 대륙 지도와 길 안내
+    aliases: [지도]
+  sidebar:
+    description: 화면 오른쪽 정보창 끄고 켜기
+    aliases: [정보창]
   enhance:
     description: 손에 든 무기 강화 창 열기
     aliases: [강화]

@@ -34,6 +34,9 @@ final class ChestUi implements Listener {
     /** + WeaponType 순서. 제목, 문양, 색이 무기마다 다르다. */
     static final int SKILL_TOP = 0xE010, SKILL_BODY = 0xE018;
     static final int COOK_TOP = 0xE005, COOK_BODY = 0xE006;
+    /** 대륙 지도. PIN_* + (지도 위 y / 2) */
+    static final int MAP_TOP = 0xE040, MAP_BODY = 0xE041, MAP_LEFT = 0xE042, MAP_RIGHT = 0xE043;
+    static final int PIN_YOU = 0xE100, PIN_PARTY = 0xE140, PIN_GOAL = 0xE180, PIN_W = 11;
     /** 요리 불 맞추기 막대. STRIP + n 은 폭 2^n 인 흰 띠 (글자 색으로 물들인다) */
     private static final int BAR = 0xE030, NEEDLE = 0xE031, STRIP = 0xE038, BAR_W = 164, BAR_PAD = 2, NEEDLE_W = 5;
     static final int TAB_W = 20, ALTAR_W = 26;

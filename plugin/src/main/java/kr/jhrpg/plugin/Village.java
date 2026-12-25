@@ -88,8 +88,61 @@ final class Village {
         gate();
         dock();
         plants();
+        plaza();
         connect();
         return doors;
+    }
+
+    // ── 광장 꾸미기 ──
+
+    /** 바닥의 나침반 무늬, 2단 분수, 벤치와 화분, 네 들머리의 돌기둥, 둘레 산울타리 */
+    private void plaza() {
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            double d = Math.hypot(dx, dz);
+            if (d < 3.5 || d > r - 1.5) continue;
+            double turn = (Math.atan2(dz, dx) + Math.PI * 2) / (Math.PI / 4), off = turn - Math.rint(turn); // 여덟 갈래. 네 방위는 길고 사이는 짧다
+            double tip = Math.floorMod((int) Math.rint(turn), 2) == 0 ? r - 2.5 : r - 5.5, half = 0.5 * (1 - (d - 3.5) / (tip - 3.5));
+            if (d < tip && Math.abs(off) < half) set(cx + dx, cy - 1, cz + dz, off < 0 ? CALCITE : DEEPSLATE_TILES);
+            else if (Math.abs(d - (r - 5)) < 0.5) set(cx + dx, cy - 1, cz + dz, POLISHED_DIORITE);
+        }
+        // 분수: 낮은 둘레돌 안의 물과, 가운데 단에서 넘쳐흐르는 물
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+            double d = Math.hypot(dx, dz);
+            if (d > 3.5) continue;
+            set(cx + dx, cy - 1, cz + dz, d < 1.5 ? SEA_LANTERN : PRISMARINE_BRICKS);
+            set(cx + dx, cy, cz + dz, d > 2.4 ? POLISHED_DEEPSLATE : WATER);
+            if (Math.max(Math.abs(dx), Math.abs(dz)) <= 1) set(cx + dx, cy + 2, cz + dz, dx == 0 && dz == 0 ? CHISELED_STONE_BRICKS : SMOOTH_STONE_SLAB);
+        }
+        for (int y = 0; y < 2; y++) set(cx, cy + y, cz, y == 0 ? POLISHED_DEEPSLATE : CHISELED_STONE_BRICKS);
+        set(cx, cy + 3, cz, STONE_BRICK_WALL);
+        w.getBlockAt(cx, cy + 4, cz).setType(WATER);
+        for (int n = 0; n < 8; n++) {
+            double lamp = Math.PI / 8 + n * Math.PI / 4, mid = n * Math.PI / 4;
+            int bx = (int) Math.round(Math.cos(lamp) * (r - 3.5)), bz = (int) Math.round(Math.sin(lamp) * (r - 3.5));
+            boolean side = Math.abs(bx) > Math.abs(bz);
+            var back = side ? bx > 0 ? BlockFace.EAST : BlockFace.WEST : bz > 0 ? BlockFace.SOUTH : BlockFace.NORTH; // 등받이는 바깥, 앉으면 분수를 본다
+            for (int u = -1; u <= 1; u++) stair(w.getBlockAt(cx + bx + (side ? 0 : u), cy, cz + bz + (side ? u : 0)), DARK_OAK_STAIRS, back, false);
+            if (n % 2 == 1) { // 대각선의 둥근 화분
+                int px = (int) Math.round(Math.cos(mid) * (r - 2)), pz = (int) Math.round(Math.sin(mid) * (r - 2));
+                for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+                    if (Math.abs(a) + Math.abs(b) > 1) continue;
+                    set(cx + px + a, cy, cz + pz + b, a == 0 && b == 0 ? ROOTED_DIRT : MOSS_BLOCK);
+                    set(cx + px + a, cy + 1, cz + pz + b, a == 0 && b == 0 ? FLOWERING_AZALEA : a == 0 ? ALLIUM : PINK_TULIP);
+                }
+            } else for (int e : new int[]{-1, 1}) { // 동서남북 들머리의 돌기둥
+                int px = n % 4 == 0 ? (int) Math.round(Math.cos(mid) * r) : e * 2, pz = n % 4 == 0 ? e * 2 : (int) Math.round(Math.sin(mid) * r);
+                for (int y = 0; y < 3; y++) set(cx + px, cy + y, cz + pz, y == 2 ? CHISELED_STONE_BRICKS : POLISHED_DEEPSLATE);
+                lantern(w.getBlockAt(cx + px, cy + 3, cz + pz), false);
+            }
+        }
+        for (int dx = -r - 3; dx <= r + 3; dx++) for (int dz = -r - 3; dz <= r + 3; dz++) {
+            double d = Math.hypot(dx, dz);
+            if (d < r + 1.5 || d > r + 2.5 || used.contains(key(dx, dz)) || w.getBlockAt(cx + dx, cy - 1, cz + dz).getType() != GRASS_BLOCK) continue;
+            var b = w.getBlockAt(cx + dx, cy, cz + dz);
+            var leaf = (Leaves) (rnd.nextInt(3) == 0 ? FLOWERING_AZALEA_LEAVES : AZALEA_LEAVES).createBlockData();
+            leaf.setPersistent(true);
+            b.setBlockData(leaf, false);
+        }
     }
 
     // ── 땅 ──

@@ -29,6 +29,17 @@ ferries:
   dock_lighthouse: {name: 소라고둥 섬 뱃사공, x: 650, z: 56, to: dock_conch, dest: 소라고둥 섬}
   dock_conch: {name: 등대섬 뱃사공, x: 830, z: 84, to: dock_lighthouse, dest: 새벽 등대섬}
 
+# 이정표: 갈림길 가까운 길가에 선다. to 는 가리키는 지명 (위에서부터 차례로)
+signs:
+  - {x: -190, z: 24, to: [capital, wind_hill, port]}
+  - {x: 30, z: 0, to: [wind_hill, port, pine_plateau, ash_gate]}
+  - {x: -384, z: 190, to: [capital, mine, sun_gate]}
+  - {x: -600, z: 24, to: [capital, hamlet, frost_gate]}
+  - {x: -700, z: -240, to: [hamlet, rime_valley, frost_gate]}
+  - {x: 420, z: -220, to: [port, pine_plateau, ember_gate, dragon_gate]}
+  - {x: 462, z: 10, to: [port, lighthouse, shrine, moss_gate]}
+  - {x: -80, z: 80, to: [ash_gate, wind_hill]}
+
 # 길: 지명 id 또는 [x, z] 를 잇는다
 roads:
   - [capital, [-160, 24], wind_hill, [30, 0], [120, -40], [260, -60], port]

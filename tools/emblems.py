@@ -564,6 +564,33 @@ def pot(img):
 
 
 # 상징: (그리는 함수, 메달 안쪽 빛깔). none 은 빈 메달 (그 자리에 진짜 아이템이 놓인다)
+def chart(img):
+    """세 폭으로 접힌 지도와 나침반 바늘"""
+    paper = ((255, 244, 214, 255), (226, 200, 150, 255), (150, 112, 70, 255))
+    shade = ((236, 214, 170, 255), (196, 166, 118, 255), (128, 92, 58, 255))
+    shape(img, at([(-20, -12), (-7, -16), (-7, 11), (-20, 15)]), *paper)
+    shape(img, at([(-6, -16), (6, -12), (6, 15), (-6, 11)]), *shade)
+    shape(img, at([(7, -12), (20, -16), (20, 11), (7, 15)]), *paper)
+    d = ImageDraw.Draw(img)
+    for a, b in (((-17, 8), (-12, 3)), ((-9, 4), (-4, -1)), ((-1, 0), (3, 4)), ((9, 3), (13, -2))):
+        d.line(at([a, b]), fill=(168, 60, 48, 255), width=2)
+    for s in (1, -1):
+        d.line(at([(15 - 3 * s, -9), (15 + 3 * s, -3)]), fill=(196, 48, 48, 255), width=2)
+    shape(img, at([(-15, -10), (-12, -5), (-15, 0), (-18, -5)]), (170, 220, 255, 255), (80, 140, 210, 255), (40, 80, 140, 255))
+
+
+def wings(img, cx, cy, light, mid, dark, reach=4):
+    """가운데 보석과 양쪽으로 펼친 깃. 창의 윗변과 아랫변 가운데에 얹는다"""
+    d = ImageDraw.Draw(img)
+    for s in (1, -1):
+        for i in range(reach):
+            x = cx + s * (6 + i * 5)
+            shape(img, [(x, cy - 3 + i // 2), (x + s * (9 - i), cy - 4 + i), (x + s * (6 - i // 2), cy + 1), (x, cy + 2)], light, mid, dark)
+        d.line([cx + s * (reach * 5 + 9), cy, cx + s * (reach * 5 + 20), cy], fill=dark)
+    shape(img, [(cx - 7, cy), (cx, cy - 7), (cx + 7, cy), (cx, cy + 7)], light, mid, dark)
+    shape(img, [(cx - 4, cy), (cx, cy - 4), (cx + 4, cy), (cx, cy + 4)], (255, 255, 255, 255), light, mid)
+
+
 SYMBOLS = {"scroll": (scroll, (74, 56, 36)), "lock": (lock, (44, 52, 66)), "laurel": (laurel, (50, 62, 38)),
            "swords": (swords, (86, 38, 32)), "gate": (gate, (70, 46, 34)), "star": (star, (84, 66, 30)),
            "anvil": (anvil, (108, 46, 24)), "coins": (coins, (56, 70, 36)), "shield": (shield, (34, 54, 88)),
@@ -574,7 +601,7 @@ SYMBOLS = {"scroll": (scroll, (74, 56, 36)), "lock": (lock, (44, 52, 66)), "laur
            "skull": (skull, (92, 30, 28)), "tools": (tools, (32, 74, 70)),
            "none_forge": (None, (126, 54, 26)), "none_shop": (None, (62, 78, 40)),
            "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
-           "broken": (broken, (70, 22, 24)), "pot": (pot, (110, 52, 28))}
+           "broken": (broken, (70, 22, 24)), "chart": (chart, (40, 66, 88)), "pot": (pot, (110, 52, 28))}
 
 
 def emblem(name, theme="quest"):

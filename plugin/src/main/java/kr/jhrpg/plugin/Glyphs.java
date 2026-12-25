@@ -14,10 +14,12 @@ final class Glyphs {
     static final int HP_BASE = 0xE000, MP_BASE = 0xE020;   // +0..+20
     static final int SLOT_BASE = 0xE040, SLOT_DIM = 0xE044;
     static final int ICON_BASE = 0xE050;                   // RpgConfig.SkillType 순서 (DASH..FIELD)
-    static final int BANNER = 0xE060;
+    static final int BANNER = 0xE060, COIN = 0xE061, BOWL = 0xE062, GEM = 0xE063;
 
-    static final int BAR_ADV = 81, SLOT_ADV = 23, ICON_ADV = 17;
-    static final int BAR_W = 80, SLOT_W = 22;
+    static final int BAR_ADV = 93, SLOT_ADV = 23, ICON_ADV = 17, GEM_ADV = 24;
+    static final int SLOT_W = 22, GEM_W = 23;
+    /** 숫자를 가운데에 놓을 폭: 메달을 뺀 막대의 가운데가 이 폭의 가운데와 같다 */
+    static final int HP_LABEL_W = 104, MP_LABEL_W = 80;
 
     private Glyphs() {}
 

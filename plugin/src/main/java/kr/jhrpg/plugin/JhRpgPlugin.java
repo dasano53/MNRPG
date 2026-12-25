@@ -44,6 +44,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private ArmorModels armorModels;
     private Continent continent;
     private Progress progress;
+    private Atlas atlas;
 
     @Override
     public void onEnable() {
@@ -83,6 +84,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         town = new Town(this);
         fields = new Fields(this);
         continent = new Continent(this);
+        atlas = new Atlas(this);
+        var sidebar = new Sidebar(this);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(profiles, this);
@@ -102,6 +105,9 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
+        pm.registerEvents(sidebar, this);
+        getCommand("map").setExecutor(atlas);
+        getCommand("sidebar").setExecutor(sidebar);
         var menu = new Menu(this);
         pm.registerEvents(menu, this);
         getCommand("menu").setExecutor(menu);
@@ -138,6 +144,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         fields.start();
         armorModels.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
+        getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> sidebar.run(), 5, Sidebar.PERIOD_TICKS);
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> profiles.saveAllAsync(), 5, 5, TimeUnit.MINUTES);
 
         profiles.loadOnline(); // 서버 켜진 상태에서 플러그인만 다시 켰을 때
@@ -203,6 +210,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Quests quests() { return quests; }
     public Town town() { return town; }
     Continent continent() { return continent; }
+    Atlas atlas() { return atlas; }
+    Fields fields() { return fields; }
     Progress progress() { return progress; }
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }

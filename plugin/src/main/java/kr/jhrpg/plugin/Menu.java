@@ -36,7 +36,7 @@ public final class Menu implements Listener, CommandExecutor {
     enum Tile {
         TOWN(0, 0, 3, 2, "마을", "광장으로 이동한다", null),
         DUNGEON(3, 0, 3, 2, "던전", "던전을 골라 입장한다", null),
-        MINE(6, 0, 3, 2, "광산", "준비 중입니다", null),
+        MAP(6, 0, 3, 2, "지도", "대륙 지도를 보고 길 안내를 받는다", "map"),
         QUEST(0, 2, 3, 2, "의뢰", "의뢰를 받고 보상을 받는다", "quest"),
         ENHANCE(3, 2, 3, 2, "강화", "손에 든 장비를 강화한다", "enhance"),
         SHOP(6, 2, 3, 2, "상점", "골드로 물건을 산다", "shop"),
@@ -167,18 +167,10 @@ public final class Menu implements Listener, CommandExecutor {
             p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
             return;
         }
-        switch (tile) {
-            case MINE -> {
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
-                p.sendMessage(line(tile.title + "은 준비 중입니다.", NamedTextColor.GRAY));
-            }
-            default -> {
-                p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
-                p.closeInventory();
-                if (tile == Tile.TOWN) plugin.town().travel(p);
-                else if (tile == Tile.DUNGEON) plugin.town().openDungeons(p);
-                else if (tile.command != null) p.performCommand("jhrpg:" + tile.command);
-            }
-        }
+        p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
+        p.closeInventory();
+        if (tile == Tile.TOWN) plugin.town().travel(p);
+        else if (tile == Tile.DUNGEON) plugin.town().openDungeons(p);
+        else p.performCommand("jhrpg:" + tile.command);
     }
 }

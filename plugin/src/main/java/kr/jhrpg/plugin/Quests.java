@@ -96,6 +96,17 @@ public final class Quests implements Listener, CommandExecutor {
         return State.AVAILABLE;
     }
 
+    /** 정보창에 보여 줄 진행 중 의뢰 */
+    record Tracked(String name, int now, int max) {}
+
+    /** 보상을 받을 수 있는 의뢰가 먼저 */
+    List<Tracked> tracked(Player p) {
+        var active = read(p, activeKey);
+        return active.keySet().stream().map(defs()::get).filter(Objects::nonNull)
+                .map(q -> new Tracked(q.name(), progressOf(p, q, active), q.amount()))
+                .sorted(Comparator.comparing(t -> t.now() < t.max())).toList();
+    }
+
     // ── 진행 ──
 
     /** 처치·클리어·채집 등이 일어났을 때 맞는 진행 중 의뢰를 count 만큼 올린다 */

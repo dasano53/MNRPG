@@ -26,6 +26,9 @@ SIDE = 14                          # 창 양옆으로 나가는 폭
 W = 176 + SIDE * 2
 SHOP_TOP, SHOP_BODY, TAB, ALTAR = 0xE000, 0xE001, 0xE002, 0xE003
 COOK_TOP, COOK_BODY = 0xE005, 0xE006
+MAP_TOP, MAP_BODY, MAP_LEFT, MAP_RIGHT = 0xE040, 0xE041, 0xE042, 0xE043
+MAP_Y, MAP_W, MAP_H = 35, 162, 90                    # 둘째 줄부터 여섯째 줄까지의 칸을 덮는다
+PIN_YOU, PIN_PARTY, PIN_GOAL, PIN_ROWS = 0xE100, 0xE140, 0xE180, 46    # + 지도 위 y / 2. 11x11, 가운데가 그 자리
 BAR, NEEDLE, STRIP = 0xE030, 0xE031, 0xE038          # 불 맞추기 막대. STRIP + n 은 폭 2^n
 BAR_W = 164
 SKILL_TOP, SKILL_BODY = 0xE010, 0xE018   # + WeaponType 순서
@@ -40,7 +43,7 @@ BELOW = 8                          # 창 아래로 나가는 높이
 X0 = board.CX - 88                 # 440px 도화지에서 창의 x = 0 인 자리
 
 INK = (13, 10, 9, 255)
-board.HEX |= {"요": "00000000000007F00808100410041004080807F00220022002207FFF00000000",
+board.HEX |= {"륙": "000000001FFC00041FF810000FFC00007FFF0220022000001FFC000400040004", "요": "00000000000007F00808100410041004080807F00220022002207FFF00000000",
               "리": "0000000000043F840084008400843F0420042004200420041F84000400040004"}
 
 
@@ -197,6 +200,127 @@ def cook():
         w.slot(col, 4, bright=True)
     w.bag()
     return w
+
+
+def atlas():
+    w = Window(6, "대륙 지도", "chart", "party")
+    w.close()
+    top, _, line, (light, gold, _) = STYLES["normal"]
+    w.paste(frame(18, 18, top + (255,), line, gold), 151, 17)        # 안내 끄기
+    for r, c in ((5, INK), (4, gold), (2, INK)):
+        w.d.ellipse([w.at(160 - r, 26 - r), w.at(160 + r, 26 + r)], outline=c, width=2 if r == 4 else 1)
+    w.d.line([w.at(156, 30), w.at(164, 22)], fill=(222, 80, 70, 255), width=2)
+    w.bag()
+    w.rect(4, MAP_Y - 3, 171, MAP_Y + MAP_H + 2, c4(w.dark), INK)     # 지도 액자
+    w.rect(5, MAP_Y - 2, 170, MAP_Y + MAP_H + 1, None, w.mid)
+    for x in (5, 170):
+        for y in (MAP_Y - 2, MAP_Y + MAP_H + 1):
+            w.diamond(x, y, 2)
+    return w
+
+
+def land():
+    """대륙 그림 324x180 (칸의 두 배 크기): 고지도 색, 비탈 그늘, 해안선, 길, 지명 그림"""
+    import numpy as np
+    import yaml
+    res = ROOT / "plugin/src/main/resources"
+    cells = np.asarray(Image.open(res / "continent.png").convert("RGB")).astype(int)
+    ih, iw = MAP_H * 2, MAP_W * 2
+    h, w = cells.shape[:2]
+    ys, xs = (np.arange(ih) + 0.5) * h / ih, (np.arange(iw) + 0.5) * w / iw
+    pick = cells[ys.astype(int)][:, xs.astype(int)]
+    top, zone = pick[..., 0], pick[..., 1]
+    tint = np.array([(58, 104, 140), (226, 206, 150), (150, 178, 92), (104, 142, 70), (84, 122, 86), (236, 238, 236), (176, 214, 230), (150, 144, 132), (96, 84, 84), (206, 96, 44),
+                     (196, 122, 72), (232, 174, 196), (112, 142, 74), (150, 178, 92), (206, 184, 96), (196, 184, 162), (142, 134, 122)], float)
+    out = tint[zone]
+    sea = zone == 0
+    slope = top - np.roll(np.roll(top, 2, 0), 2, 1)
+    out = out * (1 + np.clip(slope, -14, 14) * 0.022 * ~sea)[..., None]
+    out[sea] *= (0.86 + 0.14 * np.clip((top[sea] - 34) / 28, 0, 1))[:, None]
+    near = np.zeros_like(sea)
+    for a, b in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        near |= sea & ~np.roll(sea, (a, b), (0, 1))
+    out[near] = (34, 58, 78)
+    wave = sea & ~near & ((np.arange(ih)[:, None] % 9 == 4) & ((np.arange(iw)[None, :] + np.arange(ih)[:, None] * 5) % 23 < 5))
+    out[wave] = out[wave] * 1.22
+    out = out * 0.9 + np.array((226, 200, 150)) * 0.1                                       # 오래된 종이 빛
+    img = Image.fromarray(np.clip(out, 0, 255).astype("uint8")).convert("RGBA")
+    d = ImageDraw.Draw(img)
+    conf = yaml.safe_load((res / "continent.yml").read_text(encoding="utf-8"))
+    fields = yaml.safe_load((res / "dungeons.yml").read_text(encoding="utf-8"))["fields"]
+    at = lambda x, z: (round((x + w / 2) * iw / w), round((z + h / 2) * ih / h))
+    for road in conf["roads"]:
+        pts = [at(*(q if isinstance(q, list) else (conf["places"][q]["x"], conf["places"][q]["z"]))) for q in road]
+        d.line(pts, fill=(104, 72, 44, 255), width=3, joint="curve")
+        d.line(pts, fill=(240, 216, 160, 255), width=1)
+    for f in fields.values():
+        if f.get("world") == "jh_land":
+            badge(img, *at(f["x"], f["z"]), "field")
+    for p in conf["places"].values():
+        if p["kind"] != "field":
+            badge(img, *at(p["x"], p["z"]), p["kind"])
+    for x in range(iw):                                                                      # 가장자리로 갈수록 어둡게
+        for y in range(ih):
+            e = min(x, y, iw - 1 - x, ih - 1 - y)
+            if e < 10:
+                img.putpixel((x, y), mix((40, 30, 24), img.getpixel((x, y))[:3], 0.45 + e * 0.055) + (255,))
+    # 오른쪽 위 바다의 나침반
+    cx, cy = 26, 26
+    for r, k in ((13, 0), (7, 1)):
+        for i in range(4):
+            a, b = [(0, -1), (1, 0), (0, 1), (-1, 0)][i], [(1, 0), (0, 1), (-1, 0), (0, -1)][i]
+            if k:
+                a, b = (a[0] + b[0], a[1] + b[1]), (b[0] - a[0], b[1] - a[1])
+            shape(img, [(cx + a[0] * r, cy + a[1] * r), (cx + b[0] * 3, cy + b[1] * 3), (cx - b[0] * 3, cy - b[1] * 3)], GOLD_L, (200, 60, 50, 255) if i == 0 and not k else GOLD, GOLD_D)
+    return img
+
+
+BADGE = {"capital": (214, 166, 60), "port": (70, 140, 200), "village": (150, 104, 62), "mine": (130, 130, 140), "lighthouse": (222, 90, 80), "shrine": (232, 130, 176),
+         "field": (190, 58, 50)}
+
+
+def badge(img, x, y, kind):
+    """지명 그림: 마을과 명소는 집·탑, 던전은 보랏빛 문, 사냥터는 교차한 칼"""
+    d = ImageDraw.Draw(img)
+    if kind == "field":
+        for c, n in ((INK, 5), ((240, 236, 226, 255), 2)):
+            for s in (1, -1):
+                d.line([x - 6 * s, y - 6, x + 6 * s, y + 6], fill=c, width=n)
+        for s in (1, -1):
+            d.rectangle([x + 4 * s - 1, y + 3, x + 4 * s + 1, y + 5], fill=BADGE[kind] + (255,))
+        return
+    if kind == "capital":
+        c = c4(BADGE[kind])
+        for a, b, t in ((-11, 6, -10), (-4, 13, -15), (6, 6, -10)):
+            shape(img, [(x + a, y + 8), (x + a, y + t + 4), (x + a + b // 2, y + t - 2), (x + a + b, y + t + 4), (x + a + b, y + 8)], (255, 246, 214, 255), c, (120, 80, 30, 255))
+        d.rectangle([x, y + 2, x + 4, y + 8], fill=INK)
+        return
+    if kind in BADGE:
+        c = c4(BADGE[kind])
+        light, dark = c4(mix(c[:3], (255, 255, 255), 0.5)), c4(mix(c[:3], (0, 0, 0), 0.5))
+        body = 11 if kind in ("lighthouse", "shrine") else 7
+        shape(img, [(x - 5, y + 7), (x - 5, y + 7 - body), (x + 5, y + 7 - body), (x + 5, y + 7)], (255, 255, 255, 255), (236, 224, 200, 255), (150, 130, 104, 255))
+        shape(img, [(x - 8, y + 7 - body), (x, y - 1 - body), (x + 8, y + 7 - body)], light, c, dark)
+        d.rectangle([x - 1, y + 3, x + 1, y + 7], fill=dark)
+        return
+    shape(img, [(x - 7, y + 7), (x - 7, y - 4), (x - 3, y - 9), (x + 3, y - 9), (x + 7, y - 4), (x + 7, y + 7)], (220, 210, 236, 255), (120, 106, 148, 255), (60, 48, 84, 255))
+    d.polygon([(x - 3, y + 7), (x - 3, y - 2), (x, y - 5), (x + 3, y - 2), (x + 3, y + 7)], fill=(30, 14, 48, 255))
+    d.line([x, y - 1, x, y + 5], fill=(190, 110, 255, 255), width=2)
+
+
+def pin(kind):
+    """지도 위 표시 11x11. 가운데 (5, 5) 가 그 자리"""
+    img = Image.new("RGBA", (11, 11), (0, 0, 0, 0))
+    if kind == "goal":
+        d = ImageDraw.Draw(img)
+        for c, n in ((INK, 4), (rgb("#ff5a4a"), 2)):
+            d.ellipse([5 - n - 1, 5 - n - 1, 5 + n + 1, 5 + n + 1], outline=c, width=2 if n == 2 else 1)
+        d.rectangle([5, 5, 5, 5], fill=WH)
+        return img
+    c = rgb("#4ff06a") if kind == "you" else rgb("#5ab4ff")
+    r = 5 if kind == "you" else 3
+    shape(img, [(5 - r, 5), (5, 5 - r), (5 + r, 5), (5, 5 + r)], WH, c, c4(mix(c[:3], (0, 0, 0), 0.45)))
+    return img
 
 
 def cook_bar():
@@ -628,10 +752,10 @@ def main():
         old.unlink()
     providers = []
 
-    def glyph(name, img, chars, y):
+    def glyph(name, img, chars, y, height=None):
         img.save(out / f"{name}.png")
         providers.append({"type": "bitmap", "file": f"jhrpg:font/gui/{name}.png",
-                          "ascent": 6 + 7 - y, "height": img.height, "chars": [chars]})   # 제목 글자는 y 6 에 그려진다
+                          "ascent": 6 + 7 - y, "height": height or img.height, "chars": [chars]})   # 제목 글자는 y 6 에 그려진다
 
     titles = {name: (title, symbol) for name, title, symbol, _ in board.TOPS}
     weapons = weapon_types()
@@ -653,6 +777,15 @@ def main():
     top, body = cook_w.pieces()
     glyph("cook_top", top, chr(COOK_TOP), HEAD_Y)
     glyph("cook_body", body, chr(COOK_BODY), CUT)
+    atlas_w, picture = atlas(), land()
+    top, body = atlas_w.pieces()
+    glyph("map_top", top, chr(MAP_TOP), HEAD_Y)
+    glyph("map_body", body, chr(MAP_BODY), CUT)
+    glyph("map_left", picture.crop((0, 0, MAP_W, MAP_H * 2)), chr(MAP_LEFT), MAP_Y, MAP_H)
+    glyph("map_right", picture.crop((MAP_W, 0, MAP_W * 2, MAP_H * 2)), chr(MAP_RIGHT), MAP_Y, MAP_H)
+    for kind, code in (("you", PIN_YOU), ("party", PIN_PARTY), ("goal", PIN_GOAL)):
+        for n in range(PIN_ROWS):
+            glyph(f"pin_{kind}", pin(kind), chr(code + n), MAP_Y + n * 2 - 5)
     # 부제목에 쓰는 글자. y 6 이 글줄의 윗변이다
     glyph("cook_bar", cook_bar(), chr(BAR), 6)
     glyph("cook_needle", needle(), chr(NEEDLE), 3)
@@ -694,6 +827,13 @@ def main():
                     sheet.alpha_composite(im, (ox + 8 + (ALTAR_COLS[i] if y == 72 else 1 + i) * 18, oy + y))
     (ROOT / "build").mkdir(exist_ok=True)
     sheet.resize((sheet.width * s, sheet.height * s), Image.NEAREST).save(ROOT / "build/gui_preview.png")
+    k = 4
+    view = atlas_w.img.crop((X0 - SIDE, 0, X0 - SIDE + W, atlas_w.img.height))
+    view = view.resize((view.width * k, view.height * k), Image.NEAREST)
+    view.alpha_composite(picture.resize((MAP_W * k, MAP_H * k), Image.NEAREST), ((SIDE + 7) * k, (MAP_Y - HEAD_Y) * k))
+    for kind, x, y in (("you", 60, 50), ("goal", 90, 27), ("party", 70, 44)):
+        view.alpha_composite(pin(kind).resize((11 * k, 11 * k), Image.NEAREST), ((SIDE + 7 + x - 5) * k, (MAP_Y - HEAD_Y + y - 5) * k))
+    view.save(ROOT / "build/map_preview.png")
     print(f"생성 완료: 창 {1 + len(weapons)}종, 권능 아이콘 {len(icons)}개 -> packs/rpg\n미리보기: build/gui_preview.png")
 
 

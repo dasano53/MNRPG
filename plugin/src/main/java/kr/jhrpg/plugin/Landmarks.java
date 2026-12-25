@@ -15,7 +15,7 @@ final class Landmarks {
     record Gate(String id, double x, int y, double z, float yaw, String name) {}
 
     /** 앞면 가운데가 (ox, oz) 이고 (fx, fz) 를 바라보는 자리. u = 앞에서 봐서 옆, v = 안쪽으로 */
-    private record Frame(int ox, int oz, int fx, int fz) {
+    record Frame(int ox, int oz, int fx, int fz) {
         int x(int u, int v) { return ox - fx * v - fz * u; }
         int z(int u, int v) { return oz - fz * v + fx * u; }
         String front() { return name(fx, fz); }
@@ -58,6 +58,14 @@ final class Landmarks {
             }
         }
         l.lamps();
+        for (var s : signs(land)) l.c.take(s.x(), s.z());
+        var details = new Details(land, l.c);
+        for (var p : land.places.values()) {
+            if (p.kind().equals("port")) details.village(p.x(), p.z(), 8, 60, true);
+            else if (p.kind().equals("village")) details.village(p.x(), p.z(), 14, 44, false);
+        }
+        details.fields();
+        details.roads();
         l.c.connect();
         return l.c;
     }
@@ -99,6 +107,18 @@ final class Landmarks {
         c.take(x, z);
     }
 
+    /** 수도의 가로등: 두 팔에 등불을 늘어뜨린다 */
+    private void streetLamp(int x, int y, int z, boolean alongX) {
+        set(x, y, z, "polished_deepslate");
+        set(x, y + 1, z, "deepslate_brick_wall");
+        for (int i = 2; i <= 5; i++) set(x, y + i, z, "dark_oak_fence");
+        for (int e : new int[]{-1, 1}) {
+            set(x + (alongX ? e : 0), y + 5, z + (alongX ? 0 : e), "dark_oak_fence");
+            set(x + (alongX ? e : 0), y + 4, z + (alongX ? 0 : e), "lantern[hanging=true]");
+        }
+        c.take(x, z);
+    }
+
     // ── 집 ──
 
     private boolean free(Frame f, int half, int depth) {
@@ -134,6 +154,7 @@ final class Landmarks {
         for (int i = 0; i < 2; i++) set(f, 0, 0, y + i, k.wood + "_door[half=" + (i == 0 ? "lower" : "upper") + ",facing=" + f.back() + "]");
         for (int e : new int[]{-1, 1}) set(f, e, -1, y + 2, "wall_torch[facing=" + f.front() + "]");
         roof(f, half, -1, depth, eave, k, gable);
+        dress(f, half, depth, floors, y, k, seed);
         // 세간: 층마다 등불 하나, 1층에 살림살이
         for (int s = 0; s < floors; s++) set(f, 0, back / 2, y + s * 4 + 3, "lantern[hanging=true]");
         String[] goods = {"barrel", "crafting_table", "bookshelf", "loom", "composter", "hay_block", "cauldron", "smoker"};
@@ -141,6 +162,36 @@ final class Landmarks {
         if (seed % 2 == 0) for (int i = y; i < eave + half + 2; i++) set(f, half - 1, back + (gable ? 0 : 1), i, "bricks"); // 굴뚝
         if (seed % 4 == 0) set(f, half - 1, back, eave + half + 2, "campfire[lit=true]");
     }
+
+    /** 집 앞의 살림: 문 위 차양, 덧창, 창가 화분, 간판, 담쟁이, 짐 */
+    private void dress(Frame f, int half, int depth, int floors, int y, Look k, int seed) {
+        String shut = k.wood + "_trapdoor[open=true,facing=" + f.front() + "]";
+        for (int u = -1; u <= 1; u++) set(f, u, -1, y + 3, k.roof + "[facing=" + f.back() + "]");
+        for (int u : new int[]{3, 5}) for (int e : new int[]{-1, 1}) if (u <= half) for (int i = 1; i < 3; i++) set(f, e * u, -1, y + i, shut);
+        if (floors > 1) for (int u = -half + 1; u < half; u++) { // 위층 창턱
+            if (Math.abs(u) % 2 != 0 || half > 3 && Math.abs(u) == half / 2 + 1) continue;
+            set(f, u, -1, y + 4, k.wood + "_slab[type=top]");
+            set(f, u, -1, y + 5, "potted_" + POTS[(seed + Math.abs(u)) % POTS.length]);
+        }
+        for (int e : new int[]{-1, 1}) { // 문 양옆
+            int what = (seed / 2 + (e > 0 ? 2 : 0)) % 5;
+            if (what == 0) set(f, e * 2, -1, y, "flowering_azalea_leaves[persistent=true]");
+            else if (what == 1) set(f, e * 2, -1, y, "barrel[facing=up]");
+            else if (what == 2) set(f, e * 2, -1, y, "azalea_leaves[persistent=true]");
+            else if (what == 3) set(f, e * 2, -1, y, "potted_" + POTS[seed % POTS.length]);
+            if (what == 1 && half > 3) set(f, e * 3, -1, y, "composter[level=4]");
+            if (what == 0 && half > 3) set(f, e * 3, -1, y, "azalea_leaves[persistent=true]");
+        }
+        if (seed % 3 == 1) set(f, half, -1, y + 3, k.wood + "_wall_hanging_sign[facing=" + f.right() + "]");
+        else if (seed % 3 == 2) set(f, half, -1, y + 3, BANNERS[seed / 3 % BANNERS.length] + "_wall_banner[facing=" + f.front() + "]");
+        if (seed % 4 == 1) for (int e : new int[]{-1, 1}) for (int v = 0; v < depth; v++) { // 옆벽을 덮은 담쟁이
+            int wx = f.x(e * (half + 1), v), wz = f.z(e * (half + 1), v), grown = (int) (rnd(wx, 77, wz) * (floors * 4 + 1));
+            for (int i = 0; i < grown && i < floors * 4 - 1; i++) set(wx, y + i, wz, "vine[" + (e > 0 ? f.left() : f.right()) + "=true]");
+        }
+    }
+
+    private static final String[] POTS = {"poppy", "allium", "red_tulip", "cornflower", "oxeye_daisy", "pink_tulip", "azure_bluet", "fern"};
+    private static final String[] BANNERS = {"red", "blue", "yellow", "green", "purple"};
 
     private static String axis(String side) { return side.equals("north") || side.equals("south") ? "z" : "x"; }
 
@@ -218,13 +269,17 @@ final class Landmarks {
         canal(cx, cz, y);
         for (int e : new int[]{-1, 1}) for (int t = 58; t < WX - 6; t += 12) for (int s : new int[]{-6, 6}) { // 큰길 가로등과 가로수
             if (t % 24 == 10) {
-                lampIfFree(cx + e * t, y, cz + s);
-                if (t < WZ - 6) lampIfFree(cx + s, y, cz + e * t);
+                lampIfFree(cx + e * t, y, cz + s, true);
+                if (t < WZ - 6) lampIfFree(cx + s, y, cz + e * t, false);
             } else {
-                treeIfFree(cx + e * t, y, cz + s);
-                if (t < WZ - 6) treeIfFree(cx + s, y, cz + e * t);
+                int q = s + Integer.signum(s) * 2; // 길에서 두 칸 물러나야 둘레가 빈다
+                treeIfFree(cx + e * t, y, cz + q);
+                if (t < WZ - 6) treeIfFree(cx + q, y, cz + e * t);
             }
         }
+        var details = new Details(land, c);
+        details.avenue(cx, cz, y, WX, true);
+        details.avenue(cx, cz, y, WZ, false);
         // 집: 가로 6칸 길 사이의 구획마다 앞뒤로 두 줄
         for (int sz : new int[]{-1, 1}) for (int row = 0; row < 3; row++) {
             int near = 14 + row * 33, far = near + 25;
@@ -235,7 +290,7 @@ final class Landmarks {
         }
     }
 
-    private void lampIfFree(int x, int y, int z) { if (!c.taken(x, z)) lamp(x, y, z, "dark_oak_fence"); }
+    private void lampIfFree(int x, int y, int z, boolean alongX) { if (!c.taken(x, z)) streetLamp(x, y, z, alongX); }
 
     private void treeIfFree(int x, int y, int z) {
         for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) if (c.taken(x + a, z + b)) return;
@@ -837,6 +892,36 @@ final class Landmarks {
         for (int i = 16; i < 24; i++) for (int u = -1; u <= 1; u++) set(f, u, 12, y + i, "cracked_stone_bricks");
         for (int e : new int[]{-1, 1}) for (int n = 0; n < 4; n++) for (int t = 0; t < 7; t++) // 문루를 짚은 손가락
             set(f, e * (15 + n * 2), 4 + (t > 3 ? 0 : 3 - t), y + (t > 3 ? 6 - t + 3 : 6 + t / 2), stone("moss", f.x(e * (15 + n * 2), t), t, f.z(e, n)));
+    }
+
+    // ── 이정표 ──
+
+    /** 갈림길 (x, z) 옆에 선 기둥. to 는 가리키는 지명 */
+    record Sign(int x, int y, int z, List<Place> to) {}
+
+    /** 길에서 두 칸 떨어진 가장 가까운 마른 땅에 세운다 */
+    static List<Sign> signs(Continent land) {
+        var out = new ArrayList<Sign>();
+        for (var s : land.signs) {
+            int bx = 0, bz = 0;
+            double best = 1e9;
+            for (int a = -16; a <= 16; a++) for (int b = -16; b <= 16; b++) {
+                int x = s.x() + a, z = s.z() + b;
+                double d = Math.hypot(a, b);
+                if (d >= best || land.zone(x, z) == Continent.Zone.ROAD || land.top(x, z) <= Continent.SEA) continue;
+                boolean near = false, touching = false;
+                for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) if (land.zone(x + i, z + j) == Continent.Zone.ROAD) {
+                    near = true;
+                    touching |= Math.max(Math.abs(i), Math.abs(j)) == 1;
+                }
+                if (!near || touching) continue;
+                best = d;
+                bx = x;
+                bz = z;
+            }
+            if (best < 1e9) out.add(new Sign(bx, land.top(bx, bz) + 1, bz, s.to().stream().map(land.places::get).toList()));
+        }
+        return out;
     }
 
     // ── 길가 등불 ──

@@ -10,7 +10,7 @@
 import json
 from PIL import Image, ImageDraw
 
-from emblems import AMETHYST, CX, CY, EH, EW, INK, IRON, RUBY, SAPPHIRE, SYMBOLS, THEMES, WOOD, at, mix, shape
+from emblems import CX, CY, EH, EW, INK, IRON, RUBY, SYMBOLS, THEMES, at, mix, shape, wings
 from gen_board import HEX, J, ROOT
 
 W, H = 240, 250                 # 화면 크기. 창(176x222)보다 좌우 32, 위로 24 크다
@@ -19,10 +19,8 @@ OX, OY = 32, 24
 HEX |= {
     "뉴": "0000000010001000100010000FFC000000007FFF041004100410041004100410",
     "메": "0000000000123F9220922092209220F220922092209220921F92001200120012",
-    "광": "000000003F840084008400870084048404047FF400000FF81004100410040FF8",
     "마": "0000000000043F84208420842084208720842084208420841F84000400040004",
     "보": "0000000000001004100410041FFC100410040FFC0080008000807FFF00000000",
-    "산": "000000000404040404040A070A04110420840004000410041000100010000FFC",
     "을": "000000000FF81004100410040FF800007FFF000000001FFC00041FF810000FFC",
     "정": "000000003F84040404040A3C0A0411042084000400000FF81004100410040FF8",
 }
@@ -43,15 +41,8 @@ def castle(img):
         d.rectangle([CX + x, CY + 1, CX + x + 1, CY + 4], fill=INK)
 
 
-def mine(img):
-    for x, y, h, c in ((-9, 13, 12, SAPPHIRE), (9, 13, 10, AMETHYST), (0, 14, 16, SAPPHIRE)):
-        shape(img, at([(x - 4, y), (x - 5, y - h + 5), (x, y - h), (x + 5, y - h + 5), (x + 4, y)]), *c)
-    shape(img, at([(-12, 6), (-10, 8), (9, -11), (7, -13)]), *WOOD)
-    shape(img, at([(-6, -15), (3, -17), (11, -13), (15, -5), (14, 3), (10, -4), (4, -9), (-5, -12)]), *IRON)
-
-
 # 이 화면에서만 쓰는 상징. 나머지는 emblems.py 의 SYMBOLS 를 그대로 쓴다
-EXTRA = {"castle": (castle,), "mine": (mine,)}
+EXTRA = {"castle": (castle,)}
 
 
 # ───────────────────────── 타일 ─────────────────────────
@@ -130,6 +121,20 @@ def tile(w, h, symbol, theme, text):
     d.rectangle([0, 0, w - 1, h - 1], outline=INK)
     d.rectangle([1, 1, w - 2, h - 2], outline=line)
     d.line([1, 1, w - 2, 1], fill=mix(DARK, MID, 0.45) + (255,))
+    # 꺾인 금 모서리와, 큰 타일은 이름 줄 위의 작은 보석
+    for sx in (1, -1):
+        for sy in (1, -1):
+            x, y = 2 if sx > 0 else w - 3, 2 if sy > 0 else h - 3
+            d.line([x, y, x + sx * 7, y], fill=MID + (255,))
+            d.line([x, y, x, y + sy * 7], fill=MID + (255,))
+            d.rectangle([min(x, x + sx), min(y, y + sy), max(x, x + sx), max(y, y + sy)], fill=LIGHT + (255,))
+            d.point([(x + sx * 9, y), (x, y + sy * 9)], fill=MID + (255,))
+    if h > CELL:
+        q = h - NAME_H
+        for s in (1, -1):
+            for i in range(4, 34):
+                img.putpixel((cx + s * i, q), mix(MID, DARK, i / 34) + (255,))
+        shape(img, [(cx - 4, q), (cx, q - 4), (cx + 4, q), (cx, q + 4)], *THEMES[theme][0])
     return img
 
 
@@ -138,7 +143,7 @@ def tile(w, h, symbol, theme, text):
 TILES = [
     ("TOWN", 0, 0, 3, 2, "castle", "quest", "마을"),
     ("DUNGEON", 3, 0, 3, 2, "gate", "forge", "던전"),
-    ("MINE", 6, 0, 3, 2, "mine", "job", "광산"),
+    ("MAP", 6, 0, 3, 2, "chart", "party", "지도"),
     ("QUEST", 0, 2, 3, 2, "scroll", "quest", "의뢰"),
     ("ENHANCE", 3, 2, 3, 2, "anvil", "forge", "강화"),
     ("SHOP", 6, 2, 3, 2, "coins", "shop", "상점"),
@@ -152,6 +157,46 @@ TILES = [
 
 
 # ───────────────────────── 틀 ─────────────────────────
+
+def owl(img, x, y):
+    """제목 줄 위에 앉아 메뉴를 내려다보는 공책지기 부엉이. (x, y) 는 발끝 가운데"""
+    d = ImageDraw.Draw(img)
+    brown = ((214, 168, 116, 255), (150, 100, 62, 255), (92, 58, 38, 255))
+    cream = ((255, 246, 224, 255), (238, 214, 172, 255), (190, 150, 104, 255))
+    for s in (1, -1):
+        shape(img, [(x + s * 5, y - 24), (x + s * 13, y - 32), (x + s * 12, y - 20)], *brown)        # 귀깃
+    shape(img, [(x - 13, y - 21), (x - 8, y - 27), (x + 8, y - 27), (x + 13, y - 21), (x + 13, y - 5), (x + 7, y), (x - 7, y), (x - 13, y - 5)], *brown)
+    shape(img, [(x - 7, y - 12), (x + 7, y - 12), (x + 6, y - 2), (x - 6, y - 2)], *cream)
+    for j in range(3):
+        for i in (-3, 0, 3):
+            d.point([(x + i + j % 2, y - 10 + j * 3)], fill=brown[1])
+    for s in (1, -1):
+        ex = x + s * 6
+        d.ellipse([ex - 6, y - 24, ex + 5, y - 13], fill=cream[0], outline=GOLD_RIM)                # 안경
+        d.ellipse([ex - 3, y - 21, ex + 2, y - 16], fill=INK)
+        d.rectangle([ex - 2, y - 20, ex - 1, y - 19], fill=(255, 255, 255, 255))
+        d.line([x + s * 13, y - 14, x + s * 15, y - 6], fill=brown[2], width=2)
+        d.rectangle([x + s * 5 - 2, y - 1, x + s * 5 + 2, y + 1], fill=(236, 170, 70, 255))          # 발
+    shape(img, [(x - 2, y - 16), (x + 2, y - 16), (x, y - 11)], (255, 220, 130, 255), (236, 170, 70, 255), (170, 100, 40, 255))
+
+
+GOLD_RIM = (206, 160, 80, 255)
+
+
+def pennant(img, x, y, color):
+    """창 옆에 늘어뜨린 깃발. (x, y) 는 막대 가운데"""
+    d = ImageDraw.Draw(img)
+    light, mid, dark = color
+    d.rectangle([x - 17, y, x + 17, y + 3], fill=MID + (255,), outline=INK)
+    for s in (1, -1):
+        shape(img, [(x + s * 18, y + 1), (x + s * 21, y - 2), (x + s * 24, y + 1), (x + s * 21, y + 4)], *THEMES["quest"][0])
+    shape(img, [(x - 13, y + 5), (x + 13, y + 5), (x + 13, y + 92), (x, y + 80), (x - 13, y + 92)], light, mid, dark)
+    d.line([x - 10, y + 7, x - 10, y + 84], fill=MID + (255,)); d.line([x + 10, y + 7, x + 10, y + 84], fill=MID + (255,))
+    shape(img, [(x - 7, y + 36), (x, y + 26), (x + 7, y + 36), (x, y + 46)], *THEMES["quest"][0])
+    shape(img, [(x - 3, y + 36), (x, y + 32), (x + 3, y + 36), (x, y + 40)], (255, 255, 255, 255), light, mid)
+    for q in (16, 56, 66):
+        shape(img, [(x - 3, y + q), (x, y + q - 3), (x + 3, y + q), (x, y + q + 3)], *THEMES["quest"][0])
+
 
 def frame():
     """의뢰 창과 같은 갈색 판·금선 틀. 타일 판에서 사방 같은 여백(PAD)을 둔다"""
@@ -167,16 +212,38 @@ def frame():
     for i, c in enumerate((INK, mix(PANEL, MID, 0.22) + (255,), mix(PANEL, MID, 0.12) + (255,), INK, gold, gold)):
         q = EDGE - i
         d.rectangle([ix0 - q, top - q, ix1 + q, bottom + q], fill=PANEL + (255,), outline=c)
+    # 창 옆의 깃발 (틀 뒤에서 나온 받침대에 걸린다)
+    for x, s in ((ix0 - EDGE - 28, 1), (ix1 + EDGE + 28, -1)):
+        d.rectangle([min(x, x + s * 28), top + 31, max(x, x + s * 28), top + 33], fill=DARK + (255,), outline=INK)
+        pennant(img, x, top + 30, ((230, 130, 120, 255), (150, 44, 48, 255), (86, 24, 32, 255)))
     # 제목 줄
     d.rectangle([ix0, top, ix1, gy - PAD - 1], fill=HEADER + (255,))
     d.rectangle([ix0, gy - PAD - 2, ix1, gy - PAD - 1], fill=gold)
     cx, cy = gx + gw // 2, top + (TITLE - 2) // 2
-    label(img, "메뉴", cx, cy - 16, 2)
+    label(img, "메뉴", cx, cy - 19, 2)
     for s in (1, -1):
         e = cx + s * 52
         for i in range(6, 90):
             d.line([e + s * i, cy, e + s * i, cy + 1], fill=mix(MID, HEADER, i / 90) + (255,))
         shape(img, [(e - 5, cy), (e, cy - 5), (e + 5, cy), (e, cy + 5)], *THEMES["quest"][0])
+    # 바깥 모서리의 쇠장식, 윗변 가운데의 문장, 아랫변 보석
+    ox0, ox1, oy0, oy1 = ix0 - EDGE, ix1 + EDGE, top - EDGE, bottom + EDGE
+    plate = mix(DARK, MID, 0.35) + (255,)
+    for x, sx in ((ox0, 1), (ox1, -1)):
+        for y, sy in ((oy0, 1), (oy1, -1)):
+            for a, b in ((30, 7), (7, 30)):
+                d.rectangle([min(x, x + sx * a), min(y, y + sy * b), max(x, x + sx * a), max(y, y + sy * b)], fill=plate, outline=INK)
+            d.line([x + sx, y + sy, x + sx * 29, y + sy], fill=LIGHT + (255,))
+            d.line([x + sx, y + sy, x + sx, y + sy * 29], fill=LIGHT + (255,))
+            for a, b in ((18, 4), (25, 4), (4, 18), (4, 25)):
+                d.rectangle([min(x + sx * a, x + sx * a + 1), min(y + sy * b, y + sy * b + 1), max(x + sx * a, x + sx * a + 1), max(y + sy * b, y + sy * b + 1)], fill=LIGHT + (255,))
+            c = (x + sx * 8, y + sy * 8)
+            shape(img, [(c[0] - 7, c[1]), (c[0], c[1] - 7), (c[0] + 7, c[1]), (c[0], c[1] + 7)], *THEMES["quest"][0])
+            shape(img, [(c[0] - 3, c[1]), (c[0], c[1] - 3), (c[0] + 3, c[1]), (c[0], c[1] + 3)], (255, 220, 220, 255), (214, 70, 70, 255), (130, 30, 40, 255))
+    wings(img, cx, top - EDGE + 1, *THEMES["quest"][0], 5)
+    wings(img, cx, bottom + EDGE - 5, *THEMES["quest"][0], 4)
+    wings(img, cx, gy - PAD - 2, *THEMES["quest"][0], 3)
+    owl(img, ix1 - 44, top - EDGE + 13)
     # 메뉴와 인벤토리 사이
     y = (gy + gh + (OY + 138) * 2) // 2
     for i in range(gw // 2):

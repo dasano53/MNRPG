@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-from emblems import EW, THEMES, emblem, mix, shape
+from emblems import EW, THEMES, emblem, mix, shape, wings
 from gen_widgets import CLEAR, OUTLINE
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -169,6 +169,36 @@ def deco_corner(img, y, down, theme, inset=INSET):
             d.rectangle([x + a - 1, y + s * (h // 2) - 1, x + a, y + s * (h // 2)], fill=light)
 
 
+def cap(img, y, down, theme, inset):
+    """틀의 바깥 모서리에 덧댄 쇠장식: ㄱ자 판, 못, 보석"""
+    d = ImageDraw.Draw(img)
+    light, mid, dark = THEMES[theme][0]
+    s = 1 if down else -1
+    plate = mix(dark, mid, 0.35)[:3] + (255,)
+    for box in ((inset, y, inset + 22, y + s * 5), (inset, y, inset + 5, y + s * (22 if down else 14))):
+        x0, a, x1, b = box
+        d.rectangle([x0, min(a, b), x1, max(a, b)], fill=plate, outline=OUTLINE)
+    d.line([inset + 1, y + s, inset + 21, y + s], fill=light if down else mid)
+    d.line([inset + 1, y + s, inset + 1, y + s * (21 if down else 13)], fill=light)
+    for a, b in ((14, 3), (19, 3), (3, 12)) + (((3, 18),) if down else ()):
+        d.point([(inset + a, y + s * b)], fill=light)
+    c = (inset + 6, y + s * 6)
+    shape(img, [(c[0] - 5, c[1]), (c[0], c[1] - 5), (c[0] + 5, c[1]), (c[0], c[1] + 5)], light, mid, dark)
+    d.rectangle([c[0] - 1, c[1] - 1, c[0], c[1]], fill=(255, 255, 255, 255))
+
+
+def filigree(img, x, y, flip, theme):
+    """제목 양옆의 덩굴 무늬"""
+    d = ImageDraw.Draw(img)
+    light, mid, dark = THEMES[theme][0]
+    for i, (cx, cy, r) in enumerate(((0, -3, 3), (9, 3, 3), (18, -3, 2))):
+        a = (90, 360) if i % 2 == 0 else (0, 270)
+        px = x + flip * cx
+        d.arc([px - r, y + cy - r, px + r, y + cy + r], *a, fill=(light, mid, dark)[i])
+    for n in (4, 13, 22):
+        d.point([(x + flip * n, y - 1), (x + flip * n, y)], fill=light)
+
+
 def title_text(img, text, cy, tone):
     adv = [8 if c == " " else 17 for c in text]
     x, y = CX - sum(adv) // 2, cy - 8
@@ -203,13 +233,21 @@ def head(img, f, title, theme, inset=INSET):
     d.line([inset + 6, y1 + 1, HALF, y1 + 1], fill=OUTLINE)
     d.line([inset + 5, y1 + 2, HALF, y1 + 2], fill=lines[4])
     d.line([inset + 6, y1 + 3, HALF, y1 + 3], fill=OUTLINE)
+    for y in range(y0, y0 + 9):                       # 제목 띠 위쪽의 은은한 빛
+        d.line([inset + 6, y, HALF, y], fill=mix(mix(header, mid_c, 0.2), header, (y - y0) / 9)[:3] + (250,))
+    for x in range(inset + 12, HALF, 8):              # 띠 아래의 구슬 선
+        d.point([(x, y1 - 1)], fill=mix(header, mid_c, 0.55)[:3] + (255,))
     mid = (y0 + y1) // 2
     end = CX - len(title) * 8 - 18
     for x in range(max(end - 70, inset + 8), end):
         img.putpixel((x, mid), mix(header, mid_c, (x - end + 70) / 70) + (255,))
     shape(img, [(end, mid), (end + 3, mid - 3), (end + 6, mid), (end + 3, mid + 3)], light, mid_c, dark)
+    if end - inset > 62:
+        filigree(img, end - 14, mid, -1, theme)
     deco_corner(img, y1 + 8, True, theme, inset)
+    cap(img, f, True, theme, inset)
     mirror(img)
+    wings(img, CX, y1 + 2, light, mid_c, dark)
     title_text(img, title, mid, mix(light, mid_c, 0.35)[:3])
 
 
@@ -239,9 +277,9 @@ def bottom_piece(theme, inset=INSET):
     for i, c in enumerate(frame_lines(theme)):
         d.line([inset + i, e - i, HALF, e - i], fill=c)
     deco_corner(img, e - 8, False, theme, inset)
+    cap(img, e, False, theme, inset)
     mirror(img)
-    y = e - 4
-    shape(img, [(CX - 5, y), (CX, y - 4), (CX + 5, y), (CX, y + 4)], light, mid, dark)
+    wings(img, CX, e - 7, light, mid, dark, 3)
     return img
 
 

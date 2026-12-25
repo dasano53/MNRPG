@@ -213,6 +213,12 @@ public final class Dungeons implements Listener, TabExecutor {
         return run == null || run.boss == null || !run.boss.is(e) ? 1 : run.boss.toughness();
     }
 
+    /** 들어가 있는 던전 이름. 밖이면 null */
+    String nameOf(Player p) {
+        var run = byPlayer.get(p.getUniqueId());
+        return run == null ? null : run.def.name();
+    }
+
     boolean inside(Player p) { return byPlayer.containsKey(p.getUniqueId()); }
 
     /** 판에서 뺀다. teleport 면 들어오기 전 자리로 돌려보낸다. */
@@ -460,6 +466,7 @@ public final class Dungeons implements Listener, TabExecutor {
             w.setGameRule(GameRules.ADVANCE_TIME, false);
             w.setGameRule(GameRules.ADVANCE_WEATHER, false);
             w.setGameRule(GameRules.MOB_GRIEFING, false);
+            w.setGameRule(GameRules.LOCATOR_BAR, false);
             w.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
             w.setTime(18000);
             w.setStorm(false);

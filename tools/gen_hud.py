@@ -14,6 +14,8 @@ import math
 from pathlib import Path
 from PIL import Image, ImageDraw
 
+from emblems import mix, shape
+
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "packs/rpg/assets"
 J = PACK / "jhrpg"
@@ -105,9 +107,10 @@ SLOT_DIM = 0xE044     # 쿨타임 어둡게 덮개
 ICON_BASE = 0xE050    # 스킬 종류 아이콘
 ICONS = ["DASH", "SLAM", "FLURRY", "VOLLEY", "HEAL", "LEAP", "GUARD", "JUDGMENT", "FISSURE", "SWORDFALL", "BOLT", "FIELD"]  # RpgConfig.SkillType 순서
 BANNER = 0xE060       # 상단 알림 틀
+COIN, BOWL, GEM = 0xE061, 0xE062, 0xE063   # 골드, 음식 효과, 레벨 보석
 SPACE = {0xF800 + i: -(1 << i) for i in range(10)} | {0xF810 + i: (1 << i) for i in range(10)}
 
-BAR_W, BAR_H = 80, 9
+BAR_W, BAR_H = 92, 13       # 한쪽 끝 13칸은 심장/물방울 메달
 SLOT = 22
 # 색은 창 그림(emblems.py)의 갈색 판·금테와 맞춘다
 FRAME_DARK = (29, 23, 20, 240)
@@ -133,7 +136,7 @@ def tiny_text(img, x, y, text, color):
         x += 4
 
 
-def bar(fill, base, glow):
+def trough(BAR_W, BAR_H, fill, base, glow):
     """체력/마나 막대: 금테 + 어두운 바탕 + fill/20 만큼 채움 (아래쪽은 어둡게, 네 칸마다 눈금)"""
     img = Image.new("RGBA", (BAR_W, BAR_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -154,6 +157,93 @@ def bar(fill, base, glow):
     return img
 
 
+HEART = ["0110110", "1211111", "1211111", "1111111", "0111110", "0011100", "0001000"]
+DROP = ["0001000", "0001000", "0011100", "0121110", "1211111", "1111111", "0111110"]
+
+
+def sprite(img, rows, x, y, colors):
+    for j, row in enumerate(rows):
+        for i, bit in enumerate(row):
+            if bit != "0":
+                img.putpixel((x + i, y + j), colors[int(bit) - 1])
+
+
+def framed(fill, base, glow, rows, left):
+    """메달이 달린 막대. left 면 메달이 왼쪽(체력), 아니면 오른쪽(마나)"""
+    w = BAR_W - 10
+    img = Image.new("RGBA", (BAR_W, BAR_H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    x0 = 10 if left else 0
+    img.paste(trough(w, 9, fill, base, glow), (x0, 2))
+    tip = BAR_W - 1 if left else 0                    # 메달 반대쪽 끝의 뾰족한 금장식
+    s = -1 if left else 1
+    shape(img, [(tip, 6), (tip + s * 4, 2), (tip + s * 5, 6), (tip + s * 4, 10)], GOLD_L, GOLD, GOLD_D)
+    for k in (0.25, 0.5, 0.75):                       # 위아래의 금 징
+        x = x0 + round(w * k)
+        d.point([(x, 1), (x, 11)], fill=GOLD_L)
+        d.line([x - 1, 2, x + 1, 2], fill=GOLD_L)
+    m = 0 if left else BAR_W - 13
+    d.ellipse([m, 0, m + 12, 12], fill=INK, outline=GOLD_D)
+    d.arc([m, 0, m + 12, 12], 160, 300, fill=GOLD_L)
+    d.arc([m, 0, m + 12, 12], 300, 20, fill=GOLD)
+    sprite(img, rows, m + 3, 3, [base, glow])
+    return img
+
+
+def gem():
+    """레벨 숫자가 놓이는 마름모 보석 틀 23x22"""
+    img = Image.new("RGBA", (23, 22), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for r, c in ((10, INK), (9, GOLD_D), (8, GOLD), (7, INK)):
+        d.polygon([(11 - r - 1, 11), (11, 11 - r), (11 + r + 1, 11), (11, 11 + r)], fill=c)
+    for y in range(6, 17):
+        k = 6 - abs(y - 11)
+        d.line([11 - k, y, 11 + k, y], fill=mix((92, 60, 150), (34, 22, 62), (y - 6) / 10) + (255,))
+    d.line([2, 10, 10, 2], fill=GOLD_L)
+    for x, y in ((11, 1), (11, 21), (0, 11), (22, 11)):   # 네 꼭짓점의 구슬
+        d.rectangle([max(0, x - 1), max(0, y - 1), min(22, x + 1), min(21, y + 1)], fill=GOLD, outline=None)
+        img.putpixel((x, y), GOLD_L)
+    return img
+
+
+def coin():
+    img = Image.new("RGBA", (9, 9), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([0, 0, 8, 8], fill=GOLD, outline=GOLD_D)
+    d.arc([1, 1, 7, 7], 150, 300, fill=GOLD_L)
+    d.rectangle([4, 3, 4, 5], fill=GOLD_D)
+    return img
+
+
+def bowl():
+    img = Image.new("RGBA", (9, 9), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.line([3, 0, 3, 1], fill=(230, 230, 230, 255)); d.line([5, 1, 5, 2], fill=(230, 230, 230, 255))
+    d.rectangle([0, 4, 8, 4], fill=(140, 210, 110, 255))
+    d.polygon([(0, 5), (8, 5), (6, 8), (2, 8)], fill=(150, 96, 56, 255))
+    d.line([1, 5, 3, 7], fill=(200, 140, 90, 255))
+    return img
+
+
+def exp_bars():
+    """기본 경험치 막대 자리(182x5)의 금테 막대"""
+    back = Image.new("RGBA", (182, 5), (0, 0, 0, 0))
+    d = ImageDraw.Draw(back)
+    d.rectangle([0, 0, 181, 4], fill=(20, 16, 14, 255), outline=GOLD_D)
+    d.line([2, 0, 179, 0], fill=GOLD)
+    full = back.copy()
+    d2 = ImageDraw.Draw(full)
+    for y, c in ((1, (206, 246, 140, 255)), (2, (124, 206, 72, 255)), (3, (70, 146, 48, 255))):
+        d2.line([1, y, 180, y], fill=c)
+    for img in (back, full):
+        q = ImageDraw.Draw(img)
+        for x in range(18, 181, 18):
+            q.line([x, 1, x, 3], fill=(20, 16, 14, 255))
+        for x in (0, 181):
+            q.line([x, 1, x, 3], fill=GOLD_L)
+    return back, full
+
+
 def slot_frame(label):
     img = Image.new("RGBA", (SLOT, SLOT), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -165,6 +255,10 @@ def slot_frame(label):
             d.line([sx, sy, sx + ix * 4, sy], fill=GOLD)
             d.line([sx, sy, sx, sy + iy * 4], fill=GOLD)
             img.putpixel((sx, sy), GOLD_L)
+    d.polygon([(SLOT // 2 - 3, 0), (SLOT // 2, 0), (SLOT // 2 + 2, 0), (SLOT // 2, 2), (SLOT // 2 - 1, 2)], fill=GOLD_L)   # 윗변 가운데 보석
+    d.line([5, SLOT - 1, SLOT - 6, SLOT - 1], fill=GOLD)
+    for y in range(2, SLOT - 2):                      # 칸 안쪽 위의 옅은 빛
+        d.line([2, y, SLOT - 3, y], fill=mix((58, 46, 40), FRAME_DARK[:3], min(1, y / 12)) + (240,))
     # 왼쪽 아래 키 표시
     d.rectangle([1, SLOT - 8, 3 + 4 * len(label), SLOT - 2], fill=INK)
     tiny_text(img, 2, SLOT - 7, label, GOLD)
@@ -242,7 +336,18 @@ def banner():
     # 가운데 위아래 마름모 장식
     for cx, cy in [(w // 2, 2), (w // 2, h - 3)]:
         d.polygon([(cx - 4, cy), (cx, cy - 2), (cx + 4, cy), (cx, cy + 2)], fill=GOLD)
+        for s in (1, -1):                             # 마름모 양옆의 깃과 구슬
+            d.line([cx + s * 6, cy, cx + s * 16, cy], fill=GOLD_L)
+            d.line([cx + s * 7, cy + (1 if cy < h // 2 else -1), cx + s * 12, cy + (1 if cy < h // 2 else -1)], fill=GOLD)
+            d.point([(cx + s * 19, cy), (cx + s * 22, cy)], fill=GOLD_L)
+    for s, x in ((1, 24), (-1, w - 25)):              # 양 끝의 말린 장식
+        d.arc([x - 4, 5, x + 4, 13], *((90, 360) if s > 0 else (180, 90)), fill=GOLD)
+        d.arc([x - 2 + s * 8, 9, x + 2 + s * 8, 13], 0, 359, fill=GOLD_D)
+        d.polygon([(x - s * 8, 11), (x - s * 5, 8), (x - s * 2, 11), (x - s * 5, 14)], fill=GOLD_L)
     return img
+
+
+RED, BLUE = ((196, 48, 58, 255), (255, 120, 120, 255)), ((52, 110, 220, 255), (130, 180, 255, 255))
 
 
 def main():
@@ -261,14 +366,19 @@ def main():
         return img
 
     for i in range(21):
-        glyph(bar(i, (196, 48, 58, 255), (255, 120, 120, 255)), f"hp_{i}", HP_BASE + i, 8)
-        glyph(bar(i, (52, 110, 220, 255), (130, 180, 255, 255)), f"mp_{i}", MP_BASE + i, 8)
+        glyph(framed(i, *RED, HEART, True), f"hp_{i}", HP_BASE + i, 10)
+        glyph(framed(i, *BLUE, DROP, False), f"mp_{i}", MP_BASE + i, 10)
     for i, label in enumerate(["F", "^F", "Q", "^Q"]):
         previews.append(glyph(slot_frame(label), f"slot_{i}", SLOT_BASE + i, 15))
     glyph(slot_dim(), "slot_dim", SLOT_DIM, 15)
     for i, kind in enumerate(ICONS):
         previews.append(glyph(icon(kind), f"icon_{kind.lower()}", ICON_BASE + i, 12))
     previews.append(glyph(banner(), "banner", BANNER, -4))
+    glyph(coin(), "coin", COIN, 8)
+    glyph(bowl(), "bowl", BOWL, 8)
+    glyph(gem(), "gem", GEM, 15)
+    for img, n in zip(exp_bars(), ("background", "progress")):
+        save(img, PACK / f"minecraft/textures/gui/sprites/hud/experience_bar_{n}.png")
     providers.append({"type": "space", "advances": {chr(k): v for k, v in SPACE.items()}})
     write_json(J / "font/hud.json", {"providers": providers})
 
@@ -277,21 +387,21 @@ def main():
     for n in ("white_background", "white_progress"):
         save(clear, PACK / f"minecraft/textures/gui/sprites/boss_bar/{n}.png")
 
-    # 미리보기
-    sheet = Image.new("RGBA", (720, 200), (90, 110, 80, 255))
+    # 미리보기: 실제 액션바 배치 그대로 (세 배)
+    row = Image.new("RGBA", (400, 60), (90, 110, 80, 255))
     x = 8
-    for img in previews:
-        big = img.resize((img.width * 2, img.height * 2), Image.NEAREST)
-        if x + big.width > 712:
-            break
-        sheet.alpha_composite(big, (x, 8))
-        x += big.width + 8
-    sheet.alpha_composite(bar(14, (196, 48, 58, 255), (255, 120, 120, 255)).resize((160, 18), Image.NEAREST), (8, 150))
-    sheet.alpha_composite(bar(9, (52, 110, 220, 255), (130, 180, 255, 255)).resize((160, 18), Image.NEAREST), (180, 150))
-    sheet.alpha_composite(banner().resize((520, 44), Image.NEAREST), (180, 90))
+    for img, up in [(gem(), 15), (framed(14, *RED, HEART, True), 10)] + [(slot_frame(k), 15) for k in ("F", "^F", "Q", "^Q")] + [(framed(9, *BLUE, DROP, False), 10), (coin(), 8), (bowl(), 8)]:
+        row.alpha_composite(img, (x, 20 - up))
+        x += img.width + 3
+    for y, k in ((36, 0), (36, 1)):
+        part = exp_bars()[k]
+        row.alpha_composite(part if k == 0 else part.crop((0, 0, 110, 5)), (100, y))
+    big = Image.new("RGBA", (1200, 260), (90, 110, 80, 255))
+    big.alpha_composite(row.resize((1200, 180), Image.NEAREST))
+    big.alpha_composite(banner().resize((720, 66), Image.NEAREST), (240, 180))
     out = ROOT / "build/hud_preview.png"
     out.parent.mkdir(exist_ok=True)
-    sheet.save(out)
+    big.save(out)
     print(f"생성 완료: 이펙트 2종, HUD 글리프 {len(providers) - 1}개 -> packs/rpg\n미리보기: {out.relative_to(ROOT)}")
 
 

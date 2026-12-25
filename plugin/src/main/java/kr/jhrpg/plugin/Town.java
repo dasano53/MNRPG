@@ -251,7 +251,7 @@ public final class Town implements Listener {
         for (int i = 0; i < n; i++) {
             var def = c.npcs().get(i);
             double a = Math.PI / 2 + i * 2 * Math.PI / n; // 남쪽부터 둘러 선다
-            var ring = center.clone().add(Math.cos(a) * (c.radius() - 4), 0, Math.sin(a) * (c.radius() - 4));
+            var ring = center.clone().add(Math.cos(a) * (c.radius() - 5), 0, Math.sin(a) * (c.radius() - 5));
             ring.setDirection(center.toVector().subtract(ring.toVector())); // 광장 가운데를 본다
             var at = stands.getOrDefault(def.role(), ring);
             npc(at, def);
