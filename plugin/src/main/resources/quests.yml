@@ -213,7 +213,7 @@ quests:
     min-level: 25
     rewards:
       gold: 8000
-      exp: 8000
+      exp: 6000
       drops:
         - {item: skill_card, grade: LEGENDARY, chance: 1}
   moon_shrine:
@@ -225,7 +225,7 @@ quests:
     requires: [night_lanterns]
     rewards:
       gold: 12000
-      exp: 12000
+      exp: 6000
       drops:
         - {item: core, id: frost_crown, chance: 1}
         - {item: core, id: ember_heart, chance: 1}
@@ -240,7 +240,7 @@ quests:
     min-level: 27
     rewards:
       gold: 10000
-      exp: 14000
+      exp: 6000
       drops:
         - {item: protect_scroll, amount: 8, chance: 1}
   wreck_tide:
@@ -252,7 +252,7 @@ quests:
     requires: [drowned_crew]
     rewards:
       gold: 16000
-      exp: 16000
+      exp: 8000
       drops:
         - {item: core, id: lord, amount: 8, chance: 1}
         - {item: skill_card, grade: LEGENDARY, chance: 1}
@@ -266,7 +266,7 @@ quests:
     min-level: 30
     rewards:
       gold: 14000
-      exp: 22000
+      exp: 9000
       drops:
         - {item: core, id: frost_crown, chance: 1}
         - {item: protect_scroll, amount: 8, chance: 1}
@@ -280,7 +280,7 @@ quests:
     min-level: 33
     rewards:
       gold: 18000
-      exp: 30000
+      exp: 11000
       drops:
         - {item: core, id: ember_heart, chance: 1}
         - {item: core, id: stone_heart, chance: 1}
@@ -295,7 +295,7 @@ quests:
     min-level: 37
     rewards:
       gold: 22000
-      exp: 40000
+      exp: 13000
       drops:
         - {item: core, id: refine_stone, amount: 5, chance: 1}
         - {item: protect_scroll, amount: 10, chance: 1}
@@ -308,7 +308,7 @@ quests:
     requires: [red_scales]
     rewards:
       gold: 26000
-      exp: 36000
+      exp: 14000
       drops:
         - {item: core, id: engrave_stone, chance: 1}
         - {item: skill_card, grade: LEGENDARY, chance: 1}
@@ -322,7 +322,7 @@ quests:
     min-level: 40
     rewards:
       gold: 28000
-      exp: 60000
+      exp: 17000
       drops:
         - {item: core, id: frost_crown, chance: 1}
         - {item: core, id: ember_heart, chance: 1}
@@ -337,7 +337,7 @@ quests:
     min-level: 43
     rewards:
       gold: 32000
-      exp: 80000
+      exp: 20000
       drops:
         - {item: core, id: refine_stone, amount: 6, chance: 1}
         - {item: core, id: engrave_stone, chance: 1}
@@ -351,7 +351,7 @@ quests:
     min-level: 46
     rewards:
       gold: 38000
-      exp: 100000
+      exp: 24000
       drops:
         - {item: core, id: lord, amount: 10, chance: 1}
         - {item: skill_card, grade: LEGENDARY, chance: 1}
@@ -364,7 +364,7 @@ quests:
     requires: [dragon_faith]
     rewards:
       gold: 60000
-      exp: 120000
+      exp: 40000
       drops:
         - {item: core, id: dragon_heart, amount: 2, chance: 1}
         - {item: core, id: engrave_stone, amount: 2, chance: 1}
