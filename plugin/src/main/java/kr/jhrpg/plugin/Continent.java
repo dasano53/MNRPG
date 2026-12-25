@@ -129,12 +129,28 @@ final class Continent extends ChunkGenerator implements Listener {
         var pdc = world.getPersistentDataContainer();
         var have = new LinkedHashSet<>(List.of(pdc.getOrDefault(key, PersistentDataType.STRING, before).split(" ")));
         for (var g : Landmarks.gates(this)) {
-            if (have.add(g.id())) plugin.town().spawnGuide(new Location(world, g.x() + 0.5, g.y(), g.z() + 0.5, g.yaw(), 0), g.name());
+            if (!have.add(g.id())) continue;
+            raise(world, places.get(g.id()));
+            plugin.town().spawnGuide(new Location(world, g.x() + 0.5, g.y(), g.z() + 0.5, g.yaw(), 0), g.name());
         }
         for (var f : ferries.values()) {
             if (have.add(f.id())) plugin.town().spawnFerryman(dock(world, f), f.name());
         }
         pdc.set(key, PersistentDataType.STRING, String.join(" ", have).trim());
+    }
+
+    /** 이미 만들어진 청크에 나중에 늘어난 던전 입구를 세운다. 아직 없는 청크는 만들어질 때 함께 그려진다 */
+    private void raise(World world, Place p) {
+        int r = p.flat() + 8;
+        for (int cx = p.x() - r >> 4; cx <= p.x() + r >> 4; cx++) for (int cz = p.z() - r >> 4; cz <= p.z() + r >> 4; cz++) {
+            if (!world.isChunkGenerated(cx, cz)) continue;
+            var chunk = world.getChunkAt(cx, cz);
+            for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) {
+                int x = cx * 16 + i, z = cz * 16 + j;
+                if (canvas().taken(x, z)) for (int y = top(x, z) + 1; !chunk.getBlock(i, y, j).isEmpty(); y++) chunk.getBlock(i, y, j).setType(Material.AIR, false); // 자라던 선인장과 덤불
+            }
+            canvas().copy(cx, cz, (i, y, j, d) -> chunk.getBlock(i, y, j).setBlockData(d, false));
+        }
     }
 
     private Location dock(World world, Ferry f) {

@@ -1,7 +1,7 @@
 # 정현공책RPG 던전·사냥터 설정. 서버에서 /rpg reload 로 다시 읽는다.
 #
 # 진행: /던전 입장 <id>  →  카운트다운  →  웨이브를 모두 처치  →  보스  →  보상 후 귀환
-#       보스를 잡으면 던전 테마(theme: ash | frost | ember | moss | moon)에 맞는 상자가 내려오고, 저마다 우클릭해서 자기 보상을 받는다.
+#       보스를 잡으면 던전 테마(theme: ash | frost | ember | moss | moon | tide | sun)에 맞는 상자가 내려오고, 저마다 우클릭해서 자기 보상을 받는다.
 # raid: true 인 던전은 토벌: 파티가 아니어도 누구나 합류하고, 사람이 많을수록 보스가 튼튼해진다.
 # 던전 월드(jh_dungeon)는 처음 쓸 때 자동으로 만들고 경기장도 자동으로 짓는다.
 
@@ -199,6 +199,35 @@ dungeons:
         - {item: gear, id: lord_earring, chance: 0.18}
         - {item: gear, id: heart_pendant, chance: 0.2}
 
+  sun_tomb:
+    name: 해무덤 신전
+    min-level: 37
+    arena-x: 2200
+    arena-radius: 24
+    theme: sun
+    countdown: 5
+    waves:
+      - [[scale_spear, 4]]
+      - [[scale_spear, 2], [sun_scorpion, 3]]
+      - [[mask_guard, 3], [scale_spear, 2]]
+    boss: sun_serpent
+    rewards:
+      gold: 10000
+      exp: 13000
+      drops:
+        - {item: core, id: refine_stone, amount: 3, chance: 1}
+        - {item: core, id: engrave_stone, amount: 1, chance: 0.25}
+        - {item: core, id: lord, amount: 6, chance: 1}
+        - {item: core, id: frost_crown, chance: 0.4}
+        - {item: core, id: ember_heart, chance: 0.4}
+        - {item: core, id: stone_heart, chance: 0.4}
+        - {item: protect_scroll, amount: 6, chance: 1}
+        - {item: skill_card, grade: EPIC, chance: 0.7}
+        - {item: skill_card, grade: LEGENDARY, chance: 0.35}
+        - {item: gear, id: lord_ring, chance: 0.15}
+        - {item: gear, id: lord_earring, chance: 0.15}
+        - {item: gear, id: heart_pendant, chance: 0.15}
+
 # 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
 # spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
 # drops 는 처치할 때마다 굴린다 (던전 drops 와 같은 형식)
@@ -368,6 +397,46 @@ fields:
       - {item: skill_card, grade: LEGENDARY, chance: 0.008}
       - {item: gear, id: lord_earring, chance: 0.006}
       - {item: gear, id: heart_pendant, chance: 0.003}
+
+  dry_river:
+    name: 마른 강바닥
+    world: jh_land
+    x: -748
+    z: 508
+    radius: 24
+    level: 37
+    max-mobs: 10
+    respawn: 4
+    spawns:
+      - [scale_spear, 3]
+      - [sun_scorpion, 1]
+    drops:
+      - {item: protect_scroll, chance: 0.11}
+      - {item: core, id: refine_stone, chance: 0.05}
+      - {item: core, id: lord, chance: 0.1}
+      - {item: skill_card, grade: EPIC, chance: 0.045}
+      - {item: skill_card, grade: LEGENDARY, chance: 0.01}
+      - {item: gear, id: lord_ring, chance: 0.006}
+  serpent_pass:
+    name: 뱀허리 골짜기
+    world: jh_land
+    x: -915
+    z: 300
+    radius: 24
+    level: 41
+    max-mobs: 10
+    respawn: 4
+    spawns:
+      - [sun_scorpion, 2]
+      - [mask_guard, 2]
+    drops:
+      - {item: protect_scroll, chance: 0.12}
+      - {item: core, id: refine_stone, chance: 0.06}
+      - {item: core, id: lord, chance: 0.12}
+      - {item: core, id: engrave_stone, chance: 0.002}
+      - {item: skill_card, grade: EPIC, chance: 0.05}
+      - {item: skill_card, grade: LEGENDARY, chance: 0.012}
+      - {item: gear, id: heart_pendant, chance: 0.005}
 
 # 도감 (/도감): 일반 몬스터는 kills 마리, 보스는 boss-kills 번 처치하면 완성.
 # 완성한 항목마다 bonus 만큼 영구 능력치 (hp: 최대 체력 +, attack: 평타 % 증가)
@@ -589,6 +658,54 @@ mobs:
       slam: {radius: 8.5, windup: 1.3, damage: 32}
       phase2: {model: jhboss_hermit2, at: 0.5, text: "의 난파선이 갈라지며 심해의 빛이 쏟아집니다!"}
       summon: {mob: drowned_sailor, count: 2}
+
+  # ── 붉은 협곡 해무덤 ── (모델: tools/gen_canyon.py)
+  scale_spear:
+    name: 붉은비늘 창병
+    type: HUSK
+    hp: 760
+    damage: 22
+    speed: 0.27
+    model: jhmob_scale
+    slash: "#ffc44a"
+  sun_scorpion:
+    name: 해그늘 전갈
+    type: SPIDER
+    hp: 840
+    damage: 24
+    speed: 0.28
+    model: jhmob_scorpion
+    slash: "#ff9a3c"
+  mask_guard:
+    name: 황금가면 근위병
+    type: WITHER_SKELETON
+    hp: 1000
+    damage: 27
+    speed: 0.24
+    model: jhmob_mask
+    slash: "#ffe07a"
+  sun_serpent:
+    name: 해무리 뱀왕 사르한
+    type: IRON_GOLEM
+    hp: 7200
+    damage: 25
+    speed: 0.2
+    scale: 1.9
+    model: jhboss_serpent
+    # 독니 내쏘기 → 꼬리 휩쓸기 → 해의 눈 → 해 기둥 → 들이받기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_canyon.py 의 HIT)
+    # gaze: 번쩍이는 순간 보스를 보고 있으면 맞는다. 등을 돌려 피한다
+    boss:
+      fx: sun
+      hp-per-player: 0.6
+      pattern-interval: 3
+      patterns: [fissure, ring, gaze, swords, slam]
+      fissure: {length: 21, width: 2.2, windup: 1.1, damage: 33}
+      ring: {radius: 13, windup: 1.3, damage: 33}
+      gaze: {windup: 2.2, damage: 40}
+      swords: {count: 5, radius: 3, windup: 1.5, damage: 31}
+      slam: {radius: 7.5, windup: 1.2, damage: 37}
+      phase2: {model: jhboss_serpent2, at: 0.5, text: "의 해가 검게 물들며 일식이 시작됩니다!"}
+      summon: {mob: scale_spear, count: 2}
 
   # ── 사냥터 몬스터 ──
   thorn_spider:

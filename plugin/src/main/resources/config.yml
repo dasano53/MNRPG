@@ -3,7 +3,7 @@
 # 서버 전체 레벨 상한. 레이드를 처음 깨면 올라가는 구조 (/rpg cap <레벨>)
 level-cap: 20
 # 이 토벌을 서버에서 누군가 처음 깨면 상한이 올라간다 (던전 id: 새 상한). 진행은 progress.yml 에 남는다
-level-cap-raids: {colossus_garden: 30, wreck_tide: 40}
+level-cap-raids: {colossus_garden: 30, wreck_tide: 40, sun_tomb: 50}
 
 leveling:
   base: 100       # 다음 레벨 필요 경험치 = base * 레벨^exponent

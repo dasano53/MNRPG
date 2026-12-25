@@ -53,7 +53,7 @@ final class Landmarks {
                 case "mine" -> l.mine(p);
                 case "lighthouse" -> l.lighthouse(p);
                 case "shrine" -> l.shrine(p);
-                case "ash", "frost", "ember", "moss" -> l.gate(p);
+                case "ash", "frost", "ember", "moss", "sun" -> l.gate(p);
                 default -> {}
             }
         }
@@ -716,6 +716,7 @@ final class Landmarks {
             case "frost" -> r < 0.5 ? "packed_ice" : r < 0.66 ? "blue_ice" : r < 0.78 ? "snow_block" : "packed_ice";
             case "ember" -> r < 0.45 ? "polished_blackstone_bricks" : r < 0.62 ? "cracked_polished_blackstone_bricks" : r < 0.8 ? "blackstone" : r < 0.88 ? "red_nether_bricks" : "nether_bricks";
             case "moss" -> r < 0.35 ? "mossy_stone_bricks" : r < 0.55 ? "mossy_cobblestone" : r < 0.75 ? "stone_bricks" : r < 0.86 ? "moss_block" : "cracked_stone_bricks";
+            case "sun" -> r < 0.4 ? "cut_red_sandstone" : r < 0.7 ? "red_sandstone" : r < 0.84 ? "smooth_red_sandstone" : r < 0.93 ? "orange_terracotta" : "chiseled_red_sandstone";
             default -> slate(x, y, z);
         };
     }
@@ -724,7 +725,7 @@ final class Landmarks {
         var f = facing(p);
         String k = p.kind();
         int y = p.y() + 1, r = p.flat() - 4;
-        String core = switch (k) { case "frost" -> "light_blue_stained_glass"; case "ember" -> "orange_stained_glass"; case "moss" -> "lime_stained_glass"; default -> "gray_stained_glass"; };
+        String core = switch (k) { case "frost" -> "light_blue_stained_glass"; case "ember" -> "orange_stained_glass"; case "moss" -> "lime_stained_glass"; case "sun" -> "yellow_stained_glass"; default -> "gray_stained_glass"; };
         String glow = switch (k) { case "frost" -> "sea_lantern"; case "ember" -> "shroomlight"; case "moss" -> "verdant_froglight"; default -> "ochre_froglight"; };
         String fire = k.equals("frost") ? "soul_campfire[lit=true]" : k.equals("moss") ? "verdant_froglight" : "campfire[lit=true]";
         for (int u = -r; u <= r; u++) for (int v = -r; v <= r; v++) {
@@ -747,7 +748,7 @@ final class Landmarks {
             boolean broken = i > 12 && rnd(f.x(u, v), i, f.z(u, v)) < (k.equals("ash") || k.equals("moss") ? 0.28 : 0.05);
             if (broken) continue;
             if (v == 6 && au < 11 && au > 6 && i > 2 && i < 9 && au != 8) { set(f, u, v, y + i, "air"); continue; } // 벽감
-            set(f, u, v, y + i, rim ? k.equals("ember") ? "gilded_blackstone" : k.equals("frost") ? "blue_ice" : "chiseled_stone_bricks" : stone(k, f.x(u, v), y + i, f.z(u, v)));
+            set(f, u, v, y + i, rim ? k.equals("ember") ? "gilded_blackstone" : k.equals("sun") ? "gold_block" : k.equals("frost") ? "blue_ice" : "chiseled_stone_bricks" : stone(k, f.x(u, v), y + i, f.z(u, v)));
         }
         for (int e : new int[]{-1, 1}) {
             for (int i = 0; i < 17; i++) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) // 문루 양옆 기둥
@@ -765,6 +766,7 @@ final class Landmarks {
             case "ember" -> { for (int e : new int[]{-1, 1}) for (int u = 9; u <= 11; u++) for (int i = 0; i < 11; i++) set(f, e * u, 5, y + i, i == 0 ? "magma_block" : u == 10 ? "shroomlight" : "red_nether_bricks"); horns(f, y + 21, "polished_blackstone"); }
             case "frost" -> { for (int n = 0; n < 11; n++) { int u = -15 + n * 3, tall = 5 + Continent.hash(n, 9, 9) % 9; for (int i = 0; i < tall; i++) set(f, u + i / 5 * Integer.signum(u), 13, y + 12 - Math.abs(u) / 3 + i, i % 3 == 0 ? "blue_ice" : "packed_ice"); } }
             case "moss" -> { colossus(f, y); }
+            case "sun" -> sunTemple(f, y);
             default -> { for (int n = 0; n < 5; n++) for (int i = 0; i < 2 + n % 3; i++) set(f, -10 + n * 5, 16 + n % 2, y + i, "polished_basalt"); }
         }
     }
@@ -773,6 +775,24 @@ final class Landmarks {
     private void horns(Frame f, int y, String m) {
         for (int e : new int[]{-1, 1}) for (int t = 0; t < 12; t++) for (int a = 0; a < Math.max(1, 3 - t / 4); a++)
             set(f, e * (4 + (int) Math.round(Math.sin(t / 7.0) * 7)) + a, 12, y - 6 + t, m);
+    }
+
+    /** 문루 뒤의 계단 신전과 꼭대기의 해, 들머리를 지키는 두 뱀 석상 */
+    private void sunTemple(Frame f, int y) {
+        for (int n = 0; n < 7; n++) for (int u = -(15 - n * 2); u <= 15 - n * 2; u++) for (int v = 13 + n; v <= 24 - n / 2; v++) for (int i = 0; i < 3; i++)
+            set(f, u, v, y + n * 3 + i, i == 2 && (Math.abs(u) == 15 - n * 2 || v == 13 + n) ? "chiseled_red_sandstone" : stone("sun", f.x(u, v), y + n * 3 + i, f.z(u, v)));
+        for (int u = -10; u <= 10; u++) for (int i = -10; i <= 10; i++) { // 해 원반과 햇살
+            double d = Math.hypot(u, i), a = Math.atan2(i, u) / (Math.PI / 6);
+            boolean ray = d > 6.6 && d <= 9.8 && Math.abs(a - Math.rint(a)) < 0.17;
+            if (d <= 6.4 || ray) for (int v = 15; v <= 16; v++) set(f, u, v, y + 29 + i, d < 3.4 ? "shroomlight" : d < 4.5 ? "orange_terracotta" : "gold_block");
+        }
+        for (int e : new int[]{-1, 1}) { // 뱀 석상: 똬리, 세운 목, 펼친 후드
+            for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) for (int i = 0; i < 2; i++) if (Math.abs(a) + Math.abs(b) < 4 - i) set(f, e * 12 + a, -4 + b, y + i, "red_terracotta");
+            for (int i = 2; i < 10; i++) for (int a = -1; a <= 1; a++) set(f, e * 12 + a, -4 + (i > 3 ? 0 : 1), y + i, a == 0 ? "smooth_sandstone" : "red_terracotta");
+            for (int i = 6; i < 10; i++) for (int s : new int[]{-1, 1}) set(f, e * 12 + s * 2, -4, y + i, i == 7 ? "gold_block" : "cyan_terracotta");
+            for (int a = -1; a <= 1; a++) for (int b = -3; b <= 0; b++) set(f, e * 12 + a, -4 + b, y + 10, b == -2 && a != 0 ? "shroomlight" : "red_terracotta");
+            for (int a = -1; a <= 1; a++) set(f, e * 12 + a, -4, y + 11, "gold_block");
+        }
     }
 
     /** 문루 뒤에 반쯤 묻힌 거상의 머리와 두 손 */

@@ -284,6 +284,48 @@ quests:
         - {item: core, id: ember_heart, chance: 1}
         - {item: core, id: stone_heart, chance: 1}
         - {item: skill_card, grade: LEGENDARY, chance: 1}
+  red_scales:
+    name: 붉은 비늘의 창
+    desc: 붉은 협곡 남쪽 마른 강바닥에 자리 잡은 붉은비늘 창병을 처치하세요.
+    type: kill
+    target: scale_spear
+    amount: 40
+    requires: [crab_guard]
+    min-level: 37
+    rewards:
+      gold: 22000
+      exp: 40000
+      drops:
+        - {item: core, id: refine_stone, amount: 5, chance: 1}
+        - {item: protect_scroll, amount: 10, chance: 1}
+  sun_tomb:
+    name: 해를 삼킨 뱀
+    desc: 붉은 협곡의 해무덤 신전을 클리어하세요. 뱀왕의 눈이 빛나면 등을 돌려야 합니다. 처음 성공하면 서버 레벨 상한이 50으로 오릅니다.
+    type: dungeon
+    target: sun_tomb
+    amount: 1
+    requires: [red_scales]
+    rewards:
+      gold: 26000
+      exp: 36000
+      drops:
+        - {item: core, id: engrave_stone, chance: 1}
+        - {item: skill_card, grade: LEGENDARY, chance: 1}
+  gold_masks:
+    name: 황금 가면의 순찰
+    desc: 붉은 협곡 북서쪽 뱀허리 골짜기를 도는 황금가면 근위병을 처치하세요.
+    type: kill
+    target: mask_guard
+    amount: 40
+    requires: [sun_tomb]
+    min-level: 40
+    rewards:
+      gold: 28000
+      exp: 60000
+      drops:
+        - {item: core, id: frost_crown, chance: 1}
+        - {item: core, id: ember_heart, chance: 1}
+        - {item: core, id: stone_heart, chance: 1}
   # ── 일일 ──
   daily_hunt:
     name: "[일일] 마을 주변 소탕"

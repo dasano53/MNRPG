@@ -152,6 +152,7 @@ final class Boss {
             case FISSURE -> fissure(target);
             case RING -> ring();
             case SWORDS -> swords();
+            case GAZE -> gaze();
         }
     }
 
@@ -179,9 +180,13 @@ final class Boss {
         return def.boss().fx().equals("tide");
     }
 
+    private boolean sun() {
+        return def.boss().fx().equals("sun");
+    }
+
     /** 맞은 뒤끝: 불 보스는 불을 붙이고, 나머지는 발을 묶는다 */
     private void afflict(Player p, int ticks) {
-        if (fire()) p.setFireTicks(Math.max(p.getFireTicks(), ticks));
+        if (fire() || sun()) p.setFireTicks(Math.max(p.getFireTicks(), ticks));
         else p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 1, false, true, true));
     }
 
@@ -299,7 +304,7 @@ final class Boss {
                 at -> plugin.fxModels().play(fx("sword"), at, (float) (s.radius() / 2.4)),
                 at -> {
                     ember(at.clone().add(0, 0.5, 0), 25, s.radius() / 2);
-                    at.getWorld().playSound(at, fire() || tide() ? Sound.BLOCK_ANVIL_LAND : moon() ? Sound.BLOCK_AMETHYST_CLUSTER_BREAK : Sound.BLOCK_DEEPSLATE_BREAK, 1f, 0.5f);
+                    at.getWorld().playSound(at, fire() || tide() || sun() ? Sound.BLOCK_ANVIL_LAND : moon() ? Sound.BLOCK_AMETHYST_CLUSTER_BREAK : Sound.BLOCK_DEEPSLATE_BREAK, 1f, 0.5f);
                     at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.1f);
                 },
                 p -> afflict(p, 40));
@@ -457,6 +462,58 @@ final class Boss {
         }
     }
 
+    /** 시선이 보스 쪽에서 이 각도 안이면 마주 본 것 (코사인 60도) */
+    private static final double FACING = 0.5;
+
+    /** 눈 at 에서 look 쪽을 볼 때 target 을 마주 보는가. 높낮이는 따지지 않아 땅이나 하늘을 봐도 피할 수 없다 */
+    static boolean faces(Location eye, Location target) {
+        var to = target.toVector().subtract(eye.toVector()).setY(0);
+        if (to.lengthSquared() < 1e-4) return true;
+        double yaw = Math.toRadians(eye.getYaw());
+        return to.normalize().dot(new Vector(-Math.sin(yaw), 0, Math.cos(yaw))) > FACING;
+    }
+
+    /** 해의 눈: 예고 뒤 번쩍이는 순간 보스를 보고 있으면 맞는다. 등을 돌리면 피한다 */
+    private void gaze() {
+        var g = def.boss().gaze();
+        busy = true;
+        freeze(true);
+        anim.play("gaze");
+        var w = entity.getWorld();
+        w.playSound(entity.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 2f, 0.6f);
+        run.notice(Component.text(def.name(), NamedTextColor.GOLD, TextDecoration.BOLD)
+                .append(Component.text("의 눈이 빛납니다! 등을 돌리세요!", NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)), 3);
+        int windup = (int) Math.round(g.windup() * 20);
+        int[] t = {0};
+        entity.getScheduler().runAtFixedRate(plugin, task -> {
+            var eye = entity.getLocation().add(0, entity.getHeight() * 0.8, 0);
+            if (t[0] < windup) {
+                double near = t[0] / (double) windup, r = 5 * (1 - near) + 0.5;
+                for (int i = 0; i < 16; i++) { // 빛이 눈으로 모여든다
+                    double a = Math.PI * i / 8 + near * 6;
+                    w.spawnParticle(Particle.DUST, eye.clone().add(Math.cos(a) * r, Math.sin(a * 2) * r * 0.3, Math.sin(a) * r), 1, new Particle.DustOptions(Color.fromRGB(255, 200, 70), 1.8f));
+                }
+                for (var p : targets()) {
+                    boolean seen = faces(p.getEyeLocation(), entity.getLocation());
+                    p.sendActionBar(seen ? Component.text("◉ 보스를 보고 있습니다", NamedTextColor.RED) : Component.text("◎ 눈을 피했습니다", NamedTextColor.GREEN));
+                    if (t[0] % 8 == 0) p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BELL, 0.7f, (float) (0.8 + near));
+                }
+                t[0] += 2;
+                return;
+            }
+            task.cancel();
+            w.spawnParticle(Particle.END_ROD, eye, 120, 0.4, 0.4, 0.4, 0.5);
+            w.playSound(eye, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 2f, 0.8f);
+            for (var p : targets()) {
+                if (!faces(p.getEyeLocation(), entity.getLocation())) continue;
+                p.damage(g.damage(), entity);
+                p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 50, 0, false, false, true));
+                afflict(p, 60);
+            }
+            recover(14);
+        }, null, 1L, 2L);
+    }
+
     /** 1단계 모델의 transform 에서 갑옷이 터지는 틱, 2단계 모델의 emerge 길이 (gen_ember_lord.py) */
     private static final int ARMOR_BREAK = 37, EMERGE = 28;
 
@@ -540,6 +597,12 @@ final class Boss {
         if (tide()) {
             at.getWorld().spawnParticle(Particle.SPLASH, at, count * 4, spread, 0.4, spread);
             at.getWorld().spawnParticle(Particle.BUBBLE_POP, at.clone().add(0, 0.6, 0), count, spread, 0.8, spread, 0.03);
+            return;
+        }
+        if (sun()) {
+            at.getWorld().spawnParticle(Particle.WAX_ON, at, count, spread, 0.5, spread);
+            at.getWorld().spawnParticle(Particle.FLAME, at, count / 2, spread, 0.4, spread, 0.05);
+            at.getWorld().spawnParticle(Particle.BLOCK, at, count * 2, spread, 0.3, spread, Material.RED_SAND.createBlockData());
             return;
         }
         if (!fire()) {

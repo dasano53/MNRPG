@@ -3,7 +3,7 @@
 #
 # x, z: 월드 좌표 / y: 평평한 땅의 높이 / flat: 평평한 반지름 / radius: 이름을 알리는 반지름
 # kind: capital(수도) port(항구) village(산마을) mine(광산) lighthouse(등대) shrine(정자)
-#       ash·frost·ember·moss(그 테마의 던전 입구) field(사냥터, 이름은 dungeons.yml 의 fields 가 알린다)
+#       ash·frost·ember·moss·sun(그 테마의 던전 입구) field(사냥터, 이름은 dungeons.yml 의 fields 가 알린다)
 places:
   capital: {name: 수도 하늘마루, kind: capital, x: -384, y: 64, z: 24, flat: 150, radius: 200}
   port: {name: 은파항, kind: port, x: 400, y: 64, z: -56, flat: 46, radius: 70}
@@ -15,6 +15,8 @@ places:
   frost_gate: {name: 서리 묘소, kind: frost, level: 10, x: -470, y: 92, z: -440, flat: 22, radius: 34}
   ember_gate: {name: 잿불 왕좌, kind: ember, level: 15, x: 700, y: 104, z: -215, flat: 24, radius: 40}
   moss_gate: {name: 잠든 거상의 뜰, kind: moss, level: 15, x: 410, y: 66, z: 465, flat: 26, radius: 44}
+  # 지도를 그린 뒤에 늘어난 입구. 원래 평평한 자리라 땅은 그대로 두고, 이미 만들어진 대륙에도 켤 때 한 번 세운다 (Continent.raise)
+  sun_gate: {name: 해무덤 신전, kind: sun, level: 37, x: -774, y: 67, z: 429, flat: 24, radius: 40}
   wind_hill: {name: 바람언덕, kind: field, x: -110, y: 70, z: 10, flat: 26, radius: 0}
   pine_plateau: {name: 솔바람 고원, kind: field, x: 130, y: 84, z: -260, flat: 30, radius: 0}
   rime_valley: {name: 서릿발 골짜기, kind: field, x: -540, y: 80, z: -320, flat: 30, radius: 0}
