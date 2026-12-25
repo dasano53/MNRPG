@@ -2,7 +2,7 @@
 칠하는 법과 이펙트 뼈대는 gen_ember_lord.py, 몬스터의 동작은 gen_blossom.py 의 biped 를 쓴다.
 
 사용법 (MNSEVER 폴더에서):  python tools/gen_canyon.py [--preview]
-출력: models/boss/jhmob_{scale,scorpion,mask}.bbmodel, jhboss_serpent{,2}.bbmodel, models/fx/jhfx_sun_*.bbmodel  →  서버 BetterModel/models 에도 복사
+출력: models/boss/jhmob_{scale,scorpion,mask}.bbmodel, jhboss_serpent{,2}.bbmodel, models/fx/jhfx_sun_core.bbmodel  →  서버 BetterModel/models 에도 복사
 미리보기: build/canyon_*.png
 
 좌표: 앞 = -Z, 오른쪽 = +X, 발밑 = 원점. 공격 동작의 타격 시각(HIT)은 dungeons.yml 의 sun_serpent windup 과 같아야 한다.
@@ -16,7 +16,8 @@ from gen_blossom import biped
 from gen_chests import THEMES, colors
 from gen_fx_models import GONE, ONE, ROOT, SERVER, ZERO
 
-HIT = {"slam": 1.2, "fissure": 1.1, "ring": 1.3, "swords": 1.5, "gaze": 2.2}
+HIT = {"venom": 1.1, "gaze": 2.2, "sundial": 1.2}
+DIAL, DEEP = 5.0, -120  # 해시계가 도는 시간 (BossMoves.java 의 DIAL), 모래 밑으로 내려가는 깊이
 SUN = THEMES["sun"]["ember"]
 GOLD = THEMES["sun"]["brass"]
 STONE = THEMES["sun"]["plate"]
@@ -273,23 +274,18 @@ def moves(m, whole):
     shut = dict(hood_r=(0, -34, 0), hood_l=(0, 34, 0))
     tall = mix(**flare, n0=(-6, 0, 0), n1=(14, 0, 0), n2=(14, 0, 0), n3=(6, 0, 0), head=(-4, 0, 0), jaw=(-30, 0, 0), coil2=(0, 0, 0))
     down = mix(**shut, n0=(-66, 0, 0), n1=(-28, 0, 0), n2=(4, 0, 0), n3=(24, 0, 0), head=(44, 0, 0), jaw=(-34, 0, 0))
-    # 온몸을 세웠다가 땅을 들이받는다
-    h = HIT["slam"]
-    m.poses("slam", h + 1.1, "once", [(0, REST), (0.6, tall), (h - 0.14, tall), (h, down), (h + 0.5, down), (h + 1.1, REST)])
     # 목을 당겼다가 앞으로 쏘아 뱉는다
     cocked = mix(**flare, n0=(6, 0, 0), n1=(48, 0, 0), n2=(38, 0, 0), n3=(-50, 0, 0), head=(-34, 0, 0), jaw=(-6, 0, 0))
     spit = mix(**flare, n0=(-52, 0, 0), n1=(-10, 0, 0), n2=(16, 0, 0), n3=(14, 0, 0), head=(16, 0, 0), jaw=(-42, 0, 0))
-    h = HIT["fissure"]
-    m.poses("fissure", h + 1.0, "once", [(0, REST), (0.5, cocked), (h - 0.12, cocked), (h, spit), (h + 0.45, spit), (h + 1.0, REST)])
-    # 꼬리를 곧게 뻗어 한 바퀴 휩쓴다
-    straight = {n: (0, 0, 0) for n in TAIL}
-    def whip(turn, lag=0): return mix(**{**straight, **{n: (0, lag, 0) for n in TAIL}}, coil={"r": (0, turn, 0), "p": ZERO}, coil2=(0, -turn, 0), n0=(-14, 0, 0), n1=(34, 0, 0), n2=(24, 0, 0), head=(-24, 0, 0))
-    h = HIT["ring"]
-    m.poses("ring", h + 1.0, "once", [(0, REST), (0.55, whip(-50, 14)), (h - 0.2, whip(-60, 16)), (h + 0.05, whip(120, -16)), (h + 0.35, whip(330, -10)), (h + 0.6, whip(360, 0)), (h + 1.0, mix(coil={"r": (0, 360, 0), "p": ZERO}, coil2=(0, -360, 0)))])
-    # 하늘을 우러러 해 기둥을 부른다
+    h = HIT["venom"]
+    m.poses("venom", h + 1.0, "once", [(0, REST), (0.5, cocked), (h - 0.12, cocked), (h, spit), (h + 0.45, spit), (h + 1.0, REST)])
+    # 하늘을 우러러 해시계를 돌린다
     sky = mix(**flare, n0=(-10, 0, 0), n1=(24, 0, 0), n2=(30, 0, 0), n3=(20, 0, 0), head=(26, 0, 0), jaw=(-36, 0, 0), halo={"r": (0, 0, 180), "s": (1.25, 1.25, 1.25)})
-    h = HIT["swords"]
-    m.poses("swords", h + 0.9, "once", [(0, REST), (0.6, sky), (h - 0.14, {**sky, "halo": {"r": (0, 0, 400), "s": (1.35, 1.35, 1.35)}}), (h, {**tall, "head": (-30, 0, 0)}), (h + 0.35, {**tall, "head": (-30, 0, 0)}), (h + 0.9, REST)])
+    h = HIT["sundial"]
+    m.poses("sundial", h + DIAL + 0.6, "once", [(0, REST), (0.6, sky), *[(h + DIAL * i / 20, {**sky, "halo": {"r": (0, 0, 180 + 90 * i), "s": (1.5, 1.5, 1.5)}}) for i in range(21)], (h + DIAL + 0.6, REST)])
+    # 모래 잠행: 가라앉아 멈추라고 할 때까지 숨어 있다가 솟구친다
+    m.poses("burrow", 12.0, "once", [(0, REST), (0.3, tall), (0.8, down), (12.0, down)]); m.key("root", "position", (0, ZERO), (0.25, (0, 4, 0)), (0.8, (0, DEEP, 0)), (12.0, (0, DEEP, 0)))
+    m.poses("erupt", 1.0, "once", [(0, tall), (0.45, {**tall, "head": (20, 0, 0)}), (1.0, REST)]); m.key("root", "position", (0, (0, DEEP, 0)), (0.12, (0, 8, 0)), (0.3, ZERO), (1.0, ZERO))
     # 해의 눈: 후드를 활짝 펴고 원반을 키워 노려본다. 마주 보면 맞는다
     stare = lambda k, turn: mix(hood_r=(0, 34, 10), hood_l=(0, -34, -10), n0=(-12, 0, 0), n1=(22, 0, 0), n2=(12, 0, 0), n3=(0, 0, 0), head=(-20, 0, 0), jaw=(-10, 0, 0), halo={"r": (0, 0, turn), "s": (k, k, k)})
     h = HIT["gaze"]
@@ -307,38 +303,10 @@ def moves(m, whole):
 
 # ── 이펙트 ──
 
-def fx_obelisk():
-    """해를 인 돌기둥이 떨어져 박히고 둘레로 햇불이 솟는다. 떨어지는 시각은 잿불 검과 같다 (SWORD_LAND)"""
-    m = el.Painted("jhfx_sun_sword", el.FX, seed=17, dens=1)
-    m.new_anim("play", 1.6, "once")
-    b, t = m.bone("pillar", (0, 0, 0), (-6, 25, 5)), el.SWORD_LAND
-    for y, h, w in ((10, 26, 17), (34, 24, 15), (56, 22, 13)): m.box(b, (0, y, 0), (w, h, w), "plate"); m.box(b, (0, y + h / 2, 0), (w + 1.6, 2.4, w + 1.6), "brass")
-    for y in (12, 34, 55):
-        for dx, dz, w, d in ((0, -1, 5, 0.6), (0, 1, 5, 0.6), (-1, 0, 0.6, 5), (1, 0, 0.6, 5)):
-            k = {12: 8.7, 34: 7.7, 55: 6.7}[y]; m.box(b, (dx * k, y, dz * k), (w, 11, d), "ember")
-    for i, w in enumerate((11, 7.4, 3.6)): m.box(b, (0, 70 + i * 4.4, 0), (w, 4.6, w), "brass" if i < 2 else "ember")
-    trail = m.bone("trail", (0, 76, 0), parent=b)
-    for size, sides in (((26, 60, 0.1), ("north", "south")), ((0.1, 60, 26), ("east", "west"))): m.box(trail, (0, 106, 0), size, "flame", sides=sides)
-    m.key("pillar", "position", (0, (0, 190, 0)), (t, ZERO), (t + 0.06, (0, 3, 0)), (t + 0.12, ZERO), (1.3, ZERO), (1.6, (0, -50, 0)))
-    m.key("pillar", "scale", (0, (0.6, 0.6, 0.6)), (0.15, ONE), (1.35, ONE), (1.6, GONE)); m.key("trail", "scale", (0, ONE), (t, ONE), (t + 0.08, GONE))
-    for i in range(8):
-        a = math.tau * i / 8
-        x, z = 22 * math.sin(a), -22 * math.cos(a)
-        o = m.bone(f"out{i}", (x, 0, z), (0, -math.degrees(a), 0)); c = m.bone(f"spk{i}", (x, 0, z), (-24, 0, 0), o)
-        el.spike(m, c, x, z, 18, 7, 1.7); el.rise(m, c, t + 0.02, 20, 0.45, 0.25)
-    return m
-
-
-def fissure():
-    m = el.fx_fissure()
-    m.name = "jhfx_sun_fissure"
-    return m
-
-
 def build():
     out = []
     for ramps, makers in ((SCALE, (scale,)), (SCORPION, (scorpion,)), (MASK, (mask,)), (SERPENT, (lambda: serpent(1), lambda: serpent(2))),
-                          (THEMES["sun"], (fissure, lambda: el.fx_ring("jhfx_sun_ring", 72, 144, 22, 40), lambda: el.fx_ring("jhfx_sun_core", 0, 72, 13, 34), fx_obelisk))):
+                          (THEMES["sun"], (lambda: el.fx_ring("jhfx_sun_core", 0, 72, 13, 34),))):
         with colors(**ramps): out += [f() for f in makers]
     return out
 
@@ -357,9 +325,8 @@ def main():
     big = dict(size=(520, 560), scale=5, mid=44)
     el.strip(B / "canyon_boss.png", [el.shot(m, "idle", 0, y, **big) for m in (a, b) for y in (180, 222)])
     act = dict(yaw=230, size=(400, 420), scale=3.3, mid=38)
-    el.strip(B / "canyon_boss_anim.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "walk", 0.35), (a, "slam", 0.9), (a, "slam", 1.3), (a, "fissure", 0.8), (a, "fissure", 1.2))])
-    el.strip(B / "canyon_boss_anim2.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "ring", 1.4), (b, "swords", 1.0), (b, "gaze", 2.2), (a, "transform", 0.8), (b, "death", 1.3))])
-    el.strip(B / "canyon_fx.png", [el.shot(fx[0], "play", 0.62, 235, 25, (520, 400), 1.9, 10), el.shot(fx[1], "play", 0.4, 200, 35, (520, 400), 1.6, 10), el.shot(fx[3], "play", 0.7, 200, 15, (400, 400), 4, 40)])
+    el.strip(B / "canyon_boss_anim.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "walk", 0.35), (a, "burrow", 0.5), (a, "erupt", 0.3), (a, "venom", 0.8), (a, "venom", 1.2))])
+    el.strip(B / "canyon_boss_anim2.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "erupt", 0.05), (b, "sundial", 2.0), (b, "gaze", 2.2), (a, "transform", 0.8), (b, "death", 1.3))])
 
 
 if __name__ == "__main__":

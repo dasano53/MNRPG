@@ -35,8 +35,27 @@ public class FxModels {
     public interface Animator {
         Animator NONE = anim -> {};
         void play(String animation);
+        /** 긴 동작을 도중에 끝낸다 */
+        default void stop(String animation) {}
         /** 모델을 벗긴다 (다른 모델로 갈아입힐 때) */
         default void close() {}
+    }
+
+    /** 보스 공격에 쓰는 소품. ticks 가 지나면 저절로 사라진다 */
+    public interface Prop {
+        void move(Location at);
+        void close();
+        boolean closed();
+    }
+
+    /** 색이 칠해진 모델을 놓고 play 동작을 한 번 재생한다. 옮기거나 일찍 치울 수 있다 */
+    public Prop prop(String model, Location at, float scale, int ticks) {
+        return new Prop() { // 모델이 없어도 판정은 그대로 돌도록 상태만 갖는다
+            private boolean closed;
+            public void move(Location to) {}
+            public void close() { closed = true; }
+            public boolean closed() { return closed; }
+        };
     }
 
     /** 엔티티에 BetterModel 모델을 씌운다. 없으면 바닐라 모습 그대로. */
@@ -89,6 +108,11 @@ public class FxModels {
                 @Override
                 public void play(String anim) {
                     tracker.animate(anim, kr.toxicity.model.api.animation.AnimationModifier.DEFAULT_WITH_PLAY_ONCE);
+                }
+
+                @Override
+                public void stop(String anim) {
+                    tracker.stopAnimation(anim);
                 }
 
                 @Override
@@ -147,7 +171,39 @@ public class FxModels {
 
         private void play(String name, Location at, float s, int color, float speed) {
             var renderer = kr.toxicity.model.api.BetterModel.modelOrNull(name);
-            if (renderer == null) return;
+            if (renderer != null) place(renderer, at, s, color, speed, (int) (MAX_TICKS / Math.min(1f, speed)));
+        }
+
+        @Override
+        public Prop prop(String model, Location at, float scale, int ticks) {
+            var renderer = kr.toxicity.model.api.BetterModel.modelOrNull(model);
+            if (renderer == null) {
+                plugin.getLogger().warning("BetterModel 모델 없음: " + model);
+                return super.prop(model, at, scale, ticks);
+            }
+            var tracker = place(renderer, at, scale, 0xFFFFFF, 1f, ticks);
+            return new Prop() {
+                @Override
+                public void move(Location to) {
+                    var loc = to.clone();
+                    loc.setPitch(0);
+                    if (!tracker.isClosed()) tracker.location(kr.toxicity.model.api.bukkit.platform.BukkitAdapter.adapt(loc));
+                }
+
+                @Override
+                public void close() {
+                    if (!tracker.isClosed()) tracker.close();
+                }
+
+                @Override
+                public boolean closed() {
+                    return tracker.isClosed();
+                }
+            };
+        }
+
+        /** 가까운 사람에게 모델을 띄우고 play 를 한 번 재생한다. 동작이 끝나거나 ticks 가 지나면 지운다 */
+        private kr.toxicity.model.api.tracker.DummyTracker place(kr.toxicity.model.api.data.renderer.ModelRenderer renderer, Location at, float s, int color, float speed, int ticks) {
             var loc = at.clone();
             loc.setPitch(0);
             var tracker = renderer.create(kr.toxicity.model.api.bukkit.platform.BukkitAdapter.adapt(loc));
@@ -167,7 +223,8 @@ public class FxModels {
             tracker.animate("play", once, tracker::close);
             plugin.getServer().getGlobalRegionScheduler().runDelayed(plugin, t -> {
                 if (!tracker.isClosed()) tracker.close();
-            }, (long) (MAX_TICKS / Math.min(1f, speed)));
+            }, ticks);
+            return tracker;
         }
     }
 }

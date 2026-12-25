@@ -19,10 +19,23 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                           double chargeDistance, double chargeWindup, double chargeDamage,
                           String summonMob, int summonCount,
                           int meteorCount, double meteorRadius, double meteorWindup, double meteorDamage,
-                          String fx, double hpPerPlayer, List<Pattern> patterns, Fissure fissure, Ring ring, Swords swords, Gaze gaze, Breath breath, Share share, Phase2 phase2) {}
+                          String fx, double hpPerPlayer, List<Pattern> patterns, Fissure fissure, Ring ring, Swords swords, Gaze gaze, Breath breath, Share share, Map<Pattern, Move> moves, Phase2 phase2) {}
 
     /** 보스 공격 종류. patterns 에 적은 순서대로 돌아가며 쓴다 */
-    public enum Pattern { SLAM, CHARGE, METEOR, FISSURE, RING, SWORDS, GAZE, BREATH, SHARE }
+    public enum Pattern {
+        SLAM, CHARGE, METEOR, FISSURE, RING, SWORDS, GAZE, BREATH, SHARE,
+        // 여기부터 BossMoves: 이름을 소문자로 쓴 칸에 {size, windup, damage, count} 를 적는다
+        LEAP, BLIZZARD, GLACIER, CLEAVE, QUAKE, ROOTS, SEEDS, MIRAGE, FOXFIRE, MOONLIGHT, TAILS,
+        WHIRLPOOL, BROADSIDE, ANCHOR, ROLL, BURROW, VENOM, SUNDIAL, STRAFE, SCATTER, COMET;
+
+        boolean custom() { return ordinal() >= LEAP.ordinal(); }
+
+        /** 둘 이상 있어야 뜻이 있는 공격. 혼자 싸울 때는 건너뛴다 */
+        boolean group() { return this == SHARE || this == SCATTER; }
+    }
+
+    /** 전용 공격의 수치. size: 원의 반지름이나 길의 반폭(칸), count: 횟수나 개수 */
+    public record Move(double size, double windup, double damage, int count) {}
 
     /** 앞으로 달려 나가는 균열. width 는 길 가운데에서 가장자리까지 */
     public record Fissure(double length, double width, double windup, double damage) {}
@@ -104,6 +117,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                         new Gaze(b.getDouble("gaze.windup", 2.2), b.getDouble("gaze.damage", 10)),
                         new Breath(b.getDouble("breath.length", 16), b.getDouble("breath.windup", 1.4), b.getDouble("breath.damage", 10)),
                         new Share(b.getDouble("share.radius", 4), b.getDouble("share.windup", 3), b.getDouble("share.damage", 10)),
+                        moves(b, where),
                         b.getString("phase2.model") == null ? null : new Phase2(b.getString("phase2.model"), b.getDouble("phase2.at", 0.5), b.getString("phase2.text")));
             }
             if (boss == null && m.getDouble("hp", 20) > Mobs.MAX_HP) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한. 보스만 넘길 수 있음)");
@@ -192,6 +206,20 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException(where + ".boss.patterns 잘못됨: " + names + " (가능: " + Arrays.toString(Pattern.values()) + ")");
         }
+    }
+
+    /** patterns 에 적은 전용 공격은 수치도 꼭 적어야 한다 */
+    private static Map<Pattern, Move> moves(ConfigurationSection b, String where) {
+        var moves = new EnumMap<Pattern, Move>(Pattern.class);
+        for (var p : patterns(b, where)) {
+            if (!p.custom()) continue;
+            var key = p.name().toLowerCase(Locale.ROOT);
+            var s = b.getConfigurationSection(key);
+            if (s == null) throw new IllegalArgumentException(where + ".boss." + key + " 가 없음 (patterns 에 적은 공격)");
+            var at = where + ".boss." + key;
+            moves.put(p, new Move(positive(s, "size", 1, at), positive(s, "windup", 0, at), positive(s, "damage", 0, at), Math.max(1, s.getInt("count", 1))));
+        }
+        return moves;
     }
 
     /** 드롭표. item: protect_scroll | skill_card(grade 필요) | gear(id 필요, gear.yml 의 장비) | core(id 필요, gear.yml 의 weapon-tiers) */

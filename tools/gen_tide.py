@@ -2,7 +2,7 @@
 칠하는 법과 이펙트 뼈대는 gen_ember_lord.py, 두 발 몬스터의 동작은 gen_blossom.py 를 쓴다.
 
 사용법 (MNSEVER 폴더에서):  python tools/gen_tide.py [--preview]
-출력: models/boss/jhmob_{sailor,crab,jelly}.bbmodel, jhboss_hermit{,2}.bbmodel, models/fx/jhfx_tide_*.bbmodel  →  서버 BetterModel/models 에도 복사
+출력: models/boss/jhmob_{sailor,crab,jelly}.bbmodel, jhboss_hermit{,2}.bbmodel, models/fx/jhfx_tide_core.bbmodel  →  서버 BetterModel/models 에도 복사
 미리보기: build/tide_*.png
 
 좌표: 앞 = -Z, 오른쪽 = +X, 발밑 = 원점. 공격 동작의 타격 시각(HIT)은 dungeons.yml 의 wreck_hermit windup 과 같아야 한다.
@@ -16,7 +16,9 @@ from gen_blossom import biped
 from gen_chests import THEMES, colors
 from gen_fx_models import GONE, ONE, ROOT, SERVER, ZERO
 
-HIT = {"slam": 1.3, "fissure": 1.1, "ring": 1.3, "swords": 1.5}
+HIT = {"anchor": 3.5, "broadside": 1.4, "whirlpool": 3.0}
+ROLL = 20.0     # 구르기 동작 길이. 그 전에 끝난다
+SHOT_GAP = 1.2  # 다음 포격까지 (BossMoves.broadside 의 gap)
 AQUA = THEMES["tide"]["ember"]
 WOOD = [(52, 34, 26), (82, 54, 38), (116, 78, 52), (150, 106, 70), (188, 142, 98)]
 SHELL = [(122, 34, 36), (178, 58, 46), (224, 96, 62), (250, 156, 100)]
@@ -241,24 +243,26 @@ def moves(m, whole):
     brace = {n: (0, 0, (1 if n.endswith("r") else -1) * -8) for n, _ in LEGS}
     up = mix(body={"r": (22, 0, 0), "p": (0, 4, 2)}, armu_r=(66, 0, 0), armu_l=(66, 0, 0), armf_r=(20, 0, 0), armf_l=(20, 0, 0), pin_r=(34, 0, 0), pin_l=(34, 0, 0), ship={"r": (4, 0, 0), "p": ZERO})
     down = mix(**brace, body={"r": (-14, 0, 0), "p": (0, -3, -2)}, armu_r=(-8, 0, 0), armu_l=(-8, 0, 0), armf_r=(-4, 0, 0), armf_l=(-4, 0, 0), pin_r=(-14, 0, 0), pin_l=(-14, 0, 0), ship={"r": (-6, 0, 0), "p": ZERO})
-    h = HIT["slam"]
-    m.poses("slam", h + 1.1, "once", [(0, REST), (0.65, up), (h - 0.12, up), (h, down), (h + 0.5, down), (h + 1.1, REST)])
-    # 큰 집게로 땅을 가른다
+    # 닻사슬: 두 집게로 사슬을 붙들고 버티다 잡아챈다
+    h = HIT["anchor"]
+    m.poses("anchor", h + 1.1, "once", [(0, REST), (0.65, up), *[(0.65 + 0.4 * i, {**up, "body": {"r": (22 + (5 if i % 2 else 0), 0, 0), "p": (0, 4, 2 + (i % 2) * 2)}}) for i in range(1, 7)], (h - 0.12, up), (h, down), (h + 0.5, down), (h + 1.1, REST)])
+    # 포격: 큰 집게를 휘둘러 신호한다
     back = mix(body={"r": (8, -20, 6), "p": (0, 1, 2)}, armu_r=(84, 0, -10), armf_r=(24, 0, 0), pin_r=(36, 0, 0), armu_l=(-4, 0, 0), ship={"r": (0, 0, 6), "p": ZERO})
     chop = mix(**brace, body={"r": (-12, 12, -4), "p": (0, -3, -4)}, armu_r=(-6, -14, 0), armf_r=(-6, 0, 0), pin_r=(-14, 0, 0), armu_l=(12, 0, 0), ship={"r": (-6, 0, -5), "p": ZERO})
-    h = HIT["fissure"]
-    m.poses("fissure", h + 1.0, "once", [(0, REST), (0.55, back), (h - 0.12, back), (h, chop), (h + 0.45, chop), (h + 1.0, REST)])
+    h, shots = HIT["broadside"], 2 if whole else 4
+    m.poses("broadside", h + SHOT_GAP * (shots - 1) + 1.0, "once", [(0, REST), (0.55, back), *[f for k in range(shots) for f in (*([(h + SHOT_GAP * k - 0.5, back)] if k else []), (h + SHOT_GAP * k - 0.12, back), (h + SHOT_GAP * k, chop), (h + SHOT_GAP * k + 0.4, chop))], (h + SHOT_GAP * (shots - 1) + 1.0, REST)])
     # 껍데기에 숨어 팽이처럼 돈다
     def tuck(turn, y=-7):
         folded = {n: (0, 0, (1 if n.endswith("r") else -1) * 40) for n, _ in LEGS} | {n + "k": (0, 0, (1 if n.endswith("r") else -1) * -70) for n, _ in LEGS}
         return mix(**folded, root={"r": (0, turn, 0), "p": ZERO}, body={"r": ZERO, "p": (0, y, 0)}, face={"r": (-20, 0, 0), "p": (0, -1, 8)}, armu_r=(0, 60, 0), armu_l=(0, -60, 0), armf_r=(0, 50, 0), armf_l=(0, -50, 0), pin_r=(-14, 0, 0), pin_l=(-14, 0, 0))
-    h = HIT["ring"]
-    m.poses("ring", h + 1.1, "once", [(0, REST), (0.55, tuck(0)), (h - 0.35, tuck(-40)), (h, tuck(200, -3)), (h + 0.25, tuck(450, -3)), (h + 0.55, tuck(660)), (h + 0.75, tuck(720)), (h + 1.1, mix(root={"r": (0, 720, 0), "p": ZERO}))])
-    # 닻 부르기: 몸을 세우고 집게를 부딪친다
+    # 구르기: 멈추라고 할 때까지 돈다 (BossMoves.roll 이 끝나면 unroll 을 부른다)
+    m.poses("roll", ROLL, "once", [(0, REST), (0.5, tuck(0)), (0.9, tuck(-40)), *[(round(0.9 + 0.2 * i, 3), tuck(-40 + 120 * i, -4 if i % 2 else -6)) for i in range(1, int((ROLL - 0.9) / 0.2))]])
+    m.poses("unroll", 0.9, "once", [(0, tuck(0)), (0.3, tuck(0)), (0.9, REST)])
+    # 소용돌이: 몸을 세우고 집게를 부딪친다
     wide = mix(body={"r": (30, 0, 0), "p": (0, 6, 4)}, armu_r=(40, -40, 0), armu_l=(40, 40, 0), pin_r=(34, 0, 0), pin_l=(34, 0, 0))
     clap = mix(body={"r": (24, 0, 0), "p": (0, 5, 3)}, armu_r=(44, 34, 0), armu_l=(44, -34, 0), pin_r=(-14, 0, 0), pin_l=(-14, 0, 0), ship={"r": (8, 0, 0), "p": ZERO})
-    h = HIT["swords"]
-    m.poses("swords", h + 0.9, "once", [(0, REST), (0.45, wide), (0.6, clap), (0.8, wide), (0.95, clap), (h - 0.15, wide), (h, down), (h + 0.4, down), (h + 0.9, REST)])
+    h = HIT["whirlpool"]
+    m.poses("whirlpool", h + 0.9, "once", [(0, REST), *[(0.45 + 0.3 * i, clap if i % 2 else wide) for i in range(8)], (h - 0.15, wide), (h, down), (h + 0.4, down), (h + 0.9, REST)])
 
     burst = {**wide, "ship": {"r": (14, 0, 0), "p": (0, 3, 0)}}
     if whole:
@@ -273,38 +277,10 @@ def moves(m, whole):
 
 # ── 이펙트 ──
 
-def fx_anchor():
-    """닻이 떨어져 박히고 둘레로 물기둥이 솟는다. 떨어지는 시각은 잿불 검과 같다 (SWORD_LAND)"""
-    m = el.Painted("jhfx_tide_sword", el.FX, seed=15, dens=1)
-    m.new_anim("play", 1.6, "once")
-    b, t = m.bone("anchor", (0, 0, 0), (9, 25, 7)), el.SWORD_LAND
-    m.box(b, (0, 32, 0), (7, 58, 7), "plate"); m.box(b, (0, 52, 0), (30, 6, 6), "plate"); m.box(b, (0, 2, 0), (11, 10, 10), "plate")
-    for s in (1, -1):
-        a = m.bone(f"arm{s}", (0, 2, 0), (0, 0, s * 28), b); m.box(a, (s * 13, 3, 0), (24, 7, 7), "plate"); m.box(a, (s * 24, 10, 0), (6, 13, 11), "plate"); m.box(a, (s * 24, 18, 0), (3.4, 6, 6), "ember")
-        m.box(b, (s * 16, 52, 0), (4, 8, 8), "brass"); m.box(b, (s * 4.4, 65, 0), (3, 9, 3), "brass")
-    m.box(b, (0, 70, 0), (11, 3, 3), "brass"); m.box(b, (0, 61, 0), (8, 3, 8), "brass"); m.box(b, (0, 30, 0), (8, 3, 8), "ember")
-    trail = m.bone("trail", (0, 74, 0), parent=b)
-    for size, sides in (((22, 56, 0.1), ("north", "south")), ((0.1, 56, 22), ("east", "west"))): m.box(trail, (0, 98, 0), size, "flame", sides=sides)
-    m.key("anchor", "position", (0, (0, 190, 0)), (t, ZERO), (t + 0.06, (0, 3, 0)), (t + 0.12, ZERO), (1.3, ZERO), (1.6, (0, -40, 0)))
-    m.key("anchor", "scale", (0, (0.6, 0.6, 0.6)), (0.15, ONE), (1.35, ONE), (1.6, GONE)); m.key("trail", "scale", (0, ONE), (t, ONE), (t + 0.08, GONE))
-    for i in range(8):
-        a = math.tau * i / 8
-        x, z = 24 * math.sin(a), -24 * math.cos(a)
-        o = m.bone(f"out{i}", (x, 0, z), (0, -math.degrees(a), 0)); c = m.bone(f"spk{i}", (x, 0, z), (-20, 0, 0), o)
-        el.spike(m, c, x, z, 16, 7, 1.8); el.rise(m, c, t + 0.02, 20, 0.45, 0.25)
-    return m
-
-
-def fissure():
-    m = el.fx_fissure()
-    m.name = "jhfx_tide_fissure"
-    return m
-
-
 def build():
     out = []
     for ramps, makers in ((SAILOR, (sailor,)), (CRAB, (crab,)), (JELLY, (jelly,)), (HERMIT, (lambda: hermit(1), lambda: hermit(2))),
-                          (THEMES["tide"], (fissure, lambda: el.fx_ring("jhfx_tide_ring", 72, 144, 22, 40), lambda: el.fx_ring("jhfx_tide_core", 0, 72, 13, 34), fx_anchor))):
+                          (THEMES["tide"], (lambda: el.fx_ring("jhfx_tide_core", 0, 72, 13, 34),))):
         with colors(**ramps): out += [f() for f in makers]
     return out
 
@@ -323,9 +299,8 @@ def main():
     big = dict(size=(520, 520), scale=5.4, mid=32)
     el.strip(B / "tide_boss.png", [el.shot(m, "idle", 0, y, **big) for m in (a, b) for y in (180, 222)])
     act = dict(yaw=230, size=(400, 400), scale=3.6, mid=30)
-    el.strip(B / "tide_boss_anim.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "walk", 0), (a, "slam", 1.0), (a, "slam", 1.4), (a, "fissure", 0.9), (a, "fissure", 1.2))])
-    el.strip(B / "tide_boss_anim2.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "ring", 0.8), (b, "ring", 1.3), (b, "swords", 0.95), (a, "transform", 1.2), (b, "death", 1.4))])
-    el.strip(B / "tide_fx.png", [el.shot(fx[0], "play", 0.62, 235, 25, (520, 400), 1.9, 10), el.shot(fx[1], "play", 0.4, 200, 35, (520, 400), 1.6, 10), el.shot(fx[3], "play", 0.3, 200, 15, (300, 400), 2.4, 80), el.shot(fx[3], "play", 0.7, 200, 15, (400, 400), 4, 34)])
+    el.strip(B / "tide_boss_anim.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "walk", 0), (a, "anchor", 1.0), (a, "anchor", 3.6), (a, "broadside", 1.2), (a, "broadside", 1.5))])
+    el.strip(B / "tide_boss_anim2.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "roll", 0.8), (b, "roll", 1.4), (b, "whirlpool", 1.05), (a, "transform", 1.2), (b, "death", 1.4))])
 
 
 if __name__ == "__main__":

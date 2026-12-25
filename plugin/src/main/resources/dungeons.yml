@@ -519,12 +519,15 @@ mobs:
     hp: 24
     damage: 2
     speed: 0.25
+    model: jhmob_wraith
+    slash: "#ffb070"
   ember_archer:
     name: 잿불 궁수
     type: SKELETON
     hp: 18
     damage: 2
     speed: 0.25
+    model: jhmob_emberbow
   ash_sentinel:
     name: 잿빛 파수꾼
     type: ZOMBIE
@@ -536,7 +539,9 @@ mobs:
     # 보스 패턴 (초 단위). 체력 50% 에 한 번 부하 소환, 25% 아래에서 광폭화(패턴 간격 절반)
     boss:
       pattern-interval: 6
+      patterns: [slam, leap, charge]
       slam: {radius: 5, windup: 1.2, damage: 8}
+      leap: {size: 3.5, windup: 1.2, damage: 7, count: 2}          # 뛰어올라 덮친다. count 번
       charge: {distance: 12, windup: 0.8, damage: 6}
       summon: {mob: ash_wraith, count: 3}
 
@@ -547,18 +552,23 @@ mobs:
     hp: 80
     damage: 5
     speed: 0.24
+    model: jhmob_ghoul
+    slash: "#a8e4ff"
   rime_archer:
     name: 서리 궁수
     type: STRAY
     hp: 60
     damage: 5
     speed: 0.25
+    model: jhmob_rimebow
   crypt_knight:
     name: 묘소 기사
     type: WITHER_SKELETON
     hp: 160
     damage: 7
     speed: 0.24
+    model: jhmob_crypt
+    slash: "#8cd4ff"
   frost_warden:
     name: 서리관 묘지기
     type: WITHER_SKELETON
@@ -566,12 +576,16 @@ mobs:
     damage: 9
     speed: 0.22
     scale: 1.5
-    # 강타 → 돌진 → 얼음 낙하 순서로 돈다. 50% 에 묘소 기사 소환, 25% 아래 광폭화
+    model: jhboss_warden
+    # 강타 → 돌진 → 고드름 비(움직이며) → 거대 고드름(멈춰서) 순서로 돈다. 50% 에 2단계 + 묘소 기사 소환, 25% 아래 광폭화
     boss:
-      pattern-interval: 5
-      slam: {radius: 5.5, windup: 1.1, damage: 14}
-      charge: {distance: 14, windup: 0.7, damage: 11}
-      meteor: {count: 5, radius: 2.6, windup: 1.4, damage: 12}
+      fx: frost
+      patterns: [meteor, glacier, blizzard]
+      pattern-interval: 4
+      meteor: {count: 5, radius: 2.6, windup: 1.4, damage: 12}     # 고드름
+      glacier: {size: 5, windup: 1.6, damage: 13}                  # 밀려오는 얼음벽. size = 뚫린 틈의 폭
+      blizzard: {windup: 1.2, damage: 8}                           # 멈춰 서면 얼어붙는다
+      phase2: {model: jhboss_warden2, at: 0.5, text: "가 짊어진 관이 열리며 얼음 날개가 솟아오릅니다!"}
       summon: {mob: crypt_knight, count: 2}
 
   # ── 잿불 왕좌 ──
@@ -603,10 +617,11 @@ mobs:
     # (tools/gen_ember_lord.py 의 HIT). 2단계: 균열 세 갈래, 고리 뒤에 안쪽도 폭발, 검 세 자루 추가
     boss:
       pattern-interval: 3.5
-      patterns: [fissure, ring, swords]
+      patterns: [fissure, ring, cleave, swords]
       fissure: {length: 14, width: 1.6, windup: 1.1, damage: 16}
       ring: {radius: 9, windup: 1.3, damage: 18}
       swords: {count: 4, radius: 2.4, windup: 1.5, damage: 15}
+      cleave: {size: 9, windup: 1.1, damage: 15}                   # 오른쪽 반원 → 왼쪽 반원
       phase2: {model: jhboss_ember_lord2, at: 0.5}
       summon: {mob: cinder_soldier, count: 2}   # 체력 절반: 변신하며 병사를 일으킨다
 
@@ -624,11 +639,10 @@ mobs:
       fx: moss          # 공격 이펙트 색 (jhfx_<fx>_*). 없으면 ember
       hp-per-player: 0.8   # 함께 싸우는 사람이 한 명 늘 때마다 체력 +80%
       pattern-interval: 3.5
-      patterns: [slam, fissure, swords, ring]
-      slam: {radius: 8, windup: 1.3, damage: 20}
-      fissure: {length: 22, width: 2.4, windup: 1.1, damage: 18}
-      swords: {count: 5, radius: 3, windup: 1.5, damage: 16}
-      ring: {radius: 15, windup: 1.3, damage: 18}
+      patterns: [quake, seeds, roots]
+      quake: {windup: 1.3, damage: 18, count: 3}                   # 뛰어넘는 돌 물결. count 번
+      seeds: {size: 1.8, windup: 5, damage: 14, count: 4}          # 밟아 뭉갤 씨앗 (사람 수까지만)
+      roots: {size: 1.7, windup: 1.3, damage: 17, count: 4}        # 나선으로 솟는 뿌리. count = 팔 수
       phase2: {model: jhboss_colossus2, at: 0.5, text: "의 가슴이 갈라지며 숲의 심장이 드러났습니다!"}
 
   # ── 벚꽃섬 ── (모델: tools/gen_blossom.py)
@@ -670,11 +684,11 @@ mobs:
       fx: moon
       hp-per-player: 0.6
       pattern-interval: 3
-      patterns: [fissure, ring, swords, slam]
-      fissure: {length: 18, width: 2, windup: 1.1, damage: 22}
-      ring: {radius: 11, windup: 1.3, damage: 22}
-      swords: {count: 5, radius: 2.8, windup: 1.5, damage: 20}
-      slam: {radius: 6.5, windup: 1.2, damage: 24}
+      patterns: [mirage, moonlight, tails, foxfire]
+      mirage: {size: 1.4, windup: 1.1, damage: 20, count: 4}       # 꿰뚫고 지나가는 분신
+      moonlight: {size: 3.2, windup: 3, damage: 26, count: 3}      # 달빛 원 안만 안전하다
+      tails: {size: 13, windup: 1.3, damage: 23}                   # 부챗살 여덟 칸을 번갈아 내려친다
+      foxfire: {size: 1.1, windup: 1.5, damage: 20, count: 2}      # 쫓아오는 불. 한 사람에 count 개
       phase2: {model: jhboss_fox2, at: 0.5, text: "이 아홉 꼬리를 펼쳤습니다!"}
       summon: {mob: moon_rabbit, count: 2}
 
@@ -717,11 +731,11 @@ mobs:
       fx: tide
       hp-per-player: 0.8
       pattern-interval: 3.2
-      patterns: [fissure, ring, swords, slam]
-      fissure: {length: 24, width: 2.6, windup: 1.1, damage: 28}
-      ring: {radius: 15, windup: 1.3, damage: 28}
-      swords: {count: 6, radius: 3.2, windup: 1.5, damage: 26}
-      slam: {radius: 8.5, windup: 1.3, damage: 32}
+      patterns: [broadside, whirlpool, roll, anchor]
+      broadside: {size: 4, windup: 1.4, damage: 27}                # 한 줄 건너 한 줄씩 포격. size = 줄의 폭
+      whirlpool: {size: 7, windup: 3, damage: 34}                  # 끌어당긴 뒤 터진다
+      roll: {size: 2.4, windup: 0.8, damage: 28, count: 3}         # 벽에서 벽으로 구른다
+      anchor: {size: 15, windup: 3.5, damage: 32}                  # 닻사슬. size 칸 밖으로 달아나면 끊어진다
       phase2: {model: jhboss_hermit2, at: 0.5, text: "의 난파선이 갈라지며 심해의 빛이 쏟아집니다!"}
       summon: {mob: drowned_sailor, count: 2}
 
@@ -764,12 +778,11 @@ mobs:
       fx: sun
       hp-per-player: 0.6
       pattern-interval: 3
-      patterns: [fissure, ring, gaze, swords, slam]
-      fissure: {length: 21, width: 2.2, windup: 1.1, damage: 33}
-      ring: {radius: 13, windup: 1.3, damage: 33}
-      gaze: {windup: 2.2, damage: 40}
-      swords: {count: 5, radius: 3, windup: 1.5, damage: 31}
-      slam: {radius: 7.5, windup: 1.2, damage: 37}
+      patterns: [venom, gaze, burrow, sundial]
+      venom: {size: 3, windup: 1.1, damage: 30, count: 3}          # 독 웅덩이가 남는다
+      gaze: {windup: 2.2, damage: 40}                              # 등을 돌려 피한다
+      burrow: {size: 4.5, windup: 3, damage: 37, count: 2}         # 땅속에서 쫓아와 솟구친다. windup = 쫓는 시간
+      sundial: {size: 1, windup: 1.2, damage: 33, count: 2}        # 도는 빛줄기 count 개
       phase2: {model: jhboss_serpent2, at: 0.5, text: "의 해가 검게 물들며 일식이 시작됩니다!"}
       summon: {mob: scale_spear, count: 2}
 
@@ -812,13 +825,12 @@ mobs:
       fx: dragon
       hp-per-player: 0.8
       pattern-interval: 2.8
-      patterns: [breath, slam, share, ring, swords, fissure]
-      breath: {length: 24, windup: 1.4, damage: 42}
-      slam: {radius: 9, windup: 1.3, damage: 44}
-      share: {radius: 4, windup: 3, damage: 24}
-      ring: {radius: 16, windup: 1.3, damage: 38}
-      swords: {count: 7, radius: 3.2, windup: 1.5, damage: 36}
-      fissure: {length: 25, width: 2.6, windup: 1.1, damage: 38}
+      patterns: [breath, strafe, share, comet, scatter]
+      breath: {length: 24, windup: 1.4, damage: 42}                # 쓸어 내는 불숨
+      strafe: {size: 2.5, windup: 1.2, damage: 38, count: 3}       # 날아 지나간 길이 불탄다
+      share: {radius: 4, windup: 3, damage: 24}                    # 모여서 나눠 맞는다 (혼자면 건너뜀)
+      comet: {size: 26, windup: 3.5, damage: 60, count: 1}         # 멀수록 덜 아픈 혈월 낙하
+      scatter: {size: 4, windup: 2.5, damage: 36}                  # 흩어져야 하는 표식 (혼자면 건너뜀)
       phase2: {model: jhboss_dragon2, at: 0.5, text: "의 비늘이 갈라지고 등 뒤로 혈월이 떠오릅니다!"}
       summon: {mob: lava_drake, count: 2}
 
@@ -829,21 +841,28 @@ mobs:
     hp: 14
     damage: 2
     speed: 0.28
+    model: jhmob_thorn
+    slash: "#c8e07a"
   wandering_corpse:
     name: 떠도는 망자
     type: ZOMBIE
     hp: 18
     damage: 2
     speed: 0.23
+    model: jhmob_corpse
+    slash: "#c4d8a0"
   plateau_archer:
     name: 고원 해골 궁수
     type: SKELETON
     hp: 30
     damage: 3
     speed: 0.25
+    model: jhmob_bonebow
   plateau_wraith:
     name: 메마른 망령
     type: HUSK
     hp: 40
     damage: 4
     speed: 0.25
+    model: jhmob_withered
+    slash: "#ffd27a"

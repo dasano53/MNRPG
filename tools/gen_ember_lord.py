@@ -28,7 +28,8 @@ BONEW = [(52, 36, 34), (88, 66, 56), (128, 102, 84), (170, 144, 116), (208, 186,
 CLOTH = [(26, 8, 14), (44, 12, 18), (70, 18, 22), (98, 26, 26), (128, 40, 32), (160, 60, 42)]
 CHAR = [(14, 10, 14), (24, 18, 22), (36, 28, 32), (52, 42, 44), (74, 62, 60), (104, 90, 84)]
 RAMPS = {"plate": gs.STEEL[:7], "brass": gs.BRASS, "cloth": CLOTH, "horn": BONEW, "char": CHAR, "ember": gs.EMBER, "leather": gs.LEATHER, "flame": gs.EMBER}
-HIT = {"fissure": 1.1, "ring": 1.3, "swords": 1.5}
+HIT = {"fissure": 1.1, "ring": 1.3, "swords": 1.5, "cleave": 1.1}
+CLEAVE_GAP = 0.7  # 다음 베기까지 (BossMoves.java 의 CLEAVE_GAP)
 
 
 def flame(w, h, rnd):
@@ -126,7 +127,7 @@ class Painted(Model):
         for s in sides:
             fw, fh = (max(1, round(n * self.dens)) for n in dims[s])
             made = self.cache.setdefault((mat, fw, fh, s in ("up", "down")), [])
-            if self.dens == 1 and len(made) >= 2:
+            if self.dens <= 1 and len(made) >= 2:
                 uv[s] = self.rnd.choice(made)
             else:
                 uv[s] = self._place(paint(mat, fw, fh, s, self.rnd, trim, fray))
@@ -350,6 +351,16 @@ def animate(m, armor):
     h = HIT["swords"]
     poses("swords", h + 0.8, "once", [(0, REST), (0.5, call), (h - 0.15, call), (h, pull), (h + 0.35, pull), (h + 0.8, REST)])
 
+    # 갈라 베기: 오른쪽 → 왼쪽(→ 2단계는 오른쪽) 반원을 크게 휘두른다. 몸통을 반대로 감았다가 벤다
+    def swing(turn, bow=-10): return mix(armu_r=(82, 0, 40 if turn < 0 else -30), armf_r=(12, 0, 0), weapon=(-92, 0, 0), armu_l=(20, 0, -50), armf_l=(30, 0, 0), chest=(bow, turn, 0), head=(4, -turn * 0.6, 0),
+                                         legu_r=(-16, 0, 8), legl_r=(-10, 0, 0), legu_l=(24, 0, -8), legl_l=(-24, 0, 0), root={"p": (0, -1.6, 0)}, **cape(-26, -12, -8))
+    h, cuts = HIT["cleave"], 2 if armor else 3
+    seq = [(0, REST), (0.5, swing(70, 4)), (h - 0.12, swing(78, 6))]
+    for k in range(cuts):
+        s, t = (-1 if k % 2 == 0 else 1), h + CLEAVE_GAP * k
+        seq += [(t + 0.04, swing(s * 70)), (t + 0.45, swing(s * 78, 2))]
+    poses("cleave", h + CLEAVE_GAP * (cuts - 1) + 1.1, "once", [*seq, (h + CLEAVE_GAP * (cuts - 1) + 1.1, REST)])
+
     kneel = mix(armu_r=(30, 0, 8), armf_r=(30, 0, 0), weapon=(-128, 0, 0), armu_l=(34, 0, 10), armf_l=(60, 0, 0), chest=(-30, 0, 0), head=(-22, 0, 0),
                 root={"p": (0, -7, 0)}, legu_r=(84, 0, 6), legl_r=(-88, 0, 0), legu_l=(-4, 0, -6), legl_l=(-84, 0, 0), **cape(-34, -10, -6))
     burst = mix(armu_r=(10, 0, 74), armf_r=(24, 0, 0), weapon=(-70, 0, 0), armu_l=(10, 0, -74), armf_l=(24, 0, 0), chest=(22, 0, 0), head=(26, 0, 0),
@@ -530,7 +541,7 @@ def preview():
     strip(B / "ember_lord_2.png", [shot(b, "idle", 0, y) for y in (180, 215, 270, 0)])
     act = dict(yaw=235, size=(380, 460), scale=5.2, mid=24)
     strip(B / "ember_lord_anim.png", [shot(a, "walk", 0.0, **act), shot(a, "fissure", 0.9, **act), shot(a, "fissure", 1.2, **act),
-                                      shot(a, "ring", 0.9, **act), shot(a, "ring", 1.4, **act), shot(a, "swords", 1.0, **act), shot(a, "swords", 1.55, **act)])
+                                      shot(a, "ring", 0.9, **act), shot(a, "ring", 1.4, **act), shot(a, "swords", 1.0, **act), shot(a, "swords", 1.55, **act), shot(a, "cleave", 0.95, **act), shot(a, "cleave", 1.15, **act), shot(a, "cleave", 1.85, **act)])
     strip(B / "ember_lord_anim2.png", [shot(a, "transform", 1.2, **act), shot(a, "transform", 1.95, **act), shot(b, "emerge", 0.3, **act), shot(b, "death", 1.4, **act)])
     fx = [f() for f in EFFECTS]
     for f in fx: f.save()

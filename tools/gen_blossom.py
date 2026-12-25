@@ -1,7 +1,7 @@
 """벚꽃섬 모델 생성기: 달토끼·꽃도깨비·석등 정령, 보스 '구미호 은월' 1·2단계, 달빛 이펙트 4종. 칠하는 법과 이펙트 뼈대는 gen_ember_lord.py 를 쓴다.
 
 사용법 (MNSEVER 폴더에서):  python tools/gen_blossom.py [--preview]
-출력: models/boss/jhmob_{moon_rabbit,dokkaebi,lantern}.bbmodel, jhboss_fox{,2}.bbmodel, models/fx/jhfx_moon_*.bbmodel  →  서버 BetterModel/models 에도 복사
+출력: models/boss/jhmob_{moon_rabbit,dokkaebi,lantern}.bbmodel, jhboss_fox{,2}.bbmodel, models/fx/jhfx_moon_{clone,core}.bbmodel  →  서버 BetterModel/models 에도 복사
 미리보기: build/blossom_*.png
 
 좌표: 앞 = -Z, 오른쪽 = +X, 발밑 = 원점. 공격 동작의 타격 시각(HIT)은 dungeons.yml 의 moon_fox windup 과 같아야 한다.
@@ -14,7 +14,7 @@ import gen_ember_lord as el
 from gen_chests import THEMES, colors
 from gen_fx_models import GONE, ONE, ROOT, SERVER, ZERO
 
-HIT = {"slam": 1.2, "fissure": 1.1, "ring": 1.3, "swords": 1.5}
+HIT = {"mirage": 1.1, "foxfire": 1.5, "moonlight": 3.0, "tails": 1.3}
 PINK = [(110, 34, 70), (170, 60, 104), (222, 98, 140), (246, 146, 178), (255, 190, 210), (255, 226, 236)]
 WHITE = [(186, 176, 208), (204, 196, 222), (222, 215, 235), (230, 226, 240), (246, 244, 252), (255, 255, 255)]
 MOONLIT = THEMES["moon"]["ember"]
@@ -259,23 +259,24 @@ def fox_moves(m, full, n):
     # 몸 앞쪽을 들면 body 가 + 로 돈다. 뒷발로 버티도록 뒷다리는 반대로 돌린다
     rear = fmix(body={"r": (38, 0, 0), "p": (0, 5, 4)}, bu_r=(-36, 0, 0), bu_l=(-36, 0, 0), bl_r=(-6, 0, 0), bl_l=(-6, 0, 0), fu_r=(30, 0, 0), fl_r=(-70, 0, 0), fu_l=(30, 0, 0), fl_l=(-70, 0, 0), neck=(-20, 0, 0), head=(-10, 0, 0), jaw=(-26, 0, 0))
     pounce = fmix(body={"r": (-10, 0, 0), "p": (0, -5, -3)}, fu_r=(46, 0, 6), fl_r=(-30, 0, 0), fu_l=(46, 0, -6), fl_l=(-30, 0, 0), bu_r=(-12, 0, 0), bu_l=(-12, 0, 0), bl_r=(34, 0, 0), bl_l=(34, 0, 0), neck=(-14, 0, 0), head=(20, 0, 0), tails=(-16, 0, 0))
-    h = HIT["slam"]
-    m.poses("slam", h + 1.1, "once", [(0, FOX_REST), (0.55, rear), (h - 0.12, rear), (h, pounce), (h + 0.5, pounce), (h + 1.1, FOX_REST)])
-    # 발톱 가르기: 오른 앞발을 들어 땅을 긁는다
+    h = HIT["mirage"]
+    m.poses("mirage", h + 1.1, "once", [(0, FOX_REST), (0.55, rear), (h - 0.12, rear), (h, pounce), (h + 0.5, pounce), (h + 1.1, FOX_REST)])
+    # 여우불: 오른 앞발을 들어 불을 흩뿌린다
     raise_ = fmix(body={"r": (16, -14, 0), "p": (0, 1, 3)}, bu_r=(-16, 0, 0), bu_l=(-16, 0, 0), fu_r=(96, 0, 14), fl_r=(-50, 0, 0), fu_l=(-14, 0, 0), neck=(-8, 14, 0), head=(-4, 0, 8), jaw=(-14, 0, 0))
     swipe = fmix(body={"r": (-12, 16, 0), "p": (0, -3, -4)}, bu_r=(-14, 0, 0), bl_r=(24, 0, 0), bu_l=(4, 0, 0), fu_r=(44, 0, -18), fl_r=(-6, 0, 0), fu_l=(-10, 0, 0), fl_l=(-20, 0, 0), neck=(-6, -12, 0), head=(14, 0, 0), jaw=(-22, 0, 0), tails=(-14, 0, 14))
-    h = HIT["fissure"]
-    m.poses("fissure", h + 1.0, "once", [(0, FOX_REST), (0.5, raise_), (h - 0.12, raise_), (h, swipe), (h + 0.45, swipe), (h + 1.0, FOX_REST)])
+    h = HIT["foxfire"]
+    m.poses("foxfire", h + 1.0, "once", [(0, FOX_REST), (0.5, raise_), (h - 0.12, raise_), (h, swipe), (h + 0.45, swipe), (h + 1.0, FOX_REST)])
     # 꼬리 휘돌리기
     coil = fmix(body={"r": (-6, -40, 0), "p": (0, -4, 0)}, fu_r=(26, 0, 0), fl_r=(-44, 0, 0), fu_l=(26, 0, 0), fl_l=(-44, 0, 0), bu_r=(16, 0, 0), bl_r=(20, 0, 0), bu_l=(16, 0, 0), bl_l=(20, 0, 0), tails=(20, 0, -20), neck=(0, 24, 0))
     def spin(a): return fmix(body={"r": (0, a, 0), "p": (0, 2, 0)}, tails=(34, 0, 0), jaw=(-20, 0, 0), neck=(-6, 0, 0))
-    h = HIT["ring"]
-    m.poses("ring", h + 1.0, "once", [(0, FOX_REST), (0.6, coil), (h - 0.2, coil), (h, spin(150)), (h + 0.15, spin(260)), (h + 0.35, spin(360)), (h + 1.0, fmix(body={"r": (0, 360, 0), "p": ZERO}))])
-    # 달 부르기: 고개를 젖혀 운다
+    h, turns = HIT["tails"], 3 if full else 2                                                                          # 1초마다 한 바퀴씩 내려친다 (BossMoves.tails 의 gap)
+    whirl = [(h + k + t, spin(360 * k + a)) for k in range(turns) for t, a in ((0, 150), (0.15, 260), (0.35, 360), (0.8, 350)) if (k, t) != (turns - 1, 0.8)]
+    m.poses("tails", h + turns, "once", [(0, FOX_REST), (0.6, coil), (h - 0.2, coil), *whirl, (h + turns, fmix(body={"r": (0, 360 * turns, 0), "p": ZERO}))])
+    # 달빛: 고개를 젖혀 운다
     howl = fmix(body={"r": (8, 0, 0), "p": (0, 0, 1)}, bu_r=(-8, 0, 0), bu_l=(-8, 0, 0), fu_r=(-8, 0, 0), fu_l=(-8, 0, 0), neck=(26, 0, 0), head=(40, 0, 0), jaw=(-30, 0, 0), tails=(-24, 0, 0))
     bow = fmix(body={"r": (-8, 0, 0), "p": (0, -2, 0)}, bu_r=(8, 0, 0), bu_l=(8, 0, 0), fu_r=(20, 0, 0), fl_r=(-26, 0, 0), fu_l=(20, 0, 0), fl_l=(-26, 0, 0), neck=(-26, 0, 0), head=(6, 0, 0), tails=(14, 0, 0))
-    h = HIT["swords"]
-    m.poses("swords", h + 0.9, "once", [(0, FOX_REST), (0.55, howl), (h - 0.16, howl), (h, bow), (h + 0.4, bow), (h + 0.9, FOX_REST)])
+    h = HIT["moonlight"]
+    m.poses("moonlight", h + 0.9, "once", [(0, FOX_REST), (0.55, howl), (h - 0.16, howl), (h, bow), (h + 0.4, bow), (h + 0.9, FOX_REST)])
 
     lie = fmix(body={"r": (0, 0, 0), "p": (0, -12, 0)}, fu_r=(84, 0, 6), fl_r=(-20, 0, 0), fu_l=(84, 0, -6), fl_l=(-20, 0, 0), bu_r=(60, 0, 8), bl_r=(-110, 0, 0), bu_l=(60, 0, -8), bl_l=(-110, 0, 0), neck=(-40, 0, 0), head=(-10, 0, 0))
     burst = {**howl, "tails": (-34, 0, 0), "root": {"p": (0, 3, 0)}}
@@ -291,38 +292,25 @@ def fox_moves(m, full, n):
 
 # ── 이펙트 ──
 
-def fx_shard():
-    """초승달이 떨어져 꽂히고 둘레로 결정이 솟는다. 떨어지는 시각은 잿불 검과 같다 (SWORD_LAND)"""
-    m = el.Painted("jhfx_moon_sword", el.FX, seed=14, dens=1)
-    m.new_anim("play", 1.6, "once")
-    b, t = m.bone("shard", (0, 0, 0), (10, 25, 8)), el.SWORD_LAND
-    for i in range(11):                                                                                                 # 초승달: 가운데가 두껍고 양 끝이 뾰족하다
-        k = (i - 5) / 5
-        a = m.bone(f"arc{i}", (0, 34, 0), (0, 0, 118 * k), b)
-        wide = 13 * (1 - k * k) + 3
-        m.box(a, (0, 34 - 30 + wide / 2, 0), (12.6, wide, 4 + wide * 0.5), "ember"); m.box(a, (0, 34 - 30.6, 0), (13, 1.6, 5 + wide * 0.5), "plate")
-    trail = m.bone("trail", (0, 60, 0), parent=b)
-    for size, sides in (((24, 60, 0.1), ("north", "south")), ((0.1, 60, 24), ("east", "west"))): m.box(trail, (0, 88, 0), size, "flame", sides=sides)
-    m.key("shard", "position", (0, (0, 190, 0)), (t, ZERO), (t + 0.06, (0, 3, 0)), (t + 0.12, ZERO), (1.3, ZERO), (1.6, (0, -40, 0)))
-    m.key("shard", "scale", (0, (0.6, 0.6, 0.6)), (0.15, ONE), (1.35, ONE), (1.6, GONE)); m.key("trail", "scale", (0, ONE), (t, ONE), (t + 0.08, GONE))
-    for i in range(8):
-        a = math.tau * i / 8
-        x, z = 22 * math.sin(a), -22 * math.cos(a)
-        o = m.bone(f"out{i}", (x, 0, z), (0, -math.degrees(a), 0)); c = m.bone(f"spk{i}", (x, 0, z), (-32, 0, 0), o)
-        el.spike(m, c, x, z, 20, 7); el.rise(m, c, t + 0.02, 17, 0.45, 0.25)
-    return m
+DASH_LEN, DASH, CLONE = 20, 0.4, 1.6  # 달리는 칸, 걸리는 초, 재생할 때의 크기 (BossMoves.java 와 같아야 함)
 
 
-def fissure():
-    m = el.fx_fissure()
-    m.name = "jhfx_moon_fissure"
+def fx_clone():
+    """은월의 분신. 웅크리고 노려보다가 HIT 에 앞으로 20칸을 꿰뚫고 사라진다"""
+    m = fox(1)
+    m.name, m.out, m.anims = "jhfx_moon_clone", el.FX, []
+    h, far = HIT["mirage"], -DASH_LEN * 16 / CLONE
+    crouch = fmix(body={"r": (-6, 0, 0), "p": (0, -5, 3)}, fu_r=(40, 0, 0), fl_r=(-60, 0, 0), fu_l=(40, 0, 0), fl_l=(-60, 0, 0), bu_r=(24, 0, 0), bl_r=(40, 0, 0), bu_l=(24, 0, 0), bl_l=(40, 0, 0), neck=(-20, 0, 0), head=(20, 0, 0), jaw=(-20, 0, 0), tails=(-10, 0, 0))
+    leap = fmix(body={"r": (4, 0, 0), "p": (0, 4, 0)}, fu_r=(78, 0, 0), fu_l=(70, 0, 0), bu_r=(-60, 0, 0), bu_l=(-52, 0, 0), neck=(-30, 0, 0), head=(24, 0, 0), jaw=(-30, 0, 0), tails=(20, 0, 0))
+    m.poses("play", h + DASH + 0.2, "once", [(0, crouch), (h - 0.05, crouch), (h, {**leap, "root": {"p": ZERO}}), (h + DASH, {**leap, "root": {"p": (0, 0, far)}}), (h + DASH + 0.2, {**leap, "root": {"p": (0, 6, far * 1.1)}})])
+    m.key("root", "scale", (0, GONE), (0.2, ONE), (h + DASH, ONE), (h + DASH + 0.2, GONE))
     return m
 
 
 def build():
     out = []
-    for ramps, makers in ((RABBIT, (rabbit,)), (GOBLIN, (dokkaebi,)), (LANTERN, (lantern,)), (FOX, (lambda: fox(1), lambda: fox(2))),
-                          (THEMES["moon"], (fissure, lambda: el.fx_ring("jhfx_moon_ring", 72, 144, 22, 40), lambda: el.fx_ring("jhfx_moon_core", 0, 72, 13, 34), fx_shard))):
+    for ramps, makers in ((RABBIT, (rabbit,)), (GOBLIN, (dokkaebi,)), (LANTERN, (lantern,)), (FOX, (lambda: fox(1), lambda: fox(2), fx_clone)),
+                          (THEMES["moon"], (lambda: el.fx_ring("jhfx_moon_core", 0, 72, 13, 34),))):
         with colors(**ramps): out += [f() for f in makers]
     return out
 
@@ -341,9 +329,8 @@ def main():
     big = dict(size=(560, 520), scale=6, mid=32)
     el.strip(B / "blossom_fox.png", [el.shot(m, "idle", 0, y, **big) for m in (a, b) for y in (180, 222)])
     act = dict(yaw=235, size=(400, 380), scale=4, mid=28)
-    el.strip(B / "blossom_fox_anim.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "walk", 0), (a, "slam", 1.0), (a, "slam", 1.3), (a, "fissure", 0.9), (a, "fissure", 1.2))])
-    el.strip(B / "blossom_fox_anim2.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "ring", 0.9), (b, "ring", 1.45), (b, "swords", 1.0), (a, "transform", 1.2), (b, "death", 1.5))])
-    el.strip(B / "blossom_fx.png", [el.shot(fx[0], "play", 0.62, 235, 25, (520, 400), 1.9, 10), el.shot(fx[1], "play", 0.4, 200, 35, (520, 400), 1.6, 10), el.shot(fx[3], "play", 0.3, 200, 15, (300, 400), 2.4, 70), el.shot(fx[3], "play", 0.7, 200, 15, (400, 400), 4, 30)])
+    el.strip(B / "blossom_fox_anim.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "walk", 0), (a, "mirage", 0.9), (a, "mirage", 1.2), (a, "foxfire", 1.3), (a, "foxfire", 1.6))])
+    el.strip(B / "blossom_fox_anim2.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "tails", 0.9), (b, "tails", 1.45), (b, "moonlight", 1.0), (a, "transform", 1.2), (b, "death", 1.5))])
 
 
 if __name__ == "__main__":

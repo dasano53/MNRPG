@@ -2,7 +2,7 @@
 칠하는 법과 이펙트 뼈대는 gen_ember_lord.py, 몬스터의 동작은 gen_blossom.py 의 biped 를 쓴다.
 
 사용법 (MNSEVER 폴더에서):  python tools/gen_volcano.py [--preview]
-출력: models/boss/jhmob_{drake,obsidian,priest}.bbmodel, jhboss_dragon{,2}.bbmodel, models/fx/jhfx_dragon_*.bbmodel  →  서버 BetterModel/models 에도 복사
+출력: models/boss/jhmob_{drake,obsidian,priest}.bbmodel, jhboss_dragon{,2}.bbmodel, models/fx/jhfx_dragon_{breath,core}.bbmodel  →  서버 BetterModel/models 에도 복사
 미리보기: build/volcano_*.png
 
 좌표: 앞 = -Z, 오른쪽 = +X, 발밑 = 원점. 뼈에 준 각도에 동작 값이 더해진다. x 회전이 + 면 앞으로 뻗은 것은 들리고 위로 선 것은 뒤로 눕는다.
@@ -17,7 +17,7 @@ from gen_blossom import biped
 from gen_chests import THEMES, colors
 from gen_fx_models import GONE, ONE, ROOT, SERVER, ZERO
 
-HIT = {"slam": 1.3, "fissure": 1.1, "ring": 1.3, "swords": 1.5, "breath": 1.4, "share": 3.0}
+HIT = {"breath": 1.4, "share": 3.0, "scatter": 2.5, "comet": 3.5}
 SWEEP, FAN = 1.5, 55
 LAVA = THEMES["dragon"]["ember"]
 BLOOD = [(84, 4, 18), (140, 8, 28), (196, 24, 40), (236, 66, 64), (255, 168, 146)]
@@ -223,25 +223,16 @@ def moves(m, whole):
     spread = wings(up=34, back=0, fold=-10, tip=-8)
     high = wings(up=62, back=-6, fold=-8, tip=-10, y2=-14)
     beat = wings(up=-16, back=-4, fold=-4, tip=-6, y2=-10)
-    # 앞발을 들어 온몸으로 내려찍는다
+    # 화산탄: 몸을 세우고 버티다 온몸으로 내려찍는다
     rear = mix(**high, body={"r": (32, 0, 0), "p": (0, 9, 6)}, n0=(20, 0, 0), n1=(0, 0, 0), n2=(-30, 0, 0), n3=(-26, 0, 0), jaw=(-26, 0, 0), fu_r=(50, 0, 0), fl_r=(-60, 0, 0), fu_l=(50, 0, 0), fl_l=(-60, 0, 0), bu_r=(-32, 0, 0), bu_l=(-32, 0, 0), t0=(-22, 0, 0), t1=(-10, 0, 0))
     stomp = mix(**beat, body={"r": (-9, 0, 0), "p": (0, -5, -4)}, n0=(16, 0, 0), n1=(4, 0, 0), n2=(-6, 0, 0), n3=(-8, 0, 0), head=(-6, 0, 0), jaw=(-34, 0, 0), fu_r=(22, 0, 6), fl_r=(-14, 0, 0), fu_l=(22, 0, -6), fl_l=(-14, 0, 0), bu_r=(12, 0, 0), bu_l=(12, 0, 0), t0=(14, 0, 0))
-    h = HIT["slam"]
-    m.poses("slam", h + 1.1, "once", [(0, REST), (0.65, rear), (h - 0.14, rear), (h, stomp), (h + 0.5, stomp), (h + 1.1, REST)])
-    # 앞발톱으로 땅을 찢는다
-    cock = mix(body={"r": (12, -14, 8), "p": (0, 2, 3)}, fu_r=(74, 0, 14), fl_r=(-50, 0, 0), n0=(36, 14, 0), n1=(14, 8, 0), jaw=(-14, 0, 0), **wings(up=48, back=10, fold=-30, tip=-30))
-    rip = mix(body={"r": (-8, 16, -5), "p": (0, -3, -5)}, fu_r=(44, -20, 0), fl_r=(-2, 0, 0), fu_l=(-10, 0, 0), n0=(28, -10, 0), n1=(8, -8, 0), jaw=(-30, 0, 0), **wings(up=14, back=10, fold=-30, tip=-30))
-    h = HIT["fissure"]
-    m.poses("fissure", h + 1.0, "once", [(0, REST), (0.55, cock), (h - 0.12, cock), (h, rip), (h + 0.45, rip), (h + 1.0, REST)])
-    # 꼬리로 한 바퀴 휩쓴다
-    def spin(turn, lag): return mix(root={"r": (0, turn, 0), "p": ZERO}, **{n: (4, lag, 0) for n in TAIL}, **spread, n0=(30, -lag * 2, 0), jaw=(-16, 0, 0), body={"r": ZERO, "p": (0, -3, 0)})
-    h = HIT["ring"]
-    m.poses("ring", h + 1.1, "once", [(0, REST), (0.6, spin(-30, 9)), (h - 0.15, spin(-40, 12)), (h + 0.1, spin(130, -13)), (h + 0.4, spin(320, -9)), (h + 0.65, spin(360, 0)), (h + 1.1, mix(root={"r": (0, 360, 0), "p": ZERO}))])
-    # 날개를 치며 울부짖어 불덩이를 부른다
+    h = HIT["scatter"]
+    m.poses("scatter", h + 1.1, "once", [(0, REST), (0.65, rear), (h - 0.14, rear), (h, stomp), (h + 0.5, stomp), (h + 1.1, REST)])
+    # 날개를 치며 울부짖어 혈월을 끌어내린다
     roar = mix(**high, body={"r": (16, 0, 0), "p": (0, 4, 3)}, n0=(50, 0, 0), n1=(20, 0, 0), n2=(0, 0, 0), n3=(-6, 0, 0), head=(6, 0, 0), jaw=(-40, 0, 0), fu_r=(-14, 0, 0), fu_l=(-14, 0, 0), bu_r=(-16, 0, 0), bu_l=(-16, 0, 0))
     roar2 = {**roar, **beat, "body": {"r": (12, 0, 0), "p": (0, 1, 2)}}
-    h = HIT["swords"]
-    m.poses("swords", h + 0.9, "once", [(0, REST), (0.4, roar), (0.65, roar2), (0.95, roar), (1.2, roar2), (h - 0.1, roar), (h, roar2), (h + 0.35, roar2), (h + 0.9, REST)])
+    h = HIT["comet"]
+    m.poses("comet", h + 0.9, "once", [(0, REST), *[(0.4 + 0.3 * i, roar2 if i % 2 else roar) for i in range(10)], (h - 0.1, roar), (h, roar2), (h + 0.35, roar2), (h + 0.9, REST)])
     # 불숨: 숨을 들이켰다가 왼쪽에서 오른쪽으로 쓸어 낸다 (Boss.breath 의 판정과 같은 각도·시간)
     inhale = mix(**wings(up=52, back=20, fold=-40, tip=-30), body={"r": (10, 0, 0), "p": (0, 2, 5)}, n0=(64, 0, 0), n1=(34, 0, 0), n2=(-40, 0, 0), n3=(-46, 0, 0), head=(-16, 0, 0), jaw=(-6, 0, 0))
     def blow(yaw): return mix(**spread, body={"r": (-4, yaw * 0.3, 0), "p": (0, -2, -3)}, n0=(18, yaw * 0.25, 0), n1=(4, yaw * 0.2, 0), n2=(-10, yaw * 0.15, 0), n3=(-14, yaw * 0.1, 0), head=(-12, 0, 0), jaw=(-44, 0, 0))
@@ -251,6 +242,10 @@ def moves(m, whole):
     def hover(k, flap): return mix(**(high if flap else beat), root={"r": ZERO, "p": (0, 14 * k, 0)}, body={"r": (18, 0, 0), "p": ZERO}, n0=(24, 0, 0), n1=(4, 0, 0), n2=(-20, 0, 0), n3=(-24, 0, 0), head=(-12, 0, 0), jaw=(-20, 0, 0), fu_r=(-30, 0, 0), fl_r=(-30, 0, 0), fu_l=(-30, 0, 0), fl_l=(-30, 0, 0), bu_r=(-34, 0, 0), bl_r=(-20, 0, 0), bu_l=(-34, 0, 0), bl_l=(-20, 0, 0), t0=(-16, 0, 0))
     h = HIT["share"]
     m.poses("share", h + 1.1, "once", [(0, REST), (0.4, hover(0.2, True)), *[(0.4 + 0.3 * i, hover(min(1.3, 0.25 + 0.2 * i), i % 2 == 0)) for i in range(1, 8)], (h - 0.15, hover(1.4, True)), (h, {**stomp, "root": {"r": ZERO, "p": ZERO}}), (h + 0.5, stomp), (h + 1.1, REST)])
+
+    # 융단 폭격: 멈추라고 할 때까지 날갯짓하며 떠 있다가 (BossMoves.strafe) 내려앉는다
+    m.poses("strafe", 24.0, "once", [(0, REST), (0.5, hover(0.6, True)), *[(round(0.5 + 0.35 * i, 3), hover(min(3, 0.6 + 0.8 * i), i % 2 == 0)) for i in range(1, 67)]])
+    m.poses("land", 1.1, "once", [(0, hover(3, True)), (0.35, {**stomp, "root": {"r": ZERO, "p": ZERO}}), (0.6, stomp), (1.1, REST)])
 
     thrash = lambda s: mix(**(high if s > 0 else spread), body={"r": (8, s * 8, s * 6), "p": (0, -3, 0)}, n0=(30, s * 20, 0), n1=(20, s * 14, 0), n2=(-6, s * -18, 0), head=(0, s * 14, s * 14), jaw=(-38, 0, 0), t0=(0, s * -14, 0), t2=(0, s * 20, 0))
     if whole:
@@ -263,26 +258,6 @@ def moves(m, whole):
 
 
 # ── 이펙트 ──
-
-def fx_meteor():
-    """불덩이 바위가 떨어져 깨지고 둘레로 불길이 솟는다. 떨어지는 시각은 잿불 검과 같다 (SWORD_LAND)"""
-    m = el.Painted("jhfx_dragon_sword", el.FX, seed=19, dens=1)
-    m.new_anim("play", 1.6, "once")
-    t = el.SWORD_LAND
-    b = m.bone("rock", (0, 12, 0))
-    for i, (w, h, d, a) in enumerate(((26, 20, 22, 0), (20, 28, 18, 34), (18, 18, 28, 66))): r = m.bone(f"lump{i}", (0, 12, 0), (a * 0.4, a, a * 0.6), b); m.box(r, (0, 12, 0), (w, h, d), "char"); m.box(r, (0, 12, 0), (w * 0.7, h + 1.4, d * 0.7), "ember")
-    trail = m.bone("trail", (0, 20, 0))
-    for size, sides in (((34, 84, 0.1), ("north", "south")), ((0.1, 84, 34), ("east", "west"))): m.box(trail, (0, 62, 0), size, "flame", sides=sides)
-    for n in ("rock", "trail"): m.key(n, "position", (0, (60, 190, 0)), (t, ZERO), (1.6, ZERO))
-    m.key("rock", "rotation", (0, ZERO), (t, (220, 90, 0)), (1.6, (220, 90, 0))); m.key("rock", "scale", (0, (0.6, 0.6, 0.6)), (0.15, ONE), (t + 0.02, ONE), (t + 0.1, (1.25, 0.6, 1.25)), (1.1, (1.2, 0.5, 1.2)), (1.5, GONE), (1.6, GONE))
-    m.key("trail", "scale", (0, ONE), (t, ONE), (t + 0.08, GONE), (1.6, GONE))
-    for i in range(10):
-        a = math.tau * i / 10
-        x, z = 26 * math.sin(a), -26 * math.cos(a)
-        o = m.bone(f"out{i}", (x, 0, z), (0, -math.degrees(a), 0)); c = m.bone(f"spk{i}", (x, 0, z), (-26, 0, 0), o)
-        el.spike(m, c, x, z, 18, 7, 1.8); el.rise(m, c, t + 0.02, 20, 0.45, 0.25)
-    return m
-
 
 def fx_breath():
     """부채꼴로 쓸고 지나가는 불숨. 길이 16칸, SWEEP 초 동안 +FAN 도에서 -FAN 도까지 돈다"""
@@ -303,16 +278,10 @@ def fx_breath():
     return m
 
 
-def fissure():
-    m = el.fx_fissure()
-    m.name = "jhfx_dragon_fissure"
-    return m
-
-
 def build():
     out = []
     for ramps, makers in ((DRAKE, (drake,)), (OBSIDIAN, (obsidian,)), (PRIEST, (priest,)), (DRAGON, (lambda: dragon(1),)), (DRAGON2, (lambda: dragon(2),)),
-                          (THEMES["dragon"], (fissure, lambda: el.fx_ring("jhfx_dragon_ring", 72, 144, 24, 46), lambda: el.fx_ring("jhfx_dragon_core", 0, 72, 14, 38), fx_meteor, fx_breath))):
+                          (THEMES["dragon"], (lambda: el.fx_ring("jhfx_dragon_core", 0, 72, 14, 38), fx_breath))):
         with colors(**ramps): out += [f() for f in makers]
     return out
 
@@ -330,9 +299,8 @@ def main():
     el.strip(B / "volcano_mobs_anim.png", [el.shot(m, n, t, **act) for m in mobs for n, t in (("walk", 0.0), ("attack", 0.08), ("attack", 0.2))])
     el.strip(B / "volcano_boss.png", [el.shot(m, "idle", 0, y, 12, (620, 520), 3.6, 40) for m in (a, b) for y in (180, 225)])
     act = dict(yaw=230, size=(460, 420), scale=2.4, mid=44)
-    el.strip(B / "volcano_boss_anim.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "walk", 0.4), (a, "slam", 1.0), (a, "slam", 1.4), (a, "fissure", 0.8), (a, "fissure", 1.2))])
-    el.strip(B / "volcano_boss_anim2.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "ring", 1.4), (b, "breath", 1.0), (b, "breath", 2.1), (a, "share", 2.6), (b, "death", 1.5))])
-    el.strip(B / "volcano_fx.png", [el.shot(fx[1], "play", 0.4, 200, 35, (520, 400), 1.6, 10), el.shot(fx[3], "play", 0.4, 200, 15, (400, 400), 2.4, 60), el.shot(fx[4], "play", 0.75, 200, 40, (560, 400), 1.5, 10), el.shot(fx[4], "play", 0.2, 200, 40, (560, 400), 1.5, 10)])
+    el.strip(B / "volcano_boss_anim.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "walk", 0.4), (a, "scatter", 1.0), (a, "scatter", 2.6), (a, "strafe", 3.0), (a, "strafe", 3.35))])
+    el.strip(B / "volcano_boss_anim2.png", [el.shot(m, n, t, **act) for m, n, t in ((a, "comet", 1.3), (b, "breath", 1.0), (b, "breath", 2.1), (a, "share", 2.6), (b, "death", 1.5))])
 
 
 if __name__ == "__main__":
