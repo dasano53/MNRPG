@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * RPG 무기 아이템 만들기/판별/강화 상태.
- * 아이템 PDC: jhrpg:weapon = 무기 종류, jhrpg:tier = 등급(gear.yml), jhrpg:enh = [남은 시도, 노드0, 노드1, ...]
+ * 아이템 PDC: jhrpg:weapon = 무기 종류, jhrpg:tier = 등급(gear.yml), jhrpg:awaken = 각성 단계, jhrpg:enh = [남은 시도, 노드0, 노드1, ...]
  */
 public final class Weapons {
     /** 강화로 붙는 보너스. 강화 안 된 무기는 NONE */
@@ -33,7 +33,7 @@ public final class Weapons {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey typeKey;
-    private final NamespacedKey enhKey, tierKey, coreKey;
+    private final NamespacedKey enhKey, tierKey, coreKey, awakenKey;
 
     public Weapons(JhRpgPlugin plugin) {
         this.plugin = plugin;
@@ -41,6 +41,7 @@ public final class Weapons {
         this.enhKey = new NamespacedKey(plugin, "enh");
         this.tierKey = new NamespacedKey(plugin, "tier");
         this.coreKey = new NamespacedKey(plugin, "core");
+        this.awakenKey = new NamespacedKey(plugin, "awaken");
     }
 
     /** 가장 낮은 등급의 무기 */
@@ -154,13 +155,41 @@ public final class Weapons {
 
     static final int PROMOTE_ATTEMPTS = 8;
 
+    // ── 각성 (제작 등급 무기만) ──
+
+    int awakened(ItemStack item) {
+        return item.getPersistentDataContainer().getOrDefault(awakenKey, PersistentDataType.INTEGER, 0);
+    }
+
+    /** 등급과 각성을 더한 공격력 배율 */
+    private double power(ItemStack item) { return power(tier(item), awakened(item)); }
+
+    double power(Tier tier, int awakened) { return tier.power() * (1 + plugin.gearConfig().awakening().power() * awakened); }
+
+    /** 다음 각성에 드는 것 (레벨·재료·골드만 쓴다). 각성할 수 없는 무기거나 끝까지 했으면 null */
+    Tier awakenCost(ItemStack item) {
+        var a = plugin.gearConfig().awakening();
+        if (of(item) == null || !tier(item).craft() || awakened(item) >= a.max()) return null;
+        int n = awakened(item) + 1;
+        var cost = new java.util.LinkedHashMap<String, Integer>();
+        a.cost().forEach((id, amount) -> cost.put(id, amount * n));
+        var tier = tier(item);
+        return new Tier(tier.id(), tier.name(), a.level(), tier.power(), cost, a.gold() * n, tier.color(), true, tier.names());
+    }
+
+    void awaken(ItemStack item) {
+        int n = awakened(item) + 1;
+        item.editPersistentDataContainer(pdc -> pdc.set(awakenKey, PersistentDataType.INTEGER, n));
+        redraw(item, enhancement(item));
+    }
+
     /** 손에 든 무기의 기본 공격력. 등급에 맞는 레벨이 아니면 견습 무기만큼만 나온다 */
     public double damage(Player p) {
         var item = p.getInventory().getItemInMainHand();
         var tier = tier(item);
         var profile = plugin.profiles().get(p);
         double base = plugin.config().weapons().get(of(item)).damage();
-        return profile == null || profile.level() < tier.level() ? base : base * tier.power();
+        return profile == null || profile.level() < tier.level() ? base : base * power(item);
     }
 
     // ── 승급·제작 재료 ──
@@ -284,6 +313,7 @@ public final class Weapons {
         var def = cfg.weapons().get(type);
         int total = total(enh);
         var tier = tier(item);
+        int awakened = awakened(item);
         boolean first = tier.equals(plugin.gearConfig().tiers().getFirst());
         item.editPersistentDataContainer(pdc -> pdc.set(tierKey, PersistentDataType.STRING, tier.id()));
         if (def.model() != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(def.model() + (first ? "" : "_" + tier.id())));
@@ -293,12 +323,14 @@ public final class Weapons {
         item.editMeta(meta -> {
             var name = Component.text(tier.weaponName(type), TextColor.color(tier.color()));
             if (total > 0) name = name.append(Component.text(" +" + total, NamedTextColor.YELLOW));
+            if (awakened > 0) name = name.append(Component.text(" " + "✦".repeat(awakened), TextColor.color(0xFFC44A)));
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));
 
             var lore = new ArrayList<Component>();
             lore.add(line("무기" + (tier.level() > 1 ? " · Lv." + tier.level() + " 부터 제 힘을 냄" : ""), LABEL));
             lore.add(DIVIDER);
-            lore.add(stat("iron_sword", line(String.format("공격력 %.1f", def.damage() * tier.power()), NamedTextColor.WHITE)));
+            lore.add(stat("iron_sword", line(String.format("공격력 %.1f", def.damage() * power(tier, awakened)), NamedTextColor.WHITE)));
+            if (awakened > 0) lore.add(line("각성 " + awakened + "단계  공격력 +" + num(plugin.gearConfig().awakening().power() * awakened * 100) + "%", TextColor.color(0xFFC44A)));
             lore.addAll(enhanceLines(item, enh, cfg.nodeEffects()));
             lore.add(DIVIDER);
             lore.add(line("권능  F · ⇧F · Q · ⇧Q   (장착: /스킬)", LABEL));

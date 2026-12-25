@@ -28,6 +28,7 @@ CORES = {
     "ash": {"W": (206, 200, 214), "G": (255, 150, 70), "g": (170, 64, 34), "K": (24, 20, 30)},
     "frost": {"W": (240, 253, 255), "G": (130, 246, 255), "g": (44, 140, 210), "K": (22, 30, 58)},
     "frost_crown": {"W": (250, 253, 255), "Y": (202, 220, 244), "O": (120, 146, 200), "G": (104, 212, 250), "g": (30, 104, 206), "K": (22, 30, 58)},
+    "dragon_heart": {"W": (255, 244, 196), "Y": (92, 64, 72), "O": (48, 32, 42), "G": (255, 120, 52), "g": (206, 26, 40), "K": (18, 8, 14)},
     "ember_heart": {"W": (255, 238, 132), "Y": (92, 62, 74), "O": (54, 34, 46), "G": (254, 98, 34), "g": (176, 18, 46), "K": (20, 10, 16)},
     "stone_heart": {"W": (226, 255, 190), "Y": (140, 146, 136), "O": (82, 90, 84), "G": (120, 214, 90), "g": (36, 128, 72), "K": (22, 30, 26)},
     "refine_stone": {"W": (244, 255, 250), "G": (143, 240, 208), "g": (48, 150, 140), "K": (16, 34, 40)},
@@ -129,6 +130,7 @@ SHAPES = {
     "refine_stone": ("....WW....", "...WWGG...", "..WWGGGg..", ".WWGGGGgg.", "WWGGGGGGgg", "gGGGGGGggg", ".gGGGGggg.", "..gGGggg..", "...gggg...", "....gg...."),
     "engrave_stone": ("..YYYYYYO.", ".YYYYYYYOO", "YYYGGGYYOO", "YYGYWYGYOO", "YYYYWYYYOO", "YYGWWWGYOO", "YYYYWYYYOO", "YYYGWgYYOO", "YYYYgYYOOO", ".YYYYYOOO.", "..OOOOOO.."),
     "frost_crown": ("W.....W.....W", "Y..W..W..W..Y", "YY.Y..Y..Y.YO", "YYYYYYYYYYYOO", "YGgYYYGYYYGgO", "YggYYGWgYYggO", "YYYYYYgYYYYOO", "OOOOOOOOOOOOO", ".YYYYYYYYYYO."),
+    "dragon_heart": ("..Y....Y..", ".YOY..YOY.", ".YGGYYGGO.", "YGWWGGGGgO", "YGWGGGYGgO", "YYGGYYGggO", "OYGGGGgYOO", ".OYGYggOO.", "..OGGgOO..", "...OggO...", "....OO...."),
     "ember_heart": (".YY...YYO.", "YGGY.YGgOO", "YGWGYGGGgO", "GWWGGGGYgg", "GWGGYGGgYg", "YGGYGGgggO", ".YGGGgYgO.", "..YGGggO..", "...YGgO...", "....gO...."),
     "stone_heart": ("...YYYY...", ".YYYYYYYO.", "YYGYYYYGOO", "YYYGWWgYOO", "YYGWWGGgOO", "YOGWGGGgOO", "YYYGGggOOO", "YYgYggYgOO", ".YYYOYOOO.", "...OOOO..."),
 }

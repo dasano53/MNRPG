@@ -35,10 +35,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
+import static kr.jhrpg.plugin.RpgConfig.ph;
 import static kr.jhrpg.plugin.Weapons.line;
 
 /**
- * 대장간 (/대장간): 세공, 각인, 분해와 대장장이 의뢰.
+ * 대장간 (/대장간): 세공, 각인, 혈월 무기 각성, 분해와 대장장이 의뢰.
  * - 대장장이 레벨이 높으면 강화 성공률이 오르고 세공·각인 품질이 좋아진다.
  * - 의뢰: 곁의 대장장이가 망치질(숫자 키 순서대로 누르기)을 하면, 잠시 동안 맡긴 사람의 강화·세공에 그 대장장이의 솜씨가 붙는다.
  *   장비는 맡긴 사람의 손을 떠나지 않으므로 잃어버리거나 가로챌 수 없다. 수고비는 망치질이 끝날 때 건네진다.
@@ -171,6 +172,12 @@ public final class Smith implements Listener, CommandExecutor {
             buttons.add(plugin.ui().button(line(kind.display + (first ? " 하기" : " 다시 하기"), can ? NamedTextColor.YELLOW : NamedTextColor.GRAY),
                     tip(p, item, kind), 134, pl -> roll(pl, kind)));
         }
+        if (plugin.weapons().of(item) != null && plugin.weapons().tier(item).craft() && plugin.gearConfig().awakening().max() > 0) {
+            var cost = plugin.weapons().awakenCost(item);
+            boolean can = cost != null && plugin.weapons().missing(p, cost) == null;
+            buttons.add(plugin.ui().button(line("각성" + (cost == null ? " 완료" : " " + (plugin.weapons().awakened(item) + 1) + "단계"), can ? AWAKEN : NamedTextColor.GRAY),
+                    awakenTip(p, item, cost), 134, this::awaken));
+        }
         int stones = salvage(item);
         buttons.add(plugin.ui().button(line("분해", stones > 0 ? NamedTextColor.RED : NamedTextColor.GRAY), List.of(
                 stones > 0 ? line("장비를 부수고 세공석 " + stones + "개를 얻습니다.", NamedTextColor.WHITE)
@@ -255,6 +262,49 @@ public final class Smith implements Listener, CommandExecutor {
                 plugin.ui().button("대장간으로", NamedTextColor.WHITE, 150, this::open)), 2, null);
     }
 
+    // ── 각성 ──
+
+    private static final TextColor AWAKEN = TextColor.color(0xFFC44A);
+
+    private List<Component> awakenTip(Player p, ItemStack item, GearConfig.Tier cost) {
+        if (cost == null) return List.of(line("끝까지 각성한 무기입니다.", AWAKEN));
+        int now = plugin.weapons().awakened(item);
+        double base = plugin.config().weapons().get(plugin.weapons().of(item)).damage();
+        var tip = new ArrayList<Component>();
+        tip.add(line(String.format("공격력 %.1f ▶ %.1f", base * plugin.weapons().power(cost, now), base * plugin.weapons().power(cost, now + 1)), NamedTextColor.GREEN));
+        tip.addAll(plugin.weapons().costLines(p, cost));
+        for (var id : cost.cost().keySet()) tip.add(line("얻는 곳: " + plugin.gearConfig().parts().get(id).from(), NamedTextColor.GRAY));
+        tip.add(line("반드시 성공하고, 강화·세공·각인은 그대로 남습니다.", NamedTextColor.GRAY));
+        return tip;
+    }
+
+    /** 누른 순간 손에 든 무기로 다시 확인하고 한 단계 각성한다 */
+    private void awaken(Player p) {
+        var cost = plugin.weapons().awakenCost(p.getInventory().getItemInMainHand());
+        var why = cost == null ? "더 각성할 수 없는 장비입니다." : plugin.weapons().missing(p, cost);
+        if (why != null) {
+            fail(p, why);
+            open(p);
+            return;
+        }
+        if (!Weapons.single(p)) return;
+        plugin.weapons().pay(p, cost);
+        var item = p.getInventory().getItemInMainHand();
+        plugin.weapons().awaken(item);
+        p.getInventory().setItemInMainHand(item);
+        worked(p, 100);
+        int level = plugin.weapons().awakened(item);
+        plugin.quests().progress(p, QuestConfig.Type.AWAKEN, null, 1);
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.4f);
+        p.getWorld().playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 0.8f);
+        plugin.sprites().play(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", 3, 1, null);
+        var name = plugin.weapons().tier(item).weaponName(plugin.weapons().of(item));
+        plugin.getServer().broadcast(plugin.config().message("weapon-awakened", ph("player", p.getName()), ph("weapon", name), ph("level", level)));
+        plugin.ui().show(p, Board.Art.FORGE_SUCCESS, item, List.of(Ui.text(line(name + " 각성 " + level + "단계!", AWAKEN),
+                line("공격력 +" + Weapons.num(plugin.gearConfig().awakening().power() * level * 100) + "%", NamedTextColor.WHITE))), List.of(), List.of(
+                plugin.ui().button("대장간으로", NamedTextColor.WHITE, 150, this::open)), 1, null);
+    }
+
     // ── 분해 ──
 
     private void askSalvage(Player p) {
@@ -267,6 +317,7 @@ public final class Smith implements Listener, CommandExecutor {
         var body = new ArrayList<Component>();
         body.add(Component.empty().append(item.getItemMeta().displayName()).append(line(" 을(를) 부숩니다.", NamedTextColor.WHITE)));
         body.add(line("세공석 " + stones + "개를 얻습니다. 되돌릴 수 없습니다.", NamedTextColor.GRAY));
+        if (plugin.weapons().awakened(item) > 0) body.add(line("각성한 무기입니다! 심장은 돌아오지 않습니다.", NamedTextColor.RED));
         if (Weapons.total(plugin.weapons().enhancement(item)) > 0 || !plugin.rolls().get(item, Kind.REFINE).isEmpty())
             body.add(line("강화하거나 세공한 장비입니다!", NamedTextColor.RED));
         plugin.ui().confirm(p, Board.Art.FORGE, List.of(Ui.text(body)), line("분해하기", NamedTextColor.RED), pl -> salvageHeld(pl, item),

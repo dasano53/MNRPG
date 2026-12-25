@@ -7,7 +7,10 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.util.*;
 
 /** gear.yml(방어구·장신구·무기 등급·상점)을 읽은 불변 스냅샷. */
-public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, List<Tier> tiers, List<ShopEntry> shop) {
+public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, List<Tier> tiers, Awakening awakening, List<ShopEntry> shop) {
+    /** 제작 무기의 각성. n 단계로 갈 때 cost 와 gold 가 n 배로 든다. max 0 이면 각성이 없다 */
+    public record Awakening(int max, int level, double power, Map<String, Integer> cost, long gold) {}
+
 
     public enum Slot {
         HEAD("투구"), CHEST("갑옷"), LEGS("각반"), FEET("신발"),
@@ -130,10 +133,16 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
             shop.add(new ShopEntry(spec, amount, price));
         }
         if (shop.size() > 45) throw new IllegalArgumentException("gear.yml: shop 은 45개까지");
-        return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), List.copyOf(shop));
+        return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), awakening(c, parts), List.copyOf(shop));
     }
 
     /** 방어구·장신구 등급: 무기 등급과 이름·레벨·색이 같고 드는 재료만 다르다 */
+    private static Awakening awakening(FileConfiguration c, Map<String, Part> parts) {
+        var a = c.getConfigurationSection("awakening");
+        if (a == null) return new Awakening(0, 1, 0, Map.of(), 0);
+        return new Awakening(a.getInt("max"), a.getInt("level", 1), a.getDouble("power"), cost(a, parts, "gear.yml: awakening"), a.getLong("gold"));
+    }
+
     private static Map<String, Tier> gearTiers(FileConfiguration c, String key, List<Tier> tiers, Map<String, Part> parts) {
         var out = new LinkedHashMap<String, Tier>();
         for (var t : tiers) {

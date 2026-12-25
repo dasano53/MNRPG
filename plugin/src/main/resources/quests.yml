@@ -11,6 +11,7 @@
 #   herb    약초 amount 개 캐기 (cooking.yml 의 herbs)
 #   enhance 장비 강화 amount 번 (성공하지 않아도)
 #   refine  장비 세공 amount 번
+#   awaken  혈월 무기 각성 amount 번
 #   daily   일일 의뢰를 amount 개 완료
 # requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level, max-level: 받을 수 있는 레벨 범위 (넘으면 목록에서 사라진다)
 # daily: true 면 하루에 한 번씩 다시 받을 수 있다 (서버 시간 기준 자정에 초기화)
@@ -326,6 +327,58 @@ quests:
         - {item: core, id: frost_crown, chance: 1}
         - {item: core, id: ember_heart, chance: 1}
         - {item: core, id: stone_heart, chance: 1}
+  dragon_brood:
+    name: 벼랑의 새끼용
+    desc: 화산 북서쪽 새끼용 벼랑에서 용암날개 새끼용을 처치하세요.
+    type: kill
+    target: lava_drake
+    amount: 40
+    requires: [gold_masks]
+    min-level: 43
+    rewards:
+      gold: 32000
+      exp: 80000
+      drops:
+        - {item: core, id: refine_stone, amount: 6, chance: 1}
+        - {item: core, id: engrave_stone, chance: 1}
+  dragon_faith:
+    name: 용을 섬기는 자들
+    desc: 화산 서쪽 흑요석 벌판에서 용의 사제를 처치하세요. 둥지로 가는 길을 지키고 있습니다.
+    type: kill
+    target: dragon_priest
+    amount: 40
+    requires: [dragon_brood]
+    min-level: 46
+    rewards:
+      gold: 38000
+      exp: 100000
+      drops:
+        - {item: core, id: lord, amount: 10, chance: 1}
+        - {item: skill_card, grade: LEGENDARY, chance: 1}
+  volcano_nest:
+    name: 화산룡 토벌
+    desc: 화산 남동쪽 화산룡의 둥지에서 화산룡 이그람을 토벌하세요. 노란 낙인이 찍힌 사람에게 모여 피해를 나눠 맞아야 합니다.
+    type: dungeon
+    target: volcano_nest
+    amount: 1
+    requires: [dragon_faith]
+    rewards:
+      gold: 60000
+      exp: 120000
+      drops:
+        - {item: core, id: dragon_heart, amount: 2, chance: 1}
+        - {item: core, id: engrave_stone, amount: 2, chance: 1}
+  first_awaken:
+    name: 혈월의 각성
+    desc: "혈월 무기를 주 손에 들고 /대장간 에서 각성하세요. 화산룡의 심장이 듭니다."
+    type: awaken
+    amount: 1
+    requires: [volcano_nest]
+    rewards:
+      gold: 50000
+      exp: 50000
+      drops:
+        - {item: core, id: dragon_heart, amount: 1, chance: 1}
   # ── 일일 ──
   daily_hunt:
     name: "[일일] 마을 주변 소탕"

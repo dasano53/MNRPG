@@ -1,7 +1,7 @@
 # 정현공책RPG 던전·사냥터 설정. 서버에서 /rpg reload 로 다시 읽는다.
 #
 # 진행: /던전 입장 <id>  →  카운트다운  →  웨이브를 모두 처치  →  보스  →  보상 후 귀환
-#       보스를 잡으면 던전 테마(theme: ash | frost | ember | moss | moon | tide | sun)에 맞는 상자가 내려오고, 저마다 우클릭해서 자기 보상을 받는다.
+#       보스를 잡으면 던전 테마(theme: ash | frost | ember | moss | moon | tide | sun | dragon)에 맞는 상자가 내려오고, 저마다 우클릭해서 자기 보상을 받는다.
 # raid: true 인 던전은 토벌: 파티가 아니어도 누구나 합류하고, 사람이 많을수록 보스가 튼튼해진다.
 # 던전 월드(jh_dungeon)는 처음 쓸 때 자동으로 만들고 경기장도 자동으로 짓는다.
 
@@ -228,6 +228,33 @@ dungeons:
         - {item: gear, id: lord_earring, chance: 0.15}
         - {item: gear, id: heart_pendant, chance: 0.15}
 
+  # 최종 토벌 (Lv.50 콘텐츠). 화산룡의 심장은 혈월 무기 각성에 쓴다 (gear.yml 의 awakening)
+  volcano_nest:
+    name: 화산룡의 둥지
+    raid: true
+    min-level: 46
+    arena-x: 2600
+    arena-radius: 28
+    theme: dragon
+    countdown: 30
+    waves: []
+    boss: volcano_dragon
+    rewards:
+      gold: 18000
+      exp: 24000
+      drops:
+        - {item: core, id: dragon_heart, amount: 1, chance: 1}
+        - {item: core, id: dragon_heart, amount: 1, chance: 0.35}
+        - {item: core, id: refine_stone, amount: 5, chance: 1}
+        - {item: core, id: engrave_stone, amount: 1, chance: 0.6}
+        - {item: core, id: lord, amount: 8, chance: 1}
+        - {item: core, id: frost_crown, chance: 0.5}
+        - {item: core, id: ember_heart, chance: 0.5}
+        - {item: core, id: stone_heart, chance: 0.5}
+        - {item: protect_scroll, amount: 10, chance: 1}
+        - {item: skill_card, grade: EPIC, chance: 1}
+        - {item: skill_card, grade: LEGENDARY, chance: 0.5}
+
 # 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
 # spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
 # drops 는 처치할 때마다 굴린다 (던전 drops 와 같은 형식)
@@ -437,6 +464,45 @@ fields:
       - {item: skill_card, grade: EPIC, chance: 0.05}
       - {item: skill_card, grade: LEGENDARY, chance: 0.012}
       - {item: gear, id: heart_pendant, chance: 0.005}
+
+  drake_cliff:
+    name: 새끼용 벼랑
+    world: jh_land
+    x: 589
+    z: -460
+    radius: 24
+    level: 43
+    max-mobs: 10
+    respawn: 4
+    spawns:
+      - [lava_drake, 3]
+      - [obsidian_giant, 1]
+    drops:
+      - {item: protect_scroll, chance: 0.13}
+      - {item: core, id: refine_stone, chance: 0.07}
+      - {item: core, id: lord, chance: 0.13}
+      - {item: core, id: engrave_stone, chance: 0.003}
+      - {item: skill_card, grade: EPIC, chance: 0.05}
+      - {item: skill_card, grade: LEGENDARY, chance: 0.014}
+  obsidian_field:
+    name: 흑요석 벌판
+    world: jh_land
+    x: 584
+    z: -326
+    radius: 24
+    level: 47
+    max-mobs: 10
+    respawn: 4
+    spawns:
+      - [obsidian_giant, 2]
+      - [dragon_priest, 2]
+    drops:
+      - {item: protect_scroll, chance: 0.14}
+      - {item: core, id: refine_stone, chance: 0.08}
+      - {item: core, id: lord, chance: 0.14}
+      - {item: core, id: engrave_stone, chance: 0.004}
+      - {item: core, id: dragon_heart, chance: 0.0015}
+      - {item: skill_card, grade: LEGENDARY, chance: 0.016}
 
 # 도감 (/도감): 일반 몬스터는 kills 마리, 보스는 boss-kills 번 처치하면 완성.
 # 완성한 항목마다 bonus 만큼 영구 능력치 (hp: 최대 체력 +, attack: 평타 % 증가)
@@ -706,6 +772,55 @@ mobs:
       slam: {radius: 7.5, windup: 1.2, damage: 37}
       phase2: {model: jhboss_serpent2, at: 0.5, text: "의 해가 검게 물들며 일식이 시작됩니다!"}
       summon: {mob: scale_spear, count: 2}
+
+  # ── 화산 ── (모델: tools/gen_volcano.py)
+  lava_drake:
+    name: 용암날개 새끼용
+    type: HUSK
+    hp: 1010
+    damage: 29
+    speed: 0.29
+    model: jhmob_drake
+    slash: "#ff7a2a"
+  obsidian_giant:
+    name: 흑요 거인
+    type: HUSK
+    hp: 1024            # 일반 몬스터의 체력 상한
+    damage: 34
+    speed: 0.22
+    model: jhmob_obsidian
+    slash: "#a070ff"
+  dragon_priest:
+    name: 용의 사제
+    type: WITHER_SKELETON
+    hp: 1020
+    damage: 32
+    speed: 0.25
+    model: jhmob_priest
+    slash: "#ff5a3c"
+  volcano_dragon:
+    name: 화산룡 이그람
+    type: IRON_GOLEM
+    hp: 11000
+    damage: 30
+    speed: 0.2
+    scale: 1.7
+    model: jhboss_dragon
+    # 불숨 → 내려찍기 → 낙인 → 꼬리 휩쓸기 → 불덩이 비 → 발톱 가르기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_volcano.py 의 HIT)
+    # breath: 앞쪽을 왼쪽에서 오른쪽으로 쓴다. share: 낙인 찍힌 사람의 원에 넷이 모여 나눠 맞는다 (혼자 싸울 때는 나오지 않는다)
+    boss:
+      fx: dragon
+      hp-per-player: 0.8
+      pattern-interval: 2.8
+      patterns: [breath, slam, share, ring, swords, fissure]
+      breath: {length: 24, windup: 1.4, damage: 42}
+      slam: {radius: 9, windup: 1.3, damage: 44}
+      share: {radius: 4, windup: 3, damage: 24}
+      ring: {radius: 16, windup: 1.3, damage: 38}
+      swords: {count: 7, radius: 3.2, windup: 1.5, damage: 36}
+      fissure: {length: 25, width: 2.6, windup: 1.1, damage: 38}
+      phase2: {model: jhboss_dragon2, at: 0.5, text: "의 비늘이 갈라지고 등 뒤로 혈월이 떠오릅니다!"}
+      summon: {mob: lava_drake, count: 2}
 
   # ── 사냥터 몬스터 ──
   thorn_spider:

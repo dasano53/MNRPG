@@ -167,7 +167,7 @@ public final class Quests implements Listener, CommandExecutor {
                 case FISH -> "fishing_rod";
                 case COOK -> "cooked_beef";
                 case HERB -> "poppy";
-                case ENHANCE, REFINE -> "amethyst_shard";
+                case ENHANCE, REFINE, AWAKEN -> "amethyst_shard";
                 case DAILY -> "clock_00";
             };
         };
@@ -209,6 +209,7 @@ public final class Quests implements Listener, CommandExecutor {
             case HERB -> "약초 " + q.amount() + "개 캐기";
             case ENHANCE -> "장비 강화 " + q.amount() + "번 하기";
             case REFINE -> "장비 세공 " + q.amount() + "번 하기";
+            case AWAKEN -> "무기 각성 " + q.amount() + "번 하기";
             case DAILY -> "일일 의뢰 " + q.amount() + "개 완료";
         };
     }
@@ -373,7 +374,7 @@ public final class Quests implements Listener, CommandExecutor {
             case LEVEL -> Board.Art.QUEST_LEVEL;
             case DUNGEON -> Board.Art.QUEST_DUNGEON;
             case MINE, FISH, COOK, HERB -> Board.Art.JOBS;
-            case ENHANCE, REFINE -> Board.Art.FORGE;
+            case ENHANCE, REFINE, AWAKEN -> Board.Art.FORGE;
             case DAILY -> Board.Art.QUEST_BOARD;
         };
         plugin.ui().show(p, art, body, buttons, 1,

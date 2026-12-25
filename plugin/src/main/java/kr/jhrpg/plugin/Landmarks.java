@@ -53,7 +53,7 @@ final class Landmarks {
                 case "mine" -> l.mine(p);
                 case "lighthouse" -> l.lighthouse(p);
                 case "shrine" -> l.shrine(p);
-                case "ash", "frost", "ember", "moss", "sun" -> l.gate(p);
+                case "ash", "frost", "ember", "moss", "sun", "dragon" -> l.gate(p);
                 default -> {}
             }
         }
@@ -690,7 +690,7 @@ final class Landmarks {
     private static Frame facing(Place p) {
         return switch (p.kind()) {
             case "frost" -> new Frame(p.x(), p.z(), 0, 1);
-            case "ember" -> new Frame(p.x(), p.z(), -1, 0);
+            case "ember", "dragon" -> new Frame(p.x(), p.z(), -1, 0);
             default -> new Frame(p.x(), p.z(), 0, -1);
         };
     }
@@ -716,6 +716,7 @@ final class Landmarks {
             case "frost" -> r < 0.5 ? "packed_ice" : r < 0.66 ? "blue_ice" : r < 0.78 ? "snow_block" : "packed_ice";
             case "ember" -> r < 0.45 ? "polished_blackstone_bricks" : r < 0.62 ? "cracked_polished_blackstone_bricks" : r < 0.8 ? "blackstone" : r < 0.88 ? "red_nether_bricks" : "nether_bricks";
             case "moss" -> r < 0.35 ? "mossy_stone_bricks" : r < 0.55 ? "mossy_cobblestone" : r < 0.75 ? "stone_bricks" : r < 0.86 ? "moss_block" : "cracked_stone_bricks";
+            case "dragon" -> r < 0.35 ? "blackstone" : r < 0.6 ? "obsidian" : r < 0.8 ? "smooth_basalt" : r < 0.93 ? "polished_blackstone_bricks" : "crying_obsidian";
             case "sun" -> r < 0.4 ? "cut_red_sandstone" : r < 0.7 ? "red_sandstone" : r < 0.84 ? "smooth_red_sandstone" : r < 0.93 ? "orange_terracotta" : "chiseled_red_sandstone";
             default -> slate(x, y, z);
         };
@@ -725,8 +726,8 @@ final class Landmarks {
         var f = facing(p);
         String k = p.kind();
         int y = p.y() + 1, r = p.flat() - 4;
-        String core = switch (k) { case "frost" -> "light_blue_stained_glass"; case "ember" -> "orange_stained_glass"; case "moss" -> "lime_stained_glass"; case "sun" -> "yellow_stained_glass"; default -> "gray_stained_glass"; };
-        String glow = switch (k) { case "frost" -> "sea_lantern"; case "ember" -> "shroomlight"; case "moss" -> "verdant_froglight"; default -> "ochre_froglight"; };
+        String core = switch (k) { case "frost" -> "light_blue_stained_glass"; case "ember" -> "orange_stained_glass"; case "moss" -> "lime_stained_glass"; case "sun" -> "yellow_stained_glass"; case "dragon" -> "red_stained_glass"; default -> "gray_stained_glass"; };
+        String glow = switch (k) { case "frost" -> "sea_lantern"; case "ember", "dragon" -> "shroomlight"; case "moss" -> "verdant_froglight"; default -> "ochre_froglight"; };
         String fire = k.equals("frost") ? "soul_campfire[lit=true]" : k.equals("moss") ? "verdant_froglight" : "campfire[lit=true]";
         for (int u = -r; u <= r; u++) for (int v = -r; v <= r; v++) {
             double d = Math.hypot(u, v) + rnd(f.x(u, v), 3, f.z(u, v)) * 2.5;
@@ -748,7 +749,7 @@ final class Landmarks {
             boolean broken = i > 12 && rnd(f.x(u, v), i, f.z(u, v)) < (k.equals("ash") || k.equals("moss") ? 0.28 : 0.05);
             if (broken) continue;
             if (v == 6 && au < 11 && au > 6 && i > 2 && i < 9 && au != 8) { set(f, u, v, y + i, "air"); continue; } // 벽감
-            set(f, u, v, y + i, rim ? k.equals("ember") ? "gilded_blackstone" : k.equals("sun") ? "gold_block" : k.equals("frost") ? "blue_ice" : "chiseled_stone_bricks" : stone(k, f.x(u, v), y + i, f.z(u, v)));
+            set(f, u, v, y + i, rim ? k.equals("ember") || k.equals("dragon") ? "gilded_blackstone" : k.equals("sun") ? "gold_block" : k.equals("frost") ? "blue_ice" : "chiseled_stone_bricks" : stone(k, f.x(u, v), y + i, f.z(u, v)));
         }
         for (int e : new int[]{-1, 1}) {
             for (int i = 0; i < 17; i++) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) // 문루 양옆 기둥
@@ -767,6 +768,7 @@ final class Landmarks {
             case "frost" -> { for (int n = 0; n < 11; n++) { int u = -15 + n * 3, tall = 5 + Continent.hash(n, 9, 9) % 9; for (int i = 0; i < tall; i++) set(f, u + i / 5 * Integer.signum(u), 13, y + 12 - Math.abs(u) / 3 + i, i % 3 == 0 ? "blue_ice" : "packed_ice"); } }
             case "moss" -> { colossus(f, y); }
             case "sun" -> sunTemple(f, y);
+            case "dragon" -> dragonSkull(f, y);
             default -> { for (int n = 0; n < 5; n++) for (int i = 0; i < 2 + n % 3; i++) set(f, -10 + n * 5, 16 + n % 2, y + i, "polished_basalt"); }
         }
     }
@@ -775,6 +777,33 @@ final class Landmarks {
     private void horns(Frame f, int y, String m) {
         for (int e : new int[]{-1, 1}) for (int t = 0; t < 12; t++) for (int a = 0; a < Math.max(1, 3 - t / 4); a++)
             set(f, e * (4 + (int) Math.round(Math.sin(t / 7.0) * 7)) + a, 12, y - 6 + t, m);
+    }
+
+    /** 문루 위에 얹힌 거대한 용 머리뼈와 휘어 오른 뿔, 문 양옆을 짚은 발톱 */
+    private void dragonSkull(Frame f, int y) {
+        for (int u = -9; u <= 9; u++) for (int v = -2; v <= 15; v++) for (int i = 0; i < 13; i++) {
+            int au = Math.abs(u);
+            boolean brain = v >= 6 && Math.pow(au / 8.5, 4) + Math.pow((i - 7) / 6.0, 4) + Math.pow((v - 10.5) / 5.4, 4) <= 1;
+            boolean snout = v < 7 && au <= 4 + v / 3 && i >= 3 && i <= 6 + v / 3;
+            boolean teeth = v < 6 && i < 3 && i >= (v == -1 || v == 0 ? 0 : 1) && au == 4 + v / 3 && Math.floorMod(v, 2) == 0;
+            if (!brain && !snout && !teeth) continue;
+            boolean eye = v >= 5 && v <= 7 && i >= 7 && i <= 9 && au >= 3 && au <= 6, nose = v == -2 && au == 2 && i == 6;
+            if (eye) { if (v == 7) set(f, u, v, y + 15 + i, "shroomlight"); continue; }
+            double r = rnd(f.x(u, v), i, f.z(u, v));
+            set(f, u, v, y + 15 + i, nose ? "blackstone" : teeth ? "quartz_block" : r < 0.6 ? "bone_block" : r < 0.8 ? "smooth_sandstone" : "calcite");
+        }
+        for (int e : new int[]{-1, 1}) {
+            for (int t = 0; t < 22; t++) { // 뒤로 뻗다 위로 휘는 뿔
+                int thick = t < 8 ? 3 : t < 15 ? 2 : 1, u = 5 + (int) Math.round(t * 0.45), v = 13 + (int) Math.round(Math.sin(t / 14.0) * 8), i = 25 + (int) Math.round(t * t / 34.0);
+                for (int a = 0; a < thick; a++) for (int b = 0; b < thick; b++) for (int c = 0; c < thick; c++) set(f, e * (u + a), v + b, y + i + c, t > 18 ? "shroomlight" : "bone_block");
+            }
+            for (int n = 0; n < 3; n++) for (int t = 0; t < 8; t++) { // 바닥을 짚은 발톱
+                int u = 11 + n * 3, v = 4 - t;
+                set(f, e * u, v, y + (t < 3 ? 3 : t < 6 ? 2 : 1), t < 6 ? "obsidian" : "bone_block");
+                if (t < 6) set(f, e * u, v, y + (t < 3 ? 2 : 1), "obsidian");
+                if (t > 5) set(f, e * u, v, y, "bone_block");
+            }
+        }
     }
 
     /** 문루 뒤의 계단 신전과 꼭대기의 해, 들머리를 지키는 두 뱀 석상 */

@@ -19,10 +19,10 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                           double chargeDistance, double chargeWindup, double chargeDamage,
                           String summonMob, int summonCount,
                           int meteorCount, double meteorRadius, double meteorWindup, double meteorDamage,
-                          String fx, double hpPerPlayer, List<Pattern> patterns, Fissure fissure, Ring ring, Swords swords, Gaze gaze, Phase2 phase2) {}
+                          String fx, double hpPerPlayer, List<Pattern> patterns, Fissure fissure, Ring ring, Swords swords, Gaze gaze, Breath breath, Share share, Phase2 phase2) {}
 
     /** 보스 공격 종류. patterns 에 적은 순서대로 돌아가며 쓴다 */
-    public enum Pattern { SLAM, CHARGE, METEOR, FISSURE, RING, SWORDS, GAZE }
+    public enum Pattern { SLAM, CHARGE, METEOR, FISSURE, RING, SWORDS, GAZE, BREATH, SHARE }
 
     /** 앞으로 달려 나가는 균열. width 는 길 가운데에서 가장자리까지 */
     public record Fissure(double length, double width, double windup, double damage) {}
@@ -36,12 +36,18 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     /** 노려보기: 터지는 순간 보스 쪽을 보고 있는 사람이 맞는다. 거리와 상관없다 */
     public record Gaze(double windup, double damage) {}
 
+    /** 앞쪽을 왼쪽에서 오른쪽으로 쓸고 가는 불숨. 옆이나 뒤로 돌면 피한다 */
+    public record Breath(double length, double windup, double damage) {}
+
+    /** 낙인: 한 사람을 따라다니는 원. 넷(사람이 적으면 모두)이 모이면 damage 씩, 덜 모이면 그만큼 나눠 더 아프게 맞는다 */
+    public record Share(double radius, double windup, double damage) {}
+
     /** 체력 비율이 at 이하가 되면 model 로 갈아입고 공격이 강해진다. text: 그때 보스 이름 뒤에 붙일 말 (없으면 기본 문구) */
     public record Phase2(String model, double at, String text) {}
 
     /** 던전 테마: 보상 상자 모양(items/chest/<이름>_*)과 빛깔 */
     public enum Theme {
-        ASH(0xffb27a), FROST(0x8fe6ff), EMBER(0xff7a2a), MOSS(0x7be05a), MOON(0xffb8dc), TIDE(0x7ff0ea), SUN(0xffc44a);
+        ASH(0xffb27a), FROST(0x8fe6ff), EMBER(0xff7a2a), MOSS(0x7be05a), MOON(0xffb8dc), TIDE(0x7ff0ea), SUN(0xffc44a), DRAGON(0xff5a3c);
 
         public final int color;
 
@@ -96,6 +102,8 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                         new Swords(b.getInt("swords.count", 4), b.getDouble("swords.radius", 2.4),
                                 b.getDouble("swords.windup", 1.5), b.getDouble("swords.damage", 10)),
                         new Gaze(b.getDouble("gaze.windup", 2.2), b.getDouble("gaze.damage", 10)),
+                        new Breath(b.getDouble("breath.length", 16), b.getDouble("breath.windup", 1.4), b.getDouble("breath.damage", 10)),
+                        new Share(b.getDouble("share.radius", 4), b.getDouble("share.windup", 3), b.getDouble("share.damage", 10)),
                         b.getString("phase2.model") == null ? null : new Phase2(b.getString("phase2.model"), b.getDouble("phase2.at", 0.5), b.getString("phase2.text")));
             }
             if (boss == null && m.getDouble("hp", 20) > Mobs.MAX_HP) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한. 보스만 넘길 수 있음)");

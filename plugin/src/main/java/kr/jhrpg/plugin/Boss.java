@@ -153,6 +153,11 @@ final class Boss {
             case RING -> ring();
             case SWORDS -> swords();
             case GAZE -> gaze();
+            case BREATH -> breath(target);
+            case SHARE -> {
+                if (targets().size() > 1) share(target); // 혼자면 나눌 사람이 없다
+                else swords();
+            }
         }
     }
 
@@ -169,7 +174,7 @@ final class Boss {
     }
 
     private boolean fire() {
-        return def.boss().fx().equals("ember");
+        return def.boss().fx().equals("ember") || def.boss().fx().equals("dragon");
     }
 
     private boolean moon() {
@@ -212,7 +217,7 @@ final class Boss {
                 return;
             }
             task.cancel();
-            if (fire()) plugin.fxModels().play(RpgConfig.SkillType.SLAM, c, RpgConfig.Grade.EPIC, WARN);
+            if (def.boss().fx().equals("ember")) plugin.fxModels().play(RpgConfig.SkillType.SLAM, c, RpgConfig.Grade.EPIC, WARN);
             else plugin.fxModels().play(fx("core"), c, (float) (b.slamRadius() / (RING_RADIUS / 2)));
             c.getWorld().spawnParticle(Particle.EXPLOSION, c.clone().add(0, 0.5, 0), 4, 1.5, 0.2, 1.5);
             c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.6f);
@@ -512,6 +517,125 @@ final class Boss {
             }
             recover(14);
         }, null, 1L, 2L);
+    }
+
+    /** 불숨이 쓸고 가는 시간(틱)과 좌우 각도, jhfx_dragon_breath 모델의 길이 (gen_volcano.py 의 SWEEP, FAN) */
+    static final int SWEEP = 30, FAN = 55;
+    private static final double BREATH_LENGTH = 16;
+    /** 불기둥 가운데에서 이 각도까지 맞는다 */
+    private static final double BREATH_HALF = 13;
+
+    /** 쓸기 시작하고 t 틱 뒤 불숨의 방향 (정면에서 왼쪽으로 + 몇 도) */
+    static double breathAngle(int t) {
+        return FAN - 2.0 * FAN * t / SWEEP;
+    }
+
+    /** 불숨: 부채꼴을 예고 → 왼쪽에서 오른쪽으로 쓸어 낸다. 늦게 닿는 쪽에서 이미 지나간 쪽이나 옆구리로 피한다 */
+    private void breath(Player target) {
+        var b = def.boss().breath();
+        busy = true;
+        freeze(true);
+        var start = ground(entity.getLocation());
+        var dir = target.getLocation().toVector().subtract(start.toVector()).setY(0);
+        if (dir.lengthSquared() < 1e-4) dir = start.getDirection().setY(0);
+        dir.normalize();
+        start.setDirection(dir);
+        entity.teleport(start);
+        anim.play("breath");
+        var front = dir;
+        var w = start.getWorld();
+        w.playSound(start, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.6f, 0.7f);
+        int windup = (int) Math.round(b.windup() * 20);
+        int[] t = {0};
+        var hit = new HashSet<UUID>();
+        entity.getScheduler().runAtFixedRate(plugin, task -> {
+            if (t[0] < windup) {
+                for (int deg = -FAN; deg <= FAN; deg += 5) {
+                    var d = front.clone().rotateAroundY(Math.toRadians(deg));
+                    boolean edge = Math.abs(deg) == FAN;
+                    for (double r = edge ? 1 : b.length(); r <= b.length(); r += 0.7) w.spawnParticle(Particle.DUST, start.clone().add(d.clone().multiply(r)).add(0, 0.15, 0), 1, WARN_DUST);
+                }
+                var first = front.clone().rotateAroundY(Math.toRadians(FAN)); // 불이 시작되는 쪽
+                w.spawnParticle(Particle.FLAME, start.clone().add(first.multiply(1 + b.length() * t[0] / windup)).add(0, 0.4, 0), 6, 0.3, 0.2, 0.3, 0.01);
+                t[0] += 2;
+                return;
+            }
+            int s = t[0] - windup;
+            if (s < 2) plugin.fxModels().play(fx("breath"), start, (float) (b.length() / BREATH_LENGTH));
+            if (s % 6 == 0) w.playSound(start, Sound.ENTITY_BLAZE_SHOOT, 1.4f, 0.6f);
+            for (var p : targets()) {
+                var off = p.getLocation().toVector().subtract(start.toVector());
+                if (hit.contains(p.getUniqueId()) || Math.abs(off.getY()) > 3) continue;
+                off.setY(0);
+                if (off.length() > b.length() || off.length() < 1) continue;
+                double side = Math.toDegrees(Math.atan2(off.getX() * front.getZ() - off.getZ() * front.getX(), off.dot(front)));
+                if (Math.abs(side - breathAngle(s)) > BREATH_HALF) continue;
+                hit.add(p.getUniqueId());
+                p.damage(b.damage(), entity);
+                afflict(p, 80);
+            }
+            t[0] += 2;
+            if (s >= SWEEP) {
+                task.cancel();
+                recover(16);
+            }
+        }, null, 1L, 2L);
+    }
+
+    /** 낙인을 나눠 맞을 사람 수. 함께 싸우는 사람이 이보다 적으면 모두 */
+    static final int SHARE_NEED = 4;
+
+    /** need 명이 모여야 할 때 inside 명이 모이면 한 사람이 맞는 피해 */
+    static double shareDamage(double damage, int need, int inside) {
+        return damage * Math.max(1, need) / Math.max(1, inside);
+    }
+
+    /** 용의 낙인: 한 사람 둘레의 원이 따라다니다 터진다. 원 안에 여럿이 모일수록 덜 아프다 */
+    private void share(Player marked) {
+        var b = def.boss().share();
+        busy = true;
+        freeze(true);
+        anim.play("share");
+        var gold = new Particle.DustOptions(Color.fromRGB(255, 210, 80), 1.8f);
+        var w = entity.getWorld();
+        w.playSound(entity.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 2f, 0.6f);
+        int need = Math.min(SHARE_NEED, targets().size());
+        run.notice(Component.text(marked.getName(), NamedTextColor.GOLD, TextDecoration.BOLD)
+                .append(Component.text(" 님에게 용의 낙인! " + need + "명이 노란 원에 모여 나눠 맞으세요!", NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)), 3);
+        int windup = (int) Math.round(b.windup() * 20);
+        int[] t = {0};
+        var at = new Location[]{ground(marked.getLocation())};
+        entity.getScheduler().runAtFixedRate(plugin, task -> {
+            if (targets().contains(marked)) at[0] = ground(marked.getLocation()); // 쓰러지거나 나가면 그 자리에 남는다
+            var c = at[0];
+            var inside = targets().stream().filter(p -> flat(p.getLocation(), c) <= b.radius()).toList();
+            if (t[0] < windup) {
+                double near = t[0] / (double) windup;
+                for (int i = 0; i < 40; i++) {
+                    double a = Math.PI * i / 20;
+                    w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(a) * b.radius(), 0.2, Math.sin(a) * b.radius()), 1, gold);
+                    if (i % 5 == 0) w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(a) * b.radius() * (1 - near), 0.2, Math.sin(a) * b.radius() * (1 - near)), 1, gold);
+                }
+                for (int i = 0; i < 5; i++) w.spawnParticle(Particle.DUST, c.clone().add(0, 3 + i * 0.4, 0), 1, gold); // 멀리서도 보이는 기둥
+                if (t[0] % 4 == 0) for (var p : targets()) p.sendActionBar(Component.text("낙인  " + "●".repeat(Math.min(need, inside.size())) + "○".repeat(Math.max(0, need - inside.size())),
+                        inside.contains(p) ? NamedTextColor.GREEN : NamedTextColor.GOLD));
+                if (t[0] % 10 == 0) w.playSound(c, Sound.BLOCK_NOTE_BLOCK_BIT, 1.2f, (float) (0.7 + near));
+                t[0] += 2;
+                return;
+            }
+            task.cancel();
+            plugin.fxModels().play(fx("core"), c, (float) (b.radius() / (RING_RADIUS / 2)));
+            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.6f, 0.6f);
+            for (var p : inside) {
+                p.damage(shareDamage(b.damage(), need, inside.size()), entity);
+                afflict(p, 40);
+            }
+            recover(20);
+        }, null, 1L, 2L);
+    }
+
+    private static double flat(Location a, Location b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
     }
 
     /** 1단계 모델의 transform 에서 갑옷이 터지는 틱, 2단계 모델의 emerge 길이 (gen_ember_lord.py) */

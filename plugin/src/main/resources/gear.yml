@@ -65,6 +65,7 @@ materials:
   frost_crown: {name: 묘지기의 서리관, from: 서리 묘소의 보스, color: "#cfe4ff"}
   ember_heart: {name: 바르칸의 불심장, from: 잿불 왕좌의 보스, color: "#ff6a3c"}
   stone_heart: {name: 오르둔의 심핵, from: 거상 토벌, color: "#8fe07a"}
+  dragon_heart: {name: 화산룡의 심장, from: "화산룡의 둥지 토벌, 흑요석 벌판", use: 대장간(/대장간)에서 혈월 무기를 각성할 때 쓰는 재료., color: "#ff5a3c"}
   refine_stone: {name: 세공석, from: "장비 분해, 채광, 던전", use: 대장간(/대장간)에서 장비를 세공할 때 쓰는 돌., color: "#8ff0d0"}
   engrave_stone: {name: 각인석, from: "토벌, 달그림자 사당", use: 끝까지 강화한 장비에 각인할 때 쓰는 돌., color: "#ffd76a"}
   herb_ember: {name: 불씨꽃잎, from: 들판의 양귀비 우클릭, use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#ff7a5c"}
@@ -92,6 +93,10 @@ weapon-tiers:
     gold: 40000
     color: "#ff3355"
     names: {AXE: 대낫}
+
+# 혈월(제작) 무기의 각성. 대장간(/대장간)에서 하고 반드시 성공한다. 단계마다 기본 공격력이 power 만큼 더 오른다 (0.06 = +6%)
+#   n 단계로 갈 때 재료와 골드가 n 배로 든다 (1단계 1개, 5단계 5개, 모두 15개)
+awakening: {max: 5, level: 46, power: 0.06, cost: {dragon_heart: 1}, gold: 20000}
 
 # 방어구가 그 등급으로 올라올 때 드는 재료·골드 (한 부위마다). 방식은 아래 장신구와 같다.
 armor-costs:
