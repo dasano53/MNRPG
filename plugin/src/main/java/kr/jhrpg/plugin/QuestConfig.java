@@ -10,7 +10,7 @@ import java.util.*;
 public record QuestConfig(Map<String, QuestDef> quests) {
 
     /** DAILY: 일일 의뢰 완료하기 */
-    public enum Type { KILL, LEVEL, DUNGEON, MINE, FISH, COOK, HERB, ENHANCE, REFINE, AWAKEN, DAILY }
+    public enum Type { KILL, LEVEL, DUNGEON, MINE, FISH, COOK, HERB, ENHANCE, REFINE, PROMOTE, AWAKEN, DAILY }
 
     /** target 이 이것이면 종류를 가리지 않는다 */
     static final String ANY = "any";
@@ -41,6 +41,12 @@ public record QuestConfig(Map<String, QuestDef> quests) {
                 case DUNGEON -> {
                     if (target == null || !(target.equals(ANY) || dungeons.dungeons().containsKey(target)))
                         throw new IllegalArgumentException(where + ".target 없는 던전: " + target);
+                }
+                case PROMOTE -> {
+                    if (target == null) target = ANY;
+                    var tier = target;
+                    if (!tier.equals(ANY) && gears.tiers().stream().noneMatch(t -> t.id().equals(tier)))
+                        throw new IllegalArgumentException(where + ".target 없는 등급: " + target);
                 }
                 default -> target = ANY;
             }

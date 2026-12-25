@@ -397,7 +397,7 @@ public final class Town implements Listener {
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent e) { if (guarded(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+    public void onBreak(BlockBreakEvent e) { if (!Continent.crop(e.getBlock()) && guarded(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
 
     @EventHandler(ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) { if (guarded(e.getPlayer(), e.getBlock())) e.setCancelled(true); }

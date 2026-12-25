@@ -716,7 +716,12 @@ final class Continent extends ChunkGenerator implements Listener {
     static boolean here(World w) { return w.getName().equals(WORLD); }
 
     private static boolean ripe(Block b) {
-        return b.getType().name().endsWith("_ORE") || Tag.CROPS.isTagged(b.getType()) && b.getBlockData() instanceof Ageable a && a.getAge() == a.getMaximumAge();
+        return b.getType().name().endsWith("_ORE") || crop(b);
+    }
+
+    /** 대륙의 다 자란 작물. 마을 안에서도 거둘 수 있다 (캔 자리는 다시 자란다) */
+    static boolean crop(Block b) {
+        return here(b.getWorld()) && Tag.CROPS.isTagged(b.getType()) && b.getBlockData() instanceof Ageable a && a.getAge() == a.getMaximumAge();
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

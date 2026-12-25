@@ -11,6 +11,7 @@
 #   herb    약초 amount 개 캐기 (cooking.yml 의 herbs)
 #   enhance 장비 강화 amount 번 (성공하지 않아도)
 #   refine  장비 세공 amount 번
+#   promote 장비 승급·제작 amount 번 (target 등급 id, 없으면 아무 등급이나)
 #   awaken  혈월 무기 각성 amount 번
 #   daily   일일 의뢰를 amount 개 완료
 # requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level, max-level: 받을 수 있는 레벨 범위 (넘으면 목록에서 사라진다)
@@ -90,7 +91,7 @@ quests:
     rewards: {gold: 200, exp: 60}
   guide_cook:
     name: "[안내] 약초 한 줌"
-    desc: 밭에서 감자 3개를 캐서 화덕(훈연기)을 우클릭하세요. 요리 창 아래에서 약초를 고르면 음식에 버프가 붙습니다.
+    desc: 수도 남쪽 밭에서 감자 3개를 캐서 화덕(훈연기)을 우클릭하세요. 요리 창 아래에서 약초를 고르면 음식에 버프가 붙습니다.
     type: cook
     amount: 1
     requires: [guide_herb]
@@ -120,6 +121,31 @@ quests:
       exp: 400
       drops:
         - {item: skill_card, grade: EPIC, chance: 1}
+  guide_promote:
+    name: "[안내] 더 높은 등급으로"
+    desc: 장비를 들고 /강화 에서 승급하세요. 견습 무기는 잿빛 정수 3개와 800G로 잿빛 무기가 됩니다. 정수는 잿빛 회랑을 다시 돌면 나옵니다.
+    type: promote
+    amount: 1
+    requires: [ash_hall]
+    rewards:
+      gold: 600
+      exp: 300
+      drops:
+        - {item: core, id: ash, amount: 2, chance: 1}
+  plateau_bows:
+    name: 바람을 가르는 화살
+    desc: 솔바람 고원의 고원 해골 궁수를 처치하세요. 멀리서 쏘니 먼저 다가가 잡는 편이 좋습니다.
+    type: kill
+    target: plateau_archer
+    amount: 25
+    requires: [ash_hall]
+    min-level: 7
+    rewards:
+      gold: 1000
+      exp: 700
+      drops:
+        - {item: skill_card, grade: RARE, chance: 1}
+        - {item: core, id: ash, amount: 2, chance: 1}
   grow_ten:
     name: 서리를 견딜 힘
     desc: 레벨 10 을 달성하세요.
@@ -152,6 +178,19 @@ quests:
       exp: 1000
       drops:
         - {item: gear, id: frost_pendant, chance: 1}
+  canyon_knights:
+    name: 협곡을 떠도는 기사들
+    desc: 수도 남서쪽 붉은 협곡에서 묘소 기사를 처치하세요.
+    type: kill
+    target: crypt_knight
+    amount: 30
+    requires: [frost_crypt]
+    min-level: 12
+    rewards:
+      gold: 2500
+      exp: 1800
+      drops:
+        - {item: core, id: frost, amount: 3, chance: 1}
   ember_throne:
     name: 불씨의 주인
     desc: 던전 잿불 왕좌를 클리어하세요.
@@ -165,6 +204,33 @@ quests:
       exp: 2000
       drops:
         - {item: core, id: lord, amount: 3, chance: 1}
+  cinder_patrol:
+    name: 식지 않은 잿더미
+    desc: 재의 들판을 떠도는 재투성이 병사를 처치하세요.
+    type: kill
+    target: cinder_soldier
+    amount: 40
+    requires: [ember_throne]
+    min-level: 16
+    rewards:
+      gold: 3000
+      exp: 2500
+      drops:
+        - {item: core, id: lord, amount: 2, chance: 1}
+  cinder_vow:
+    name: 군주를 잃은 기사
+    desc: 재의 들판의 잿불 기사를 처치하세요. 병사 사이에 드물게 섞여 있습니다.
+    type: kill
+    target: cinder_knight
+    amount: 15
+    requires: [cinder_patrol]
+    min-level: 18
+    rewards:
+      gold: 4000
+      exp: 3500
+      drops:
+        - {item: core, id: lord, amount: 3, chance: 1}
+        - {item: skill_card, grade: EPIC, chance: 1}
   colossus:
     name: 거상을 깨운 자들
     desc: 여럿이 힘을 모아 잠든 거상의 뜰 토벌에 성공하세요. 처음 성공하면 서버 레벨 상한이 30으로 오릅니다.
@@ -256,6 +322,20 @@ quests:
       drops:
         - {item: core, id: lord, amount: 8, chance: 1}
         - {item: skill_card, grade: LEGENDARY, chance: 1}
+  blood_moon:
+    name: 핏빛 달이 뜨는 밤
+    desc: 보스 재료를 모아 /제작 에서 혈월 장비를 하나 완성하세요. 서리관은 서리 묘소, 불심장은 잿불 왕좌, 심핵은 거상 토벌에서 나옵니다.
+    type: promote
+    target: blood
+    amount: 1
+    requires: [wreck_tide]
+    min-level: 30
+    rewards:
+      gold: 15000
+      exp: 6000
+      drops:
+        - {item: core, id: lord, amount: 6, chance: 1}
+        - {item: core, id: refine_stone, amount: 3, chance: 1}
   lamp_sea:
     name: 바다에 켜진 등불
     desc: 등대섬의 뱃사공에게 말을 걸어 소라고둥 섬으로 건너가세요. 등불 해파리를 처치하세요.

@@ -128,6 +128,32 @@ final class Atlas implements CommandExecutor {
 
     // ── 길 안내 ──
 
+    /** 의뢰를 하러 갈 곳: 그 몬스터가 가장 많이 나오는 사냥터, 던전 입구(대륙에 입구가 없으면 수도의 던전 안내인), 광산. 정해진 곳이 없으면 null */
+    Spot spotFor(QuestConfig.QuestDef q) {
+        if (q.target().equals(QuestConfig.ANY) && q.type() != QuestConfig.Type.MINE) return null;
+        return switch (q.type()) {
+            case MINE -> spots().stream().filter(s -> s.kind.equals("광산")).findFirst().orElse(null);
+            case KILL -> plugin.dungeonConfig().fields().values().stream().filter(f -> share(f, q.target()) > 0)
+                    .max(Comparator.comparingDouble(f -> share(f, q.target())))
+                    .flatMap(f -> spots().stream().filter(s -> s.id.equals("field:" + f.id())).findFirst()).orElse(null);
+            case DUNGEON -> {
+                var name = plugin.dungeonConfig().dungeons().get(q.target()).name();
+                yield spots().stream().filter(s -> s.name.equals(name)).findFirst()
+                        .or(() -> spots().stream().filter(s -> s.kind.equals("수도")).findFirst()).orElse(null);
+            }
+            default -> null;
+        };
+    }
+
+    private static double share(DungeonConfig.FieldDef f, String mob) {
+        return f.spawns().stream().filter(s -> s.mob().equals(mob)).mapToInt(DungeonConfig.FieldSpawn::weight).sum() / (double) f.totalWeight();
+    }
+
+    void lead(Player p, Spot s) {
+        p.getPersistentDataContainer().set(goalKey, PersistentDataType.STRING, s.id);
+        p.sendMessage(line("길 안내: ", NamedTextColor.GRAY).append(line(s.name, NamedTextColor.WHITE)).append(line("  오른쪽 정보창의 화살표를 따라가세요 (/지도)", NamedTextColor.GRAY)));
+    }
+
     private Spot goal(Player p) {
         var id = p.getPersistentDataContainer().get(goalKey, PersistentDataType.STRING);
         return id == null ? null : spots().stream().filter(s -> s.id.equals(id)).findFirst().orElse(null);

@@ -321,7 +321,11 @@ public final class Weapons {
         if (def.model() != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(def.model() + (first ? "" : "_" + tier.id())));
         // 바닐라 '공격 피해/공격 속도/부서지지 않음' 설명은 실제 RPG 수치와 달라서 숨긴다
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay()
-                .addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS, DataComponentTypes.UNBREAKABLE).build());
+                .addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS, DataComponentTypes.UNBREAKABLE, DataComponentTypes.ENCHANTMENTS).build());
+        if (type == WeaponType.BOW) { // 화살 하나로 끝없이 쏜다
+            item.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.INFINITY, 1);
+            item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, false);
+        }
         item.editMeta(meta -> {
             var name = Component.text(tier.weaponName(type), TextColor.color(tier.color()));
             if (total > 0) name = name.append(Component.text(" +" + total, NamedTextColor.YELLOW));
@@ -375,6 +379,17 @@ public final class Weapons {
         for (var item : p.getInventory()) {
             if (of(item) != null) redraw(item, enhancement(item));
             else if (item != null) plugin.gear().refresh(item);
+        }
+        giveArrow(p);
+    }
+
+    /** 활은 화살이 하나 있어야 시위가 당겨진다 (무한이라 줄지 않는다) */
+    void giveArrow(Player p) {
+        var inv = p.getInventory();
+        if (inv.contains(org.bukkit.Material.ARROW)) return;
+        for (var item : inv) if (of(item) == WeaponType.BOW) {
+            inv.addItem(ItemStack.of(org.bukkit.Material.ARROW));
+            return;
         }
     }
 

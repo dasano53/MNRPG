@@ -132,6 +132,7 @@ public final class Shop implements CommandExecutor {
             return;
         }
         for (var left : p.getInventory().addItem(item).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+        plugin.weapons().giveArrow(p);
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
         p.sendMessage(plugin.config().message("shop-bought", ph("price", entry.price()))
                 .append(Component.space()).append(name(item)).append(Component.text(" x" + item.getAmount(), NamedTextColor.GRAY)));

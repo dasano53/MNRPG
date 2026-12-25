@@ -182,6 +182,7 @@ public final class EnhanceGui {
         if (!Weapons.single(p)) return;
         plugin.weapons().pay(p, tier);
         plugin.smith().worked(p, 20);
+        plugin.quests().progress(p, QuestConfig.Type.PROMOTE, tier.id(), 1);
         var item = p.getInventory().getItemInMainHand();
         item = up.apply().apply(item);
         p.getInventory().setItemInMainHand(item);

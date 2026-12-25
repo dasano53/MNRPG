@@ -1,5 +1,9 @@
 package kr.jhrpg.plugin;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import kr.jhrpg.core.PlayerProfile;
+import kr.jhrpg.core.WeaponType;
+import org.bukkit.event.entity.EntityShootBowEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -36,6 +40,10 @@ public final class Combat implements Listener {
     private boolean swingFlip;
     /** 방금 계산한 평타가 치명타였는지 (같은 이벤트의 showDamage 가 읽고 지운다) */
     private boolean crit;
+    /** 방금 휘두른 평타가 얼마나 찼는지 (0~1). 서버가 피해를 넣기 전에 쿨다운을 되돌리므로 그보다 먼저 적어 둔다 */
+    private double charge = 1;
+    /** 활을 끝까지 당긴 화살 = 공격력의 이만큼 (한 발에 1초쯤 걸리는 값) */
+    private static final double SHOT = 1.6;
     /** 무적기: 플레이어 → 무적이 끝나는 시각(ms) */
     private final Map<UUID, Long> invulnUntil = new ConcurrentHashMap<>();
     /** 방호: 플레이어 → (감소 비율, 끝나는 시각) */
@@ -90,6 +98,32 @@ public final class Combat implements Listener {
         arrow.getPersistentDataContainer().set(arrowDamageKey, PersistentDataType.DOUBLE, damage);
     }
 
+    @EventHandler
+    public void onSwing(PrePlayerAttackEntityEvent e) { charge = e.getPlayer().getAttackCooldown(); }
+
+    /** 활 평타: 쏘는 순간의 무기·능력치로 피해를 정해 화살에 적는다 */
+    @EventHandler(ignoreCancelled = true)
+    public void onShoot(EntityShootBowEvent e) {
+        if (!(e.getEntity() instanceof Player p) || !(e.getProjectile() instanceof AbstractArrow arrow)
+                || plugin.weapons().of(e.getBow()) != WeaponType.BOW || plugin.weapons().held(p) != WeaponType.BOW) return;
+        var profile = plugin.profiles().get(p);
+        if (profile == null) return;
+        boolean strong = rollCrit(p, profile);
+        arrow.setCritical(strong);
+        tagSkillArrow(arrow, basic(p, profile) * SHOT * e.getForce() * (strong ? plugin.config().formula().critMultiplier() : 1));
+    }
+
+    /** 치명타를 뺀 평타 한 번의 피해 */
+    private double basic(Player p, PlayerProfile profile) {
+        var bonus = plugin.weapons().bonus(p.getInventory().getItemInMainHand());
+        return plugin.weapons().damage(p) * plugin.config().formula().attackMultiplier(profile) * (1 + bonus.attack() + plugin.gear().stats(p).attack());
+    }
+
+    private boolean rollCrit(Player p, PlayerProfile profile) {
+        var bonus = plugin.weapons().bonus(p.getInventory().getItemInMainHand());
+        return ThreadLocalRandom.current().nextDouble() < plugin.config().formula().critChance(profile) + bonus.crit() + plugin.gear().stats(p).crit();
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent e) {
         crit = false;
@@ -108,11 +142,8 @@ public final class Combat implements Listener {
         var profile = plugin.profiles().get(p);
         if (weapon == null || profile == null) return;
         var cfg = plugin.config();
-        var bonus = plugin.weapons().bonus(p.getInventory().getItemInMainHand());
-        var gear = plugin.gear().stats(p);
-        double damage = plugin.weapons().damage(p) * cfg.formula().attackMultiplier(profile)
-                * (1 + bonus.attack() + gear.attack()) * Math.max(0.2, p.getAttackCooldown());
-        if (ThreadLocalRandom.current().nextDouble() < cfg.formula().critChance(profile) + bonus.crit() + gear.crit()) {
+        double damage = basic(p, profile) * Math.max(0.2, charge);
+        if (rollCrit(p, profile)) {
             damage *= cfg.formula().critMultiplier();
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
             crit = true;

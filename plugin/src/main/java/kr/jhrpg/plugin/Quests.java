@@ -178,7 +178,7 @@ public final class Quests implements Listener, CommandExecutor {
                 case FISH -> "fishing_rod";
                 case COOK -> "cooked_beef";
                 case HERB -> "poppy";
-                case ENHANCE, REFINE, AWAKEN -> "amethyst_shard";
+                case ENHANCE, REFINE, PROMOTE, AWAKEN -> "amethyst_shard";
                 case DAILY -> "clock_00";
             };
         };
@@ -220,6 +220,7 @@ public final class Quests implements Listener, CommandExecutor {
             case HERB -> "약초 " + q.amount() + "개 캐기";
             case ENHANCE -> "장비 강화 " + q.amount() + "번 하기";
             case REFINE -> "장비 세공 " + q.amount() + "번 하기";
+            case PROMOTE -> "장비 승급·제작 " + q.amount() + "번 하기";
             case AWAKEN -> "무기 각성 " + q.amount() + "번 하기";
             case DAILY -> "일일 의뢰 " + q.amount() + "개 완료";
         };
@@ -370,13 +371,17 @@ public final class Quests implements Listener, CommandExecutor {
                 act(pl, id, State.READY);
                 back.accept(pl);
             }));
-            case ACTIVE -> buttons.add(plugin.ui().button("포기하기", NamedTextColor.RED, 150, pl ->
+            case ACTIVE -> {
+                var spot = plugin.atlas().spotFor(q);
+                if (spot != null) buttons.add(plugin.ui().button("길 안내: " + spot.name(), NamedTextColor.YELLOW, 150, pl -> plugin.atlas().lead(pl, spot)));
+                buttons.add(plugin.ui().button("포기하기", NamedTextColor.RED, 150, pl ->
                     plugin.ui().confirm(pl, Board.Art.QUEST_ABANDON, List.of(Ui.text(Weapons.line("'" + q.name() + "' 의뢰를 포기할까요? 진행도가 사라집니다.", NamedTextColor.WHITE))),
                             Weapons.line("포기", NamedTextColor.RED), pp -> {
                                 act(pp, id, State.ACTIVE);
                                 back.accept(pp);
                             },
                             Weapons.line("취소", NamedTextColor.GRAY), pp -> detail(pp, id))));
+            }
             default -> { }
         }
         boolean folded = !q.repeats() && (state == State.LOCKED || state == State.DONE);
@@ -385,7 +390,7 @@ public final class Quests implements Listener, CommandExecutor {
             case LEVEL -> Board.Art.QUEST_LEVEL;
             case DUNGEON -> Board.Art.QUEST_DUNGEON;
             case MINE, FISH, COOK, HERB -> Board.Art.JOBS;
-            case ENHANCE, REFINE, AWAKEN -> Board.Art.FORGE;
+            case ENHANCE, REFINE, PROMOTE, AWAKEN -> Board.Art.FORGE;
             case DAILY -> Board.Art.QUEST_BOARD;
         };
         plugin.ui().show(p, art, body, buttons, 1,
@@ -452,6 +457,8 @@ public final class Quests implements Listener, CommandExecutor {
                 write(p, activeKey, active);
                 p.sendMessage(plugin.config().message("quest-accept", ph("name", q.name())));
                 p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
+                var spot = plugin.atlas().spotFor(q);
+                if (spot != null) plugin.atlas().lead(p, spot);
             }
             case ACTIVE -> {
                 active.remove(q.id());
