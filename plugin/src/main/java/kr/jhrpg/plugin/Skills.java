@@ -454,7 +454,7 @@ public final class Skills implements Listener {
 
     static List<LivingEntity> enemiesNear(org.bukkit.Location at, double r) {
         return at.getWorld().getNearbyEntities(at, r, r, r).stream()
-                .filter(e -> e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof ArmorStand)
+                .filter(e -> e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof ArmorStand) && !(e instanceof org.bukkit.entity.Mannequin)
                         && !e.isDead())
                 .map(e -> (LivingEntity) e)
                 .toList();

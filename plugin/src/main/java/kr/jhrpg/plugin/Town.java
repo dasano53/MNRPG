@@ -1,8 +1,12 @@
 package kr.jhrpg.plugin;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import io.papermc.paper.registry.data.dialog.ActionButton;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.*;
 import org.bukkit.block.data.type.Lantern;
 import org.bukkit.command.CommandSender;
@@ -21,8 +25,11 @@ import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.profile.PlayerTextures;
 
 import java.io.File;
 import java.util.*;
@@ -31,13 +38,24 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
  * 스폰 마을: 광장과 건물(코드로 짓는다, 건물은 Village), 기능 NPC, 안전지대, 마을 이동.
- * NPC 는 AI 없는 무적 주민이고, PDC jhrpg:npc = 역할. 우클릭하면 역할에 맞는 창을 연다.
+ * NPC 는 역할에 맞는 스킨을 입은 마네킹이고, PDC jhrpg:npc = 역할. 우클릭하면 역할에 맞는 창을 연다.
  */
 public final class Town implements Listener {
 
-    public enum Role { SHOP, ENHANCE, DUNGEON, SKILL, QUEST, ACCESSORY, WILD, FERRY }
+    /** label: 이름 밑에 뜨는 하는 일 / hand: 손에 든 것의 아이템 모델. 스킨과 머리 소품은 역할 이름으로 찾는다 (tools/gen_npc.py) */
+    public enum Role {
+        SHOP("상점", "npc/shop_hand"), ENHANCE("강화 · 제작", "npc/enhance_hand"), DUNGEON("던전 입장", "npc/dungeon_hand"), SKILL("권능", "weapon/staff_frost"),
+        QUEST("의뢰", "npc/quest_hand"), ACCESSORY("장비 · 세공", "npc/accessory_hand"), WILD("야생으로 이동", "weapon/bow"), FERRY("배편", "npc/ferry_hand");
 
-    public record NpcDef(String name, Role role, Villager.Profession profession) {}
+        final String label, hand;
+
+        Role(String label, String hand) {
+            this.label = label;
+            this.hand = hand;
+        }
+    }
+
+    public record NpcDef(String name, Role role) {}
 
     public record TownConfig(String name, String world, int x, int y, int z, int radius, int safeRadius, List<NpcDef> npcs) {
         static TownConfig load(FileConfiguration c) {
@@ -52,9 +70,7 @@ public final class Town implements Listener {
                 } catch (IllegalArgumentException e) {
                     throw new IllegalArgumentException(where + " 의 role 잘못됨: " + m.get("role"));
                 }
-                var prof = Registry.VILLAGER_PROFESSION.get(NamespacedKey.minecraft(String.valueOf(m.get("profession") == null ? "none" : m.get("profession")).toLowerCase(Locale.ROOT)));
-                if (prof == null) throw new IllegalArgumentException(where + " 의 profession 잘못됨: " + m.get("profession"));
-                npcs.add(new NpcDef(String.valueOf(m.get("name")), role, prof));
+                npcs.add(new NpcDef(String.valueOf(m.get("name")), role));
             }
             int radius = t.getInt("radius", 11);
             if (radius < 6 || radius > 30) throw new IllegalArgumentException("town.yml: radius 는 6~30");
@@ -135,12 +151,12 @@ public final class Town implements Listener {
     /** 던전 입구에 서는 안내인 */
     void spawnGuide(Location at, String name) {
         at.getChunk();
-        npc(at, new NpcDef(name, Role.DUNGEON, Villager.Profession.CARTOGRAPHER));
+        npc(at, new NpcDef(name, Role.DUNGEON));
     }
 
     void spawnFerryman(Location at, String name) {
         at.getChunk();
-        npc(at, new NpcDef(name, Role.FERRY, Villager.Profession.FISHERMAN));
+        npc(at, new NpcDef(name, Role.FERRY));
     }
 
     /** 마을에서 다시 시작할 자리. 마을이 없으면 null */
@@ -259,20 +275,53 @@ public final class Town implements Listener {
     }
 
     private void npc(Location at, NpcDef def) {
-        at.getWorld().spawn(at, Villager.class, v -> {
-            v.setAI(false);
-            v.setInvulnerable(true);
-            v.setSilent(true);
-            v.setCollidable(false);
-            v.setPersistent(true);
-            v.setRemoveWhenFarAway(false);
-            v.setProfession(def.profession());
-            v.setVillagerLevel(5); // 직업 옷이 다 보이게
-            v.customName(Component.text(def.name(), NamedTextColor.GOLD));
-            v.setCustomNameVisible(true);
-            v.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, def.role().name());
+        at.getWorld().spawn(at, Mannequin.class, m -> {
+            m.setInvulnerable(true);
+            m.setImmovable(true);
+            m.setGravity(false);
+            m.setSilent(true);
+            m.setCollidable(false);
+            m.setPersistent(true);
+            m.setBodyYaw(at.getYaw());
+            m.customName(Component.text(def.name(), NamedTextColor.GOLD));
+            m.setCustomNameVisible(true);
+            m.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, def.role().name());
+            dress(m, def.role());
         });
     }
+
+    private static void dress(Mannequin m, Role role) {
+        String id = role.name().toLowerCase(Locale.ROOT);
+        m.setProfile(ResolvableProfile.resolvableProfile().skinPatch(s -> s.body(Key.key("jhrpg", "entity/npc/" + id)).model(PlayerTextures.SkinModel.CLASSIC)).build());
+        m.setDescription(Component.text(role.label, NamedTextColor.GRAY));
+        m.getEquipment().setHelmet(prop("npc/" + id + "_head"));
+        m.getEquipment().setItemInMainHand(prop(role.hand));
+    }
+
+    private static ItemStack prop(String model) {
+        var item = ItemStack.of(Material.PAPER);
+        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg", model));
+        return item;
+    }
+
+    /** 예전에 세운 주민 NPC 는 마네킹으로 바꾸고, 서 있던 마네킹은 지금 옷으로 갈아입힌다 */
+    @EventHandler
+    public void onLoad(EntitiesLoadEvent e) {
+        for (var old : e.getEntities()) {
+            var role = old.getPersistentDataContainer().get(npcKey, PersistentDataType.STRING);
+            if (role == null) continue;
+            if (old instanceof Mannequin m) dress(m, Role.valueOf(role));
+            else if (old instanceof Villager v) Bukkit.getRegionScheduler().run(plugin, v.getLocation(), t -> {
+                if (!v.isValid()) return;
+                npc(v.getLocation(), new NpcDef(PlainTextComponentSerializer.plainText().serialize(Objects.requireNonNullElse(v.customName(), Component.text(Role.valueOf(role).label))), Role.valueOf(role)));
+                v.remove();
+            });
+        }
+    }
+
+    /** 관리자가 크리에이티브로 때려도 쓰러지지 않는다 */
+    @EventHandler(ignoreCancelled = true)
+    public void onHurt(EntityDamageEvent e) { if (e.getEntity().getPersistentDataContainer().has(npcKey)) e.setCancelled(true); }
 
     // ── NPC ──
 
@@ -280,7 +329,7 @@ public final class Town implements Listener {
     public void onInteract(PlayerInteractEntityEvent e) {
         var role = e.getRightClicked().getPersistentDataContainer().get(npcKey, PersistentDataType.STRING);
         if (role == null) return;
-        e.setCancelled(true); // 주민 거래창 대신
+        e.setCancelled(true); 
         if (e.getHand() != EquipmentSlot.HAND) return;
         var p = e.getPlayer();
         switch (Role.valueOf(role)) {
