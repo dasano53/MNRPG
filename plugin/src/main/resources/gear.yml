@@ -85,20 +85,20 @@ materials:
   crypt_key: {name: 녹슨 묘지 열쇠, price: 57, color: "#b07a4a", from: "묘소 기사 (붉은 협곡, 서리 묘소)", use: "상인(/상점)에게 팔 수 있다."}
   cinder_helm: {name: 재투성이 투구 조각, price: 21, color: "#96888c", from: "재투성이 병사 (재의 들판, 잿불 왕좌)", use: "상인에게 팔거나, 군주 등급 무기·방어구 승급에 쓴다."}
   live_coal: {name: 식지 않은 숯, price: 39, color: "#ff7a3a", from: "잿불 기사 (재의 들판, 잿불 왕좌)", use: "상인(/상점)에게 팔 수 있다."}
-  moss_shard: {name: 이끼 낀 돌조각, price: 43, color: "#8cb060", from: "이끼 석상병 (이끼 숲길)", use: "상인(/상점)에게 팔 수 있다."}
-  spore_piece: {name: 갓버섯 조각, price: 32, color: "#d07ad0", from: "갓버섯 정령 (이끼 숲길)", use: "상인(/상점)에게 팔 수 있다."}
+  moss_shard: {name: 이끼 낀 돌조각, price: 43, color: "#8cb060", from: "이끼 석상병 (이끼 숲길, 잠든 거상의 뜰)", use: "상인(/상점)에게 팔 수 있다."}
+  spore_piece: {name: 갓버섯 조각, price: 32, color: "#d07ad0", from: "갓버섯 정령 (이끼 숲길, 잠든 거상의 뜰)", use: "상인(/상점)에게 팔 수 있다."}
   rice_cake: {name: 달토끼의 찰떡, price: 64, color: "#fff0f4", from: "떡메 달토끼 (꽃비 숲, 달그림자 사당)", use: "상인(/상점)에게 팔 수 있다."}
-  broken_club: {name: 부러진 도깨비방망이, price: 101, color: "#d88a5a", from: "꽃도깨비 (꽃비 숲, 달그림자 언덕, 달그림자 사당)", use: "상인(/상점)에게 팔 수 있다."}
+  broken_club: {name: 부러진 도깨비방망이, price: 101, color: "#d88a5a", from: "꽃도깨비 (꽃비 숲, 달그림자 언덕, 달그림자 사당)", use: "상인에게 팔거나, 혈월 등급 무기·방어구 승급에 쓴다."}
   lantern_wick: {name: 석등 심지, price: 124, color: "#ffd98a", from: "석등 정령 (달그림자 언덕, 달그림자 사당)", use: "상인(/상점)에게 팔 수 있다."}
-  barnacle: {name: 따개비 껍질, price: 150, color: "#b4c4b8", from: "따개비 선원 (등대섬 물가)", use: "상인(/상점)에게 팔 수 있다."}
-  glow_tentacle: {name: 빛나는 촉수, price: 172, color: "#7af0e4", from: "등불 해파리 (등대섬 물가, 소라고둥 섬)", use: "상인(/상점)에게 팔 수 있다."}
-  crab_claw: {name: 단단한 집게발, price: 232, color: "#f0744a", from: "집게 장수 (소라고둥 섬)", use: "상인(/상점)에게 팔 수 있다."}
+  barnacle: {name: 따개비 껍질, price: 150, color: "#b4c4b8", from: "따개비 선원 (등대섬 물가, 난파선의 만)", use: "상인(/상점)에게 팔 수 있다."}
+  glow_tentacle: {name: 빛나는 촉수, price: 172, color: "#7af0e4", from: "등불 해파리 (등대섬 물가, 소라고둥 섬, 난파선의 만)", use: "상인(/상점)에게 팔 수 있다."}
+  crab_claw: {name: 단단한 집게발, price: 232, color: "#f0744a", from: "집게 장수 (소라고둥 섬, 난파선의 만)", use: "상인(/상점)에게 팔 수 있다."}
   red_scale: {name: 붉은 비늘, price: 300, color: "#e04a3a", from: "붉은비늘 창병 (마른 강바닥, 해무덤 신전)", use: "상인(/상점)에게 팔 수 있다."}
   sting: {name: 전갈 독침, price: 332, color: "#c890f0", from: "해그늘 전갈 (마른 강바닥, 뱀허리 골짜기, 해무덤 신전)", use: "상인(/상점)에게 팔 수 있다."}
   gold_mask: {name: 금 간 황금 가면, price: 395, color: "#ffce4a", from: "황금가면 근위병 (뱀허리 골짜기, 해무덤 신전)", use: "상인(/상점)에게 팔 수 있다."}
-  drake_scale: {name: 새끼용 비늘, price: 421, color: "#ff8a3a", from: "용암날개 새끼용 (새끼용 벼랑)", use: "상인에게 팔거나, 혈월 등급 무기·방어구 승급에 쓴다."}
-  obsidian_chip: {name: 흑요석 파편, price: 427, color: "#9a78d8", from: "흑요 거인 (새끼용 벼랑, 흑요석 벌판)", use: "상인(/상점)에게 팔 수 있다."}
-  prayer_beads: {name: 사제의 묵주, price: 425, color: "#d8485a", from: "용의 사제 (흑요석 벌판)", use: "상인(/상점)에게 팔 수 있다."}
+  drake_scale: {name: 새끼용 비늘, price: 421, color: "#ff8a3a", from: "용암날개 새끼용 (새끼용 벼랑, 화산룡의 둥지)", use: "상인(/상점)에게 팔 수 있다."}
+  obsidian_chip: {name: 흑요석 파편, price: 427, color: "#9a78d8", from: "흑요 거인 (새끼용 벼랑, 흑요석 벌판, 화산룡의 둥지)", use: "상인(/상점)에게 팔 수 있다."}
+  prayer_beads: {name: 사제의 묵주, price: 425, color: "#d8485a", from: "용의 사제 (흑요석 벌판, 화산룡의 둥지)", use: "상인(/상점)에게 팔 수 있다."}
 
 # 무기 등급 (낮은 것부터). 강화 창에서 재료와 골드를 내고 다음 등급으로 승급한다. 강화 수치는 그대로 남는다.
 #   level        이 레벨 아래에서는 견습 무기만큼만 세다   power 기본 공격력 배율
@@ -116,7 +116,7 @@ weapon-tiers:
     level: 30
     power: 3.2
     craft: true
-    cost: {lord: 20, frost_crown: 3, ember_heart: 3, stone_heart: 3, drake_scale: 20}
+    cost: {lord: 20, frost_crown: 3, ember_heart: 3, stone_heart: 3, broken_club: 20}
     gold: 40000
     color: "#ff3355"
     names: {AXE: 대낫}
@@ -130,7 +130,7 @@ armor-costs:
   ash:   {cost: {ash: 2, bone_arrow: 4}, gold: 600}
   frost: {cost: {frost: 3, frost_nail: 6}, gold: 1800}
   lord:  {cost: {lord: 4, cinder_helm: 8}, gold: 4500}
-  blood: {cost: {lord: 8, frost_crown: 1, ember_heart: 1, stone_heart: 1, drake_scale: 10}, gold: 12000}
+  blood: {cost: {lord: 8, frost_crown: 1, ember_heart: 1, stone_heart: 1, broken_club: 10}, gold: 12000}
 
 # 장신구가 그 등급으로 올라올 때 드는 재료·골드. 같은 부위의 아래 등급 장신구를 손에 들고 올린다.
 # 무기처럼 강화 창(/강화)에서 승급하고, craft 등급은 제작 창(/제작)에서 만든다.
