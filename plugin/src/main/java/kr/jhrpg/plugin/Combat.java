@@ -58,6 +58,7 @@ public final class Combat implements Listener {
     }
 
     public void skillDamage(Player source, LivingEntity target, double damage) {
+        target.setNoDamageTicks(0); // 방금 맞은 평타나 앞 타격에 막히지 않게
         applyingSkillDamage = true;
         try {
             target.damage(damage, source);
@@ -74,7 +75,55 @@ public final class Combat implements Listener {
         guards.put(p.getUniqueId(), new Guard(Math.min(0.9, reduction), System.currentTimeMillis() + ms));
     }
 
-    /** 플레이어가 받는 피해: 무적기면 무효, 방호면 감소 */
+    /** 보호막: 플레이어 → (남은 양, 끝나는 시각) */
+    private record Shield(double left, long until) {}
+    private final Map<UUID, Shield> shields = new ConcurrentHashMap<>();
+
+    /** 받는 피해를 amount 만큼 대신 받는다. 남아 있던 보호막과 더하지 않고 큰 쪽을 쓴다 */
+    public void grantShield(Player p, double amount, long ms) {
+        long now = System.currentTimeMillis();
+        shields.merge(p.getUniqueId(), new Shield(amount, now + ms), (old, fresh) -> old.until() > now && old.left() > fresh.left() ? old : fresh);
+    }
+
+    /** 공격력 증가: 플레이어 → (평타·권능 피해 증가 비율, 끝나는 시각) */
+    private record Boost(double bonus, long until) {}
+    private final Map<UUID, Boost> boosts = new ConcurrentHashMap<>();
+
+    public void grantBoost(Player p, double bonus, long ms) {
+        long now = System.currentTimeMillis();
+        boosts.merge(p.getUniqueId(), new Boost(bonus, now + ms), (old, fresh) -> old.until() > now && old.bonus() > fresh.bonus() ? old : fresh);
+    }
+
+    /** 지금 걸린 공격력 증가의 배율 (없으면 1) */
+    double boost(Player p) {
+        var b = boosts.get(p.getUniqueId());
+        return b == null || b.until() <= System.currentTimeMillis() ? 1 : 1 + b.bonus();
+    }
+
+    /** 반격 자세: 플레이어 → (막았을 때 할 일, 끝나는 시각) */
+    private record Counter(Runnable strike, long until) {}
+    private final Map<UUID, Counter> counters = new ConcurrentHashMap<>();
+
+    /** ms 안에 적에게 맞으면 그 피해를 막고 strike 를 한 번 한다 */
+    public void grantCounter(Player p, long ms, Runnable strike) {
+        counters.put(p.getUniqueId(), new Counter(strike, System.currentTimeMillis() + ms));
+    }
+
+    /** 몬스터나 몬스터가 쏜 것에 맞았나 (함정·낙하·독은 받아칠 수 없다) */
+    private static boolean byEnemy(EntityDamageEvent e) {
+        if (!(e instanceof EntityDamageByEntityEvent hit)) return false;
+        var from = hit.getDamager() instanceof org.bukkit.entity.Projectile shot && shot.getShooter() instanceof Entity shooter ? shooter : hit.getDamager();
+        return from instanceof LivingEntity && !(from instanceof Player);
+    }
+
+    /** 나가면 남은 효과를 지운다 */
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        var id = e.getPlayer().getUniqueId();
+        for (var map : java.util.List.of(invulnUntil, guards, shields, boosts, counters)) map.remove(id);
+    }
+
+    /** 플레이어가 받는 피해: 무적기면 무효, 반격 자세면 받아치고, 방호면 줄고, 남은 것은 보호막이 먼저 받는다 */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerHurt(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player p)) return;
@@ -87,12 +136,31 @@ public final class Combat implements Listener {
             }
             invulnUntil.remove(p.getUniqueId());
         }
+        var counter = counters.get(p.getUniqueId());
+        if (counter != null && counter.until() <= now) counters.remove(p.getUniqueId());
+        else if (counter != null && byEnemy(e)) {
+            counters.remove(p.getUniqueId());
+            e.setCancelled(true);
+            p.getScheduler().run(plugin, t -> counter.strike().run(), null);
+            return;
+        }
         var defense = plugin.gear().stats(p).defense();
         if (defense > 0) e.setDamage(e.getDamage() * (1 - defense));
         var guard = guards.get(p.getUniqueId());
         if (guard != null) {
             if (guard.until() > now) e.setDamage(e.getDamage() * (1 - guard.reduction()));
             else guards.remove(p.getUniqueId());
+        }
+        var shield = shields.get(p.getUniqueId());
+        if (shield != null) {
+            double took = Math.min(shield.left(), e.getDamage());
+            if (shield.until() <= now || shield.left() - took < 0.01) shields.remove(p.getUniqueId());
+            else shields.put(p.getUniqueId(), new Shield(shield.left() - took, shield.until()));
+            if (shield.until() > now) {
+                p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_HIT, 0.8f, 1.2f);
+                if (e.getDamage() - took < 0.01) e.setCancelled(true);
+                else e.setDamage(e.getDamage() - took);
+            }
         }
     }
 
@@ -132,7 +200,7 @@ public final class Combat implements Listener {
     /** 치명타를 뺀 평타 한 번의 피해 */
     private double basic(Player p, PlayerProfile profile) {
         var bonus = plugin.weapons().bonus(p.getInventory().getItemInMainHand());
-        return plugin.weapons().damage(p) * plugin.config().formula().attackMultiplier(profile) * (1 + bonus.attack() + plugin.gear().stats(p).attack());
+        return plugin.weapons().damage(p) * boost(p) * plugin.config().formula().attackMultiplier(profile) * (1 + bonus.attack() + plugin.gear().stats(p).attack());
     }
 
     private boolean rollCrit(Player p, PlayerProfile profile) {

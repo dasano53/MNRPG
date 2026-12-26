@@ -44,7 +44,7 @@ public final class Hud implements Runnable {
             var profile = plugin.profiles().get(p);
             if (profile == null) continue;
             double maxMana = cfg.formula().maxMana(profile);
-            profile.setMana(Math.min(maxMana, profile.mana() + cfg.formula().manaRegenPerSec() * PERIOD_TICKS / 20.0));
+            profile.setMana(Math.min(maxMana, profile.mana() + cfg.formula().manaRegen(profile) * PERIOD_TICKS / 20.0));
 
             var weapon = plugin.weapons().held(p);
             boolean locked = Skills.shieldLocked(p, weapon);

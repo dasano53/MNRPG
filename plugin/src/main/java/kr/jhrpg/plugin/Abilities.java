@@ -73,7 +73,7 @@ final class Abilities implements CommandExecutor {
         return switch (stat) {
             case STR -> "1점마다 평타 피해 +" + pct(f.damagePerStr()) + ", 권능 피해 +" + pct(f.damagePerStr() / 2);
             case DEX -> "1점마다 치명타 확률 +" + pct(f.critPerDex()) + "p";
-            case INT -> "1점마다 권능 피해 +" + pct(f.skillDamagePerInt()) + ", 최대 마나 +" + Weapons.num(f.manaPerInt());
+            case INT -> "1점마다 권능 피해 +" + pct(f.skillDamagePerInt()) + ", 최대 마나 +" + Weapons.num(f.manaPerInt()) + ", 초당 마나 회복 +" + f.manaRegenPerInt();
             case VIT -> "1점마다 최대 체력 +" + Weapons.num(f.hpPerVit());
             case MINING -> "1점마다 채광 " + levels + "레벨만큼 강화석·세공석이 잘 나옴";
             case FISHING -> "1점마다 낚시 " + levels + "레벨만큼 강화석·보호권이 잘 나옴";

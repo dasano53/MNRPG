@@ -599,7 +599,7 @@ mobs:
   frost_warden:
     name: 서리관 묘지기
     type: WITHER_SKELETON
-    hp: 6900
+    hp: 7400
     damage: 9
     speed: 0.22
     scale: 1.5
@@ -638,7 +638,7 @@ mobs:
   ember_lord:
     name: 잿불 군주 바르칸
     type: ZOMBIE
-    hp: 14000
+    hp: 15000
     damage: 10
     speed: 0.23
     scale: 1.8
@@ -660,7 +660,7 @@ mobs:
   moss_colossus:
     name: 이끼 거상 오르둔
     type: IRON_GOLEM
-    hp: 24000            # 보스는 1024 를 넘겨도 된다
+    hp: 26000            # 보스는 1024 를 넘겨도 된다
     damage: 14
     speed: 0.2
     scale: 2.6          # 키 약 9칸
@@ -728,7 +728,7 @@ mobs:
   moon_fox:
     name: 구미호 은월
     type: ZOMBIE
-    hp: 33000
+    hp: 35500
     damage: 14
     speed: 0.27
     scale: 1.8
@@ -778,7 +778,7 @@ mobs:
   wreck_hermit:
     name: 난파선 소라게 무르간
     type: IRON_GOLEM
-    hp: 46000
+    hp: 49500
     damage: 20
     speed: 0.21
     scale: 2.2
@@ -827,7 +827,7 @@ mobs:
   sun_serpent:
     name: 해무리 뱀왕 사르한
     type: IRON_GOLEM
-    hp: 88000
+    hp: 94500
     damage: 25
     speed: 0.2
     scale: 1.9
@@ -877,7 +877,7 @@ mobs:
   volcano_dragon:
     name: 화산룡 이그람
     type: IRON_GOLEM
-    hp: 45000
+    hp: 48500
     damage: 30
     speed: 0.2
     scale: 1.7

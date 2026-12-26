@@ -13,7 +13,10 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -33,7 +36,7 @@ public final class Weapons {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey typeKey;
-    private final NamespacedKey enhKey, tierKey, coreKey, awakenKey;
+    private final NamespacedKey enhKey, tierKey, coreKey, awakenKey, speedKey;
 
     public Weapons(JhRpgPlugin plugin) {
         this.plugin = plugin;
@@ -42,6 +45,7 @@ public final class Weapons {
         this.tierKey = new NamespacedKey(plugin, "tier");
         this.coreKey = new NamespacedKey(plugin, "core");
         this.awakenKey = new NamespacedKey(plugin, "awaken");
+        this.speedKey = new NamespacedKey(plugin, "speed");
     }
 
     /** 가장 낮은 등급의 무기 */
@@ -319,6 +323,7 @@ public final class Weapons {
         var tier = tier(item);
         int awakened = awakened(item);
         boolean first = tier.equals(plugin.gearConfig().tiers().getFirst());
+        if (item.getType() != def.material()) item.setType(def.material()); // 설정의 재질이 바뀌면 가지고 있던 무기도 따라간다
         item.editPersistentDataContainer(pdc -> pdc.set(tierKey, PersistentDataType.STRING, tier.id()));
         if (def.model() != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(def.model() + (first ? "" : "_" + tier.id())));
         // 바닐라 '공격 피해/공격 속도/부서지지 않음' 설명은 실제 RPG 수치와 달라서 숨긴다
@@ -333,11 +338,17 @@ public final class Weapons {
             if (total > 0) name = name.append(Component.text(" +" + total, NamedTextColor.YELLOW));
             if (awakened > 0) name = name.append(Component.text(" " + "✦".repeat(awakened), TextColor.color(0xFFC44A)));
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));
+            if (def.speed() > 0) { // 초당 휘두르는 횟수. 맨손이 4 라서 그만큼 뺀다
+                meta.removeAttributeModifier(Attribute.ATTACK_SPEED);
+                meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(speedKey, def.speed() - 4,
+                        AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+            }
 
             var lore = new ArrayList<Component>();
             lore.add(line("무기" + (tier.level() > 1 ? " · Lv." + tier.level() + " 부터 제 힘을 냄" : ""), LABEL));
             lore.add(DIVIDER);
             lore.add(stat("iron_sword", line(String.format("공격력 %.1f", def.damage() * power(tier, awakened)), NamedTextColor.WHITE)));
+            if (def.speed() > 0) lore.add(line("초당 " + num(def.speed()) + "번 휘두름", NamedTextColor.GRAY));
             if (awakened > 0) lore.add(line("각성 " + awakened + "단계  공격력 +" + num(plugin.gearConfig().awakening().power() * awakened * 100) + "%", TextColor.color(0xFFC44A)));
             lore.addAll(enhanceLines(item, enh, cfg.nodeEffects()));
             lore.add(DIVIDER);

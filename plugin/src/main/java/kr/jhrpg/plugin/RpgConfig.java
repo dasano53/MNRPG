@@ -40,7 +40,7 @@ public record RpgConfig(
     public record PartyRules(int maxSize, double shareRange, double shareBonus) {}
 
     /** color: 스킬 이펙트 색 (0xRRGGBB) */
-    public record WeaponDef(Material material, double damage, String model, int color) {}
+    public record WeaponDef(Material material, double damage, double speed, String model, int color) {}
 
     /** 무기 노드: ATTACK/CRIT/SKILL, 방어구·장신구 노드: HP(최대 체력 +)/DEFENSE(받는 피해 -)/ATTACK/CRIT */
     public enum NodeEffect { ATTACK, CRIT, SKILL, HP, DEFENSE, /** 권능 재사용 대기 감소. 세공·각인에만 쓴다 */ COOLDOWN }
@@ -95,7 +95,8 @@ public record RpgConfig(
         return stoneCost.length == 0 ? 0 : stoneCost[Math.min(level, stoneCost.length - 1)];
     }
 
-    public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD, JUDGMENT, FISSURE, SWORDFALL, BOLT, FIELD }
+    public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD, JUDGMENT, FISSURE, SWORDFALL, BOLT, FIELD,
+        COUNTER, BARRIER, SUMMON, BUFF, EXECUTE, BARRAGE, VENOM, BLINK, BOOMERANG, PULL, CHAIN, TRAP }
 
     /** 권능 등급. COMMON 은 처음부터 알고, 나머지는 스킬 카드로 배운다. */
     public enum Grade {
@@ -113,13 +114,13 @@ public record RpgConfig(
 
     public record SkillDef(String id, String name, WeaponType weapon, Grade grade, SkillType type,
                            double power, double range, int hits, double cooldownSec, double mana,
-                           double invulnSec, double durationSec, String sprite, String desc) {}
+                           double invulnSec, double durationSec, double health, String sprite, String desc) {}
 
     public static RpgConfig load(FileConfiguration c) {
         var s = c.getConfigurationSection("stats");
         var formula = new StatFormula(
                 s.getDouble("base-hp"), s.getDouble("hp-per-vit"),
-                s.getDouble("base-mana"), s.getDouble("mana-per-int"), s.getDouble("mana-regen-per-sec"),
+                s.getDouble("base-mana"), s.getDouble("mana-per-int"), s.getDouble("mana-regen-per-sec"), s.getDouble("mana-regen-per-int"),
                 s.getDouble("damage-per-str"), s.getDouble("skill-damage-per-int"),
                 s.getDouble("crit-per-dex"), s.getDouble("crit-multiplier"));
 
@@ -160,7 +161,7 @@ public record RpgConfig(
             } catch (NumberFormatException ex) {
                 throw new IllegalArgumentException("config.yml: weapons." + type + ".color 는 #RRGGBB 형식");
             }
-            weapons.put(type, new WeaponDef(material, w.getDouble("damage"), w.getString("model"), color));
+            weapons.put(type, new WeaponDef(material, w.getDouble("damage"), w.getDouble("speed"), w.getString("model"), color));
 
             var list = new ArrayList<SkillDef>();
             for (var m : c.getMapList("powers." + type.name())) {
@@ -170,7 +171,7 @@ public record RpgConfig(
                         SkillType.valueOf(str(m, "type")),
                         num(m, "power", 1), num(m, "range", 4), (int) num(m, "hits", 1),
                         num(m, "cooldown", 5), num(m, "mana", 0),
-                        num(m, "invuln", 0), num(m, "duration", 0),
+                        num(m, "invuln", 0), num(m, "duration", 0), num(m, "health", 0),
                         m.get("sprite") == null ? null : m.get("sprite").toString(),
                         m.get("desc") == null ? "" : m.get("desc").toString());
                 if (skillById.put(def.id(), def) != null)

@@ -42,10 +42,14 @@ public final class SkillGui {
     /** 장착 칸 4개는 1, 3, 5, 7 열에 있다 */
     private static int altarCol(int i) { return 1 + i * 2; }
 
-    private void open(Player p, WeaponType weapon) { open(p, weapon, null); }
+    private void open(Player p, WeaponType weapon) { open(p, weapon, null, 0); }
 
-    /** @param picked 칸을 옮기려고 고른 권능 (없으면 null) */
-    private void open(Player p, WeaponType weapon, SkillDef picked) {
+    /** 한 쪽에 보이는 권능 수 (배경 가운데의 칸) */
+    private static final int PAGE = 7;
+
+    /** @param picked 칸을 옮기려고 고른 권능 (없으면 null)
+     *  @param page   권능 목록의 쪽 (0부터) */
+    private void open(Player p, WeaponType weapon, SkillDef picked, int page) {
         var profile = plugin.profiles().get(p);
         if (profile == null) return;
         var book = profile.skills();
@@ -93,13 +97,15 @@ public final class SkillGui {
                 if (picked != null) book.equip(weapon, slot, picked.id());
                 else book.unequip(weapon, slot);
                 click(pl);
-                open(pl, weapon);
+                open(pl, weapon, null, page);
             });
         }
 
         var skills = plugin.config().skills().get(weapon);
-        for (int i = 0; i < Math.min(9, skills.size()); i++) {
-            var def = skills.get(i);
+        if (page > 0) ui.set(0, LIST_ROW, ChestUi.icon("gui/prev", List.of(line("앞쪽 권능", NamedTextColor.YELLOW))), pl -> { click(pl); open(pl, weapon, picked, page - 1); });
+        if ((page + 1) * PAGE < skills.size()) ui.set(8, LIST_ROW, ChestUi.icon("gui/next", List.of(line("다음 권능", NamedTextColor.YELLOW))), pl -> { click(pl); open(pl, weapon, picked, page + 1); });
+        for (int i = 0; i < PAGE && page * PAGE + i < skills.size(); i++) {
+            var def = skills.get(page * PAGE + i);
             boolean known = book.knows(def.id());
             boolean equipped = Arrays.asList(loadout).contains(def.id());
             var text = describe(def);
@@ -109,14 +115,13 @@ public final class SkillGui {
                     : line("누르면 장착", NamedTextColor.YELLOW));
             var icon = ChestUi.icon("skill/" + def.id() + (known ? "" : "_locked"), text);
             if (known && equipped) icon.editMeta(m -> m.setEnchantmentGlintOverride(true));
-            // 배경의 칸은 가운데 7개. 권능이 8개 이상이면 왼쪽 끝부터 채운다.
-            ui.set(skills.size() <= 7 ? 1 + i : i, LIST_ROW, icon, pl -> pick(pl, weapon, def, picked));
+            ui.set(1 + i, LIST_ROW, icon, pl -> pick(pl, weapon, def, picked, page));
         }
         ui.open(p);
     }
 
     /** 빈 칸이 있으면 바로 장착하고, 칸이 다 찼거나 이미 장착했으면 넣을 칸을 고르게 한다. */
-    private void pick(Player p, WeaponType weapon, SkillDef def, SkillDef picked) {
+    private void pick(Player p, WeaponType weapon, SkillDef def, SkillDef picked, int page) {
         var profile = plugin.profiles().get(p);
         if (profile == null) return;
         var book = profile.skills();
@@ -128,9 +133,9 @@ public final class SkillGui {
         int empty = book.firstEmpty(weapon);
         if (empty >= 0 && !Arrays.asList(book.loadout(weapon)).contains(def.id())) {
             book.equip(weapon, empty, def.id());
-            open(p, weapon);
+            open(p, weapon, null, page);
         } else {
-            open(p, weapon, def == picked ? null : def);
+            open(p, weapon, def == picked ? null : def, page);
         }
     }
 
@@ -142,9 +147,22 @@ public final class SkillGui {
         var lines = new ArrayList<Component>();
         lines.add(line("[" + def.grade().displayName + "] " + def.name(), def.grade().color));
         lines.add(line(def.desc(), NamedTextColor.WHITE));
-        lines.add(line(String.format("재사용 %.0f초 · 마나 %.0f · 계수 %.1f", def.cooldownSec(), def.mana(), def.power()), NamedTextColor.DARK_AQUA));
+        lines.add(line(numbers(def), NamedTextColor.DARK_AQUA));
         if (def.invulnSec() > 0) lines.add(line(String.format("무적 %.1f초", def.invulnSec()), NamedTextColor.AQUA));
         return lines;
+    }
+
+    /** 재사용·마나와 그 권능의 세기 한 줄 */
+    static String numbers(SkillDef def) {
+        double pct = def.power() * 100, sec = def.durationSec();
+        var power = switch (def.type()) {
+            case HEAL -> "회복 " + Weapons.num(def.power());
+            case BARRIER -> "보호막 " + Weapons.num(def.power()) + " · " + Weapons.num(sec) + "초";
+            case GUARD -> "받는 피해 -" + Weapons.num(pct) + "% · " + Weapons.num(sec) + "초";
+            case BUFF -> "주는 피해 +" + Weapons.num(pct) + "% · " + Weapons.num(sec) + "초";
+            default -> "피해 " + Math.round(pct) + "%" + (def.hits() > 1 ? " x " + def.hits() + (def.type() == RpgConfig.SkillType.VOLLEY ? "발" : "번") : "");
+        };
+        return String.format("재사용 %.0f초 · 마나 %.0f · ", def.cooldownSec(), def.mana()) + power;
     }
 
     static ItemStack cardIcon(SkillDef def) {

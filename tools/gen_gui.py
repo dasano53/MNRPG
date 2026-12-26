@@ -508,6 +508,14 @@ SKILL_ART = {
     "ground_smash": "S_Earth04", "cleave": "W_Axe010", "war_cry": "S_Buff14", "earth_split": "S_Earth07", "quake": "S_Earth06", "blood_cyclone": "S_Wind02", "titan_fall": "S_Earth02",
     "volley": "S_Bow08", "retreat_shot": "S_Bow02", "piercing_shot": "S_Bow12", "gale_leap": "S_Wind06", "arrow_rain": "S_Bow13", "storm_field": "S_Magic02", "starfall_shot": "S_Bow06",
     "heal": "S_Holy10", "arcane_burst": "S_Magic01", "frost_lance": "S_Ice04", "flame_pillar": "S_Fire02", "ward": "S_Water07", "blizzard": "S_Ice02", "meteor": "S_Fire05",
+    # 두 번째 묶음
+    "counter_stance": "S_Magic10", "light_barrier": "S_Holy07", "heaven_swords": "S_Sword09",
+    "blood_oath": "S_Sword07", "executioner": "S_Sword10", "sword_rain": "S_Magic08",
+    "venom_blade": "S_Poison02", "backstab": "S_Sword04", "shadow_clones": "S_Buff13",
+    "returning_spear": "S_Bow05", "vortex_spear": "S_Water05", "thunder_spear": "S_Thunder06",
+    "axe_throw": "W_Axe008", "war_drum": "S_Buff09", "beheading": "W_Axe011",
+    "snare_trap": "S_Bow09", "poison_arrow": "S_Poison07", "star_bombard": "S_Bow03",
+    "chain_lightning": "S_Thunder04", "gravity_orb": "S_Shadow02", "spirit_orbs": "S_Ice06",
 }
 
 

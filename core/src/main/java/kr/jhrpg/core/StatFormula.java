@@ -6,7 +6,7 @@ package kr.jhrpg.core;
  */
 public record StatFormula(
         double baseHp, double hpPerVit,
-        double baseMana, double manaPerInt, double manaRegenPerSec,
+        double baseMana, double manaPerInt, double manaRegenPerSec, double manaRegenPerInt,
         double damagePerStr, double skillDamagePerInt,
         double critPerDex, double critMultiplier) {
 
@@ -16,6 +16,11 @@ public record StatFormula(
 
     public double maxMana(PlayerProfile p) {
         return baseMana + manaPerInt * p.stat(Stat.INT);
+    }
+
+    /** 초당 마나 회복 */
+    public double manaRegen(PlayerProfile p) {
+        return manaRegenPerSec + manaRegenPerInt * p.stat(Stat.INT);
     }
 
     /** 평타 배율 (1.0 = 그대로) */

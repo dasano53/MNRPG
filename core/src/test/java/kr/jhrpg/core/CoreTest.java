@@ -48,7 +48,7 @@ class CoreTest {
 
     @Test
     void statFormula() {
-        var f = new StatFormula(20, 2, 100, 5, 2, 0.02, 0.03, 0.01, 1.5);
+        var f = new StatFormula(20, 2, 100, 5, 2, 0.06, 0.02, 0.03, 0.01, 1.5);
         var p = new PlayerProfile(UUID.randomUUID());
         p.restore(10, 0, 0, 0, Map.of(Stat.VIT, 5, Stat.STR, 10, Stat.DEX, 200));
         assertEquals(30, f.maxHp(p));
