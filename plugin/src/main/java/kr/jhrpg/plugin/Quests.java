@@ -87,6 +87,10 @@ public final class Quests implements Listener, CommandExecutor {
     }
 
     State state(Player p, QuestDef q, Map<String, Integer> active, Map<String, Integer> done) {
+        if (plugin.questConfig().story(q)) { // 이야기는 정해진 차례대로만
+            int now = plugin.questConfig().storyStep(done.keySet()), n = plugin.questConfig().steps().indexOf(q.id());
+            if (n != now) return n < now ? State.DONE : State.LOCKED;
+        }
         if (active.containsKey(q.id())) return progressOf(p, q, active) >= q.amount() ? State.READY : State.ACTIVE;
         var doneDay = done.get(q.id());
         if (doneDay != null && !q.repeat().resetSince(doneDay, today())) return State.DONE;
@@ -99,10 +103,61 @@ public final class Quests implements Listener, CommandExecutor {
     /** 정보창에 보여 줄 진행 중 의뢰 */
     record Tracked(String name, int now, int max) {}
 
-    /** 보상을 받을 수 있는 의뢰가 먼저 */
+    // ── 이야기 (Story) ──
+
+    Map<String, Integer> done(Player p) { return read(p, doneKey); }
+
+    Map<String, Integer> active(Player p) { return read(p, activeKey); }
+
+    State state(Player p, QuestDef q) { return state(p, q, active(p), done(p)); }
+
+    void begin(Player p, QuestDef q) {
+        var active = active(p);
+        active.put(q.id(), 0);
+        write(p, activeKey, active);
+    }
+
+    /** 끝난 것으로 적고 보상을 준다 */
+    void finish(Player p, QuestDef q) {
+        var active = active(p);
+        active.remove(q.id());
+        write(p, activeKey, active);
+        var done = done(p);
+        done.put(q.id(), today());
+        write(p, doneKey, done);
+        var got = Mobs.grant(plugin, p, q.rewards());
+        p.sendMessage(plugin.config().message("quest-complete", ph("name", q.name()), ph("list", String.join(", ", got))));
+        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.2f);
+    }
+
+    /** 지금 차례가 아닌 이야기 의뢰를 진행 목록에서 뺀다 (이야기가 생기기 전에 받아 둔 것) */
+    void keepOnly(Player p, QuestDef current) {
+        var active = active(p);
+        if (active.keySet().removeIf(id -> plugin.questConfig().steps().contains(id) && (current == null || !id.equals(current.id())))) write(p, activeKey, active);
+    }
+
+    /** 이야기를 steps 번째 의뢰부터 하도록 맞춘다 */
+    void setStory(Player p, int steps) {
+        var order = plugin.questConfig().steps();
+        var done = done(p);
+        order.forEach(done::remove);
+        for (var id : order.subList(0, steps)) done.put(id, today());
+        write(p, doneKey, done);
+        keepOnly(p, null);
+    }
+
+    /** 정보창에 보여 줄 이야기. 레벨이 모자라면 필요한 레벨을, 다 끝냈으면 null */
+    Tracked storyTracked(Player p) {
+        var q = plugin.story().current(p);
+        if (q == null) return null;
+        if (level(p) < q.minLevel()) return new Tracked("Lv." + q.minLevel() + " 부터 이어짐", level(p), q.minLevel());
+        return new Tracked(q.name(), progressOf(p, q, active(p)), q.amount());
+    }
+
+    /** 게시판에서 받은 의뢰. 보상을 받을 수 있는 의뢰가 먼저 */
     List<Tracked> tracked(Player p) {
         var active = read(p, activeKey);
-        return active.keySet().stream().map(defs()::get).filter(Objects::nonNull)
+        return active.keySet().stream().map(defs()::get).filter(q -> q != null && !plugin.questConfig().story(q))
                 .map(q -> new Tracked(q.name(), progressOf(p, q, active), q.amount()))
                 .sorted(Comparator.comparing(t -> t.now() < t.max())).toList();
     }
@@ -110,7 +165,9 @@ public final class Quests implements Listener, CommandExecutor {
     // ── 진행 ──
 
     /** 처치·클리어·채집 등이 일어났을 때 맞는 진행 중 의뢰를 count 만큼 올린다 */
-    public void progress(Player p, Type type, String target, int count) {
+    public void progress(Player p, Type type, String target, int count) { progress(p, type, target, count, false); }
+
+    private void progress(Player p, Type type, String target, int count, boolean storyOnly) {
         var active = read(p, activeKey);
         if (active.isEmpty()) return;
         boolean changed = false;
@@ -118,10 +175,13 @@ public final class Quests implements Listener, CommandExecutor {
             var q = defs().get(entry.getKey());
             if (q == null || q.type() != type || entry.getValue() >= q.amount()) continue;
             if (!q.target().equals(target) && !q.target().equals(QuestConfig.ANY)) continue;
+            boolean story = plugin.questConfig().story(q);
+            if (storyOnly && !story) continue;
             int now = Math.min(q.amount(), entry.getValue() + count);
             entry.setValue(now);
             changed = true;
             if (now >= q.amount()) {
+                if (story) continue; // 보상은 Story 가 바로 준다
                 plugin.hud().notice(p, plugin.config().message("quest-ready", ph("name", q.name())), 4);
                 p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.6f);
             } else {
@@ -135,7 +195,10 @@ public final class Quests implements Listener, CommandExecutor {
     public void onKill(EntityDeathEvent e) {
         var killer = e.getEntity().getKiller();
         var id = Mobs.idOf(e.getEntity());
-        if (killer != null && id != null) progress(killer, Type.KILL, id, 1);
+        if (killer == null || id == null) return;
+        progress(killer, Type.KILL, id, 1);
+        // 이야기는 가까운 파티원도 함께 나아간다
+        for (var m : plugin.parties().shareGroup(killer, e.getEntity().getLocation())) if (m != killer) progress(m, Type.KILL, id, 1, true);
     }
 
     /** 들어왔을 때 받을 수 있는 일일·주간 의뢰를 알린다 */
@@ -173,7 +236,7 @@ public final class Quests implements Listener, CommandExecutor {
             case ACTIVE -> switch (q.type()) {
                 case KILL -> "iron_sword";
                 case LEVEL -> "experience_bottle";
-                case DUNGEON -> "trial_key";
+                case DUNGEON, FIND -> "trial_key";
                 case MINE -> "iron_pickaxe";
                 case FISH -> "fishing_rod";
                 case COOK -> "cooked_beef";
@@ -213,6 +276,7 @@ public final class Quests implements Listener, CommandExecutor {
         return switch (q.type()) {
             case KILL -> q.amount() + "마리 처치";
             case DUNGEON -> q.amount() + "회 클리어";
+            case FIND -> "던전 입구 찾기";
             case LEVEL -> "Lv." + q.amount() + " 달성";
             case MINE -> "광석 " + q.amount() + "개 캐기";
             case FISH -> "물고기 " + q.amount() + "마리 낚기";
@@ -256,6 +320,7 @@ public final class Quests implements Listener, CommandExecutor {
         var ready = new ArrayList<QuestDef>(); // 접어 둔 일일·주간 가운데 보상 대기·새 의뢰
         var fresh = new ArrayList<QuestDef>();
         for (var q : defs().values()) {
+            if (plugin.questConfig().story(q)) continue;
             var s = state(p, q, active, done);
             if (q.repeats() == repeats) byState.get(s).add(q);
             if (q.repeats() && s == State.READY) ready.add(q);
@@ -264,6 +329,7 @@ public final class Quests implements Listener, CommandExecutor {
 
         var buttons = new ArrayList<ActionButton>();
         var summary = new ArrayList<Component>();
+        if (!repeats) buttons.add(plugin.ui().button(plugin.story().label(p), List.of(), BUTTON_WIDTH, plugin.story()::open));
         for (var s : List.of(State.READY, State.ACTIVE, State.AVAILABLE)) {
             var quests = byState.get(s);
             for (var q : quests) buttons.add(questButton(p, q, s, active, done));
@@ -340,7 +406,7 @@ public final class Quests implements Listener, CommandExecutor {
         var done = read(p, doneKey);
         var buttons = new ArrayList<ActionButton>();
         for (var q : defs().values())
-            if (!q.repeats() && state(p, q, active, done) == fold) buttons.add(questButton(p, q, fold, active, done));
+            if (!q.repeats() && !plugin.questConfig().story(q) && state(p, q, active, done) == fold) buttons.add(questButton(p, q, fold, active, done));
         plugin.ui().show(p, fold == State.LOCKED ? Board.Art.QUEST_LOCKED : Board.Art.QUEST_DONE, List.of(Ui.text(Weapons.line(
                 fold == State.LOCKED ? "마우스를 올리면 여는 조건이 보입니다." : "이미 보상을 받은 의뢰입니다.", NamedTextColor.GRAY))),
                 buttons, 2, this::open);
@@ -372,7 +438,7 @@ public final class Quests implements Listener, CommandExecutor {
                 back.accept(pl);
             }));
             case ACTIVE -> {
-                var spot = plugin.atlas().spotFor(q);
+                var spot = plugin.atlas().spotFor(p, q);
                 if (spot != null) buttons.add(plugin.ui().button("길 안내: " + spot.name(), NamedTextColor.YELLOW, 150, pl -> plugin.atlas().lead(pl, spot)));
                 buttons.add(plugin.ui().button("포기하기", NamedTextColor.RED, 150, pl ->
                     plugin.ui().confirm(pl, Board.Art.QUEST_ABANDON, List.of(Ui.text(Weapons.line("'" + q.name() + "' 의뢰를 포기할까요? 진행도가 사라집니다.", NamedTextColor.WHITE))),
@@ -388,7 +454,7 @@ public final class Quests implements Listener, CommandExecutor {
         var art = switch (q.type()) {
             case KILL -> Board.Art.QUEST_KILL;
             case LEVEL -> Board.Art.QUEST_LEVEL;
-            case DUNGEON -> Board.Art.QUEST_DUNGEON;
+            case DUNGEON, FIND -> Board.Art.QUEST_DUNGEON;
             case MINE, FISH, COOK, HERB -> Board.Art.JOBS;
             case ENHANCE, REFINE, PROMOTE, AWAKEN -> Board.Art.FORGE;
             case DAILY -> Board.Art.QUEST_BOARD;
@@ -457,7 +523,7 @@ public final class Quests implements Listener, CommandExecutor {
                 write(p, activeKey, active);
                 p.sendMessage(plugin.config().message("quest-accept", ph("name", q.name())));
                 p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
-                var spot = plugin.atlas().spotFor(q);
+                var spot = plugin.atlas().spotFor(p, q);
                 if (spot != null) plugin.atlas().lead(p, spot);
             }
             case ACTIVE -> {

@@ -25,6 +25,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Town.TownConfig townConfig;
     private Shop shop;
     private Quests quests;
+    private Story story;
     private Town town;
     private Codex codex;
     private Jobs jobs;
@@ -83,6 +84,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         parties = new Parties(this);
         shop = new Shop(this);
         quests = new Quests(this);
+        story = new Story(this);
         town = new Town(this);
         fields = new Fields(this);
         continent = new Continent(this);
@@ -105,6 +107,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(smith, this);
         pm.registerEvents(parties, this);
         pm.registerEvents(quests, this);
+        pm.registerEvents(story, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
         pm.registerEvents(sidebar, this);
@@ -114,6 +117,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(menu, this);
         getCommand("menu").setExecutor(menu);
         getCommand("quest").setExecutor(quests);
+        getCommand("story").setExecutor(story);
         getCommand("accessory").setExecutor(gear);
         getCommand("codex").setExecutor(codex);
         getCommand("job").setExecutor(jobs);
@@ -145,6 +149,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         hud = new Hud(this);
         continent.start();
         fields.start();
+        story.start();
         armorModels.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> sidebar.run(), 5, Sidebar.PERIOD_TICKS);
@@ -211,6 +216,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Town.TownConfig townConfig() { return townConfig; }
     public Shop shop() { return shop; }
     public Quests quests() { return quests; }
+    Story story() { return story; }
     public Town town() { return town; }
     Continent continent() { return continent; }
     Atlas atlas() { return atlas; }

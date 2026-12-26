@@ -25,7 +25,7 @@ import java.util.*;
 /** 화면 오른쪽 정보창: 지금 있는 곳, 길 안내, 진행 중인 의뢰, 파티원 체력. /정보창 으로 끄고 켠다. */
 final class Sidebar implements Runnable, Listener, CommandExecutor {
     static final long PERIOD_TICKS = 10;
-    private static final int MAX_QUESTS = 4, MAX_PARTY = 4, HP_CELLS = 10;
+    private static final int MAX_QUESTS = 3, MAX_PARTY = 4, HP_CELLS = 10;
     private static final TextColor GOLD = TextColor.color(0xE9C46A), DIM = TextColor.color(0x8A7A62);
 
     private static final class View {
@@ -103,6 +103,11 @@ final class Sidebar implements Runnable, Listener, CommandExecutor {
         var profile = plugin.profiles().get(p);
         int points = profile.combatPoints() + profile.lifePoints();
         if (points > 0) out.add(Component.text(" ✚ 능력치 포인트 " + points, NamedTextColor.GREEN).append(Component.text("  /능력치", DIM)));
+        var story = plugin.quests().storyTracked(p);
+        if (story != null) {
+            head(out, "제" + plugin.story().chapter(p).no() + "장 " + plugin.story().chapter(p).name());
+            out.add(Component.text(" ▸ ", GOLD).append(Component.text(story.name() + " ", NamedTextColor.WHITE)).append(Component.text(story.now() + "/" + story.max(), NamedTextColor.YELLOW)));
+        }
         var quests = plugin.quests().tracked(p);
         if (!quests.isEmpty()) {
             head(out, "의뢰");

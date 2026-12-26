@@ -7,16 +7,39 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.util.*;
 
 /** quests.yml 을 읽은 불변 스냅샷. 다른 설정(몬스터·던전·장비) id 를 확인해야 해서 그것들을 받은 뒤 읽는다. */
-public record QuestConfig(Map<String, QuestDef> quests) {
+public record QuestConfig(Map<String, QuestDef> quests, String speaker, List<Chapter> chapters, List<String> steps) {
 
     /** DAILY: 일일 의뢰 완료하기 */
-    public enum Type { KILL, LEVEL, DUNGEON, MINE, FISH, COOK, HERB, ENHANCE, REFINE, PROMOTE, AWAKEN, DAILY }
+    public enum Type { KILL, LEVEL, DUNGEON, FIND, MINE, FISH, COOK, HERB, ENHANCE, REFINE, PROMOTE, AWAKEN, DAILY }
 
     /** target 이 이것이면 종류를 가리지 않는다 */
     static final String ANY = "any";
 
+    /** 이야기 한 장. no 는 1부터 */
+    public record Chapter(int no, String name, List<String> fields, String dungeon, List<String> steps, List<String> intro, List<String> outro) {}
+
+    /** 이야기에서 이어지는 의뢰인지 (게시판에는 나오지 않는다) */
+    boolean story(QuestDef q) { return steps.contains(q.id()); }
+
+    Chapter chapterOf(String quest) { return chapters.stream().filter(c -> c.steps().contains(quest)).findFirst().orElseThrow(); }
+
+    /** 끝낸 의뢰를 보고 지금 할 차례를 찾는다. 가장 멀리 간 곳의 다음이라 중간에 의뢰가 늘어도 되돌아가지 않는다 */
+    int storyStep(Set<String> done) {
+        for (int i = steps.size(); i > 0; i--) if (done.contains(steps.get(i - 1))) return i;
+        return 0;
+    }
+
+    /** 이 던전의 입구를 찾는 차례. 없으면 -1 */
+    int findStep(String dungeon) {
+        for (int i = 0; i < steps.size(); i++) {
+            var q = quests.get(steps.get(i));
+            if (q.type() == Type.FIND && q.target().equals(dungeon)) return i;
+        }
+        return -1;
+    }
+
     public record QuestDef(String id, String name, String desc, Type type, String target, int amount,
-                           List<String> requires, int minLevel, int maxLevel, Repeat repeat, Rewards rewards) {
+                           List<String> requires, int minLevel, int maxLevel, Repeat repeat, Rewards rewards, List<String> talk) {
         boolean repeats() { return repeat != Repeat.NONE; }
     }
 
@@ -42,6 +65,10 @@ public record QuestConfig(Map<String, QuestDef> quests) {
                     if (target == null || !(target.equals(ANY) || dungeons.dungeons().containsKey(target)))
                         throw new IllegalArgumentException(where + ".target 없는 던전: " + target);
                 }
+                case FIND -> {
+                    if (target == null || !dungeons.dungeons().containsKey(target))
+                        throw new IllegalArgumentException(where + ".target 없는 던전: " + target);
+                }
                 case PROMOTE -> {
                     if (target == null) target = ANY;
                     var tier = target;
@@ -61,13 +88,36 @@ public record QuestConfig(Map<String, QuestDef> quests) {
             var rewards = new Rewards(q.getLong("rewards.gold"), q.getLong("rewards.exp"),
                     DungeonConfig.drops(q.getMapList("rewards.drops"), where + ".rewards.drops", gears));
             quests.put(id, new QuestDef(id, q.getString("name", id), q.getString("desc", ""), type, target, amount,
-                    List.copyOf(q.getStringList("requires")), minLevel, maxLevel, repeat, rewards));
+                    List.copyOf(q.getStringList("requires")), minLevel, maxLevel, repeat, rewards, List.copyOf(q.getStringList("talk"))));
         }
         for (var q : quests.values()) {
             for (var r : q.requires()) {
                 if (!quests.containsKey(r)) throw new IllegalArgumentException("quests.yml: quests." + q.id() + ".requires 없는 의뢰: " + r);
             }
         }
-        return new QuestConfig(Collections.unmodifiableMap(quests));
+        var chapters = new ArrayList<Chapter>();
+        var steps = new ArrayList<String>();
+        for (var m : c.getMapList("story.chapters")) {
+            var ch = new Chapter(chapters.size() + 1, String.valueOf(m.get("name")), strings(m.get("fields")), String.valueOf(m.get("dungeon")),
+                    strings(m.get("steps")), strings(m.get("intro")), strings(m.get("outro")));
+            var where = "quests.yml: story " + ch.no() + "장";
+            for (var f : ch.fields()) if (!dungeons.fields().containsKey(f)) throw new IllegalArgumentException(where + " fields 에 없는 사냥터: " + f);
+            if (!dungeons.dungeons().containsKey(ch.dungeon())) throw new IllegalArgumentException(where + " dungeon 에 없는 던전: " + ch.dungeon());
+            if (ch.steps().isEmpty()) throw new IllegalArgumentException(where + " steps 가 비었음");
+            for (var s : ch.steps()) {
+                if (!quests.containsKey(s) || quests.get(s).repeats()) throw new IllegalArgumentException(where + " steps 에 쓸 수 없는 의뢰: " + s);
+                if (steps.contains(s)) throw new IllegalArgumentException(where + " steps 에 두 번 나온 의뢰: " + s);
+                steps.add(s);
+            }
+            chapters.add(ch);
+        }
+        for (var q : quests.values()) {
+            if (q.type() == Type.FIND && !steps.contains(q.id())) throw new IllegalArgumentException("quests.yml: quests." + q.id() + " find 의뢰는 story 의 steps 에 있어야 함");
+        }
+        return new QuestConfig(Collections.unmodifiableMap(quests), c.getString("story.speaker", ""), List.copyOf(chapters), List.copyOf(steps));
+    }
+
+    private static List<String> strings(Object list) {
+        return list instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of();
     }
 }

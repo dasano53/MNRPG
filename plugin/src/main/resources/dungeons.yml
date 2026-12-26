@@ -353,6 +353,24 @@ fields:
       - {item: skill_card, grade: EPIC, chance: 0.015}
       - {item: gear, id: frost_earring, chance: 0.01}
 
+  moss_path:
+    name: 이끼 숲길
+    world: jh_land
+    x: 414
+    z: 384
+    radius: 22
+    level: 17
+    max-mobs: 9
+    respawn: 4
+    spawns:
+      - [moss_guard, 3]
+      - [spore_cap, 2]
+    drops:
+      - {item: protect_scroll, chance: 0.06}
+      - {item: core, id: lord, chance: 0.03}
+      - {item: skill_card, grade: RARE, chance: 0.06}
+      - {item: skill_card, grade: EPIC, chance: 0.018}
+      - {item: gear, id: frost_earring, chance: 0.01}
   petal_grove:
     name: 꽃비 숲
     world: jh_land
@@ -649,6 +667,24 @@ mobs:
       seeds: {size: 1.8, windup: 5, damage: 14, count: 4}          # 밟아 뭉갤 씨앗 (사람 수까지만)
       roots: {size: 1.7, windup: 1.3, damage: 17, count: 4}        # 나선으로 솟는 뿌리. count = 팔 수
       phase2: {model: jhboss_colossus2, at: 0.5, text: "의 가슴이 갈라지며 숲의 심장이 드러났습니다!"}
+
+  # ── 이끼 숲길 ── (모델: tools/gen_moss.py)
+  moss_guard:
+    name: 이끼 석상병
+    type: HUSK
+    hp: 120
+    damage: 8
+    speed: 0.22
+    model: jhmob_moss_guard
+    slash: "#a8e07a"
+  spore_cap:
+    name: 갓버섯 정령
+    type: HUSK
+    hp: 90
+    damage: 7
+    speed: 0.27
+    model: jhmob_spore
+    slash: "#e8c0ff"
 
   # ── 벚꽃섬 ── (모델: tools/gen_blossom.py)
   moon_rabbit:

@@ -54,7 +54,7 @@ final class Landmarks {
                 case "mine" -> l.mine(p);
                 case "lighthouse" -> l.lighthouse(p);
                 case "shrine" -> l.shrine(p);
-                case "ash", "frost", "ember", "moss", "sun", "dragon" -> l.gate(p);
+                case "ash", "frost", "ember", "moss", "moon", "tide", "sun", "dragon" -> l.gate(p);
                 default -> {}
             }
         }
@@ -772,10 +772,6 @@ final class Landmarks {
         var out = new ArrayList<Gate>();
         for (var p : land.places.values()) {
             if (p.level() == 0) continue;
-            if (p.kind().equals("lighthouse")) { // 탑과 창고를 비켜 남쪽 마당에
-                out.add(new Gate(p.id(), p.x() + 4, p.y() + 1, p.z() + 11, 0, p.name() + " 안내인"));
-                continue;
-            }
             var f = facing(p);
             float yaw = f.fz > 0 ? 0 : f.fx < 0 ? 90 : 180;
             out.add(new Gate(p.id(), f.x(4, 1), p.y() + 1, f.z(4, 1), yaw, p.name() + " 안내인"));
@@ -789,6 +785,8 @@ final class Landmarks {
             case "frost" -> r < 0.5 ? "packed_ice" : r < 0.66 ? "blue_ice" : r < 0.78 ? "snow_block" : "packed_ice";
             case "ember" -> r < 0.45 ? "polished_blackstone_bricks" : r < 0.62 ? "cracked_polished_blackstone_bricks" : r < 0.8 ? "blackstone" : r < 0.88 ? "red_nether_bricks" : "nether_bricks";
             case "moss" -> r < 0.35 ? "mossy_stone_bricks" : r < 0.55 ? "mossy_cobblestone" : r < 0.75 ? "stone_bricks" : r < 0.86 ? "moss_block" : "cracked_stone_bricks";
+            case "moon" -> r < 0.36 ? "calcite" : r < 0.62 ? "polished_diorite" : r < 0.8 ? "quartz_bricks" : r < 0.92 ? "smooth_quartz" : "cherry_planks";
+            case "tide" -> r < 0.3 ? "prismarine_bricks" : r < 0.55 ? "prismarine" : r < 0.75 ? "dark_prismarine" : r < 0.9 ? "mossy_cobblestone" : "gravel";
             case "dragon" -> r < 0.35 ? "blackstone" : r < 0.6 ? "obsidian" : r < 0.8 ? "smooth_basalt" : r < 0.93 ? "polished_blackstone_bricks" : "crying_obsidian";
             case "sun" -> r < 0.4 ? "cut_red_sandstone" : r < 0.7 ? "red_sandstone" : r < 0.84 ? "smooth_red_sandstone" : r < 0.93 ? "orange_terracotta" : "chiseled_red_sandstone";
             default -> slate(x, y, z);
@@ -799,9 +797,9 @@ final class Landmarks {
         var f = facing(p);
         String k = p.kind();
         int y = p.y() + 1, r = p.flat() - 4;
-        String core = switch (k) { case "frost" -> "light_blue_stained_glass"; case "ember" -> "orange_stained_glass"; case "moss" -> "lime_stained_glass"; case "sun" -> "yellow_stained_glass"; case "dragon" -> "red_stained_glass"; default -> "gray_stained_glass"; };
-        String glow = switch (k) { case "frost" -> "sea_lantern"; case "ember", "dragon" -> "shroomlight"; case "moss" -> "verdant_froglight"; default -> "ochre_froglight"; };
-        String fire = k.equals("frost") ? "soul_campfire[lit=true]" : k.equals("moss") ? "verdant_froglight" : "campfire[lit=true]";
+        String core = switch (k) { case "frost" -> "light_blue_stained_glass"; case "ember" -> "orange_stained_glass"; case "moss" -> "lime_stained_glass"; case "moon" -> "pink_stained_glass"; case "tide" -> "cyan_stained_glass"; case "sun" -> "yellow_stained_glass"; case "dragon" -> "red_stained_glass"; default -> "gray_stained_glass"; };
+        String glow = switch (k) { case "frost", "tide" -> "sea_lantern"; case "moon" -> "pearlescent_froglight"; case "ember", "dragon" -> "shroomlight"; case "moss" -> "verdant_froglight"; default -> "ochre_froglight"; };
+        String fire = k.equals("frost") ? "soul_campfire[lit=true]" : k.equals("moss") ? "verdant_froglight" : k.equals("moon") ? "pearlescent_froglight" : k.equals("tide") ? "soul_lantern" : "campfire[lit=true]";
         for (int u = -r; u <= r; u++) for (int v = -r; v <= r; v++) {
             double d = Math.hypot(u, v) + rnd(f.x(u, v), 3, f.z(u, v)) * 2.5;
             if (d > r) continue;
@@ -813,7 +811,7 @@ final class Landmarks {
             int au = Math.abs(u);
             double hole = Math.hypot(u, Math.max(0, i - 6));
             int wide = i < 11 ? 13 : i < 16 ? 9 : i < 21 ? 6 : 3;
-            if (au > wide || k.equals("moss") && i > 14 || i > 13 && v < 8 || i > 20 && v < 10) continue;
+            if (au > wide || (k.equals("moss") || k.equals("tide")) && i > 14 || i > 13 && v < 8 || i > 20 && v < 10) continue;
             if (hole < 4.6 && v < 12) {
                 set(f, u, v, y + i, v == 10 ? core : v == 11 ? glow : "air");
                 continue;
@@ -822,7 +820,7 @@ final class Landmarks {
             boolean broken = i > 12 && rnd(f.x(u, v), i, f.z(u, v)) < (k.equals("ash") || k.equals("moss") ? 0.28 : 0.05);
             if (broken) continue;
             if (v == 6 && au < 11 && au > 6 && i > 2 && i < 9 && au != 8) { set(f, u, v, y + i, "air"); continue; } // 벽감
-            set(f, u, v, y + i, rim ? k.equals("ember") || k.equals("dragon") ? "gilded_blackstone" : k.equals("sun") ? "gold_block" : k.equals("frost") ? "blue_ice" : "chiseled_stone_bricks" : stone(k, f.x(u, v), y + i, f.z(u, v)));
+            set(f, u, v, y + i, rim ? k.equals("ember") || k.equals("dragon") ? "gilded_blackstone" : k.equals("sun") ? "gold_block" : k.equals("frost") ? "blue_ice" : k.equals("moon") ? "chiseled_quartz_block" : k.equals("tide") ? "dark_prismarine" : "chiseled_stone_bricks" : stone(k, f.x(u, v), y + i, f.z(u, v)));
         }
         for (int e : new int[]{-1, 1}) {
             for (int i = 0; i < 17; i++) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) // 문루 양옆 기둥
@@ -840,6 +838,8 @@ final class Landmarks {
             case "ember" -> { for (int e : new int[]{-1, 1}) for (int u = 9; u <= 11; u++) for (int i = 0; i < 11; i++) set(f, e * u, 5, y + i, i == 0 ? "magma_block" : u == 10 ? "shroomlight" : "red_nether_bricks"); horns(f, y + 21, "polished_blackstone"); }
             case "frost" -> { for (int n = 0; n < 11; n++) { int u = -15 + n * 3, tall = 5 + Continent.hash(n, 9, 9) % 9; for (int i = 0; i < tall; i++) set(f, u + i / 5 * Integer.signum(u), 13, y + 12 - Math.abs(u) / 3 + i, i % 3 == 0 ? "blue_ice" : "packed_ice"); } }
             case "moss" -> { colossus(f, y); }
+            case "moon" -> moonTails(f, y);
+            case "tide" -> shipwreck(f, y);
             case "sun" -> sunTemple(f, y);
             case "dragon" -> dragonSkull(f, y);
             default -> { for (int n = 0; n < 5; n++) for (int i = 0; i < 2 + n % 3; i++) set(f, -10 + n * 5, 16 + n % 2, y + i, "polished_basalt"); }
@@ -850,6 +850,56 @@ final class Landmarks {
     private void horns(Frame f, int y, String m) {
         for (int e : new int[]{-1, 1}) for (int t = 0; t < 12; t++) for (int a = 0; a < Math.max(1, 3 - t / 4); a++)
             set(f, e * (4 + (int) Math.round(Math.sin(t / 7.0) * 7)) + a, 12, y - 6 + t, m);
+    }
+
+    /** 문루 뒤에 뜬 보름달과 부채처럼 펼쳐진 아홉 꼬리, 들머리의 붉은 기둥문 */
+    private void moonTails(Frame f, int y) {
+        for (int u = -8; u <= 8; u++) for (int i = -8; i <= 8; i++) {
+            double d = Math.hypot(u, i);
+            if (d <= 8.3) for (int v = 15; v <= 16; v++) set(f, u, v, y + 28 + i, d > 7.2 ? "smooth_quartz" : rnd(u, 41, i) < 0.16 ? "calcite" : "pearlescent_froglight");
+        }
+        for (int n = 0; n < 9; n++) { // 꼬리: 아래에서 모여 부풀다가 끝이 가늘어진다
+            double a = (n - 4) * 0.33;
+            for (int t = 0; t < 30; t++) {
+                double bend = a * (1 + t / 60.0), thick = 0.6 + 2.0 * Math.sin(Math.PI * Math.min(1, (t + 3) / 32.0));
+                double cu = Math.sin(bend) * t, ci = 8 + Math.cos(bend) * t;
+                for (int p = -3; p <= 3; p++) for (int q = -3; q <= 3; q++) if (Math.hypot(p, q) <= thick)
+                    set(f, (int) Math.round(cu) + p, 18 + Math.abs(n - 4) % 2, y + (int) Math.round(ci) + q, t > 23 ? "pink_wool" : t > 19 ? "pink_concrete_powder" : rnd(n, t, p + q) < 0.25 ? "white_wool" : "snow_block");
+            }
+        }
+        for (int e : new int[]{-1, 1}) for (int i = 0; i < 11; i++) set(f, e * 5, -9, y + i, i == 0 ? "polished_blackstone" : "stripped_mangrove_log");
+        for (int u = -7; u <= 7; u++) {
+            set(f, u, -9, y + 11 + (Math.abs(u) == 7 ? 1 : 0), "polished_blackstone");
+            if (Math.abs(u) < 7) set(f, u, -9, y + 10, "red_terracotta");
+            if (Math.abs(u) < 6) set(f, u, -9, y + 8, "stripped_mangrove_log");
+        }
+    }
+
+    /** 문루 위로 떠밀려 와 기운 채 걸린 난파선. 돛대는 꺾이고 옆구리에 구멍이 뚫렸다 */
+    private void shipwreck(Frame f, int y) {
+        for (int u = -19; u <= 17; u++) {
+            double bow = Math.max(0, (u - 6) / 11.0), wide = 5.2 * Math.sqrt(Math.max(0, 1 - bow * bow));
+            int base = y + 14 + (int) Math.round((u + 19) * 0.1) + (u > 10 ? (u - 10) / 2 : 0);
+            for (int i = 0; i < 7; i++) {
+                double half = wide * (0.45 + 0.55 * Math.min(1, i / 3.0));
+                for (int s = -6; s <= 6; s++) {
+                    if (Math.abs(s) > half) continue;
+                    boolean side = Math.abs(s) + 1 > half, deck = i == 4, floor = i == 0;
+                    if (!side && !deck && !floor) continue;
+                    if (rnd(u, i, s) < 0.09 || Math.hypot(u + 4, (i - 3) * 1.6) < 3.2 && s < 0) continue; // 썩은 널과 뚫린 구멍
+                    if (i == 6 && Math.floorMod(u, 3) == 0) continue;
+                    set(f, u, 10 + s, base + i, i == 5 ? "stripped_spruce_wood" : rnd(u, 50 + i, s) < 0.18 ? "mossy_cobblestone" : i < 2 ? "dark_oak_planks" : "spruce_planks");
+                }
+            }
+            if (u < -13) for (int s = -4; s <= 4; s++) for (int i = 7; i < 10; i++) if (Math.abs(s) == 4 || u == -19 || i == 9) if (rnd(u, 60 + i, s) > 0.14) set(f, u, 10 + s, base + i, i == 8 && s % 2 == 0 ? "glass" : "dark_oak_planks"); // 선미 방
+        }
+        for (int i = 0; i < 17; i++) { // 기운 돛대와 찢긴 돛
+            int u = -2 - i / 4, h = y + 20 + i;
+            set(f, u, 10, h, "stripped_dark_oak_log");
+            if (i > 5 && i < 15) for (int s = -6; s <= 6; s++) if (s != 0 && rnd(s, 70, i) > 0.22 + (15 - i) * 0.05) set(f, u + 1, 10 + s, h, "white_wool");
+            if (i == 15) for (int s = -7; s <= 7; s++) set(f, u, 10 + s, h, "dark_oak_planks");
+        }
+        for (int e : new int[]{-1, 1}) for (int i = 0; i < 9; i++) set(f, e * (10 + i % 2), 5, y + 14 - i, i == 8 ? "soul_lantern[hanging=true]" : "iron_chain"); // 늘어진 닻줄
     }
 
     /** 문루 위에 얹힌 거대한 용 머리뼈와 휘어 오른 뿔, 문 양옆을 짚은 발톱 */

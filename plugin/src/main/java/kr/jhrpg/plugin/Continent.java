@@ -240,6 +240,17 @@ final class Continent extends ChunkGenerator implements Listener {
         return id == null ? null : places.get(id);
     }
 
+    /** 던전의 입구. 대륙에 입구가 없는 던전이면 null */
+    Place gate(String dungeon) {
+        var name = plugin.dungeonConfig().dungeons().get(dungeon).name();
+        return places.values().stream().filter(q -> q.name.equals(name)).findFirst().orElse(null);
+    }
+
+    /** 이 자리가 입구인 던전. 던전 입구가 아니면 null */
+    DungeonConfig.DungeonDef dungeonAt(Place q) {
+        return q == null ? null : plugin.dungeonConfig().dungeons().values().stream().filter(d -> d.name().equals(q.name)).findFirst().orElse(null);
+    }
+
     int top(int x, int z) { return (cell(x, z) >> 16) & 255; }
 
     Zone zone(int x, int z) { return ZONES[(cell(x, z) >> 8) & 255]; }
@@ -269,6 +280,11 @@ final class Continent extends ChunkGenerator implements Listener {
             if (site != null && !site.equals(was)) plugin.hud().notice(p, Component.text(site.name(), TextColor.color(0xD8E8B8)), 2);
             if (Objects.equals(here, here == null ? at.remove(p.getUniqueId()) : at.put(p.getUniqueId(), here)) || here == null) continue;
             var q = places.get(here);
+            var dungeon = dungeonAt(q);
+            if (dungeon != null && !plugin.story().gateOpen(p, dungeon.id())) {
+                if (!plugin.story().seeking(p, dungeon.id())) plugin.hud().notice(p, Component.text("굳게 닫힌 문이 서 있다", NamedTextColor.GRAY), 3);
+                continue;
+            }
             var text = Component.text(q.name, NamedTextColor.GOLD, TextDecoration.BOLD);
             if (q.level > 0) text = text.append(Component.text("  던전 입구 · 입장 Lv." + q.level, NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false));
             plugin.hud().notice(p, text, 3);

@@ -42,6 +42,7 @@ public final class RpgCommand implements TabExecutor {
                 case "gear" -> { if (admin) gear(sender, args); else deny(sender); }
                 case "weapon" -> { if (admin) weapon(sender, args); else deny(sender); }
                 case "exp" -> { if (admin) exp(sender, args); else deny(sender); }
+                case "story" -> { if (admin) story(sender, args); else deny(sender); }
                 case "cap" -> { if (admin) cap(sender, args); else deny(sender); }
                 case "reload" -> { if (admin) reload(sender); else deny(sender); }
                 case "town" -> {
@@ -180,6 +181,14 @@ public final class RpgCommand implements TabExecutor {
         sender.sendMessage(Component.text(target.getName() + ": " + pr.gold() + "G", NamedTextColor.GOLD));
     }
 
+    private void story(CommandSender sender, String[] args) {
+        if (args.length < 2) throw new IllegalArgumentException("사용법: /rpg story <장 번호> [플레이어]");
+        var target = args.length >= 3 ? Bukkit.getPlayerExact(args[2]) : player(sender);
+        if (target == null) throw new IllegalArgumentException("플레이어를 찾을 수 없습니다.");
+        plugin.story().jump(target, Integer.parseInt(args[1]));
+        sender.sendMessage(Component.text(target.getName() + ": 이야기를 제" + args[1] + "장으로 옮겼습니다.", NamedTextColor.GREEN));
+    }
+
     private void cap(CommandSender sender, String[] args) {
         if (args.length < 2) throw new IllegalArgumentException("사용법: /rpg cap <레벨>");
         plugin.getConfig().set("level-cap", Integer.parseInt(args[1]));
@@ -240,7 +249,7 @@ public final class RpgCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         List<String> options = switch (args.length) {
-            case 1 -> List.of("stat", "enhance", "weapon", "gear", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "cap", "reload", "town");
+            case 1 -> List.of("stat", "enhance", "weapon", "gear", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "story", "cap", "reload", "town");
             case 2 -> switch (args[0].toLowerCase()) {
                 case "stat" -> Arrays.stream(Stat.values()).map(Enum::name).toList();
                 case "gear" -> List.copyOf(plugin.gearConfig().gear().keySet());

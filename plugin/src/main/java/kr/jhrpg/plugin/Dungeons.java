@@ -122,7 +122,7 @@ public final class Dungeons implements Listener, TabExecutor {
             default -> {
                 p.sendMessage(msg.message("dungeon-list-header"));
                 for (var d : cfg().dungeons().values()) {
-                    p.sendMessage(msg.message("dungeon-list-entry", ph("name", d.name()), ph("level", d.minLevel()), ph("id", d.id())));
+                    if (plugin.story().gateOpen(p, d.id())) p.sendMessage(msg.message("dungeon-list-entry", ph("name", d.name()), ph("level", d.minLevel()), ph("id", d.id())));
                 }
             }
         }
@@ -147,6 +147,10 @@ public final class Dungeons implements Listener, TabExecutor {
         }
         if (byPlayer.containsKey(p.getUniqueId())) {
             p.sendMessage(msg.message("dungeon-already"));
+            return;
+        }
+        if (!plugin.story().gateOpen(p, id)) {
+            p.sendMessage(Component.text("아직 이 던전의 입구를 찾지 못했습니다. (/이야기)", NamedTextColor.RED));
             return;
         }
         if (!levelOk(p, def)) {
@@ -174,14 +178,14 @@ public final class Dungeons implements Listener, TabExecutor {
         if (leader) for (var m : party.online()) {
             if (m.equals(p)) continue;
             String reason = byPlayer.containsKey(m.getUniqueId()) ? "다른 던전에 있음"
-                    : !levelOk(m, def) ? "Lv." + def.minLevel() + " 미만" : m.isDead() ? "쓰러져 있음" : null;
+                    : !plugin.story().gateOpen(m, id) ? "아직 입구를 찾지 못함" : !levelOk(m, def) ? "Lv." + def.minLevel() + " 미만" : m.isDead() ? "쓰러져 있음" : null;
             if (reason == null) join(run, m);
             else for (var x : party.online()) x.sendMessage(msg.message("dungeon-party-skip", ph("name", m.getName()), ph("reason", reason)));
         }
         if (def.raid()) {
             var call = msg.message("raid-open", ph("player", p.getName()), ph("name", def.name()), ph("sec", def.countdownSec()))
                     .clickEvent(ClickEvent.runCommand("/던전 입장 " + def.id()));
-            for (var x : Bukkit.getOnlinePlayers()) if (!byPlayer.containsKey(x.getUniqueId()) && levelOk(x, def)) x.sendMessage(call);
+            for (var x : Bukkit.getOnlinePlayers()) if (!byPlayer.containsKey(x.getUniqueId()) && levelOk(x, def) && plugin.story().gateOpen(x, id)) x.sendMessage(call);
         }
         startCountdown(run);
     }

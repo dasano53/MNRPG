@@ -227,7 +227,8 @@ LAND = [(52, 112, 158), (234, 212, 150), (148, 186, 84), (112, 156, 70), (92, 13
 PLACE = {"capital": ("w_stronghold", 42, (206, 62, 48)), "port": ("w_dock", 30, (60, 122, 200)), "village": ("w_farm", 27, (196, 120, 52)), "mine": ("w_coal_mine", 27, None),
          "lighthouse": ("w_guard_tower", 24, (214, 66, 54)), "shrine": ("w_church", 26, (226, 112, 160)),
          "ash": ("w_yale_cave", 26, None), "frost": ("w_cavern_entrance", 26, None), "ember": ("w_academy", 28, (200, 74, 40)),
-         "moss": ("w_cavern_entrance_brown", 26, None), "sun": ("w_temple", 28, (236, 180, 60)), "dragon": ("w_wyrm_egg_level_4", 25, None)}
+         "moss": ("w_cavern_entrance_brown", 26, None), "sun": ("w_temple", 28, (236, 180, 60)), "dragon": ("w_wyrm_egg_level_4", 25, None),
+         "moon": ("w_temple", 26, (236, 150, 200)), "tide": ("w_cavern_entrance", 26, None)}
 
 
 def place(kind):
@@ -246,8 +247,8 @@ def place(kind):
         return img
     name, size, hue = PLACE[kind]
     img = bright(art(name, size, hue=hue), 1.6 if kind == "sun" else 1.2)
-    if kind in ("frost", "moss"):
-        img = tint(img, (150, 200, 236) if kind == "frost" else (120, 160, 84), 0.55)
+    if kind in ("frost", "moss", "tide"):
+        img = tint(img, {"frost": (150, 200, 236), "moss": (120, 160, 84), "tide": (70, 176, 168)}[kind], 0.55)
     return outline(img)
 
 

@@ -1,10 +1,11 @@
 # 정현공책RPG 퀘스트(의뢰) 설정. 서버에서 /rpg reload 로 다시 읽는다.
-# 마을의 의뢰 게시판지기에게 말을 걸면 받을 수 있는 의뢰 목록이 열린다.
+# 마을의 의뢰 게시판지기에게 말을 걸면 받을 수 있는 의뢰 목록이 열린다. 아래 story 에 든 의뢰는 게시판에 나오지 않고 저절로 이어진다.
 #
 # type:
 #   kill    target 몬스터(dungeons.yml 의 mobs id, any = 아무 RPG 몬스터)를 amount 마리 처치
 #   level   레벨 amount 달성
 #   dungeon target 던전(any = 아무 던전)을 amount 번 클리어
+#   find    target 던전의 입구를 찾아가기 (story 에서만)
 #   mine    광석(jobs.yml 의 ores)을 amount 개 캐기
 #   fish    물고기 amount 마리 낚기
 #   cook    요리 amount 번 (한꺼번에 여러 개 만들면 그만큼)
@@ -17,11 +18,15 @@
 # requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level, max-level: 받을 수 있는 레벨 범위 (넘으면 목록에서 사라진다)
 # daily: true 면 하루에 한 번씩 다시 받을 수 있다 (서버 시간 기준 자정에 초기화)
 # weekly: true 면 한 주에 한 번씩 다시 받을 수 있다 (월요일 0시에 초기화)
+# talk: 이야기 의뢰가 시작될 때 나오는 말. * 로 시작하면 말하는 사람 없이 장면을 설명한다
 # rewards: 던전 보상과 같은 형식 (gold, exp, drops)
 quests:
   first_hunt:
     name: 첫 사냥
     desc: 상인 미르에게서 견습 무기를 공짜로 받고, 바람언덕에서 떠도는 망자를 처치하세요.
+    talk:
+      - "마을 밖 언덕에서 죽은 사람들이 걸어 다녀요. 상인 미르에게 견습 무기를 공짜로 받아 가세요."
+      - "바람언덕은 수도 동쪽 길을 따라가면 나옵니다. 화살표를 보고 가세요!"
     type: kill
     target: wandering_corpse
     amount: 5
@@ -29,10 +34,12 @@ quests:
   thorn_cleanup:
     name: 가시덤불 정리
     desc: 바람언덕의 가시덤불 거미를 처치하세요.
+    talk:
+      - "망자들 옷에 하나같이 재가 묻어 있네요. 불도 안 났는데…"
+      - "거미들까지 사나워졌어요. 그쪽도 부탁드려요."
     type: kill
     target: thorn_spider
     amount: 8
-    requires: [first_hunt]
     rewards:
       gold: 300
       exp: 60
@@ -41,9 +48,11 @@ quests:
   grow_up:
     name: 성장의 증명
     desc: 레벨 5를 달성하세요.
+    talk:
+      - "*거미줄 사이에서 식은 재가 한 줌 떨어진다."
+      - "재가 남쪽에서 날아오고 있어요. 조금 더 강해진 다음에 따라가 봐요."
     type: level
     amount: 5
-    requires: [first_hunt]
     rewards:
       gold: 500
       drops:
@@ -103,19 +112,31 @@ quests:
   plateau_patrol:
     name: 고원 순찰
     desc: 솔바람 고원의 메마른 망령을 처치하세요.
+    talk:
+      - "고원에 마른 망령이 돌아다닌대요. 이번에도 재를 뒤집어쓴 채로요."
     type: kill
     target: plateau_wraith
     amount: 10
-    requires: [grow_up]
     min-level: 5
     rewards: {gold: 800, exp: 200}
+  find_ash:
+    name: 재가 날아오는 곳
+    desc: 바람언덕 남쪽에서 재를 뿜는 곳을 찾으세요.
+    talk:
+      - "언덕 남쪽에서 재를 뿜는 무언가를 봤다는 사람이 있어요."
+      - "화살표 끝에 회색 연기 기둥이 보일 거예요. 그 밑을 살펴봐 주세요."
+    type: find
+    target: ash_hall
+    rewards: {gold: 200, exp: 60}
   ash_hall:
     name: 잿빛 회랑의 파수꾼
-    desc: 던전 잿빛 회랑을 클리어하세요.
+    desc: 잿빛 회랑으로 들어가 잿빛 파수꾼을 쓰러뜨리세요.
+    talk:
+      - "*반쯤 무너진 문 안쪽에서 발소리가 규칙적으로 울린다. 누군가 아직 보초를 서고 있다."
+      - "파수꾼이에요. 오래전 이 땅을 지키던 이들인데… 어쩌다 저렇게 됐을까요."
     type: dungeon
     target: ash_hall
     amount: 1
-    requires: [plateau_patrol]
     rewards:
       gold: 1500
       exp: 400
@@ -135,10 +156,11 @@ quests:
   plateau_bows:
     name: 바람을 가르는 화살
     desc: 솔바람 고원의 고원 해골 궁수를 처치하세요. 멀리서 쏘니 먼저 다가가 잡는 편이 좋습니다.
+    talk:
+      - "망령들 뒤에서 활을 쏘는 해골이 있어요. 화살 깃에 서리가 앉아 있었대요. 이 더운 고원에서요."
     type: kill
     target: plateau_archer
     amount: 25
-    requires: [ash_hall]
     min-level: 7
     rewards:
       gold: 1000
@@ -149,30 +171,43 @@ quests:
   grow_ten:
     name: 서리를 견딜 힘
     desc: 레벨 10 을 달성하세요.
+    talk:
+      - "서리는 북서쪽 골짜기에서 온 거예요. 거긴 지금 실력으로는 위험해요. 몸을 더 단련하고 가요."
     type: level
     amount: 10
-    requires: [ash_hall]
     rewards: {gold: 1200}
   rime_hunt:
     name: 서릿발 골짜기 정찰
     desc: 서릿발 골짜기의 얼어붙은 시체를 처치하세요.
+    talk:
+      - "산마을 사람들이 밤마다 종소리를 듣는대요. 골짜기에 묻힌 사람들이 그 소리에 일어난다고요."
     type: kill
     target: frost_ghoul
     amount: 15
-    requires: [grow_ten]
     min-level: 10
     rewards:
       gold: 1500
       exp: 500
       drops:
         - {item: protect_scroll, amount: 2, chance: 1}
+  find_frost:
+    name: 종소리를 따라서
+    desc: 서릿발 골짜기 북쪽에서 종소리가 나는 곳을 찾으세요.
+    talk:
+      - "*얼어붙은 시체들이 모두 같은 쪽을 보고 서 있다. 북쪽이다."
+      - "종소리가 나는 곳을 찾아야 해요. 파란 빛 기둥을 따라가 보세요."
+    type: find
+    target: frost_crypt
+    rewards: {gold: 600, exp: 250}
   frost_crypt:
     name: 서리관 묘지기 토벌
-    desc: 던전 서리 묘소를 클리어하세요.
+    desc: 서리 묘소로 들어가 서리관 묘지기를 쓰러뜨리세요.
+    talk:
+      - "*문 너머에서 낡은 종이 느리게 울린다."
+      - "묘지기도 파수꾼이었어요. 죽은 이들을 재우던 사람이, 지금은 깨우고 있네요."
     type: dungeon
     target: frost_crypt
     amount: 1
-    requires: [rime_hunt]
     rewards:
       gold: 3000
       exp: 1000
@@ -181,23 +216,34 @@ quests:
   canyon_knights:
     name: 협곡을 떠도는 기사들
     desc: 수도 남서쪽 붉은 협곡에서 묘소 기사를 처치하세요.
+    talk:
+      - "묘소에서 빠져나간 기사들이 남서쪽 협곡까지 내려갔어요. 뒤쫓아 주세요."
     type: kill
     target: crypt_knight
     amount: 30
-    requires: [frost_crypt]
     min-level: 12
     rewards:
       gold: 2500
       exp: 1800
       drops:
         - {item: core, id: frost, amount: 3, chance: 1}
+  find_ember:
+    name: 불씨가 모이는 산
+    desc: 재의 들판 동쪽 산비탈에서 병사들이 드나드는 곳을 찾으세요.
+    talk:
+      - "병사들이 불씨를 들고 동쪽 산비탈로 올라간대요. 그 끝에 왕좌가 있을 거예요."
+    type: find
+    target: ember_throne
+    rewards: {gold: 1000, exp: 500}
   ember_throne:
     name: 불씨의 주인
-    desc: 던전 잿불 왕좌를 클리어하세요.
+    desc: 잿불 왕좌로 들어가 잿불 군주 바르칸을 쓰러뜨리세요.
+    talk:
+      - "*문틈으로 숨이 막히는 열기가 쏟아진다."
+      - "앞의 두 파수꾼에게서 빼앗은 불씨가 전부 저 안에 있어요. 조심하세요!"
     type: dungeon
     target: ember_throne
     amount: 1
-    requires: [frost_crypt]
     min-level: 15
     rewards:
       gold: 5000
@@ -207,11 +253,13 @@ quests:
   cinder_patrol:
     name: 식지 않은 잿더미
     desc: 재의 들판을 떠도는 재투성이 병사를 처치하세요.
+    talk:
+      - "*기사의 품에서 그을린 명령서가 나왔다. \"불씨를 왕좌로 가져오라. —바르칸\""
+      - "바르칸… 동쪽 재의 들판을 다스리던 군주예요. 병사들부터 막아야 해요."
     type: kill
     target: cinder_soldier
     amount: 40
-    requires: [ember_throne]
-    min-level: 16
+    min-level: 15
     rewards:
       gold: 3000
       exp: 2500
@@ -220,10 +268,11 @@ quests:
   cinder_vow:
     name: 군주를 잃은 기사
     desc: 재의 들판의 잿불 기사를 처치하세요. 병사 사이에 드물게 섞여 있습니다.
+    talk:
+      - "군주를 잃은 기사들이 흩어지지 않고 남쪽으로 모이고 있어요. 뭔가를 지키려는 것 같아요."
     type: kill
     target: cinder_knight
     amount: 15
-    requires: [cinder_patrol]
     min-level: 18
     rewards:
       gold: 4000
@@ -231,13 +280,39 @@ quests:
       drops:
         - {item: core, id: lord, amount: 3, chance: 1}
         - {item: skill_card, grade: EPIC, chance: 1}
+  moss_watch:
+    name: 걸어 다니는 석상
+    desc: 벚꽃섬 남쪽 이끼 숲길에서 이끼 석상병을 처치하세요.
+    talk:
+      - "*기사들이 향하던 곳은 벚꽃섬 남쪽, 이끼에 덮인 숲이었다."
+      - "숲에 서 있던 석상들이 걸어 다닌대요. 거인을 모시던 병사들의 석상이래요."
+    type: kill
+    target: moss_guard
+    amount: 25
+    min-level: 17
+    rewards:
+      gold: 4000
+      exp: 3500
+      drops:
+        - {item: core, id: lord, amount: 2, chance: 1}
+  find_moss:
+    name: 땅속의 심장 소리
+    desc: 이끼 숲길 남쪽에서 심장 소리가 들리는 곳을 찾으세요.
+    talk:
+      - "*석상이 부서질 때마다 땅속 깊은 곳에서 심장 뛰는 소리가 들린다."
+      - "소리가 점점 커져요. 숲 남쪽 끝, 초록빛이 오르는 곳이에요."
+    type: find
+    target: colossus_garden
+    rewards: {gold: 1500, exp: 800}
   colossus:
     name: 거상을 깨운 자들
     desc: 여럿이 힘을 모아 잠든 거상의 뜰 토벌에 성공하세요. 처음 성공하면 서버 레벨 상한이 30으로 오릅니다.
+    talk:
+      - "*언덕이라고 생각했던 것이 천천히 눈을 뜬다."
+      - "혼자서는 힘들 수 있어요. 토벌은 누구든 함께할 수 있으니 사람을 모아 보세요!"
     type: dungeon
     target: colossus_garden
     amount: 1
-    requires: [ember_throne]
     rewards:
       gold: 8000
       exp: 3000
@@ -246,10 +321,11 @@ quests:
   petal_letter:
     name: 꽃비에 실려 온 편지
     desc: 은파항 남쪽 다리를 건너 달맞이 벚꽃섬으로 가세요. 꽃비 숲에서 떡메 달토끼를 처치하세요.
+    talk:
+      - "벚꽃섬에서 편지가 왔어요. 떡 찧던 토끼들이 갑자기 사람을 때린대요."
     type: kill
     target: moon_rabbit
     amount: 20
-    requires: [colossus]
     min-level: 20
     rewards:
       gold: 4000
@@ -259,10 +335,11 @@ quests:
   goblin_game:
     name: 도깨비와 씨름 한 판
     desc: 벚꽃섬의 꽃도깨비를 처치하세요.
+    talk:
+      - "장난만 치던 도깨비들도 눈이 하얗게 변했어요. 달이 뜨는 밤마다 심해진대요."
     type: kill
     target: dokkaebi
     amount: 25
-    requires: [petal_letter]
     min-level: 22
     rewards:
       gold: 6000
@@ -272,23 +349,35 @@ quests:
   night_lanterns:
     name: 걸어 다니는 석등
     desc: 달그림자 언덕의 석등 정령을 처치하세요.
+    talk:
+      - "*도깨비가 쓰러지며 중얼거린다. \"여우님이… 울고 계셔…\""
+      - "언덕의 석등들이 걸어 다녀요. 어딘가로 가는 길을 막고 있는 것 같아요."
     type: kill
     target: stone_lantern
     amount: 30
-    requires: [goblin_game]
     min-level: 25
     rewards:
       gold: 8000
       exp: 6000
       drops:
         - {item: skill_card, grade: LEGENDARY, chance: 1}
+  find_moon:
+    name: 석등이 막던 길
+    desc: 벚꽃섬 안쪽에서 분홍빛이 오르는 곳을 찾으세요.
+    talk:
+      - "석등이 막던 길이 열렸어요. 분홍빛이 오르는 곳에 사당이 있을 거예요."
+    type: find
+    target: moon_shrine
+    rewards: {gold: 3000, exp: 1500}
   moon_shrine:
     name: 아홉 번째 꼬리
     desc: 던전 달그림자 사당에서 구미호 은월을 물리치세요.
+    talk:
+      - "*꽃잎이 거꾸로 떠오르고, 아홉 갈래 그림자가 벽에 일렁인다."
+      - "은월은 이 섬을 지키던 여우예요. 부디 편히 재워 주세요."
     type: dungeon
     target: moon_shrine
     amount: 1
-    requires: [night_lanterns]
     rewards:
       gold: 12000
       exp: 6000
@@ -299,23 +388,35 @@ quests:
   drowned_crew:
     name: 돌아오지 못한 선원들
     desc: 은파항 동쪽 길을 따라 새벽 등대섬으로 가세요. 물가를 떠도는 따개비 선원을 처치하세요.
+    talk:
+      - "등대지기가 도와 달래요. 몇 해 전 가라앉은 배의 선원들이 물가로 걸어 올라온다고요."
     type: kill
     target: drowned_sailor
     amount: 30
-    requires: [moon_shrine]
     min-level: 27
     rewards:
       gold: 10000
       exp: 6000
       drops:
         - {item: protect_scroll, amount: 8, chance: 1}
+  find_wreck:
+    name: 젖은 발자국
+    desc: 벚꽃섬 동쪽 끝 물가에서 발자국이 끝나는 곳을 찾으세요.
+    talk:
+      - "*선원들의 발자국이 바다 건너 남서쪽 물가로 이어진다."
+      - "벚꽃섬 동쪽 끝 물가예요. 푸른 빛이 오르는 곳을 찾아보세요."
+    type: find
+    target: wreck_tide
+    rewards: {gold: 4000, exp: 2000}
   wreck_tide:
     name: 난파선을 진 괴물
     desc: 여럿이 힘을 모아 난파선의 만 토벌에 성공하세요. 처음 성공하면 서버 레벨 상한이 40으로 오릅니다.
+    talk:
+      - "*밀려온 줄 알았던 배가 숨을 쉰다. 배를 등에 진 무언가가 있다."
+      - "무르간이에요. 바다의 파수꾼이요! 이번에도 사람을 모으는 게 좋겠어요."
     type: dungeon
     target: wreck_tide
     amount: 1
-    requires: [drowned_crew]
     rewards:
       gold: 16000
       exp: 8000
@@ -339,10 +440,11 @@ quests:
   lamp_sea:
     name: 바다에 켜진 등불
     desc: 등대섬의 뱃사공에게 말을 걸어 소라고둥 섬으로 건너가세요. 등불 해파리를 처치하세요.
+    talk:
+      - "등대섬 뱃사공에게 말을 걸면 소라고둥 섬으로 건너갈 수 있어요. 바다가 밤에도 환하대요."
     type: kill
     target: lamp_jelly
     amount: 35
-    requires: [wreck_tide]
     min-level: 30
     rewards:
       gold: 14000
@@ -353,10 +455,11 @@ quests:
   crab_guard:
     name: 집게 장수의 텃세
     desc: 소라고둥 섬을 차지한 집게 장수를 처치하세요.
+    talk:
+      - "해파리들이 품은 빛은 전부 불씨였어요. 집게 장수들이 그걸 모아 어디론가 싣고 간대요."
     type: kill
     target: crab_captain
     amount: 40
-    requires: [lamp_sea]
     min-level: 33
     rewards:
       gold: 18000
@@ -368,10 +471,12 @@ quests:
   red_scales:
     name: 붉은 비늘의 창
     desc: 붉은 협곡 남쪽 마른 강바닥에 자리 잡은 붉은비늘 창병을 처치하세요.
+    talk:
+      - "*빼앗은 짐에는 붉은 비늘과 모래가 섞여 있다."
+      - "붉은 협곡 남쪽, 마른 강바닥이에요. 불씨를 받아 가던 건 그쪽 창병들이었어요."
     type: kill
     target: scale_spear
     amount: 40
-    requires: [crab_guard]
     min-level: 37
     rewards:
       gold: 22000
@@ -379,13 +484,23 @@ quests:
       drops:
         - {item: core, id: refine_stone, amount: 5, chance: 1}
         - {item: protect_scroll, amount: 10, chance: 1}
+  find_sun:
+    name: 해가 지는 절벽
+    desc: 붉은 협곡 남쪽 절벽에서 금빛이 오르는 곳을 찾으세요.
+    talk:
+      - "창병들이 해가 지는 쪽 절벽으로 절을 해요. 금빛이 오르는 곳을 찾아보세요."
+    type: find
+    target: sun_tomb
+    rewards: {gold: 7000, exp: 3500}
   sun_tomb:
     name: 해를 삼킨 뱀
     desc: 붉은 협곡의 해무덤 신전을 클리어하세요. 뱀왕의 눈이 빛나면 등을 돌려야 합니다. 처음 성공하면 서버 레벨 상한이 50으로 오릅니다.
+    talk:
+      - "*문에 새겨진 글이 아직 읽힌다. \"일곱이 눈을 감으면, 여덟째가 눈을 뜬다.\""
+      - "일곱…? 우리가 지금까지 쓰러뜨린 파수꾼이, 여섯이에요."
     type: dungeon
     target: sun_tomb
     amount: 1
-    requires: [red_scales]
     rewards:
       gold: 26000
       exp: 14000
@@ -395,10 +510,11 @@ quests:
   gold_masks:
     name: 황금 가면의 순찰
     desc: 붉은 협곡 북서쪽 뱀허리 골짜기를 도는 황금가면 근위병을 처치하세요.
+    talk:
+      - "신전의 근위병들이 아직 싸우고 있어요. 용에게 등을 돌린 이들까지 베면서요."
     type: kill
     target: mask_guard
     amount: 40
-    requires: [sun_tomb]
     min-level: 40
     rewards:
       gold: 28000
@@ -410,10 +526,11 @@ quests:
   dragon_brood:
     name: 벼랑의 새끼용
     desc: 화산 북서쪽 새끼용 벼랑에서 용암날개 새끼용을 처치하세요.
+    talk:
+      - "화산에서 새끼용이 날아올랐어요. 어미가 뒤척이고 있다는 뜻이에요."
     type: kill
     target: lava_drake
     amount: 40
-    requires: [gold_masks]
     min-level: 43
     rewards:
       gold: 32000
@@ -424,10 +541,12 @@ quests:
   dragon_faith:
     name: 용을 섬기는 자들
     desc: 화산 서쪽 흑요석 벌판에서 용의 사제를 처치하세요. 둥지로 가는 길을 지키고 있습니다.
+    talk:
+      - "용의 사제들이 흑요석 벌판에 모였어요. 이 모든 일을 꾸민 자들이에요."
+      - "파수꾼들에게 재를 먹여 미치게 하고, 우리 손으로 쓰러뜨리게 한 거예요."
     type: kill
     target: dragon_priest
     amount: 40
-    requires: [dragon_brood]
     min-level: 46
     rewards:
       gold: 38000
@@ -435,13 +554,24 @@ quests:
       drops:
         - {item: core, id: lord, amount: 10, chance: 1}
         - {item: skill_card, grade: LEGENDARY, chance: 1}
+  find_dragon:
+    name: 열린 문
+    desc: 화산 남동쪽 비탈에서 둥지로 들어가는 문을 찾으세요.
+    talk:
+      - "*마지막 사제가 웃으며 화산을 가리킨다."
+      - "둥지로 가는 문이 열려 있어요. 붉은 빛이 오르는 곳이에요."
+    type: find
+    target: volcano_nest
+    rewards: {gold: 12000, exp: 6000}
   volcano_nest:
     name: 화산룡 토벌
     desc: 화산 남동쪽 화산룡의 둥지에서 화산룡 이그람을 토벌하세요. 노란 낙인이 찍힌 사람에게 모여 피해를 나눠 맞아야 합니다.
+    talk:
+      - "*산 전체가 숨을 들이쉰다."
+      - "자물쇠는 이제 없어요. 남은 건 우리뿐이에요. 모두 함께 가요!"
     type: dungeon
     target: volcano_nest
     amount: 1
-    requires: [dragon_faith]
     rewards:
       gold: 60000
       exp: 40000
@@ -615,3 +745,89 @@ quests:
       drops:
         - {item: protect_scroll, amount: 5, chance: 1}
         - {item: skill_card, grade: LEGENDARY, chance: 0.25}
+
+# 이야기: 장마다 사냥터에서 단서를 모으고 → 던전 입구를 찾고 → 보스를 쓰러뜨리면 다음 장의 지역이 열린다.
+#   fields: 이 장이 되어야 들어갈 수 있는 사냥터 (여기에 없는 사냥터는 언제나 열려 있다)
+#   dungeon: 이 장의 던전. type: find 의뢰로 입구를 찾기 전에는 들어갈 수 없다
+#   steps: 차례로 이어지는 의뢰. 앞의 것이 끝나면 보상을 받고 저절로 다음으로 넘어간다
+#   intro, outro: 장이 시작될 때와 끝날 때 나오는 말
+story:
+  speaker: 보람
+  chapters:
+    - name: 재가 내리는 언덕
+      fields: [wind_hill]
+      dungeon: ash_hall
+      steps: [first_hunt, thorn_cleanup, grow_up, find_ash, ash_hall]
+      intro:
+        - "*몇 달 전부터 맑은 날에도 하늘에서 재가 내린다. 재가 닿은 곳에서는 죽은 것들이 일어났다."
+        - "어서 와요! 저는 의뢰 게시판을 맡은 보람이에요. 일손이 정말 급했거든요."
+      outro:
+        - "*파수꾼의 가슴에서 작은 불씨 하나가 떠올라 동쪽 하늘로 날아간다."
+        - "방금 그 불씨, 보셨어요? 어디로 간 걸까요… 아무튼 고원으로 가는 길이 열렸어요!"
+    - name: 얼어붙은 종소리
+      fields: [pine_plateau, rime_valley]
+      dungeon: frost_crypt
+      steps: [plateau_patrol, plateau_bows, grow_ten, rime_hunt, find_frost, frost_crypt]
+      intro:
+        - "잿빛 회랑이 조용해지니까, 막혀 있던 북쪽 길로 사람들이 다시 다녀요."
+        - "그런데 이번에는 고원과 골짜기에서 소식이 왔어요. 좋은 소식은 아니에요."
+      outro:
+        - "*종이 멎는다. 또 하나의 불씨가 동쪽으로 날아간다."
+        - "두 번째예요. 누군가 불씨를 모으고 있어요. 협곡과 동쪽 들판 길을 열어 둘게요."
+    - name: 불씨의 주인
+      fields: [red_canyon, cinder_waste]
+      dungeon: ember_throne
+      steps: [canyon_knights, cinder_patrol, find_ember, ember_throne]
+      intro:
+        - "불씨가 날아간 동쪽에는 재의 들판이 있어요. 화산에서 가장 가까운 땅이죠."
+      outro:
+        - "*바르칸이 무릎을 꿇는다. \"나는… 모은 것이 아니라… 막고 있었다…\""
+        - "막고 있었다고요? 무엇을요? …남쪽 숲이 흔들려요. 뭔가 깨어나고 있어요."
+    - name: 숲이 삼킨 거인
+      fields: [moss_path]
+      dungeon: colossus_garden
+      steps: [cinder_vow, moss_watch, find_moss, colossus]
+      intro:
+        - "바르칸의 마지막 말이 걸려요. 하지만 지금은 숲부터 살펴야 해요."
+      outro:
+        - "*거상의 가슴에서 떠오른 불씨는 이제까지 본 것 중 가장 크다. 멀리 화산이 낮게 울린다."
+        - "거인의 힘이 풀리면서 대륙 모두가 더 강해질 수 있게 됐어요. 바다 건너 섬에서도 우리를 찾고 있어요."
+    - name: 아홉 번째 꼬리
+      fields: [petal_grove, moon_hill]
+      dungeon: moon_shrine
+      steps: [petal_letter, goblin_game, night_lanterns, find_moon, moon_shrine]
+      intro:
+        - "달맞이 벚꽃섬은 원래 싸움이라고는 모르는 곳이었어요. 은파항 남쪽 다리를 건너면 돼요."
+      outro:
+        - "*은월이 눈을 감으며 웃는다. \"고맙구나. 하지만 이제 둘밖에 남지 않았어.\""
+        - "둘…? 무슨 뜻일까요. 등대섬에서 급한 연락이 왔어요. 가면서 생각해 봐요."
+    - name: 돌아오지 못한 배
+      fields: [lighthouse_shore]
+      dungeon: wreck_tide
+      steps: [drowned_crew, find_wreck, wreck_tide]
+      intro:
+        - "등대섬은 은파항에서 동쪽 길을 따라가면 나와요."
+      outro:
+        - "*무르간이 등에 진 배에서 낡은 항해 일지가 떨어진다. 마지막 장에는 뱀이 삼킨 해가 그려져 있다."
+        - "뱃사공이 다시 배를 띄운대요. 먼바다 섬과 협곡 남쪽까지 갈 수 있어요!"
+    - name: 해를 삼킨 뱀
+      fields: [conch_isle, dry_river]
+      dungeon: sun_tomb
+      steps: [lamp_sea, crab_guard, red_scales, find_sun, sun_tomb]
+      intro:
+        - "일지에 그려진 뱀은 협곡의 옛 왕 사르한이에요. 불씨가 그리로 흘러가고 있어요."
+      outro:
+        - "*뱀왕의 눈에서 재가 걷힌다. \"어리석은 것들. 너희가 끈 것은 불이 아니라… 자물쇠였다.\""
+        - "일곱 파수꾼이 저마다 불씨를 하나씩 품고 용을 재우고 있었던 거예요. 그 불씨를 우리가 전부 돌려보냈고요."
+        - "…끝까지 가야 해요. 우리가 연 문이니까요."
+    - name: 용이 눈뜨는 산
+      fields: [serpent_pass, drake_cliff, obsidian_field]
+      dungeon: volcano_nest
+      steps: [gold_masks, dragon_brood, dragon_faith, find_dragon, volcano_nest]
+      intro:
+        - "*화산에서 붉은 연기가 오른다. 하늘에서 내리던 재가 이제는 뜨겁다."
+        - "화산룡 이그람이 깨어나고 있어요. 가는 길에 있는 것들부터 막아 주세요."
+      outro:
+        - "*이그람이 쓰러지고, 여덟 불씨가 하늘로 흩어진다. 몇 달 만에 재가 그친다."
+        - "정말… 끝났네요. 하늘이 원래 이런 색이었군요."
+        - "대륙의 모두를 대신해서 고마워요. 게시판에는 아직 일이 많지만, 오늘은 좀 쉬세요!"

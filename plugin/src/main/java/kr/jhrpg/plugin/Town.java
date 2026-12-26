@@ -335,7 +335,7 @@ public final class Town implements Listener {
         switch (Role.valueOf(role)) {
             case SHOP -> plugin.shop().open(p);
             case ENHANCE -> plugin.enhanceGui().open(p);
-            case DUNGEON -> openDungeons(p);
+            case DUNGEON -> openDungeons(p, plugin.continent().dungeonAt(plugin.continent().here(p)));
             case SKILL -> plugin.skillGui().open(p);
             case QUEST -> plugin.quests().open(p);
             case ACCESSORY -> plugin.gear().open(p);
@@ -349,11 +349,17 @@ public final class Town implements Listener {
 
     // ── 던전 안내 창 ──
 
-    void openDungeons(Player p) {
+    /** only: 그 던전만 보여 준다 (던전 입구에 선 안내인). null 이면 모두 */
+    void openDungeons(Player p, DungeonConfig.DungeonDef only) {
         var profile = plugin.profiles().get(p);
         int level = profile == null ? 0 : profile.level();
         var buttons = new ArrayList<ActionButton>();
         for (var d : plugin.dungeonConfig().dungeons().values()) {
+            if (only != null && only != d) continue;
+            if (!plugin.story().gateOpen(p, d.id())) {
+                buttons.add(plugin.ui().button("???", NamedTextColor.DARK_GRAY, 200, plugin.story()::open));
+                continue;
+            }
             boolean ok = level >= d.minLevel();
             var tip = List.of(
                     Weapons.line("입장 Lv." + d.minLevel() + " 이상", ok ? NamedTextColor.GREEN : NamedTextColor.RED),
@@ -365,7 +371,7 @@ public final class Town implements Listener {
                     tip, 200, pl -> plugin.dungeons().enter(pl, id)));
         }
         plugin.ui().show(p, Board.Art.DUNGEONS, List.of(Ui.text(
-                Weapons.line("파티장이 입장하면 파티원도 함께 들어갑니다.", NamedTextColor.GRAY))), buttons, 1, null);
+                Weapons.line("파티장이 입장하면 파티원도 함께 들어갑니다. ??? 는 이야기를 따라가면 찾을 수 있습니다.", NamedTextColor.GRAY))), buttons, 1, null);
     }
 
     // ── 안전지대 ──

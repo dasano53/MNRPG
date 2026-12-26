@@ -21,8 +21,13 @@ import static kr.jhrpg.plugin.Weapons.line;
  * 길만 알려 주고 옮겨 주지는 않는다. 그림의 자리는 tools/gen_gui.py 의 land() 와 같다.
  */
 final class Atlas implements CommandExecutor {
-    /** 지도에서 고를 수 있는 곳. near 안에 들어서면 도착이다 */
-    record Spot(String id, String name, String kind, int level, int x, int z, int near) {}
+    /** 지도에 나오는 곳. near 안에 들어서면 도착이다. lock: 아직 갈 수 없는 까닭 (갈 수 있으면 null) */
+    record Spot(String id, String name, String kind, int level, int x, int z, int near, String lock) {
+        /** 아직 갈 수 없는 곳. 지도에서 고를 수 없다 */
+        boolean locked() { return lock != null; }
+    }
+
+    private static final String TRACE = "수상한 기운";
 
     private static final int COLS = 9, ROWS = 5, MAP_X = 7, MAP_W = 162, MAP_H = 90;
     private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
@@ -42,7 +47,8 @@ final class Atlas implements CommandExecutor {
         return true;
     }
 
-    private List<Spot> spots() {
+    private List<Spot> spots(Player p) {
+        var story = plugin.story();
         var out = new ArrayList<Spot>();
         for (var q : plugin.continent().places.values()) {
             if (q.kind().equals("field")) continue; // 사냥터는 아래에서 dungeons.yml 의 이름과 레벨로 넣는다
@@ -54,10 +60,18 @@ final class Atlas implements CommandExecutor {
                 case "lighthouse", "shrine" -> "명소";
                 default -> "던전 입구";
             };
-            out.add(new Spot(q.id(), q.name(), kind, q.level(), q.x(), q.z(), Math.min(30, q.radius())));
+            var dungeon = plugin.dungeonConfig().dungeons().values().stream().filter(d -> d.name().equals(q.name())).findFirst().orElse(null);
+            if (dungeon != null && !story.gateOpen(p, dungeon.id())) { // 찾기 전에는 이름을 숨긴다
+                boolean seeking = story.seeking(p, dungeon.id());
+                out.add(new Spot(q.id(), seeking ? TRACE : "???", seeking ? "이야기에서 찾는 곳" : "아직 알려지지 않은 곳", 0, q.x(), q.z(), 0, seeking ? null : "이야기를 따라가면 찾을 수 있습니다"));
+                continue;
+            }
+            out.add(new Spot(q.id(), q.name(), kind, q.level(), q.x(), q.z(), Math.min(30, q.radius()), null));
         }
         for (var f : plugin.dungeonConfig().fields().values()) {
-            if (f.world().equals(Continent.WORLD)) out.add(new Spot("field:" + f.id(), f.name(), "사냥터", f.level(), f.x(), f.z(), f.radius()));
+            if (!f.world().equals(Continent.WORLD)) continue;
+            var lock = story.fieldOpen(p, f.id()) ? null : "이야기 제" + story.chapterOfField(f.id()).no() + "장에서 열립니다";
+            out.add(new Spot("field:" + f.id(), f.name(), "사냥터", f.level(), f.x(), f.z(), f.radius(), lock));
         }
         return out;
     }
@@ -76,7 +90,7 @@ final class Atlas implements CommandExecutor {
         pin(art, ChestUi.PIN_YOU, p.getLocation());
 
         var cells = new TreeMap<Integer, List<Spot>>();
-        for (var s : spots()) cells.computeIfAbsent(cell(s.x, COLS, plugin.continent().width()) + COLS * cell(s.z, ROWS, plugin.continent().height()), k -> new ArrayList<>()).add(s);
+        for (var s : spots(p)) cells.computeIfAbsent(cell(s.x, COLS, plugin.continent().width()) + COLS * cell(s.z, ROWS, plugin.continent().height()), k -> new ArrayList<>()).add(s);
         var page = new ChestUi.Page(ROWS + 1, art);
         page.set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
         page.set(8, 0, ChestUi.blank(List.of(line("길 안내 끄기", NamedTextColor.RED),
@@ -100,8 +114,9 @@ final class Atlas implements CommandExecutor {
 
     /** 한 칸에 여러 곳이 있으면 누를 때마다 다음 곳. 끝까지 돌면 안내를 끈다 */
     private static Spot next(List<Spot> here, Spot goal) {
-        int at = here.indexOf(goal) + 1;
-        return at < here.size() ? here.get(at) : null;
+        var open = here.stream().filter(s -> !s.locked()).toList();
+        int at = open.indexOf(goal) + 1;
+        return at < open.size() ? open.get(at) : null;
     }
 
     private static List<Component> describe(Player p, int level, List<Spot> here, Spot goal) {
@@ -112,10 +127,16 @@ final class Atlas implements CommandExecutor {
             var kind = line(s.kind, NamedTextColor.GRAY);
             if (s.level > 0) kind = kind.append(line("  Lv." + s.level, level >= s.level ? NamedTextColor.GREEN : NamedTextColor.RED));
             out.add(kind);
+            if (s.locked()) {
+                out.add(line(s.lock, NamedTextColor.RED));
+                continue;
+            }
             if (p.getWorld().getName().equals(Continent.WORLD)) out.add(line(WINDS[turn(p, s, 0)] + "쪽으로 " + distance(p, s) + "m", NamedTextColor.WHITE));
         }
+        long open = here.stream().filter(s -> !s.locked()).count();
+        if (open == 0) return out;
         out.add(Component.empty());
-        out.add(line(here.size() > 1 ? "누를 때마다 다음 곳으로 길 안내" : here.getFirst().equals(goal) ? "누르면 길 안내 끄기" : "누르면 길 안내", NamedTextColor.YELLOW));
+        out.add(line(open > 1 ? "누를 때마다 다음 곳으로 길 안내" : here.contains(goal) ? "누르면 길 안내 끄기" : "누르면 길 안내", NamedTextColor.YELLOW));
         return out;
     }
 
@@ -129,17 +150,16 @@ final class Atlas implements CommandExecutor {
     // ── 길 안내 ──
 
     /** 의뢰를 하러 갈 곳: 그 몬스터가 가장 많이 나오는 사냥터, 던전 입구(대륙에 입구가 없으면 수도의 던전 안내인), 광산. 정해진 곳이 없으면 null */
-    Spot spotFor(QuestConfig.QuestDef q) {
+    Spot spotFor(Player p, QuestConfig.QuestDef q) {
         if (q.target().equals(QuestConfig.ANY) && q.type() != QuestConfig.Type.MINE) return null;
         return switch (q.type()) {
-            case MINE -> spots().stream().filter(s -> s.kind.equals("광산")).findFirst().orElse(null);
+            case MINE -> spots(p).stream().filter(s -> s.kind.equals("광산")).findFirst().orElse(null);
             case KILL -> plugin.dungeonConfig().fields().values().stream().filter(f -> share(f, q.target()) > 0)
                     .max(Comparator.comparingDouble(f -> share(f, q.target())))
-                    .flatMap(f -> spots().stream().filter(s -> s.id.equals("field:" + f.id())).findFirst()).orElse(null);
-            case DUNGEON -> {
-                var name = plugin.dungeonConfig().dungeons().get(q.target()).name();
-                yield spots().stream().filter(s -> s.name.equals(name)).findFirst()
-                        .or(() -> spots().stream().filter(s -> s.kind.equals("수도")).findFirst()).orElse(null);
+                    .flatMap(f -> spots(p).stream().filter(s -> s.id.equals("field:" + f.id())).findFirst()).orElse(null);
+            case DUNGEON, FIND -> {
+                var gate = plugin.continent().gate(q.target());
+                yield spots(p).stream().filter(s -> gate == null ? s.kind.equals("수도") : s.id.equals(gate.id())).filter(s -> !s.locked()).findFirst().orElse(null);
             }
             default -> null;
         };
@@ -154,9 +174,11 @@ final class Atlas implements CommandExecutor {
         p.sendMessage(line("길 안내: ", NamedTextColor.GRAY).append(line(s.name, NamedTextColor.WHITE)).append(line("  오른쪽 정보창의 화살표를 따라가세요 (/지도)", NamedTextColor.GRAY)));
     }
 
+    void stop(Player p) { p.getPersistentDataContainer().remove(goalKey); }
+
     private Spot goal(Player p) {
         var id = p.getPersistentDataContainer().get(goalKey, PersistentDataType.STRING);
-        return id == null ? null : spots().stream().filter(s -> s.id.equals(id)).findFirst().orElse(null);
+        return id == null ? null : spots(p).stream().filter(s -> s.id.equals(id) && !s.locked()).findFirst().orElse(null);
     }
 
     /** 정보창에 넣을 "↗ 솔바람 고원 230m". 안내 중이 아니면 null. 도착했으면 알리고 끝낸다 */
@@ -165,7 +187,7 @@ final class Atlas implements CommandExecutor {
         if (s == null) return null;
         if (!p.getWorld().getName().equals(Continent.WORLD)) return Component.text(s.name + " (대륙에서 안내)", NamedTextColor.GRAY);
         int far = distance(p, s);
-        if (far <= s.near) {
+        if (s.near > 0 && far <= s.near) {
             p.getPersistentDataContainer().remove(goalKey);
             plugin.hud().notice(p, Component.text(s.name + "에 도착했습니다", NamedTextColor.GOLD), 3);
             p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.7f, 1.4f);

@@ -232,6 +232,6 @@ messages:
   quest-ready: "<green>의뢰 완료!</green> <white><name></white> <gray>· <yellow>/의뢰</yellow> 에서 보상 받기"
   quest-complete: "<green>[의뢰 완료]</green> <white><name></white> <gray>· <list>"
   town-welcome: "<gold><name></gold><white> 에 오신 것을 환영합니다!"
-  town-guide: "<gray>먼저 <yellow>상인</yellow>을 우클릭해 견습 무기를 <white>무료</white>로 고르고, <yellow>의뢰 게시판지기</yellow>에게 첫 의뢰를 받으세요. 갈 곳은 오른쪽 정보창의 화살표가 알려 줍니다."
+  town-guide: "<gray>먼저 <yellow>상인</yellow>을 우클릭해 견습 무기를 <white>무료</white>로 고르고, 채팅으로 나오는 <yellow>이야기</yellow>를 따라가세요 (/이야기). 갈 곳은 오른쪽 정보창의 화살표가 알려 줍니다."
   field-enter: "<green><name></green> <gray>· 권장 Lv.<level>"
   field-loot: "<green>획득</green> <white><list>"

@@ -170,7 +170,7 @@ public final class Menu implements Listener, CommandExecutor {
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
         p.closeInventory();
         if (tile == Tile.TOWN) plugin.town().travel(p);
-        else if (tile == Tile.DUNGEON) plugin.town().openDungeons(p);
+        else if (tile == Tile.DUNGEON) plugin.town().openDungeons(p, null);
         else p.performCommand("jhrpg:" + tile.command);
     }
 }
