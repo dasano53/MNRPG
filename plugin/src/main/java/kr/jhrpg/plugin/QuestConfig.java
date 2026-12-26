@@ -15,12 +15,14 @@ public record QuestConfig(Map<String, QuestDef> quests) {
     /** target 이 이것이면 종류를 가리지 않는다 */
     static final String ANY = "any";
 
+    /** job 이 있으면 그 직업의 승급 의뢰다. 마치면 승급한다 */
     public record QuestDef(String id, String name, String desc, Type type, String target, int amount,
-                           List<String> requires, int minLevel, int maxLevel, Repeat repeat, Rewards rewards) {
+                           List<String> requires, int minLevel, int maxLevel, Repeat repeat, Rewards rewards,
+                           Careers.Career job, int jobLevel) {
         boolean repeats() { return repeat != Repeat.NONE; }
     }
 
-    public static QuestConfig load(FileConfiguration c, DungeonConfig dungeons, GearConfig gears) {
+    public static QuestConfig load(FileConfiguration c, DungeonConfig dungeons, GearConfig gears, CookingConfig cooking) {
         var quests = new LinkedHashMap<String, QuestDef>();
         var qs = c.getConfigurationSection("quests");
         if (qs != null) for (var id : qs.getKeys(false)) {
@@ -42,6 +44,10 @@ public record QuestConfig(Map<String, QuestDef> quests) {
                     if (target == null || !(target.equals(ANY) || dungeons.dungeons().containsKey(target)))
                         throw new IllegalArgumentException(where + ".target 없는 던전: " + target);
                 }
+                case COOK -> {
+                    if (target == null) target = ANY;
+                    if (!target.equals(ANY) && !cooking.foods().containsKey(target)) throw new IllegalArgumentException(where + ".target 없는 음식: " + target);
+                }
                 default -> target = ANY;
             }
             int amount = q.getInt("amount", 1);
@@ -54,8 +60,15 @@ public record QuestConfig(Map<String, QuestDef> quests) {
             if (maxLevel < minLevel) throw new IllegalArgumentException(where + ".max-level 이 min-level 보다 작음");
             var rewards = new Rewards(q.getLong("rewards.gold"), q.getLong("rewards.exp"),
                     DungeonConfig.drops(q.getMapList("rewards.drops"), where + ".rewards.drops", gears));
+            Careers.Career job = null;
+            try {
+                if (q.isSet("job")) job = Careers.Career.valueOf(q.getString("job", ""));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(where + ".job 잘못됨 " + java.util.Arrays.toString(Careers.Career.values()));
+            }
+            if (job != null && repeat != Repeat.NONE) throw new IllegalArgumentException(where + " 승급 의뢰는 반복할 수 없음");
             quests.put(id, new QuestDef(id, q.getString("name", id), q.getString("desc", ""), type, target, amount,
-                    List.copyOf(q.getStringList("requires")), minLevel, maxLevel, repeat, rewards));
+                    List.copyOf(q.getStringList("requires")), minLevel, maxLevel, repeat, rewards, job, q.getInt("job-level", 1)));
         }
         for (var q : quests.values()) {
             for (var r : q.requires()) {

@@ -6,6 +6,7 @@ import kr.jhrpg.plugin.DungeonConfig.MobDef;
 import kr.jhrpg.plugin.GearConfig.Stats;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -13,14 +14,20 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
 
 import static kr.jhrpg.plugin.RpgConfig.ph;
@@ -29,15 +36,17 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
  * 몬스터 도감 (/도감).
  * - RPG 몬스터를 처치할 때마다 그 몬스터의 처치 수가 오른다 (플레이어 PDC jhrpg:codex = "id=수;…").
  * - 처음 처치하면 등록, 목표 수(보스는 따로)에 닿으면 완성. 완성한 항목마다 영구 능력치 보너스.
+ * - 수확물: 상점에 팔 수 있는 작물·고기·생선·광물을 처음 주우면 등록 (PDC jhrpg:codex_goods = "이름;…"). 한 갈래를 다 모으면 몬스터 하나를 완성한 만큼 보너스.
  * - 보너스는 Gear.stats 에 더해져 체력·공격력 계산에 그대로 들어간다.
  */
 public final class Codex implements Listener, CommandExecutor {
     private final JhRpgPlugin plugin;
-    private final NamespacedKey key;
+    private final NamespacedKey key, goodsKey;
 
     public Codex(JhRpgPlugin plugin) {
         this.plugin = plugin;
         this.key = new NamespacedKey(plugin, "codex");
+        this.goodsKey = new NamespacedKey(plugin, "codex_goods");
     }
 
     private DungeonConfig cfg() { return plugin.dungeonConfig(); }
@@ -82,7 +91,7 @@ public final class Codex implements Listener, CommandExecutor {
     /** 완성한 항목 수만큼의 영구 보너스 */
     public Stats bonus(Player p) {
         var rules = cfg().codex();
-        int n = completed(p);
+        int n = completed(p) + groups(p);
         return n == 0 ? Stats.NONE : new Stats(rules.hp() * n, 0, rules.attack() * n, 0);
     }
 
@@ -111,6 +120,71 @@ public final class Codex implements Listener, CommandExecutor {
         }
     }
 
+    // ── 수확물 ──
+
+    private Set<String> found(Player p) {
+        var raw = p.getPersistentDataContainer().getOrDefault(goodsKey, PersistentDataType.STRING, "");
+        return raw.isEmpty() ? new LinkedHashSet<>() : new LinkedHashSet<>(List.of(raw.split(";")));
+    }
+
+    private List<Market.Goods> goods(Market.Group g) { return plugin.marketConfig().goods().stream().filter(o -> o.group() == g).toList(); }
+
+    private boolean complete(Set<String> found, Market.Group g) {
+        var all = goods(g);
+        return !all.isEmpty() && all.stream().allMatch(o -> found.contains(o.item().name()));
+    }
+
+    /** 다 모은 갈래 수 */
+    private int groups(Player p) {
+        var found = found(p);
+        return (int) Arrays.stream(Market.Group.values()).filter(g -> complete(found, g)).count();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        var item = e.getItem().getItemStack();
+        var good = plugin.marketConfig().goods().stream().filter(o -> o.item() == item.getType()).findFirst().orElse(null);
+        if (good == null || !item.isSimilar(ItemStack.of(item.getType()))) return; // 강화석처럼 꾸민 아이템은 뺀다
+        var found = found(p);
+        if (!found.add(good.item().name())) return;
+        p.getPersistentDataContainer().set(goodsKey, PersistentDataType.STRING, String.join(";", found));
+        plugin.hud().notice(p, plugin.config().message("codex-goods").append(Component.space()).append(Component.translatable(good.item().translationKey(), NamedTextColor.WHITE)), 2.5);
+        p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1.2f);
+        if (!complete(found, good.group())) return;
+        p.sendMessage(plugin.config().message("codex-group", ph("name", good.group().display)));
+        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.2f);
+        plugin.profiles().applyAttributes(p);
+    }
+
+    private void openGoods(Player p) {
+        var rules = cfg().codex();
+        var found = found(p);
+        var all = plugin.marketConfig().goods();
+        var body = new ArrayList<Component>();
+        body.add(Weapons.line("수확물 " + all.stream().filter(o -> found.contains(o.item().name())).count() + " / " + all.size(), NamedTextColor.GOLD));
+        body.add(Weapons.line(String.format("한 갈래를 다 모으면 최대 체력 +%.0f, 공격력 +%.1f%%", rules.hp(), rules.attack() * 100), NamedTextColor.GRAY));
+        var groups = Component.empty();
+        for (var g : Market.Group.values()) {
+            var of = goods(g);
+            groups = groups.append(Weapons.line(g.display + " " + of.stream().filter(o -> found.contains(o.item().name())).count() + "/" + of.size() + "   ",
+                    complete(found, g) ? NamedTextColor.GREEN : NamedTextColor.WHITE));
+        }
+        body.add(groups);
+        var buttons = new ArrayList<ActionButton>();
+        for (var o : all) {
+            boolean has = found.contains(o.item().name());
+            var name = Component.translatable(o.item().translationKey());
+            buttons.add(plugin.ui().button(has ? Ui.sprite(sprite(o.item())).append(Component.text(" ")).append(name.color(NamedTextColor.WHITE))
+                            : Ui.sprite("gray_dye").append(Weapons.line(" ???", NamedTextColor.GRAY)),
+                    List.of(Weapons.line(o.group().display, NamedTextColor.GOLD), Weapons.line(has ? "상점 판매가 " + o.price() + "G" : "아직 얻지 못했습니다", NamedTextColor.GRAY)), 118, this::openGoods));
+        }
+        plugin.ui().show(p, Board.Art.HARVEST, List.of(Ui.text(body)), buttons, 3, this::open);
+    }
+
+    /** 글자 크기 그림의 이름. 블록 모양 아이템은 아이템 그림이 따로 없다 */
+    private static String sprite(Material m) { return m == Material.PUMPKIN ? "pumpkin_pie" : m.getKey().getKey(); }
+
     // ── 창 ──
 
     @Override
@@ -132,6 +206,9 @@ public final class Codex implements Listener, CommandExecutor {
         head.addAll(Gear.statLines(bonus(p)));
         body.add(Ui.text(head));
         var buttons = new ArrayList<ActionButton>();
+        long goods = plugin.marketConfig().goods().stream().filter(o -> found(p).contains(o.item().name())).count();
+        buttons.add(plugin.ui().button(Ui.sprite("wheat").append(Weapons.line(" 수확물 도감  " + goods + "/" + plugin.marketConfig().goods().size(), NamedTextColor.GOLD)),
+                List.of(Weapons.line("작물, 고기, 생선, 광물을 모읍니다", NamedTextColor.GRAY)), 200, this::openGoods));
         for (var mob : cfg().mobs().values()) {
             int n = counts.getOrDefault(mob.id(), 0), need = need(mob);
             var tip = new ArrayList<Component>();

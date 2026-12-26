@@ -37,14 +37,15 @@ public final class Menu implements Listener, CommandExecutor {
         TOWN(0, 0, 3, 1, "마을", "광장으로 이동한다", null),
         LAND(0, 1, 3, 1, "내 땅", "땅을 사고 집과 밭을 가꾼다", "land"),
         DUNGEON(3, 0, 3, 2, "던전", "던전을 골라 입장한다", null),
-        MAP(6, 0, 3, 2, "지도", "대륙 지도를 보고 길 안내를 받는다", "map"),
+        MAP(6, 0, 3, 1, "지도", "대륙 지도를 보고 길 안내를 받는다", "map"),
+        MINE(6, 1, 3, 1, "광산", "쇠울림 광산으로 이동한다", null),
         QUEST(0, 2, 3, 2, "의뢰", "의뢰를 받고 보상을 받는다", "quest"),
         ENHANCE(3, 2, 3, 2, "강화", "손에 든 장비를 강화한다", "enhance"),
-        SHOP(6, 2, 3, 2, "상점", "골드로 물건을 산다", "shop"),
+        SHOP(6, 2, 3, 2, "상점", "물건을 사고판다", "shop"),
         SKILL(0, 4, 3, 1, "권능", "권능을 칸에 장착한다", "skill"),
         ACCESSORY(3, 4, 3, 1, "장신구", "반지·목걸이·귀걸이를 낀다", "accessory"),
-        CODEX(6, 4, 3, 1, "도감", "처치한 몬스터와 보너스", "codex"),
-        JOB(0, 5, 3, 1, "직업", "채광·낚시·요리 레벨", "job"),
+        CODEX(6, 4, 3, 1, "도감", "처치한 몬스터와 모은 수확물", "codex"),
+        JOB(0, 5, 3, 1, "직업", "광부·농부·도부·어부 중 하나를 고르고 승급한다", "job"),
         PARTY(3, 5, 3, 1, "파티", "파티를 만들고 초대한다", "party"),
         PROFILE(6, 5, 3, 1, "내 정보", "레벨업 포인트를 나누고 숙련도를 본다", "ability");
 
@@ -171,6 +172,7 @@ public final class Menu implements Listener, CommandExecutor {
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
         p.closeInventory();
         if (tile == Tile.TOWN) plugin.town().travel(p);
+        else if (tile == Tile.MINE) plugin.town().travelMine(p);
         else if (tile == Tile.DUNGEON) plugin.town().openDungeons(p);
         else p.performCommand("jhrpg:" + tile.command);
     }

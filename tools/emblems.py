@@ -365,6 +365,87 @@ def earring():
     return img
 
 
+def wheat(size=44):
+    """리본으로 묶은 밀 한 단"""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    ear = ((255, 236, 150, 255), (232, 176, 62, 255), (160, 100, 30, 255))
+    for x, top in ((-13, 9), (13, 9), (-7, 4), (7, 4), (0, 1)):                    # 바깥 이삭부터
+        base = (22 + x // 4, 29)
+        d.line([base, (22 + x, top + 6)], fill=INK, width=4)
+        d.line([base, (22 + x, top + 6)], fill=ear[1], width=2)
+        for n in range(4):
+            y = top + n * 4
+            cx = 22 + x - round(x * n * 0.08)
+            for s in (-1, 1):
+                shape(img, [(cx, y + 4), (cx + s * 4, y), (cx + s * 4, y + 3), (cx, y + 7)], *ear)
+    for x in (-8, -3, 3, 8):                                                       # 묶은 아래의 밑동
+        d.line([22 + x // 3, 30, 22 + x, 41], fill=INK, width=4)
+        d.line([22 + x // 3, 30, 22 + x, 40], fill=ear[1], width=2)
+    shape(img, [(16, 28), (28, 28), (29, 33), (15, 33)], (244, 130, 110, 255), (196, 62, 54, 255), (118, 30, 34, 255))
+    return img
+
+
+def fish(size=46):
+    """튀어 오르는 물고기"""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    fin = ((255, 190, 130, 255), (226, 118, 66, 255), (142, 60, 40, 255))
+    shape(img, [(34, 22), (44, 11), (42, 23), (45, 35)], *fin)
+    shape(img, [(16, 14), (24, 6), (31, 15)], *fin)
+    shape(img, [(19, 31), (25, 38), (28, 30)], *fin)
+    shape(img, [(2, 23), (7, 16), (15, 13), (25, 14), (36, 21), (36, 25), (25, 32), (15, 33), (7, 30)], (222, 244, 252, 255), (112, 172, 208, 255), (50, 92, 138, 255))
+    d.polygon([(4, 25), (15, 27), (34, 24), (25, 30), (15, 31), (8, 29)], fill=(214, 232, 236, 255))
+    for x, y in ((18, 18), (23, 18), (28, 20), (20, 22), (25, 22)):
+        d.arc([x - 2, y - 2, x + 2, y + 2], 270, 90, fill=(62, 112, 156, 255))
+    d.line([13, 16, 14, 28], fill=(50, 92, 138, 255))
+    d.ellipse([6, 18, 11, 23], fill=(255, 250, 236, 255), outline=INK)
+    d.rectangle([8, 20, 9, 21], fill=INK)
+    return img
+
+
+def meat(size=46):
+    """뼈가 붙은 고기와 뒤에 비스듬히 놓인 식칼"""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    shape(img, [(20, 1), (42, 12), (36, 24), (14, 13)], STEEL_L, STEEL, STEEL_D)
+    shape(img, [(15, 12), (12, 18), (2, 13), (5, 7)], (206, 150, 96, 255), (142, 90, 52, 255), (84, 48, 30, 255))
+    d.point([(6, 11), (10, 13)], fill=GOLD_L)
+    bone = ((255, 252, 240, 255), (232, 222, 200, 255), (164, 148, 124, 255))
+    shape(img, [(30, 33), (38, 38), (43, 36), (44, 40), (41, 44), (37, 43), (28, 38)], *bone)
+    shape(img, [(5, 27), (9, 20), (18, 17), (28, 20), (33, 27), (32, 36), (25, 42), (14, 41), (7, 36)], (246, 150, 122, 255), (184, 66, 52, 255), (104, 28, 30, 255))
+    d.ellipse([11, 23, 25, 35], fill=(226, 104, 84, 255), outline=(255, 206, 184, 255))
+    d.ellipse([16, 27, 20, 31], fill=bone[0], outline=bone[2])
+    return img
+
+
+def ore():
+    """곡괭이와 캐낸 원석"""
+    return stack(46, (art("iron_pickaxe"), 1, -3), (art("I_Sapphire", 17), -13, 12), (art("I_Ruby", 15), 13, 13))
+
+
+def basket(size=46):
+    """밀, 당근, 물고기를 담은 바구니"""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    img.alpha_composite(wheat().crop((0, 0, 44, 30)), (-0, 0))
+    small = fish().rotate(-62, Image.Resampling.NEAREST, expand=True)
+    small = small.crop(small.getbbox())
+    small.thumbnail((24, 26), Image.Resampling.LANCZOS)
+    img.alpha_composite(small, (23, 4))
+    shape(img, [(8, 9), (14, 12), (17, 28), (11, 28)], (255, 196, 110, 255), (238, 128, 44, 255), (156, 70, 24, 255))
+    for x in (6, 9, 12):
+        d.line([10, 9, x, 3], fill=(116, 180, 74, 255), width=1)
+    shape(img, [(3, 25), (43, 25), (38, 44), (8, 44)], (226, 172, 108, 255), (160, 104, 58, 255), (92, 54, 32, 255))
+    for y in (30, 35, 40):
+        d.line([7, y, 39, y], fill=(92, 54, 32, 255))
+        for x in range(8 + y % 2 * 3, 38, 6):
+            d.line([x, y - 4, x, y - 1], fill=(206, 150, 92, 255))
+    d.rectangle([2, 23, 44, 27], fill=(196, 140, 84, 255), outline=INK)
+    d.line([3, 24, 43, 24], fill=(244, 204, 140, 255))
+    return img
+
+
 # 이름: (메달 안의 그림, 메달 바탕색)
 SYMBOLS = {
     "scroll": (lambda: art("I_Scroll"), (74, 56, 36)), "lock": (lambda: art("I_Key03"), (44, 52, 66)), "laurel": (lambda: art("Ac_Medal01"), (50, 62, 38)),
@@ -380,7 +461,8 @@ SYMBOLS = {
     "necklace": (lambda: art("Ac_Necklace01"), (84, 40, 58)), "earring": (earring, (84, 40, 58)),
     "skull": (lambda: art("skull_candle"), (92, 30, 28)), "tools": (lambda: stack(44, (art("W_Mace003", flip=True), -3, 1), (art("iron_pickaxe"), 2, 0)), (32, 74, 70)),
     "none_forge": (None, (126, 54, 26)), "none_shop": (None, (62, 78, 40)), "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
-    "broken": (broken, (70, 22, 24)), "chart": (lambda: art("I_Map"), (40, 66, 88)), "pot": (lambda: on_black("w_cauldron"), (110, 52, 28)), "farm": (lambda: outline(bright(art("w_farm", 46, hue=(206, 66, 48)), 1.15)), (74, 88, 40))}
+    "broken": (broken, (70, 22, 24)), "chart": (lambda: art("I_Map"), (40, 66, 88)), "pot": (lambda: on_black("w_cauldron"), (110, 52, 28)), "farm": (lambda: outline(bright(art("w_farm", 46, hue=(206, 66, 48)), 1.15)), (74, 88, 40)),
+    "ore": (ore, (40, 74, 74)), "wheat": (wheat, (74, 88, 40)), "meat": (meat, (92, 38, 34)), "fish": (fish, (28, 58, 96)), "basket": (basket, (56, 70, 36))}
 
 
 def emblem(name, theme="quest"):

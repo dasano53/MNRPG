@@ -9,7 +9,7 @@
 #   fish    물고기 amount 마리 낚기
 #   harvest 다 자란 작물(밀, 당근, 감자, 비트 등) amount 개 거두기
 #   livestock 다 자란 가축(소, 돼지, 양, 닭, 토끼) amount 마리 잡기
-#   cook    요리 amount 번 (한꺼번에 여러 개 만들면 그만큼)
+#   cook    요리 amount 번 (한꺼번에 여러 개 만들면 그만큼). target 에 음식 id 를 적으면 그 음식만
 #   herb    약초 amount 개 캐기 (cooking.yml 의 herbs)
 #   enhance 장비 강화 amount 번 (성공하지 않아도)
 #   refine  장비 세공 amount 번
@@ -18,6 +18,8 @@
 # requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level, max-level: 받을 수 있는 레벨 범위 (넘으면 목록에서 사라진다)
 # daily: true 면 하루에 한 번씩 다시 받을 수 있다 (서버 시간 기준 자정에 초기화)
 # weekly: true 면 한 주에 한 번씩 다시 받을 수 있다 (월요일 0시에 초기화)
+# job: 직업(MINER, FARMER, BUTCHER, FISHER)의 승급 의뢰. 직업 레벨이 job-level 이 되면 열리고, 보상을 받으면 승급한다.
+#      직업을 바꾸면 다시 할 수 있으므로 골드 같은 보상은 적지 않는다
 # rewards: 던전 보상과 같은 형식 (gold, exp, drops)
 quests:
   first_hunt:
@@ -388,6 +390,38 @@ quests:
       exp: 50000
       drops:
         - {item: core, id: dragon_heart, amount: 1, chance: 1}
+  # ── 승급: 자기 직업의 것만 보인다 ──
+  promote_miner:
+    name: "[승급] 대장장이의 시험"
+    desc: 광부의 마지막 시험입니다. 장비를 열 번 강화해 쇠를 다루는 솜씨를 보여 주세요.
+    type: enhance
+    amount: 10
+    job: MINER
+    job-level: 10
+  promote_farmer:
+    name: "[승급] 텃밭 요리사의 시험"
+    desc: 농부의 마지막 시험입니다. 손수 거둔 당근과 감자로 당근 크림수프를 끓이세요.
+    type: cook
+    target: carrot_soup
+    amount: 10
+    job: FARMER
+    job-level: 10
+  promote_butcher:
+    name: "[승급] 고기 요리사의 시험"
+    desc: 도부의 마지막 시험입니다. 직접 잡은 돼지고기로 장터 고기꼬치를 구우세요.
+    type: cook
+    target: market_skewer
+    amount: 10
+    job: BUTCHER
+    job-level: 10
+  promote_fisher:
+    name: "[승급] 바다 요리사의 시험"
+    desc: 어부의 마지막 시험입니다. 직접 낚은 대구로 냇가 생선꼬치를 구우세요.
+    type: cook
+    target: fish_skewer
+    amount: 10
+    job: FISHER
+    job-level: 10
   # ── 일일 ──
   daily_hunt:
     name: "[일일] 마을 주변 소탕"

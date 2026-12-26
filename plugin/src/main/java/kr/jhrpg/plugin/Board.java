@@ -37,7 +37,9 @@ final class Board {
         SKILL_GREATSWORD(Theme.SKILL),
         FORGE_SUCCESS(Theme.WIN), FORGE_FAIL(Theme.FAIL), FORGE_BREAK(Theme.FAIL),
         ABILITIES(Theme.SKILL),
-        LAND(Theme.LAND), LAND_BUY(Theme.LAND), LAND_INVITE(Theme.LAND);
+        LAND(Theme.LAND), LAND_BUY(Theme.LAND), LAND_INVITE(Theme.LAND),
+        JOB_MINER(Theme.JOB), JOB_FARMER(Theme.LAND), JOB_BUTCHER(Theme.CODEX), JOB_FISHER(Theme.PARTY),
+        JOB_SMITH(Theme.FORGE), JOB_CHEF(Theme.WIN), HARVEST(Theme.SHOP);
 
         final Theme theme;
 

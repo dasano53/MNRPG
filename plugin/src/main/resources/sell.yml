@@ -2,16 +2,19 @@
 # 창에는 적은 차례대로 한 줄에 9개씩 27개까지 놓인다.
 # 상점에서 파는 물건(gear.yml 의 shop)을 여기에 넣을 때는 사는 값보다 싸게 적는다. 비싸면 골드가 끝없이 늘어난다.
 
+# 값의 기준: 1분에 버는 골드가 농사와 채광은 비슷하고, 기다리는 시간이 긴 낚시는 그보다 적다.
+# 에메랄드는 주민에게 막대기나 작물을 주고 끝없이 얻을 수 있으므로 비싸게 올리지 않는다.
+
 # 자기 직업의 물건을 팔 때 더 받는 비율 (0.1 = 10%). 농부 CROP, 도부 MEAT, 어부 FISH, 광부 ORE
 job-bonus: 0.1
 
 prices:
   # 농작물
   CROP:
-    WHEAT: 5
-    CARROT: 2
-    POTATO: 2
-    BEETROOT: 5
+    WHEAT: 3
+    CARROT: 1
+    POTATO: 1
+    BEETROOT: 3
     PUMPKIN: 4
     MELON_SLICE: 1
     SUGAR_CANE: 1
@@ -26,10 +29,10 @@ prices:
     RABBIT: 10
   # 생선
   FISH:
-    COD: 12
-    SALMON: 16
+    COD: 22
+    SALMON: 30
     TROPICAL_FISH: 60
-    PUFFERFISH: 30
+    PUFFERFISH: 45
   # 광물
   ORE:
     COAL: 4
@@ -39,5 +42,5 @@ prices:
     REDSTONE: 2
     LAPIS_LAZULI: 3
     QUARTZ: 4
-    EMERALD: 40
+    EMERALD: 10
     DIAMOND: 80

@@ -24,35 +24,27 @@ import org.bukkit.persistence.PersistentDataType;
 import kr.jhrpg.core.Stat;
 
 import java.util.EnumMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
- * 생활 직업 (/직업): 채광·낚시로 직업 경험치와 강화석을 얻는다. 요리는 Cooking 이 맡고 레벨만 여기서 다룬다.
- * - 직업 레벨·경험치는 플레이어 PDC jhrpg:job_<직업> = [레벨, 경험치].
+ * 생활하는 일: 채광·낚시로 경험치와 강화석을 얻는다. 요리는 Cooking, 대장일은 Smith 가 맡는다.
+ * - 누가 어떤 직업이고 몇 레벨인지는 Careers 가 안다. 자기 직업의 일이 아니면 1레벨로 친다.
  * - 직업 레벨이 오를수록 강화석·보호권이 나올 확률이 오른다.
  * - 강화석은 강화기에서 골드와 함께 쓴다 (EnhanceGui).
  */
 public final class Jobs implements Listener, CommandExecutor {
     public enum Job {
-        MINING("채광", Stat.MINING, Material.IRON_PICKAXE, "광석을 캐면 경험치와 강화석"),
-        FISHING("낚시", Stat.FISHING, Material.FISHING_ROD, "물고기를 낚으면 경험치·강화석·가끔 보호권"),
-        COOKING("요리", Stat.COOKING, Material.SMOKER, "꽃을 우클릭해 약초를 캐고, 화덕(훈연기)에서 회복·버프 음식을 만든다"),
-        SMITH("대장장이", Stat.SMITHING, Material.ANVIL, "강화·세공·분해로 오르고, 남의 장비를 도우면 두 배 (/대장간)");
+        MINING(Stat.MINING),
+        FISHING(Stat.FISHING),
+        COOKING(Stat.COOKING),
+        SMITH(Stat.SMITHING);
 
-        final String display, tip;
         final Stat stat;
-        final Material icon;
 
-        Job(String display, Stat stat, Material icon, String tip) {
-            this.display = display;
-            this.stat = stat;
-            this.icon = icon;
-            this.tip = tip;
-        }
+        Job(Stat stat) { this.stat = stat; }
     }
 
     public record OreDef(int exp, double stone, int amount) {}
@@ -89,12 +81,10 @@ public final class Jobs implements Listener, CommandExecutor {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey stoneKey;
-    private final Map<Job, NamespacedKey> jobKeys = new EnumMap<>(Job.class);
 
     public Jobs(JhRpgPlugin plugin) {
         this.plugin = plugin;
         this.stoneKey = new NamespacedKey(plugin, "enhance_stone");
-        for (var j : Job.values()) jobKeys.put(j, new NamespacedKey(plugin, "job_" + j.name().toLowerCase(Locale.ROOT)));
     }
 
     private JobsConfig cfg() { return plugin.jobsConfig(); }
@@ -142,47 +132,24 @@ public final class Jobs implements Listener, CommandExecutor {
 
     // ── 레벨 ──
 
-    private int[] data(Player p, Job job) {
-        var d = p.getPersistentDataContainer().get(jobKeys.get(job), PersistentDataType.INTEGER_ARRAY);
-        return d == null || d.length < 2 ? new int[]{1, 0} : d;
-    }
-
-    public int level(Player p, Job job) { return data(p, job)[0]; }
+    /** 자기 직업의 일이면 직업 레벨, 아니면 1 */
+    public int level(Player p, Job job) { return plugin.careers().owns(p, job) ? plugin.careers().level(p) : 1; }
 
     /** 생활 포인트까지 더한 솜씨 (레벨 단위). 확률과 품질에만 쓰고, 레벨로 잠긴 것은 level 로 따진다 */
-    public int skill(Player p, Job job) { return level(p, job) + pointLevels(p, job.stat) + (job == Job.SMITH ? plugin.tempJobs().smithLevels(p) : 0); }
+    public int skill(Player p, Job job) { return level(p, job) + pointLevels(p, job.stat) + (job == Job.SMITH ? plugin.careers().smithLevels(p) : 0); }
 
     int pointLevels(Player p, Stat stat) {
         var profile = plugin.profiles().get(p);
         return profile == null ? 0 : profile.stat(stat) * plugin.config().lifePointLevels();
     }
 
-    /** "12 / 80" 또는 "최대" */
-    String progress(Player p, Job job) {
-        var d = data(p, job);
-        return d[0] >= cfg().levelCap() ? "최대" : d[1] + " / " + cfg().need(d[0]);
-    }
+    /** "12 / 80", "최대" 등. 자기 직업의 일이 아니면 그렇다고 알린다 */
+    String progress(Player p, Job job) { return plugin.careers().owns(p, job) ? plugin.careers().progress(p) : "내 직업의 일이 아님"; }
 
     /** 직업 레벨에 따른 확률 배율 */
     double multiplier(int level) { return 1 + cfg().chancePerLevel() * (level - 1); }
 
-    void addExp(Player p, Job job, int exp) {
-        var d = data(p, job);
-        int level = d[0], cur = d[1] + exp;
-        var c = cfg();
-        boolean up = false;
-        while (level < c.levelCap() && cur >= c.need(level)) {
-            cur -= c.need(level);
-            level++;
-            up = true;
-        }
-        if (level >= c.levelCap()) cur = 0;
-        p.getPersistentDataContainer().set(jobKeys.get(job), PersistentDataType.INTEGER_ARRAY, new int[]{level, cur});
-        if (up) {
-            plugin.hud().notice(p, plugin.config().message("job-levelup", ph("job", job.display), ph("level", level)), 3);
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f);
-        }
-    }
+    void addExp(Player p, Job job, int exp) { if (plugin.careers().owns(p, job)) plugin.careers().addExp(p, exp); }
 
     /** extra: 함께 나온 귀한 것 (없으면 null), extraMessage: 그때의 알림 */
     private void reward(Player p, Job job, double stoneChance, int amount, ItemStack extra, String extraMessage) {
@@ -236,24 +203,7 @@ public final class Jobs implements Listener, CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!(sender instanceof Player p)) return true;
-        var body = new java.util.ArrayList<io.papermc.paper.registry.data.dialog.body.DialogBody>();
-        for (var job : Job.values()) {
-            int level = level(p, job), skill = skill(p, job);
-            var lines = new java.util.ArrayList<Component>();
-            lines.add(Component.text(job.display + " Lv." + level, NamedTextColor.YELLOW)
-                    .append(Component.text("  " + progress(p, job), NamedTextColor.GRAY)));
-            if (job == Job.SMITH) lines.add(Component.text("강화 성공률 +" + Weapons.num(plugin.config().smithing().successPerLevel() * (skill - 1) * 100) + "%p", NamedTextColor.LIGHT_PURPLE));
-            else if (job != Job.COOKING) lines.add(Component.text(String.format("강화석 확률 x%.2f", multiplier(skill)), NamedTextColor.LIGHT_PURPLE));
-            lines.add(Component.text(job.tip, NamedTextColor.GRAY));
-            body.add(Ui.item(ItemStack.of(job.icon), lines));
-        }
-        body.add(Ui.item(stone(1), java.util.List.of(
-                Component.text("보유 강화석 " + countStones(p) + "개", NamedTextColor.LIGHT_PURPLE),
-                Component.text("강화기(/강화)에서 강화할 때 씁니다.", NamedTextColor.GRAY))));
-        plugin.ui().show(p, Board.Art.JOBS, body,
-                java.util.List.of(plugin.ui().button("광부·농부·도부·어부 (임시)", NamedTextColor.GOLD, 150, plugin.tempJobs()::open),
-                        plugin.ui().button("요리 창 열기", NamedTextColor.YELLOW, 150, plugin.cooking()::open)), 1, null);
+        if (sender instanceof Player p) plugin.careers().open(p);
         return true;
     }
 }

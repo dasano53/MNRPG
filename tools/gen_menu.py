@@ -37,7 +37,7 @@ def castle():
 
 
 # 이 화면에서만 쓰는 그림. 나머지는 emblems.py 의 SYMBOLS 를 그대로 쓴다
-EXTRA = {"castle": castle}
+EXTRA = {"castle": castle, "mine": lambda: outline(bright(art("w_coal_mine", 40, hue=(206, 66, 48)), 1.3))}
 
 
 # ───────────────────────── 타일 ─────────────────────────
@@ -135,7 +135,8 @@ TILES = [
     ("TOWN", 0, 0, 3, 1, "castle", "quest", "마을"),
     ("LAND", 0, 1, 3, 1, "farm", "land", "내 땅"),
     ("DUNGEON", 3, 0, 3, 2, "gate", "forge", "던전"),
-    ("MAP", 6, 0, 3, 2, "chart", "party", "지도"),
+    ("MAP", 6, 0, 3, 1, "chart", "party", "지도"),
+    ("MINE", 6, 1, 3, 1, "mine", "dungeon", "광산"),
     ("QUEST", 0, 2, 3, 2, "scroll", "quest", "의뢰"),
     ("ENHANCE", 3, 2, 3, 2, "anvil", "forge", "강화"),
     ("SHOP", 6, 2, 3, 2, "coins", "shop", "상점"),
