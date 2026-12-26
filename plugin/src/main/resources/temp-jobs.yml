@@ -1,0 +1,28 @@
+# [임시] 생활 직업 시안 설정. 확정된 값이 아니다. 설명: docs/temp-jobs.md
+# 서버에서 /rpg reload 로 다시 읽는다.
+
+level-cap: 30
+# 다음 레벨까지 필요한 경험치 = exp-per-level * 현재 레벨
+exp-per-level: 20
+# 대장장이·요리사로 승급할 수 있는 레벨
+promote-level: 10
+
+# 한 번 일할 때 얻는 경험치 (광석 하나, 작물 하나, 가축 한 마리, 낚시 한 번)
+exp: {MINER: 4, FARMER: 2, BUTCHER: 9, FISHER: 9}
+# 레벨 1마다 덤으로 하나 더 나올 확률
+extra-per-level: 0.01
+
+# 승급한 뒤의 이점
+# 대장장이: 강화·세공·각인에 쓰는 대장장이 솜씨에 더하는 레벨
+smith-levels: 5
+# 요리사: 모든 요리의 불 맞추기에 더하는 레벨
+cook-levels: 2
+# 출신 재료가 든 요리면 더 더하는 레벨과, 한 번 만들 때마다 음식이 하나 더 나올 확률
+origin-levels: 5
+origin-extra: 0.25
+
+# 출신마다 자기 재료로 치는 아이템 (요리 재료 이름은 cooking.yml 의 needs 와 같다)
+ingredients:
+  FARMER: [WHEAT, BREAD, CARROT, GOLDEN_CARROT, POTATO, BEETROOT, PUMPKIN]
+  BUTCHER: [BEEF, PORKCHOP, CHICKEN, MUTTON, RABBIT]
+  FISHER: [COD, SALMON, KELP]

@@ -46,6 +46,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Continent continent;
     private Progress progress;
     private Atlas atlas;
+    private TempJobs tempJobs; // [임시] docs/temp-jobs.md
     private Lands lands;
 
     @Override
@@ -79,6 +80,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         gear = new Gear(this);
         codex = new Codex(this);
         jobs = new Jobs(this);
+        tempJobs = new TempJobs(this);
         abilities = new Abilities(this);
         cooking = new Cooking(this);
         parties = new Parties(this);
@@ -102,6 +104,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
+        pm.registerEvents(tempJobs, this);
         pm.registerEvents(cooking, this);
         pm.registerEvents(new Herbs(this), this);
         pm.registerEvents(smith, this);
@@ -200,10 +203,11 @@ public final class JhRpgPlugin extends JavaPlugin {
         this.townConfig = townConfig;
         this.jobsConfig = jobsConfig;
         this.cookingConfig = cookingConfig;
+        if (tempJobs != null) tempJobs.reload();
     }
 
     /** 데이터 폴더의 yml (없으면 기본 파일을 꺼내 둔다) */
-    private org.bukkit.configuration.file.YamlConfiguration loadYaml(String name) {
+    org.bukkit.configuration.file.YamlConfiguration loadYaml(String name) {
         var file = new java.io.File(getDataFolder(), name);
         if (!file.exists()) saveResource(name, false);
         return org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
@@ -225,6 +229,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     Progress progress() { return progress; }
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }
+    TempJobs tempJobs() { return tempJobs; }
     Abilities abilities() { return abilities; }
     public Cooking cooking() { return cooking; }
     public CookingConfig cookingConfig() { return cookingConfig; }

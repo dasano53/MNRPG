@@ -150,7 +150,7 @@ public final class Jobs implements Listener, CommandExecutor {
     public int level(Player p, Job job) { return data(p, job)[0]; }
 
     /** 생활 포인트까지 더한 솜씨 (레벨 단위). 확률과 품질에만 쓰고, 레벨로 잠긴 것은 level 로 따진다 */
-    public int skill(Player p, Job job) { return level(p, job) + pointLevels(p, job.stat); }
+    public int skill(Player p, Job job) { return level(p, job) + pointLevels(p, job.stat) + (job == Job.SMITH ? plugin.tempJobs().smithLevels(p) : 0); }
 
     int pointLevels(Player p, Stat stat) {
         var profile = plugin.profiles().get(p);
@@ -252,7 +252,8 @@ public final class Jobs implements Listener, CommandExecutor {
                 Component.text("보유 강화석 " + countStones(p) + "개", NamedTextColor.LIGHT_PURPLE),
                 Component.text("강화기(/강화)에서 강화할 때 씁니다.", NamedTextColor.GRAY))));
         plugin.ui().show(p, Board.Art.JOBS, body,
-                java.util.List.of(plugin.ui().button("요리 창 열기", NamedTextColor.YELLOW, 150, plugin.cooking()::open)), 1, null);
+                java.util.List.of(plugin.ui().button("광부·농부·도부·어부 (임시)", NamedTextColor.GOLD, 150, plugin.tempJobs()::open),
+                        plugin.ui().button("요리 창 열기", NamedTextColor.YELLOW, 150, plugin.cooking()::open)), 1, null);
         return true;
     }
 }
