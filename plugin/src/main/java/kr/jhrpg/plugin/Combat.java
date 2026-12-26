@@ -214,6 +214,8 @@ public final class Combat implements Listener {
     public void onDeath(EntityDeathEvent e) {
         var killer = e.getEntity().getKiller();
         if (killer == null || e.getEntity() instanceof Player) return;
+        var mob = plugin.dungeonConfig().mobs().get(String.valueOf(Mobs.idOf(e.getEntity())));
+        if (mob != null && mob.speed() == 0) return; // 던전 기믹의 물건은 몬스터가 아니다
         var profile = plugin.profiles().get(killer);
         if (profile == null) return;
         var cfg = plugin.config();
@@ -230,6 +232,22 @@ public final class Combat implements Listener {
             if (gold > 0) pp.addGold(gold);
             grantExp(p, exp);
             plugin.abilities().train(p, exp);
+            junk(p, e.getEntity());
+        }
+    }
+
+    /** 몬스터의 잡템: 함께한 사람마다 따로 굴리고, 쓰러진 자리에 떨어진 것은 그 사람만 주울 수 있다 */
+    private void junk(Player p, org.bukkit.entity.Entity dead) {
+        var id = Mobs.idOf(dead);
+        var def = id == null ? null : plugin.dungeonConfig().mobs().get(id);
+        if (def == null) return;
+        for (var drop : def.drops()) {
+            var part = plugin.gearConfig().parts().get(drop.id());
+            if (part == null || java.util.concurrent.ThreadLocalRandom.current().nextDouble() >= drop.chance()) continue;
+            dead.getWorld().dropItemNaturally(dead.getLocation().add(0, 0.6, 0), plugin.weapons().part(part, drop.amount()), i -> {
+                i.setOwner(p.getUniqueId());
+                i.setPickupDelay(12);
+            });
         }
     }
 

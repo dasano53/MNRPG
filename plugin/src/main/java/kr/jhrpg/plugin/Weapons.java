@@ -203,7 +203,9 @@ public final class Weapons {
         item.editPersistentDataContainer(pdc -> pdc.set(coreKey, PersistentDataType.STRING, part.id()));
         item.editMeta(meta -> {
             meta.displayName(line(part.name(), TextColor.color(part.color())));
-            meta.lore(lines(NamedTextColor.GRAY, part.use(), "얻는 곳: " + part.from()));
+            var lore = new ArrayList<>(lines(NamedTextColor.GRAY, part.use(), "얻는 곳: " + part.from()));
+            if (part.price() > 0) lore.add(line("파는 값 " + part.price() + "G", NamedTextColor.GOLD));
+            meta.lore(lore);
         });
         return item;
     }

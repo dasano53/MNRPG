@@ -73,6 +73,33 @@ materials:
   herb_dew: {name: 이슬국화, from: 들판의 흰 꽃 우클릭, use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#e4f2ff"}
   herb_star: {name: 별보라꽃, from: "들판의 보라·파랑 꽃, 벚꽃섬 꽃잎 우클릭", use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#c99aff"}
 
+  # ── 잡템: 몬스터마다 하나씩. price 는 상인에게 파는 값 (몬스터 체력에 맞췄다: 처치 골드의 약 30%) ──
+  thorn_leg: {name: 가시 다리, price: 5, color: "#8aa04a", from: "가시덤불 거미 (바람언덕)", use: "상인(/상점)에게 팔 수 있다."}
+  shroud: {name: 해진 수의 조각, price: 6, color: "#b0a68c", from: "떠도는 망자 (바람언덕)", use: "상인(/상점)에게 팔 수 있다."}
+  bone_arrow: {name: 금 간 뼈화살, price: 10, color: "#e8e0c8", from: "고원 해골 궁수 (솔바람 고원)", use: "상인에게 팔거나, 잿빛 등급 무기·방어구 승급에 쓴다."}
+  dry_wrap: {name: 메마른 붕대, price: 13, color: "#cdb58a", from: "메마른 망령 (솔바람 고원)", use: "상인(/상점)에게 팔 수 있다."}
+  ash_cloth: {name: 잿빛 천 조각, price: 8, color: "#a49cac", from: "잿빛 망령 (잿빛 회랑)", use: "상인(/상점)에게 팔 수 있다."}
+  burnt_string: {name: 그을린 활시위, price: 6, color: "#d8894a", from: "잿불 궁수 (붉은 협곡, 잿빛 회랑)", use: "상인(/상점)에게 팔 수 있다."}
+  frost_nail: {name: 얼어붙은 손톱, price: 29, color: "#9adcf4", from: "얼어붙은 시체 (서릿발 골짜기, 서리 묘소)", use: "상인에게 팔거나, 서리 등급 무기·방어구 승급에 쓴다."}
+  rime_feather: {name: 서리 깃털, price: 21, color: "#d4eeff", from: "서리 궁수 (서릿발 골짜기, 서리 묘소)", use: "상인(/상점)에게 팔 수 있다."}
+  crypt_key: {name: 녹슨 묘지 열쇠, price: 57, color: "#b07a4a", from: "묘소 기사 (붉은 협곡, 서리 묘소)", use: "상인(/상점)에게 팔 수 있다."}
+  cinder_helm: {name: 재투성이 투구 조각, price: 21, color: "#96888c", from: "재투성이 병사 (재의 들판, 잿불 왕좌)", use: "상인에게 팔거나, 군주 등급 무기·방어구 승급에 쓴다."}
+  live_coal: {name: 식지 않은 숯, price: 39, color: "#ff7a3a", from: "잿불 기사 (재의 들판, 잿불 왕좌)", use: "상인(/상점)에게 팔 수 있다."}
+  moss_shard: {name: 이끼 낀 돌조각, price: 43, color: "#8cb060", from: "이끼 석상병 (이끼 숲길)", use: "상인(/상점)에게 팔 수 있다."}
+  spore_piece: {name: 갓버섯 조각, price: 32, color: "#d07ad0", from: "갓버섯 정령 (이끼 숲길)", use: "상인(/상점)에게 팔 수 있다."}
+  rice_cake: {name: 달토끼의 찰떡, price: 64, color: "#fff0f4", from: "떡메 달토끼 (꽃비 숲, 달그림자 사당)", use: "상인(/상점)에게 팔 수 있다."}
+  broken_club: {name: 부러진 도깨비방망이, price: 101, color: "#d88a5a", from: "꽃도깨비 (꽃비 숲, 달그림자 언덕, 달그림자 사당)", use: "상인(/상점)에게 팔 수 있다."}
+  lantern_wick: {name: 석등 심지, price: 124, color: "#ffd98a", from: "석등 정령 (달그림자 언덕, 달그림자 사당)", use: "상인(/상점)에게 팔 수 있다."}
+  barnacle: {name: 따개비 껍질, price: 150, color: "#b4c4b8", from: "따개비 선원 (등대섬 물가)", use: "상인(/상점)에게 팔 수 있다."}
+  glow_tentacle: {name: 빛나는 촉수, price: 172, color: "#7af0e4", from: "등불 해파리 (등대섬 물가, 소라고둥 섬)", use: "상인(/상점)에게 팔 수 있다."}
+  crab_claw: {name: 단단한 집게발, price: 232, color: "#f0744a", from: "집게 장수 (소라고둥 섬)", use: "상인(/상점)에게 팔 수 있다."}
+  red_scale: {name: 붉은 비늘, price: 300, color: "#e04a3a", from: "붉은비늘 창병 (마른 강바닥, 해무덤 신전)", use: "상인(/상점)에게 팔 수 있다."}
+  sting: {name: 전갈 독침, price: 332, color: "#c890f0", from: "해그늘 전갈 (마른 강바닥, 뱀허리 골짜기, 해무덤 신전)", use: "상인(/상점)에게 팔 수 있다."}
+  gold_mask: {name: 금 간 황금 가면, price: 395, color: "#ffce4a", from: "황금가면 근위병 (뱀허리 골짜기, 해무덤 신전)", use: "상인(/상점)에게 팔 수 있다."}
+  drake_scale: {name: 새끼용 비늘, price: 421, color: "#ff8a3a", from: "용암날개 새끼용 (새끼용 벼랑)", use: "상인에게 팔거나, 혈월 등급 무기·방어구 승급에 쓴다."}
+  obsidian_chip: {name: 흑요석 파편, price: 427, color: "#9a78d8", from: "흑요 거인 (새끼용 벼랑, 흑요석 벌판)", use: "상인(/상점)에게 팔 수 있다."}
+  prayer_beads: {name: 사제의 묵주, price: 425, color: "#d8485a", from: "용의 사제 (흑요석 벌판)", use: "상인(/상점)에게 팔 수 있다."}
+
 # 무기 등급 (낮은 것부터). 강화 창에서 재료와 골드를 내고 다음 등급으로 승급한다. 강화 수치는 그대로 남는다.
 #   level        이 레벨 아래에서는 견습 무기만큼만 세다   power 기본 공격력 배율
 #   cost / gold  아래 등급에서 올라올 때 드는 재료(materials 의 id: 개수) / 골드
@@ -81,15 +108,15 @@ materials:
 #   모양: 견습은 config.yml 의 model, 그 위는 model 뒤에 _<등급 id> (tools/gen_weapons3d.py)
 weapon-tiers:
   novice: {name: 견습, level: 1, power: 1.0, color: "#c8ced6"}
-  ash:    {name: 잿빛, level: 5, power: 1.3, cost: {ash: 3}, gold: 800, color: "#b9b2c8"}
-  frost:  {name: 서리관의, level: 10, power: 1.75, cost: {frost: 5}, gold: 2500, color: "#7fdcff"}
-  lord:   {name: 군주의, level: 18, power: 2.3, cost: {lord: 6}, gold: 6000, color: "#ff9a3c"}
+  ash:    {name: 잿빛, level: 5, power: 1.3, cost: {ash: 3, bone_arrow: 8}, gold: 800, color: "#b9b2c8"}
+  frost:  {name: 서리관의, level: 10, power: 1.75, cost: {frost: 5, frost_nail: 12}, gold: 2500, color: "#7fdcff"}
+  lord:   {name: 군주의, level: 18, power: 2.3, cost: {lord: 6, cinder_helm: 15}, gold: 6000, color: "#ff9a3c"}
   blood:
     name: 혈월의
     level: 30
     power: 3.2
     craft: true
-    cost: {lord: 20, frost_crown: 3, ember_heart: 3, stone_heart: 3}
+    cost: {lord: 20, frost_crown: 3, ember_heart: 3, stone_heart: 3, drake_scale: 20}
     gold: 40000
     color: "#ff3355"
     names: {AXE: 대낫}
@@ -100,10 +127,10 @@ awakening: {max: 5, level: 46, power: 0.06, cost: {dragon_heart: 1}, gold: 20000
 
 # 방어구가 그 등급으로 올라올 때 드는 재료·골드 (한 부위마다). 방식은 아래 장신구와 같다.
 armor-costs:
-  ash:   {cost: {ash: 2}, gold: 600}
-  frost: {cost: {frost: 3}, gold: 1800}
-  lord:  {cost: {lord: 4}, gold: 4500}
-  blood: {cost: {lord: 8, frost_crown: 1, ember_heart: 1, stone_heart: 1}, gold: 12000}
+  ash:   {cost: {ash: 2, bone_arrow: 4}, gold: 600}
+  frost: {cost: {frost: 3, frost_nail: 6}, gold: 1800}
+  lord:  {cost: {lord: 4, cinder_helm: 8}, gold: 4500}
+  blood: {cost: {lord: 8, frost_crown: 1, ember_heart: 1, stone_heart: 1, drake_scale: 10}, gold: 12000}
 
 # 장신구가 그 등급으로 올라올 때 드는 재료·골드. 같은 부위의 아래 등급 장신구를 손에 들고 올린다.
 # 무기처럼 강화 창(/강화)에서 승급하고, craft 등급은 제작 창(/제작)에서 만든다.

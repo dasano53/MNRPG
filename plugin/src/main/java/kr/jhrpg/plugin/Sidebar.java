@@ -134,7 +134,7 @@ final class Sidebar implements Runnable, Listener, CommandExecutor {
         String name, tip;
         if (dungeon != null) {
             name = dungeon;
-            tip = "던전";
+            tip = plugin.dungeons().objective(p);
         } else if (field != null) {
             name = field.name();
             tip = "사냥터 Lv." + field.level();

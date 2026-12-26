@@ -60,6 +60,8 @@ public final class Shop implements CommandExecutor {
         if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(Weapons.line("이전 쪽 (" + page + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, page - 1));
         if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(Weapons.line("다음 쪽 (" + (page + 2) + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, page + 1));
 
+        ui.set(8, ROWS + 1, ChestUi.icon("gui/sell", List.of(Weapons.line("잡템 팔기", NamedTextColor.GOLD), Weapons.line("몬스터에게서 얻은 잡템을 골드로 바꿉니다", NamedTextColor.GRAY))), pl -> sell(pl));
+
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < goods.size(); i++) {
             var entry = goods.get(page * PER_PAGE + i);
             ui.set(i % COLS, 1 + i / COLS, display(entry, gold), pl -> {
@@ -68,6 +70,62 @@ public final class Shop implements CommandExecutor {
             });
         }
         ui.open(p);
+    }
+
+    // ── 잡템 팔기 ──
+
+    /** 가진 잡템을 종류마다 한 칸씩. 누르면 그 종류를 모두 판다 */
+    void sell(Player p) {
+        var digits = String.format(Locale.ROOT, "%,d", gold(p));
+        if (digits.length() > 9) digits = Long.toString(gold(p));
+        var ui = new ChestUi.Page(2 + ROWS, new ChestUi.Art(ChestUi.SHOP_TOP, ChestUi.SHOP_BODY).number(64, digits, TextColor.color(0xFFE9A8)))
+                .set(0, 0, ChestUi.closeIcon(), Player::closeInventory)
+                .set(7, 0, ChestUi.icon("gui/prev", List.of(Weapons.line("상점으로", NamedTextColor.WHITE))), this::open);
+        int slot = 0;
+        long all = 0;
+        for (var part : plugin.gearConfig().parts().values()) {
+            int n = part.price() <= 0 ? 0 : plugin.weapons().countParts(p, part.id());
+            if (n == 0 || slot >= PER_PAGE) continue;
+            boolean keep = plugin.gearConfig().craftable(part.id());
+            if (!keep) all += part.price() * n;
+            var icon = plugin.weapons().part(part, Math.min(64, n));
+            icon.editMeta(m -> {
+                var lore = new ArrayList<>(m.lore());
+                lore.add(Component.empty());
+                lore.add(Weapons.line(String.format(Locale.ROOT, "%d개 모두 팔면 %,dG", n, part.price() * n), NamedTextColor.YELLOW));
+                if (keep) lore.add(Weapons.line("승급 재료라서 한꺼번에 팔기에서는 빠집니다", NamedTextColor.AQUA));
+                lore.add(Weapons.line("누르면 바로 팝니다", NamedTextColor.GRAY));
+                m.lore(lore);
+            });
+            ui.set(slot % COLS, 1 + slot / COLS, icon, pl -> { sold(pl, List.of(part.id())); sell(pl); });
+            slot++;
+        }
+        var tip = all > 0 ? List.of(Weapons.line("잡템 모두 팔기", NamedTextColor.GOLD), Weapons.line(String.format(Locale.ROOT, "받는 골드 %,dG", all), NamedTextColor.YELLOW), Weapons.line("승급 재료로 쓰는 것은 남깁니다", NamedTextColor.GRAY))
+                : List.of(Weapons.line("한꺼번에 팔 잡템이 없습니다", NamedTextColor.GRAY));
+        ui.set(8, ROWS + 1, ChestUi.icon("gui/sell", tip), pl -> {
+            sold(pl, plugin.gearConfig().parts().values().stream().filter(x -> x.price() > 0 && !plugin.gearConfig().craftable(x.id())).map(GearConfig.Part::id).toList());
+            sell(pl);
+        });
+        ui.open(p);
+    }
+
+    /** 이 종류들을 있는 만큼 판다. 값은 누른 순간의 개수로 다시 센다 */
+    private void sold(Player p, List<String> ids) {
+        var profile = plugin.profiles().get(p);
+        if (profile == null) return;
+        long sum = 0;
+        int count = 0;
+        for (var id : ids) {
+            int n = plugin.weapons().countParts(p, id);
+            if (n == 0) continue;
+            plugin.weapons().takeParts(p, java.util.Map.of(id, n));
+            sum += plugin.gearConfig().parts().get(id).price() * n;
+            count += n;
+        }
+        if (count == 0) return;
+        profile.addGold(sum);
+        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f);
+        p.sendMessage(Component.text(String.format(Locale.ROOT, "잡템 %d개를 팔아 %,dG 를 받았습니다.", count, sum), NamedTextColor.GOLD));
     }
 
     /** 진열용 아이템: 원래 설명 아래에 가격을 붙인다 */

@@ -149,6 +149,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         hud = new Hud(this);
         continent.start();
         fields.start();
+        dungeons.start();
         story.start();
         armorModels.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());

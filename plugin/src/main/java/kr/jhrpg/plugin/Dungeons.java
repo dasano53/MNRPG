@@ -34,27 +34,38 @@ import java.util.concurrent.ThreadLocalRandom;
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
- * 던전 진행: 입장 → 카운트다운 → 웨이브 → 보스 → 보상 상자 → 귀환.
+ * 던전 진행: 입장 → 탐험(기믹 1) → 잡몹 → 시련의 길(기믹 2) → 보스 → 보상 상자 → 귀환. 길은 DungeonSite, 기믹은 DungeonTrials.
  * 던전마다 동시에 한 판(Run)만 돌고, 그 판은 시작한 사람(파티)만 쓴다.
  * 파티장이 시작하면 접속 중인 파티원이 함께 들어가고, 늦게 온 파티원은 진행 중인 판에 합류한다.
  * 토벌(raid)은 파티와 상관없이 누구나 진행 중인 판에 합류하고, 사람이 많을수록 보스가 튼튼해진다.
- * 던전 월드(jh_dungeon)는 빈 월드로 만들고 경기장은 코드로 짓는다.
+ * 보스 앞까지 가 본 사람은 쓰러져도 잠시 동안 보스 문 앞에서 다시 시작한다.
+ * 던전 월드는 처음 켤 때 설계도대로 한 번에 만들어진다. 설계를 바꾸면 월드 폴더를 옮겨야 새로 지어진다.
  */
 public final class Dungeons implements Listener, TabExecutor {
-    static final String WORLD = "jh_dungeon";
-    private static final int FLOOR_Y = 64;
+    static final String WORLD = "jh_depths";
+    static final int FLOOR_Y = 64;
     /** 보상 상자를 열 수 있는 시간과, 모두 연 뒤 돌아가기까지(초) */
     private static final int CHEST_SEC = 60, RETURN_SEC = 8;
     /** 토벌 보스의 체력이 이 비율 아래면 처음 온 사람은 합류할 수 없다 (막판에 보상만 받는 것을 막는다) */
     private static final double LATE = 0.3;
-    private static final Material MARKER = Material.CHISELED_POLISHED_BLACKSTONE;
+    /** 보스 문 앞에서 다시 시작할 수 있는 시간, 먼저 닿은 사람이 나머지를 기다리는 시간(초) */
+    private static final int PASS_MIN = 20, GATHER_SEC = 8;
+    /** 숨은 상자가 다시 채워지는 시간(분). 들락거리며 상자만 여는 것을 막는다 */
+    private static final int CHEST_MIN = 30;
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey runKey, mobKey;
     private final Map<String, Run> runs = new HashMap<>();
     private final Map<UUID, Run> byPlayer = new HashMap<>();
 
-    enum Phase { COUNTDOWN, WAVE, BOSS, CLEAR }
+    private final Map<String, DungeonSite> sites = new java.util.concurrent.ConcurrentHashMap<>();
+    /** 사람 → 던전 id → 보스 문 앞에서 시작할 수 있는 마감 시각 */
+    private final Map<UUID, Map<String, Long>> passes = new HashMap<>();
+    /** "던전:상자 번호:사람" → 다시 열 수 있는 시각 */
+    private final Map<String, Long> looted = new HashMap<>();
+
+    /** COUNTDOWN: 보스 문 앞 대기, EXPLORE·WAVE·TRIAL: 보스 앞까지의 길 */
+    enum Phase { EXPLORE, WAVE, TRIAL, COUNTDOWN, BOSS, CLEAR }
 
     final class Run {
         final DungeonDef def;
@@ -62,9 +73,13 @@ public final class Dungeons implements Listener, TabExecutor {
         final Set<UUID> players = new LinkedHashSet<>();
         final Map<UUID, Location> returns = new HashMap<>();
         final Set<UUID> mobs = new HashSet<>();
-        Phase phase = Phase.COUNTDOWN;
+        final DungeonSite site;
+        Phase phase = Phase.EXPLORE;
+        DungeonTrials.Trial trial;
         boolean closed;
         int wave = -1;
+        /** 보스가 나오기까지 남은 초. -1 이면 아직 아무도 보스방에 들어가지 않았다 */
+        int countdown = -1;
         Boss boss;
         RewardChest chest;
         /** 아직 상자를 열지 않은 사람 */
@@ -76,7 +91,11 @@ public final class Dungeons implements Listener, TabExecutor {
         Run(DungeonDef def, Parties.Party party) {
             this.def = def;
             this.party = party;
+            this.site = site(def);
         }
+
+        /** 다시 시작하는 자리: 0 입구, 1 싸움터 앞, 2 시련 앞, 3 보스 문 앞 */
+        int stage() { return phase == Phase.EXPLORE ? 0 : phase == Phase.WAVE ? 1 : phase == Phase.TRIAL ? 2 : 3; }
 
         List<Player> online() {
             return players.stream().map(Bukkit::getPlayer).filter(Objects::nonNull).toList();
@@ -174,6 +193,8 @@ public final class Dungeons implements Listener, TabExecutor {
         }
         run = new Run(def, party);
         runs.put(id, run);
+        long until = passes.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(id, 0L);
+        open(run, until > System.currentTimeMillis());
         join(run, p);
         if (leader) for (var m : party.online()) {
             if (m.equals(p)) continue;
@@ -183,11 +204,10 @@ public final class Dungeons implements Listener, TabExecutor {
             else for (var x : party.online()) x.sendMessage(msg.message("dungeon-party-skip", ph("name", m.getName()), ph("reason", reason)));
         }
         if (def.raid()) {
-            var call = msg.message("raid-open", ph("player", p.getName()), ph("name", def.name()), ph("sec", def.countdownSec()))
+            var call = msg.message("raid-open", ph("player", p.getName()), ph("name", def.name()))
                     .clickEvent(ClickEvent.runCommand("/던전 입장 " + def.id()));
             for (var x : Bukkit.getOnlinePlayers()) if (!byPlayer.containsKey(x.getUniqueId()) && levelOk(x, def) && plugin.story().gateOpen(x, id)) x.sendMessage(call);
         }
-        startCountdown(run);
     }
 
     private boolean levelOk(Player p, DungeonDef def) {
@@ -202,8 +222,10 @@ public final class Dungeons implements Listener, TabExecutor {
         run.known.add(p.getUniqueId());
         run.returns.put(p.getUniqueId(), p.getLocation());
         byPlayer.put(p.getUniqueId(), run);
-        p.teleportAsync(playerSpawn(def));
+        p.teleportAsync(run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(def) : checkpoint(run));
+        p.setPlayerTime(hour(def), false);
         p.sendMessage(msg.message("dungeon-enter", ph("name", def.name())));
+        if (run.trial != null) hint(run, p);
         if (run.boss != null) {
             run.boss.crowd(run.players.size());
             run.boss.showBar(p);
@@ -234,6 +256,7 @@ public final class Dungeons implements Listener, TabExecutor {
         var back = run.returns.remove(p.getUniqueId());
         if (run.boss != null) run.boss.hideBar(p);
         plugin.hud().hideNotice(p);
+        p.resetPlayerTime();
         if (teleport) {
             p.teleportAsync(back != null ? back : mainSpawn());
             p.sendMessage(plugin.config().message("dungeon-left"));
@@ -258,12 +281,14 @@ public final class Dungeons implements Listener, TabExecutor {
         run.tasks.clear();
         if (run.boss != null) run.boss.remove();
         if (run.chest != null) run.chest.remove();
+        if (run.trial != null) run.trial.stop();
         removeMobs(run);
         for (var id : List.copyOf(run.players)) {
             var p = Bukkit.getPlayer(id);
             if (p != null) leave(p, true);
         }
         runs.remove(run.def.id(), run);
+        chunks(run.def, (x, z) -> world().removePluginChunkTicket(x, z, plugin));
     }
 
     public void shutdown() {
@@ -272,44 +297,255 @@ public final class Dungeons implements Listener, TabExecutor {
 
     // ── 진행 ──
 
+    /** 새 판: 문을 닫고 첫 기믹을 놓는다. pass 면 보스 문 앞에서 시작한다 */
+    private void open(Run run, boolean pass) {
+        chunks(run.def, (x, z) -> world().addPluginChunkTicket(x, z, plugin));
+        for (int i = 0; i < 3; i++) gate(run, i, !pass);
+        chestsBack(run);
+        if (pass) run.phase = Phase.COUNTDOWN;
+        else {
+            run.trial = DungeonTrials.first(this, run);
+            run.trial.start();
+        }
+        run.tasks.add(Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> tick(run), 2L, 2L));
+    }
+
+    private void tick(Run run) {
+        var site = run.site;
+        boolean road = run.stage() < 3;
+        for (var p : run.online()) {
+            if (p.isDead() || !p.getWorld().getName().equals(WORLD)) continue;
+            double y = p.getY() - FLOOR_Y, z = p.getZ();
+            if (y < -4) { // 구덩이에 빠졌다
+                trap(p, 0.15);
+                p.setFallDistance(0);
+                p.setFireTicks(0);
+                toCheckpoint(run, p);
+                continue;
+            }
+            if (run.phase == Phase.WAVE && run.wave < 0 && z < site.b1 - 5) nextWave(run);
+            if (run.phase == Phase.COUNTDOWN && run.countdown < 0 && z < site.r - 1) startCountdown(run);
+        }
+        var trial = run.trial;
+        if (trial == null) return;
+        trial.t++;
+        trial.tick();
+        if (trial.done && road) advance(run);
+    }
+
+    /** 기믹을 풀거나 잡몹을 다 잡았다: 다음 문이 열린다 */
+    private void advance(Run run) {
+        int i = run.stage();
+        if (run.trial != null) run.trial.stop();
+        run.trial = null;
+        gate(run, i, false);
+        for (var p : run.online()) p.playSound(p.getLocation(), Sound.BLOCK_END_PORTAL_SPAWN, 0.5f, 1.6f);
+        if (i == 0) {
+            run.phase = Phase.WAVE;
+            run.notice(Component.text("문이 열렸습니다. 북쪽으로 나아가세요", NamedTextColor.GREEN), 4);
+        } else if (i == 1) {
+            run.phase = Phase.TRIAL;
+            run.trial = DungeonTrials.second(this, run);
+            run.trial.start();
+            for (var p : run.online()) hint(run, p);
+        } else {
+            run.phase = Phase.COUNTDOWN;
+            run.notice(Component.text("보스의 방이 열렸습니다. 들어가면 싸움이 시작됩니다", NamedTextColor.GOLD), 5);
+        }
+    }
+
+    private void hint(Run run, Player p) {
+        plugin.hud().notice(p, Component.text(run.trial.goal(), NamedTextColor.WHITE), 8);
+        p.sendMessage(Component.text("[기믹] ", NamedTextColor.GOLD).append(Component.text(run.trial.goal(), NamedTextColor.WHITE)));
+    }
+
+    /** 정보창에 보일 지금 할 일. 던전 밖이면 null */
+    String objective(Player p) {
+        var run = byPlayer.get(p.getUniqueId());
+        if (run == null) return null;
+        return switch (run.phase) {
+            case EXPLORE, TRIAL -> run.trial == null ? "" : run.trial.status();
+            case WAVE -> run.wave < 0 ? "열린 문으로 들어가기" : "남은 적 " + run.mobs.size() + "  (" + (run.wave + 1) + "/" + run.def.waves().size() + ")";
+            case COUNTDOWN -> "보스의 방으로 들어가기";
+            case BOSS -> "보스와 싸우는 중";
+            case CLEAR -> "보상 상자 열기";
+        };
+    }
+
+    /** 첫 사람이 보스방에 들어왔다: 잠시 기다린 뒤 모두 불러들이고 문을 닫는다 */
     private void startCountdown(Run run) {
-        int[] left = {run.def.countdownSec()};
+        run.countdown = run.online().size() > 1 ? GATHER_SEC : 3;
         run.tasks.add(Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> {
-            if (left[0] <= 0) {
+            if (run.countdown == 0) {
                 t.cancel();
-                nextWave(run);
+                gate(run, 2, true);
+                for (var p : run.online()) {
+                    if (p.getZ() > run.site.r - 1 || !p.getWorld().getName().equals(WORLD)) p.teleportAsync(playerSpawn(run.def));
+                    passes.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(run.def.id(), System.currentTimeMillis() + PASS_MIN * 60_000L);
+                }
+                spawnBoss(run);
                 return;
             }
-            run.notice(plugin.config().message("dungeon-countdown", ph("name", run.def.name()), ph("sec", left[0])), 1.2);
+            run.notice(plugin.config().message("dungeon-countdown", ph("name", cfg().mobs().get(run.def.boss()).name()), ph("sec", run.countdown)), 1.2);
             for (var p : run.online()) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.2f);
-            left[0]--;
-        }, 20L, 20L));
+            run.countdown--;
+        }, 1L, 20L));
     }
+
+    // ── 길 위의 것들 ──
+
+    JhRpgPlugin plugin() { return plugin; }
+
+    DungeonSite site(DungeonDef def) { return sites.computeIfAbsent(def.id(), k -> DungeonSite.of(def)); }
+
+    Location at(Run run, double x, double y, double z) { return new Location(world(), run.def.arenaX() + x, FLOOR_Y + y, z); }
+
+    org.bukkit.block.Block block(Run run, int x, int y, int z) { return world().getBlockAt(run.def.arenaX() + x, FLOOR_Y + y, z); }
+
+    void trap(Player p, double share) { DungeonTrials.trap(p, share); }
+
+    private Location checkpoint(Run run) {
+        var at = at(run, 0.5, 1, run.site.checkpoint(run.stage()) + 0.5);
+        at.setYaw(180);
+        return at;
+    }
+
+    void toCheckpoint(Run run, Player p) { p.teleport(run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(run.def) : checkpoint(run)); }
+
+    /** 문을 막거나 연다 */
+    private void gate(Run run, int i, boolean shut) {
+        int z = run.site.gateZ(i);
+        var d = Canvas.data(shut ? run.site.gate : "air");
+        for (int x = -DungeonSite.GATE_HALF; x <= DungeonSite.GATE_HALF; x++) for (int y = 1; y <= DungeonSite.GATE_H; y++) {
+            var b = block(run, x, y, z);
+            if (!shut && !b.getType().isAir()) b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.5, 0.5), 6, 0.3, 0.3, 0.3, b.getBlockData());
+            var n = d;
+            if (shut && d instanceof org.bukkit.block.data.MultipleFacing m && m.getAllowedFaces().size() == 4) { // 창살은 옆으로 잇는다
+                m = (org.bukkit.block.data.MultipleFacing) m.clone();
+                m.setFace(org.bukkit.block.BlockFace.EAST, true);
+                m.setFace(org.bukkit.block.BlockFace.WEST, true);
+                n = m;
+            }
+            b.setBlockData(n, false);
+        }
+    }
+
+    /** 살아 있는 것이 설 수 있는 가까운 자리에 부하를 부른다 */
+    LivingEntity spawnNear(Run run, String mob, double x, double z) {
+        for (int i = 0; i < 12; i++) {
+            double a = i * 2.4, q = i * 0.5;
+            int bx = (int) Math.floor(x + Math.cos(a) * q), bz = (int) Math.floor(z + Math.sin(a) * q);
+            if (block(run, bx, 0, bz).isSolid() && block(run, bx, 1, bz).isPassable() && block(run, bx, 2, bz).isPassable() && !block(run, bx, 1, bz).isLiquid()) {
+                var at = at(run, bx + 0.5, 1, bz + 0.5);
+                at.getWorld().spawnParticle(Particle.POOF, at, 12, 0.3, 0.6, 0.3, 0.02);
+                return spawnMob(run, cfg().mobs().get(mob), at);
+            }
+        }
+        return null;
+    }
+
+    /** 부숴야 하는 기믹 물건: 움직이지 않고 보이지 않는 몸. 모습은 기믹이 따로 띄운다 */
+    LivingEntity spawnNode(Run run, String mob, Location at) {
+        var e = Mobs.spawn(cfg().mobs().get(mob), at, ent -> {
+            ent.getPersistentDataContainer().set(runKey, PersistentDataType.STRING, run.def.id());
+            ent.setAI(false);
+            ent.setSilent(true);
+            ent.setInvisible(true);
+        });
+        run.mobs.add(e.getUniqueId());
+        return e;
+    }
+
+    private void chestsBack(Run run) { for (var c : run.site.chests) block(run, c[0], c[1], c[2]).setBlockData(Canvas.data("chest[facing=" + (c[0] < 0 ? "east" : "west") + "]"), false); }
+
+    /** 숨은 상자: 사람마다 한 번씩 골드와 이 던전 몬스터의 잡템 */
+    private boolean loot(Run run, Player p, int x, int y, int z) {
+        for (int i = 0; i < run.site.chests.size(); i++) {
+            var c = run.site.chests.get(i);
+            if (c[0] != x || c[1] != y || c[2] != z) continue;
+            long now = System.currentTimeMillis();
+            looted.values().removeIf(until -> until < now);
+            if (looted.putIfAbsent(run.def.id() + ":" + i + ":" + p.getUniqueId(), now + CHEST_MIN * 60_000L) != null) {
+                p.sendMessage(Component.text("비어 있습니다. 숨은 상자는 " + CHEST_MIN + "분마다 다시 채워집니다.", NamedTextColor.GRAY));
+                return true;
+            }
+            var rnd = ThreadLocalRandom.current();
+            var drops = new ArrayList<DungeonConfig.Drop>();
+            for (var wave : run.def.waves()) for (var w : wave) for (var d : cfg().mobs().get(w.mob()).drops())
+                if (drops.stream().noneMatch(o -> o.id().equals(d.id()))) drops.add(new DungeonConfig.Drop("core", null, d.id(), 2 + rnd.nextInt(4), 1));
+            drops.add(new DungeonConfig.Drop("core", null, "refine_stone", 1, 0.25));
+            drops.add(new DungeonConfig.Drop("protect_scroll", null, null, 1, 0.3));
+            var got = Mobs.grant(plugin, p, new DungeonConfig.Rewards(60 + run.def.minLevel() * 20L, 0, drops));
+            p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, 1f, 0.9f);
+            at(run, 0, 0, 0).getWorld().spawnParticle(Particle.HAPPY_VILLAGER, at(run, x + 0.5, y + 1, z + 0.5), 15, 0.4, 0.3, 0.4);
+            p.sendMessage(Component.text("[숨은 상자] ", NamedTextColor.GOLD).append(Component.text(String.join(", ", got), NamedTextColor.WHITE)));
+            return true;
+        }
+        return false;
+    }
+
+    /** 던전 월드의 블록은 부수거나 쓸 수 없고, 누르면 기믹에 전해진다 */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onUse(org.bukkit.event.player.PlayerInteractEvent e) {
+        var b = e.getClickedBlock();
+        var p = e.getPlayer();
+        if (b == null || !b.getWorld().getName().equals(WORLD) || p.getGameMode() == GameMode.CREATIVE && !byPlayer.containsKey(p.getUniqueId())) return;
+        if (e.getAction() == org.bukkit.event.block.Action.PHYSICAL) { e.setCancelled(true); return; }
+        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
+        e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+        var run = byPlayer.get(p.getUniqueId());
+        if (run == null || e.getHand() != EquipmentSlot.HAND) return;
+        int x = b.getX() - run.def.arenaX(), y = b.getY() - FLOOR_Y, z = b.getZ();
+        if (loot(run, p, x, y, z) || run.trial != null && run.trial.click(p, x, y, z)) e.setCancelled(true);
+    }
+
+    private static boolean keeps(Player p, org.bukkit.block.Block b) { return b.getWorld().getName().equals(WORLD) && p.getGameMode() != GameMode.CREATIVE; }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBreak(org.bukkit.event.block.BlockBreakEvent e) { if (keeps(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(org.bukkit.event.block.BlockPlaceEvent e) { if (keeps(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBucket(org.bukkit.event.player.PlayerBucketEmptyEvent e) { if (keeps(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBucket(org.bukkit.event.player.PlayerBucketFillEvent e) { if (keeps(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+
+    /** 물과 용암은 그린 자리에 머물고, 불도 번지지 않는다 */
+    @EventHandler(ignoreCancelled = true)
+    public void onFlow(org.bukkit.event.block.BlockFromToEvent e) { if (e.getBlock().getWorld().getName().equals(WORLD)) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSpread(org.bukkit.event.block.BlockSpreadEvent e) { if (e.getBlock().getWorld().getName().equals(WORLD)) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFade(org.bukkit.event.block.BlockFadeEvent e) { if (e.getBlock().getWorld().getName().equals(WORLD)) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBurn(org.bukkit.event.block.BlockBurnEvent e) { if (e.getBlock().getWorld().getName().equals(WORLD)) e.setCancelled(true); }
 
     private void nextWave(Run run) {
         if (run.closed) return;
-        run.wave++;
+        if (++run.wave == 0) removeMobs(run); // 탐험 구역에 남은 부하는 치운다
         var waves = run.def.waves();
         if (run.wave >= waves.size()) {
-            spawnBoss(run);
+            advance(run);
             return;
         }
-        run.phase = Phase.WAVE;
         run.notice(plugin.config().message("dungeon-wave", ph("wave", run.wave + 1), ph("total", waves.size())), 3);
         for (var p : run.online()) p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.7f, 1.2f);
         var rnd = ThreadLocalRandom.current();
         for (var entry : waves.get(run.wave)) {
             var def = cfg().mobs().get(entry.mob());
-            for (int i = 0; i < entry.count(); i++) {
-                double a = rnd.nextDouble(Math.PI * 2);
-                double r = run.def.arenaRadius() * 0.6;
-                var at = arenaCenter(run.def).add(Math.cos(a) * r, 1, Math.sin(a) * r - 2);
-                spawnMob(run, def, at);
-            }
+            int count = (int) Math.round(entry.count() * (1 + 0.4 * (run.online().size() - 1))); // 사람이 많으면 더 나온다
+            for (int i = 0; i < count; i++) spawnNear(run, def.id(), rnd.nextDouble(-8, 8), run.site.b0 + 5 + rnd.nextDouble(16));
         }
     }
 
     private void spawnBoss(Run run) {
+        removeMobs(run);
         run.phase = Phase.BOSS;
         var def = cfg().mobs().get(run.def.boss());
         var at = arenaCenter(run.def).add(0.5, 1, -0.4 * run.def.arenaRadius());
@@ -353,6 +589,7 @@ public final class Dungeons implements Listener, TabExecutor {
     private void clear(Run run) {
         run.phase = Phase.CLEAR;
         removeMobs(run);
+        for (var id : run.known) passes.getOrDefault(id, new HashMap<>()).remove(run.def.id()); // 다음 판은 처음부터
         run.notice(plugin.config().message("dungeon-chest"), 8);
         for (var p : run.online()) p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         run.unclaimed.addAll(run.players);
@@ -408,7 +645,8 @@ public final class Dungeons implements Listener, TabExecutor {
             clear(run);
             return;
         }
-        if (run.phase == Phase.WAVE && run.mobs.isEmpty()) {
+        if (run.trial != null) run.trial.died(e.getEntity());
+        if (run.phase == Phase.WAVE && run.wave >= 0 && run.mobs.isEmpty()) {
             run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin, t -> nextWave(run), 40L));
         }
     }
@@ -435,10 +673,15 @@ public final class Dungeons implements Listener, TabExecutor {
         var p = e.getPlayer();
         var run = byPlayer.get(p.getUniqueId());
         if (run == null) return;
+        if (run.stage() < 3) { // 보스를 만나기 전에는 가까운 자리에서 다시 일어난다
+            e.setRespawnLocation(checkpoint(run));
+            return;
+        }
         var back = run.returns.get(p.getUniqueId());
         if (back != null) e.setRespawnLocation(back);
         leave(p, false);
         p.sendMessage(plugin.config().message("dungeon-fallen"));
+        if (run.boss != null) p.sendMessage(Component.text(PASS_MIN + "분 안에 다시 들어가면 보스 문 앞에서 시작합니다.", NamedTextColor.GRAY));
     }
 
     /** Profiles 가 프로필을 저장하고 비우기 전에 (안 연 상자의 보상이 저장되도록) */
@@ -464,7 +707,7 @@ public final class Dungeons implements Listener, TabExecutor {
     World world() {
         var w = Bukkit.getWorld(WORLD);
         if (w == null) {
-            w = new WorldCreator(WORLD).generator(new ChunkGenerator() {}).generateStructures(false).createWorld();
+            w = new WorldCreator(WORLD).generator(new Builder()).biomeProvider(new Mood()).generateStructures(false).createWorld();
             w.setGameRule(GameRules.KEEP_INVENTORY, true);
             w.setGameRule(GameRules.SPAWN_MOBS, false);
             w.setGameRule(GameRules.ADVANCE_TIME, false);
@@ -478,12 +721,7 @@ public final class Dungeons implements Listener, TabExecutor {
         return w;
     }
 
-    Location arenaCenter(DungeonDef def) {
-        var w = world();
-        var center = new Location(w, def.arenaX(), FLOOR_Y, 0);
-        if (center.getBlock().getType() != MARKER) buildArena(center, def);
-        return center.clone();
-    }
+    Location arenaCenter(DungeonDef def) { return new Location(world(), def.arenaX(), FLOOR_Y, 0); }
 
     private Location playerSpawn(DungeonDef def) {
         var at = arenaCenter(def).add(0.5, 1, 0.72 * def.arenaRadius());
@@ -491,72 +729,65 @@ public final class Dungeons implements Listener, TabExecutor {
         return at;
     }
 
-    /** 경기장 재료. floor 는 두 가지를 번갈아 깐다 */
-    private record Palette(Material rim, Material ring, Material inner, Material floorA, Material floorB, Material wall, Material cap,
-                           Material pillar, Material slab, Material light) {
-        static final Palette DARK = new Palette(Material.POLISHED_BLACKSTONE_BRICKS, Material.CHISELED_DEEPSLATE, Material.POLISHED_BLACKSTONE,
-                Material.DEEPSLATE_TILES, Material.POLISHED_DEEPSLATE, Material.DEEPSLATE_BRICKS, Material.POLISHED_BLACKSTONE_BRICK_WALL,
-                Material.POLISHED_BLACKSTONE, Material.POLISHED_BLACKSTONE_SLAB, Material.SHROOMLIGHT);
-        static final Palette MOSS = new Palette(Material.MOSSY_STONE_BRICKS, Material.CHISELED_STONE_BRICKS, Material.MOSSY_STONE_BRICKS,
-                Material.MOSS_BLOCK, Material.MOSSY_COBBLESTONE, Material.MOSSY_COBBLESTONE, Material.MOSSY_COBBLESTONE_WALL,
-                Material.MOSSY_STONE_BRICKS, Material.MOSSY_STONE_BRICK_SLAB, Material.VERDANT_FROGLIGHT);
-        static final Palette MOON = new Palette(Material.STRIPPED_CHERRY_WOOD, Material.CHISELED_QUARTZ_BLOCK, Material.PURPUR_BLOCK,
-                Material.CALCITE, Material.SMOOTH_QUARTZ, Material.PURPUR_BLOCK, Material.DIORITE_WALL,
-                Material.CHERRY_LOG, Material.CHERRY_SLAB, Material.PEARLESCENT_FROGLIGHT);
-        static final Palette TIDE = new Palette(Material.DARK_PRISMARINE, Material.PRISMARINE_BRICKS, Material.DARK_PRISMARINE,
-                Material.SMOOTH_SANDSTONE, Material.SANDSTONE, Material.PRISMARINE_BRICKS, Material.PRISMARINE_WALL,
-                Material.STRIPPED_DARK_OAK_LOG, Material.DARK_OAK_SLAB, Material.SEA_LANTERN);
-        static final Palette SUN = new Palette(Material.CUT_RED_SANDSTONE, Material.GOLD_BLOCK, Material.CHISELED_RED_SANDSTONE,
-                Material.SMOOTH_RED_SANDSTONE, Material.ORANGE_TERRACOTTA, Material.RED_SANDSTONE, Material.RED_SANDSTONE_WALL,
-                Material.CHISELED_RED_SANDSTONE, Material.CUT_RED_SANDSTONE_SLAB, Material.OCHRE_FROGLIGHT);
-        static final Palette DRAGON = new Palette(Material.POLISHED_BLACKSTONE_BRICKS, Material.GILDED_BLACKSTONE, Material.CRYING_OBSIDIAN,
-                Material.SMOOTH_BASALT, Material.BLACKSTONE, Material.NETHER_BRICKS, Material.NETHER_BRICK_WALL,
-                Material.OBSIDIAN, Material.NETHER_BRICK_SLAB, Material.SHROOMLIGHT);
+    /** 던전 안에서 보이는 하늘의 시각 */
+    private static long hour(DungeonDef def) {
+        return switch (def.theme()) {
+            case SUN -> 6000;
+            case MOSS -> 23200;
+            case TIDE -> 12700;
+            default -> 18000;
+        };
     }
 
-    /** 원형 경기장: 바닥 문양 + 둘레 벽 + 빛 기둥 8개 */
-    private void buildArena(Location c, DungeonDef def) {
-        final int RADIUS = def.arenaRadius(), RING = RADIUS / 2;
-        var m = switch (def.theme()) {
-            case MOSS -> Palette.MOSS;
-            case MOON -> Palette.MOON;
-            case TIDE -> Palette.TIDE;
-            case SUN -> Palette.SUN;
-            case DRAGON -> Palette.DRAGON;
-            default -> Palette.DARK;
-        };
-        var w = c.getWorld();
-        int cx = c.getBlockX(), cz = c.getBlockZ();
-        for (int x = -RADIUS - 2; x <= RADIUS + 2; x++) {
-            for (int z = -RADIUS - 2; z <= RADIUS + 2; z++) {
-                double d = Math.sqrt(x * x + z * z);
-                if (d > RADIUS + 1.5) continue;
-                Material floor;
-                if (d > RADIUS - 0.5) floor = m.rim();
-                else if (Math.abs(d - RING) < 0.5) floor = m.ring();
-                else if (Math.abs(d - 3) < 0.5) floor = m.inner();
-                else floor = ((int) d) % 2 == 0 ? m.floorA() : m.floorB();
-                w.getBlockAt(cx + x, FLOOR_Y, cz + z).setType(floor, false);
-                w.getBlockAt(cx + x, FLOOR_Y - 1, cz + z).setType(m.wall(), false);
-                if (d > RADIUS + 0.5) {
-                    for (int y = 1; y <= 5; y++) w.getBlockAt(cx + x, FLOOR_Y + y, cz + z).setType(m.wall(), false);
-                    w.getBlockAt(cx + x, FLOOR_Y + 6, cz + z).setType(m.cap(), false);
-                }
+    private interface Chunks { void at(int x, int z); }
+
+    private void chunks(DungeonDef def, Chunks out) {
+        var site = site(def);
+        for (int x = def.arenaX() - 37 >> 4; x <= def.arenaX() + 37 >> 4; x++) for (int z = -def.arenaRadius() - 8 >> 4; z <= site.a1 + 7 >> 4; z++) out.at(x, z);
+    }
+
+    /** 서버를 켤 때: 아직 안 지은 던전을 미리 지어 둔다. 이미 있으면 읽기만 한다 */
+    void start() {
+        var w = world();
+        for (var def : cfg().dungeons().values()) chunks(def, (x, z) -> w.getChunkAtAsync(x, z));
+    }
+
+    /** 이 x 근처의 던전. 던전은 x 축을 따라 200칸 넘게 떨어져 있다 */
+    private DungeonDef near(int x) {
+        for (var d : cfg().dungeons().values()) if (Math.abs(x - d.arenaX()) < 60) return d;
+        return null;
+    }
+
+    private final class Builder extends ChunkGenerator {
+        private final Map<String, Canvas> drawings = new java.util.concurrent.ConcurrentHashMap<>();
+        private final Map<String, java.util.concurrent.atomic.AtomicInteger> left = new java.util.concurrent.ConcurrentHashMap<>();
+
+        @Override
+        public void generateSurface(org.bukkit.generator.WorldInfo info, Random random, int cx, int cz, ChunkData data) {
+            var def = near(cx * 16 + 8);
+            if (def == null || cz < -4 || cz * 16 > site(def).a1 + 8) return;
+            var art = drawings.computeIfAbsent(def.id(), k -> DungeonSite.of(def).draw());
+            // 그림의 원점은 보스방 가운데라서, 청크 경계와 어긋난 만큼 옮겨 읽는다
+            for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = DungeonSite.DEPTH - 2; y <= 40; y++) {
+                var b = art.get(cx * 16 + x - def.arenaX(), y, cz * 16 + z);
+                if (b != null && !b.getMaterial().isAir()) data.setBlock(x, FLOOR_Y + y, z, b);
             }
+            if (left.computeIfAbsent(def.id(), k -> { var n = new java.util.concurrent.atomic.AtomicInteger(); chunks(def, (x, z) -> n.incrementAndGet()); return n; }).decrementAndGet() == 0) drawings.remove(def.id());
         }
-        // 바닥 빛 (가운데 원 위, 8방향)
-        for (int i = 0; i < 8; i++) {
-            double a = Math.PI / 4 * i;
-            w.getBlockAt(cx + (int) Math.round(Math.cos(a) * RING), FLOOR_Y, cz + (int) Math.round(Math.sin(a) * RING)).setType(m.light(), false);
+    }
+
+    /** 던전마다 다른 공기: 안개 색과 떠다니는 재·꽃잎 */
+    private final class Mood extends org.bukkit.generator.BiomeProvider {
+        private static final List<org.bukkit.block.Biome> ALL = List.of(org.bukkit.block.Biome.THE_VOID, org.bukkit.block.Biome.BASALT_DELTAS, org.bukkit.block.Biome.FROZEN_PEAKS, org.bukkit.block.Biome.CRIMSON_FOREST,
+                org.bukkit.block.Biome.LUSH_CAVES, org.bukkit.block.Biome.CHERRY_GROVE, org.bukkit.block.Biome.WARM_OCEAN, org.bukkit.block.Biome.DESERT, org.bukkit.block.Biome.NETHER_WASTES);
+
+        @Override
+        public org.bukkit.block.Biome getBiome(org.bukkit.generator.WorldInfo info, int x, int y, int z) {
+            var def = near(x);
+            return ALL.get(def == null ? 0 : def.theme().ordinal() + 1);
         }
-        // 빛 기둥
-        for (int i = 0; i < 8; i++) {
-            double a = Math.PI / 4 * i + Math.PI / 8;
-            int px = cx + (int) Math.round(Math.cos(a) * (RADIUS - 3)), pz = cz + (int) Math.round(Math.sin(a) * (RADIUS - 3));
-            for (int y = 1; y <= 5; y++) w.getBlockAt(px, FLOOR_Y + y, pz).setType(m.pillar(), false);
-            w.getBlockAt(px, FLOOR_Y + 6, pz).setType(m.light(), false);
-            w.getBlockAt(px, FLOOR_Y + 7, pz).setType(m.slab(), false);
-        }
-        w.getBlockAt(cx, FLOOR_Y, cz).setType(MARKER, false);
+
+        @Override
+        public List<org.bukkit.block.Biome> getBiomes(org.bukkit.generator.WorldInfo info) { return ALL; }
     }
 }

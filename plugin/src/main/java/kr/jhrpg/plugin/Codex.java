@@ -75,7 +75,7 @@ public final class Codex implements Listener, CommandExecutor {
     private int completed(Player p) {
         var counts = counts(p);
         int n = 0;
-        for (var mob : cfg().mobs().values()) if (counts.getOrDefault(mob.id(), 0) >= need(mob)) n++;
+        for (var mob : listed()) if (counts.getOrDefault(mob.id(), 0) >= need(mob)) n++;
         return n;
     }
 
@@ -126,13 +126,13 @@ public final class Codex implements Listener, CommandExecutor {
         int done = completed(p);
         var body = new ArrayList<DialogBody>();
         var head = new ArrayList<Component>();
-        head.add(Weapons.line("도감 완성 " + done + " / " + cfg().mobs().size(), NamedTextColor.GOLD));
+        head.add(Weapons.line("도감 완성 " + done + " / " + listed().size(), NamedTextColor.GOLD));
         head.add(Weapons.line(String.format("항목 하나 완성마다 최대 체력 +%.0f, 공격력 +%.1f%%", rules.hp(), rules.attack() * 100), NamedTextColor.GRAY));
         head.add(Weapons.line("일반 몬스터 " + rules.kills() + "마리, 보스 " + rules.bossKills() + "번 처치로 완성", NamedTextColor.GRAY));
         head.addAll(Gear.statLines(bonus(p)));
         body.add(Ui.text(head));
         var buttons = new ArrayList<ActionButton>();
-        for (var mob : cfg().mobs().values()) {
+        for (var mob : listed()) {
             int n = counts.getOrDefault(mob.id(), 0), need = need(mob);
             var tip = new ArrayList<Component>();
             Component label;
@@ -171,4 +171,7 @@ public final class Codex implements Listener, CommandExecutor {
         }
         return names.isEmpty() ? "알 수 없음" : String.join(", ", names);
     }
+
+    /** 던전 기믹의 물건(움직이지 않는 것)은 도감에 넣지 않는다 */
+    private java.util.List<DungeonConfig.MobDef> listed() { return cfg().mobs().values().stream().filter(m -> m.speed() > 0).toList(); }
 }

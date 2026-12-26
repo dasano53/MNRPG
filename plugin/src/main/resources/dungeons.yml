@@ -1,11 +1,12 @@
 # 정현공책RPG 던전·사냥터 설정. 서버에서 /rpg reload 로 다시 읽는다.
 #
-# 진행: /던전 입장 <id>  →  카운트다운  →  웨이브를 모두 처치  →  보스  →  보상 후 귀환
+# 진행: 입구 → 탐험 구역에서 기믹을 푼다 → 잡몹(waves)을 모두 처치 → 시련의 길을 건넌다 → 보스 → 보상 후 귀환
+#       길과 기믹은 theme 마다 정해져 있다 (DungeonSite, DungeonTrials). 함정에 빠지거나 쓰러지면 가까운 자리에서 다시 시작한다.
 #       보스를 잡으면 던전 테마(theme: ash | frost | ember | moss | moon | tide | sun | dragon)에 맞는 상자가 내려오고, 저마다 우클릭해서 자기 보상을 받는다.
 # raid: true 인 던전은 토벌: 파티가 아니어도 누구나 합류하고, 사람이 많을수록 보스가 튼튼해진다.
 # 보스 체력은 권장 레벨 장비로 처음 잡을 때 걸리는 시간에 맞췄다 (분, 보스만): 잿빛 회랑 3, 서리 묘소 5, 잿불 왕좌 7, 거상 11,
 #       달그림자 사당 10, 난파선 15, 해무덤 22, 화산룡 11. hp-per-player 0.9 라서 여럿이 싸워도 비슷하게 걸린다.
-# 던전 월드(jh_dungeon)는 처음 쓸 때 자동으로 만들고 경기장도 자동으로 짓는다.
+# 던전 월드(jh_depths)는 서버를 처음 켤 때 자동으로 지어진다. 숨은 상자가 던전마다 둘 있다.
 
 dungeons:
   ash_hall:
@@ -14,7 +15,6 @@ dungeons:
     # 경기장 자리 (던전 월드 안의 X 좌표). 던전마다 다르게, 200 이상 떨어뜨린다.
     arena-x: 0
     theme: ash   # 보상 상자 모양
-    countdown: 5
     # 웨이브마다 [몬스터 id, 마리 수] 목록. 다 잡으면 다음 웨이브.
     waves:
       - [[ash_wraith, 3]]
@@ -47,7 +47,6 @@ dungeons:
     min-level: 10
     arena-x: 300
     theme: frost   # 보상 상자 모양
-    countdown: 5
     waves:
       - [[frost_ghoul, 4]]
       - [[frost_ghoul, 3], [rime_archer, 3]]
@@ -79,7 +78,6 @@ dungeons:
     min-level: 15
     arena-x: 600
     theme: ember   # 보상 상자 모양
-    countdown: 5
     waves:
       - [[cinder_soldier, 5]]
       - [[cinder_soldier, 3], [cinder_knight, 2]]
@@ -111,7 +109,6 @@ dungeons:
     arena-x: 1400
     arena-radius: 20
     theme: moon   # 보상 상자 모양
-    countdown: 5
     waves:
       - [[moon_rabbit, 5]]
       - [[moon_rabbit, 3], [dokkaebi, 2]]
@@ -140,7 +137,7 @@ dungeons:
         - {item: gear, id: lord_earring, chance: 0.1}
         - {item: gear, id: heart_pendant, chance: 0.08}
 
-  # 토벌: 여럿이 함께 잡는 거대 보스. 웨이브 없이 바로 보스가 나온다
+  # 토벌: 여럿이 함께 잡는 거대 보스
   colossus_garden:
     name: 잠든 거상의 뜰
     raid: true
@@ -148,8 +145,9 @@ dungeons:
     arena-x: 1000
     arena-radius: 24
     theme: moss
-    countdown: 30   # 다른 사람이 합류할 시간
-    waves: []
+    waves:
+      - [[moss_guard, 4]]
+      - [[moss_guard, 3], [spore_cap, 3]]
     boss: moss_colossus
     rewards:
       gold: 2500
@@ -177,8 +175,10 @@ dungeons:
     arena-x: 1800
     arena-radius: 26
     theme: tide
-    countdown: 30
-    waves: []
+    waves:
+      - [[drowned_sailor, 5]]
+      - [[drowned_sailor, 3], [lamp_jelly, 3]]
+      - [[crab_captain, 3], [lamp_jelly, 2]]
     boss: wreck_hermit
     rewards:
       gold: 7000
@@ -207,7 +207,6 @@ dungeons:
     arena-x: 2200
     arena-radius: 24
     theme: sun
-    countdown: 5
     waves:
       - [[scale_spear, 4]]
       - [[scale_spear, 2], [sun_scorpion, 3]]
@@ -238,8 +237,10 @@ dungeons:
     arena-x: 2600
     arena-radius: 28
     theme: dragon
-    countdown: 30
-    waves: []
+    waves:
+      - [[lava_drake, 5]]
+      - [[lava_drake, 3], [obsidian_giant, 3]]
+      - [[dragon_priest, 3], [obsidian_giant, 2]]
     boss: volcano_dragon
     rewards:
       gold: 18000
@@ -537,6 +538,7 @@ mobs:
     name: 잿빛 망령
     type: HUSK
     hp: 24
+    drops: [{item: core, id: ash_cloth, chance: 0.45}]
     damage: 2
     speed: 0.25
     model: jhmob_wraith
@@ -545,6 +547,7 @@ mobs:
     name: 잿불 궁수
     type: SKELETON
     hp: 18
+    drops: [{item: core, id: burnt_string, chance: 0.45}]
     damage: 2
     speed: 0.25
     model: jhmob_emberbow
@@ -571,6 +574,7 @@ mobs:
     name: 얼어붙은 시체
     type: ZOMBIE
     hp: 80
+    drops: [{item: core, id: frost_nail, chance: 0.42}]
     damage: 5
     speed: 0.24
     model: jhmob_ghoul
@@ -579,6 +583,7 @@ mobs:
     name: 서리 궁수
     type: STRAY
     hp: 60
+    drops: [{item: core, id: rime_feather, chance: 0.42}]
     damage: 5
     speed: 0.25
     model: jhmob_rimebow
@@ -586,6 +591,7 @@ mobs:
     name: 묘소 기사
     type: WITHER_SKELETON
     hp: 160
+    drops: [{item: core, id: crypt_key, chance: 0.42}]
     damage: 7
     speed: 0.24
     model: jhmob_crypt
@@ -615,6 +621,7 @@ mobs:
     name: 재투성이 병사
     type: HUSK
     hp: 60
+    drops: [{item: core, id: cinder_helm, chance: 0.42}]
     damage: 6
     speed: 0.25
     model: jhmob_cinder_soldier
@@ -623,6 +630,7 @@ mobs:
     name: 잿불 기사
     type: WITHER_SKELETON
     hp: 110
+    drops: [{item: core, id: live_coal, chance: 0.42}]
     damage: 8
     speed: 0.25
     model: jhmob_cinder_knight
@@ -673,6 +681,7 @@ mobs:
     name: 이끼 석상병
     type: HUSK
     hp: 120
+    drops: [{item: core, id: moss_shard, chance: 0.42}]
     damage: 8
     speed: 0.22
     model: jhmob_moss_guard
@@ -681,6 +690,7 @@ mobs:
     name: 갓버섯 정령
     type: HUSK
     hp: 90
+    drops: [{item: core, id: spore_piece, chance: 0.42}]
     damage: 7
     speed: 0.27
     model: jhmob_spore
@@ -691,6 +701,7 @@ mobs:
     name: 떡메 달토끼
     type: HUSK
     hp: 170
+    drops: [{item: core, id: rice_cake, chance: 0.4}]
     damage: 9
     speed: 0.29
     model: jhmob_moon_rabbit
@@ -699,6 +710,7 @@ mobs:
     name: 꽃도깨비
     type: WITHER_SKELETON
     hp: 270
+    drops: [{item: core, id: broken_club, chance: 0.4}]
     damage: 12
     speed: 0.25
     model: jhmob_dokkaebi
@@ -707,6 +719,7 @@ mobs:
     name: 석등 정령
     type: HUSK
     hp: 330
+    drops: [{item: core, id: lantern_wick, chance: 0.4}]
     damage: 13
     speed: 0.21
     scale: 1.1
@@ -738,6 +751,7 @@ mobs:
     name: 따개비 선원
     type: HUSK
     hp: 400
+    drops: [{item: core, id: barnacle, chance: 0.4}]
     damage: 15
     speed: 0.25
     model: jhmob_sailor
@@ -746,6 +760,7 @@ mobs:
     name: 등불 해파리
     type: HUSK
     hp: 460
+    drops: [{item: core, id: glow_tentacle, chance: 0.4}]
     damage: 16
     speed: 0.23
     model: jhmob_jelly
@@ -754,6 +769,7 @@ mobs:
     name: 집게 장수
     type: WITHER_SKELETON
     hp: 620
+    drops: [{item: core, id: crab_claw, chance: 0.4}]
     damage: 19
     speed: 0.24
     scale: 1.1
@@ -785,6 +801,7 @@ mobs:
     name: 붉은비늘 창병
     type: HUSK
     hp: 760
+    drops: [{item: core, id: red_scale, chance: 0.38}]
     damage: 22
     speed: 0.27
     model: jhmob_scale
@@ -793,6 +810,7 @@ mobs:
     name: 해그늘 전갈
     type: SPIDER
     hp: 840
+    drops: [{item: core, id: sting, chance: 0.38}]
     damage: 24
     speed: 0.28
     model: jhmob_scorpion
@@ -801,6 +819,7 @@ mobs:
     name: 황금가면 근위병
     type: WITHER_SKELETON
     hp: 1000
+    drops: [{item: core, id: gold_mask, chance: 0.38}]
     damage: 27
     speed: 0.24
     model: jhmob_mask
@@ -832,6 +851,7 @@ mobs:
     name: 용암날개 새끼용
     type: HUSK
     hp: 1010
+    drops: [{item: core, id: drake_scale, chance: 0.36}]
     damage: 29
     speed: 0.29
     model: jhmob_drake
@@ -840,6 +860,7 @@ mobs:
     name: 흑요 거인
     type: HUSK
     hp: 1024            # 일반 몬스터의 체력 상한
+    drops: [{item: core, id: obsidian_chip, chance: 0.36}]
     damage: 34
     speed: 0.22
     model: jhmob_obsidian
@@ -848,6 +869,7 @@ mobs:
     name: 용의 사제
     type: WITHER_SKELETON
     hp: 1020
+    drops: [{item: core, id: prayer_beads, chance: 0.36}]
     damage: 32
     speed: 0.25
     model: jhmob_priest
@@ -880,6 +902,7 @@ mobs:
     name: 가시덤불 거미
     type: SPIDER
     hp: 14
+    drops: [{item: core, id: thorn_leg, chance: 0.45}]
     damage: 2
     speed: 0.28
     model: jhmob_thorn
@@ -888,6 +911,7 @@ mobs:
     name: 떠도는 망자
     type: ZOMBIE
     hp: 18
+    drops: [{item: core, id: shroud, chance: 0.45}]
     damage: 2
     speed: 0.23
     model: jhmob_corpse
@@ -896,6 +920,7 @@ mobs:
     name: 고원 해골 궁수
     type: SKELETON
     hp: 30
+    drops: [{item: core, id: bone_arrow, chance: 0.45}]
     damage: 3
     speed: 0.25
     model: jhmob_bonebow
@@ -903,7 +928,12 @@ mobs:
     name: 메마른 망령
     type: HUSK
     hp: 40
+    drops: [{item: core, id: dry_wrap, chance: 0.45}]
     damage: 4
     speed: 0.25
     model: jhmob_withered
     slash: "#ffd27a"
+
+  # 던전 기믹에서 부수는 것 (움직이지 않는다)
+  root_heart: {name: 뿌리 심장, type: HUSK, hp: 320, damage: 0, speed: 0}
+  chain_crystal: {name: 봉인 수정, type: HUSK, hp: 900, damage: 0, speed: 0}

@@ -13,7 +13,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public record CodexRules(int kills, int bossKills, double hp, double attack) {}
 
     public record MobDef(String id, String name, EntityType type, double hp, double damage, double speed,
-                         double scale, String model, int slashColor, BossDef boss) {}
+                         double scale, String model, int slashColor, BossDef boss, List<Drop> drops) {}
 
     public record BossDef(double intervalSec, double slamRadius, double slamWindup, double slamDamage,
                           double chargeDistance, double chargeWindup, double chargeDamage,
@@ -75,7 +75,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public record Rewards(long gold, long exp, List<Drop> drops) {}
 
     /** raid: 파티가 아니어도 누구나 합류하는 토벌 */
-    public record DungeonDef(String id, String name, boolean raid, int minLevel, int arenaX, int arenaRadius, Theme theme, int countdownSec,
+    public record DungeonDef(String id, String name, boolean raid, int minLevel, int arenaX, int arenaRadius, Theme theme,
                              List<List<WaveEntry>> waves, String boss, Rewards rewards) {}
 
     public record FieldSpawn(String mob, int weight) {}
@@ -123,7 +123,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
             if (boss == null && m.getDouble("hp", 20) > Mobs.MAX_HP) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한. 보스만 넘길 수 있음)");
             mobs.put(id, new MobDef(id, m.getString("name", id), type, positive(m, "hp", 20, where),
                     m.getDouble("damage", 2), m.getDouble("speed", 0.25), m.getDouble("scale", 1),
-                    m.getString("model"), color(m.getString("slash", "#dfe6ee"), where + ".slash"), boss));
+                    m.getString("model"), color(m.getString("slash", "#dfe6ee"), where + ".slash"), boss, drops(m.getMapList("drops"), where + ".drops", gears)));
         }
         for (var mob : mobs.values()) {
             if (mob.boss() != null && mob.boss().summonMob() != null && !mobs.containsKey(mob.boss().summonMob()))
@@ -146,6 +146,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                 }
                 waves.add(List.copyOf(entries));
             }
+            if (waves.isEmpty()) throw new IllegalArgumentException(where + ".waves 가 비어 있음 (보스 앞 싸움터에 나올 몬스터)");
             var boss = d.getString("boss");
             if (boss == null || !mobs.containsKey(boss)) throw new IllegalArgumentException(where + ".boss 없는 몬스터: " + boss);
             if (mobs.get(boss).boss() == null) throw new IllegalArgumentException(where + ".boss 몬스터에 boss: 설정이 없음");
@@ -161,7 +162,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
             var drops = drops(d.getMapList("rewards.drops"), where + ".rewards.drops", gears);
             dungeons.put(id, new DungeonDef(id, d.getString("name", id), d.getBoolean("raid"), d.getInt("min-level", 1), d.getInt("arena-x", 0), radius, theme,
-                    d.getInt("countdown", 5), List.copyOf(waves), boss,
+                    List.copyOf(waves), boss,
                     new Rewards(d.getLong("rewards.gold"), d.getLong("rewards.exp"), drops)));
         }
 

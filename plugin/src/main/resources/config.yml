@@ -204,7 +204,7 @@ messages:
   dungeon-phase2: "<gold><bold><boss></bold></gold><red>의 갑옷이 깨지고 불씨가 드러났습니다!</red>"
   dungeon-chest: "<gold><bold>던전 클리어!</bold></gold> <white>가운데 보상 상자를 우클릭하세요"
   dungeon-return: "<gray>잠시 후 돌아갑니다"
-  raid-open: "<gold>[토벌]</gold> <white><player></white><gray> 님이 <yellow><name></yellow> 토벌을 시작합니다. <sec>초 뒤 시작 <green><u>[눌러서 합류]</u></green>"
+  raid-open: "<gold>[토벌]</gold> <white><player></white><gray> 님이 <yellow><name></yellow> 토벌을 시작합니다. <green><u>[눌러서 합류]</u></green>"
   raid-late: "<red>보스가 거의 쓰러져 이제는 합류할 수 없습니다."
   dungeon-reward: "<gold>보상</gold> <white><list>"
   dungeon-left: "<gray>던전에서 나왔습니다."

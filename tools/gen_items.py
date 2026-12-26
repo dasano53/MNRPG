@@ -38,6 +38,32 @@ CORES = {
     "herb_dew": {"W": (255, 214, 90), "G": (240, 246, 255), "g": (170, 196, 226), "Y": (110, 180, 110), "O": (54, 112, 74), "K": (26, 34, 48)},
     "herb_star": {"W": (255, 236, 160), "G": (202, 150, 255), "g": (124, 82, 206), "Y": (104, 170, 110), "O": (50, 104, 74), "K": (30, 20, 48)},
     "lord": {"W": (255, 206, 104), "G": (255, 232, 140), "g": (255, 120, 30), "K": (20, 10, 16)},
+    # 잡템 (gear.yml 의 materials 가운데 price 가 있는 것)
+    "thorn_leg": {"W": (202, 212, 173), "G": (138, 160, 74), "g": (85, 99, 45), "O": (55, 64, 29), "K": (26, 29, 18)},
+    "shroud": {"W": (219, 214, 203), "G": (176, 166, 140), "g": (109, 102, 86), "O": (70, 66, 56), "K": (31, 29, 26)},
+    "bone_arrow": {"W": (244, 241, 230), "G": (232, 224, 200), "g": (143, 138, 124), "O": (92, 89, 80), "K": (37, 36, 34)},
+    "dry_wrap": {"W": (232, 221, 202), "G": (205, 181, 138), "g": (127, 112, 85), "O": (82, 72, 55), "K": (34, 31, 26)},
+    "ash_cloth": {"W": (214, 210, 217), "G": (164, 156, 172), "g": (101, 96, 106), "O": (65, 62, 68), "K": (29, 28, 30)},
+    "burnt_string": {"W": (237, 201, 173), "G": (216, 137, 74), "g": (133, 84, 45), "O": (86, 54, 29), "K": (35, 26, 18)},
+    "frost_nail": {"W": (209, 239, 250), "G": (154, 220, 244), "g": (95, 136, 151), "O": (61, 88, 97), "K": (28, 36, 39)},
+    "rime_feather": {"W": (235, 247, 255), "G": (212, 238, 255), "g": (131, 147, 158), "O": (84, 95, 102), "K": (35, 38, 40)},
+    "crypt_key": {"W": (219, 195, 173), "G": (176, 122, 74), "g": (109, 75, 45), "O": (70, 48, 29), "K": (31, 24, 18)},
+    "cinder_helm": {"W": (207, 201, 203), "G": (150, 136, 140), "g": (93, 84, 86), "O": (60, 54, 56), "K": (28, 26, 26)},
+    "live_coal": {"W": (255, 195, 166), "G": (255, 122, 58), "g": (158, 75, 35), "O": (102, 48, 23), "K": (40, 24, 16)},
+    "moss_shard": {"W": (203, 219, 183), "G": (140, 176, 96), "g": (86, 109, 59), "O": (56, 70, 38), "K": (26, 31, 21)},
+    "spore_piece": {"W": (233, 195, 233), "G": (208, 122, 208), "g": (128, 75, 128), "O": (83, 48, 83), "K": (34, 24, 34)},
+    "rice_cake": {"W": (255, 248, 250), "G": (255, 240, 244), "g": (158, 148, 151), "O": (102, 96, 97), "K": (40, 38, 39)},
+    "broken_club": {"W": (237, 202, 180), "G": (216, 138, 90), "g": (133, 85, 55), "O": (86, 55, 36), "K": (35, 26, 20)},
+    "lantern_wick": {"W": (255, 237, 202), "G": (255, 217, 138), "g": (158, 134, 85), "O": (102, 86, 55), "K": (40, 36, 26)},
+    "barnacle": {"W": (221, 228, 223), "G": (180, 196, 184), "g": (111, 121, 114), "O": (72, 78, 73), "K": (31, 33, 32)},
+    "glow_tentacle": {"W": (195, 248, 242), "G": (122, 240, 228), "g": (75, 148, 141), "O": (48, 96, 91), "K": (24, 38, 37)},
+    "crab_claw": {"W": (248, 192, 173), "G": (240, 116, 74), "g": (148, 71, 45), "O": (96, 46, 29), "K": (38, 23, 18)},
+    "red_scale": {"W": (241, 173, 166), "G": (224, 74, 58), "g": (138, 45, 35), "O": (89, 29, 23), "K": (36, 18, 16)},
+    "sting": {"W": (230, 205, 248), "G": (200, 144, 240), "g": (124, 89, 148), "O": (80, 57, 96), "K": (34, 27, 38)},
+    "gold_mask": {"W": (255, 232, 173), "G": (255, 206, 74), "g": (158, 127, 45), "O": (102, 82, 29), "K": (40, 34, 18)},
+    "drake_scale": {"W": (255, 202, 166), "G": (255, 138, 58), "g": (158, 85, 35), "O": (102, 55, 23), "K": (40, 26, 16)},
+    "obsidian_chip": {"W": (209, 194, 237), "G": (154, 120, 216), "g": (95, 74, 133), "O": (61, 48, 86), "K": (28, 24, 35)},
+    "prayer_beads": {"W": (237, 172, 180), "G": (216, 72, 90), "g": (133, 44, 55), "O": (86, 28, 36), "K": (35, 18, 20)},
 }
 
 
@@ -133,6 +159,31 @@ SHAPES = {
     "dragon_heart": ("..Y....Y..", ".YOY..YOY.", ".YGGYYGGO.", "YGWWGGGGgO", "YGWGGGYGgO", "YYGGYYGggO", "OYGGGGgYOO", ".OYGYggOO.", "..OGGgOO..", "...OggO...", "....OO...."),
     "ember_heart": (".YY...YYO.", "YGGY.YGgOO", "YGWGYGGGgO", "GWWGGGGYgg", "GWGGYGGgYg", "YGGYGGgggO", ".YGGGgYgO.", "..YGGggO..", "...YGgO...", "....gO...."),
     "stone_heart": ("...YYYY...", ".YYYYYYYO.", "YYGYYYYGOO", "YYYGWWgYOO", "YYGWWGGgOO", "YOGWGGGgOO", "YYYGGggOOO", "YYgYggYgOO", ".YYYOYOOO.", "...OOOO..."),
+    "thorn_leg": ("........WG", "......WGg.", ".....WGgg.", "....WGg.g.", "...WGg....", ".g.WGg....", "..gWG.....", "..WGg.....", ".WGg.g....", ".Gg..g....", "Gg........", "g........."),
+    "shroud": (".WWGGG.WG.", "WWGGGGGGGg", "WGGGgGGGgg", ".GGgGGGGg.", ".WGGGGgGgg", "WGGGGGGGg.", "GGgGGOGGgg", ".GGGGGGgg.", ".Gg.GGg.g.", "..g..g...."),
+    "bone_arrow": (".......WWW", ".......GWW", "......GWgW", ".....WG...", "....WG....", "...WG.....", "g.WG......", "gWGg......", ".gGgg.....", "ggg......."),
+    "dry_wrap": ("..WWWWG...", ".WGGGGGg..", "WGgOOgGGg.", "WGOKKOGGg.", "WGOKKOGGg.", "WGgOOgGGg.", ".GGGGGgg..", "..gGGGGG..", "....WGGGGG", "......gggg"),
+    "ash_cloth": ("WGG....WG.", "WGGGWWGGGg", ".GGGGGGGg.", ".WGGOGGGg.", "WGGGGGOGgg", "GGGOGGGGg.", ".GGGGGGg..", ".G.GGg.g..", "....g....."),
+    "burnt_string": ("..WWWG....", ".WG..gG...", ".G....gG..", ".Gg....G..", "..Gg...G..", "...GGGgG..", "WG...gGg..", ".GGGGGg...", "...gg....."),
+    "frost_nail": ("........WW", "......WWG.", "....WWGGg.", "...WGGGg..", "..WGGGg...", ".WGGGg....", ".WGGg.....", "WGGg......", "WGg.......", "Gg........"),
+    "rime_feather": (".......WWW", ".....WWGGW", "....WGGWGg", "...WGGWGg.", "..WGGWGgg.", "..GGWGGg..", ".WGWGGg...", ".GWGgg....", ".WGg......", "Wg........", "g........."),
+    "crypt_key": (".WWG......", "WG.Gg.....", "G...G.....", "Gg.GG.....", ".GGGWG....", "....gWG...", ".....gWG..", "......gWGg", ".......GWG", "......Gg.g"),
+    "cinder_helm": ("...WWGG...", "..WGGGGg..", ".WGGGGGGg.", ".WGGGGGGgg", ".GGKKGKKgg", ".GGGGGGG..", ".WGGgGG...", ".GGg.Gg...", ".Gg......."),
+    "live_coal": ("...OOO....", ".OOGWOOO..", ".OGWWGOOO.", "OOGWGOOGOO", "OOOGOOGWGO", "OGOOOGWGOO", ".OGOOOGOO.", "..OOGOOO..", "....OO...."),
+    "moss_shard": ("...WWWG...", ".WWGWGGW..", "WGWGGWGGg.", "GGggGGggGg", ".OOOOgOOgg", ".OgOOOOOO.", "..OOOgOO..", "...OOOO..."),
+    "spore_piece": ("...GGGG...", ".GGWWGGGg.", "GGWWGGWGgg", "GGGGGGGGgg", "gGWGGGWGgg", ".gggggggg.", "....WWO...", "....WWO...", "...WWWO..."),
+    "rice_cake": ("..WWWWWW..", ".WWWWWWGG.", "WWWWWWWGGG", "WWWWWWGGGg", "GWWWWGGGgg", "gGGGGGGgg.", ".ggggggg..", ".OgOgOgO.."),
+    "broken_club": ("......WGG.", ".....WGGGg", "....WGWGgg", "....GGGGgg", "...WGWGgg.", "...GGGgg..", "..OGgg....", ".OO.......", "OO........"),
+    "lantern_wick": ("....WW....", "...WWWW...", "...WGGW...", "....GG....", "....OO....", "...OOOO...", "..OOOOOO..", "..OgOOgO..", "..OOOOOO..", "...OOOO..."),
+    "barnacle": ("....WG....", "...WGGg...", "..WGgGGg..", "..WGgGGgg.", ".WGgGGGGgg", "WGGgGGgGgg", "WGgGGGgGgg", "GGgGGGGggg", ".ggggggg.."),
+    "glow_tentacle": ("..WWG.....", ".WGGGg....", ".WG..Gg...", "..G..WG...", "....WGg...", "...WGg.WG.", "..WGg..GG.", "..WG..WGg.", "..GGgGGg..", "...gggg..."),
+    "crab_claw": ("...WG..WG.", "..WGGg.WGg", ".WGGg...Gg", ".GGGg..gGg", ".GGGGggGGg", ".GGGGGGGg.", "..gGGGgg..", "...OOO....", "..WGGg....", "..GGgg...."),
+    "red_scale": ("....WG....", "...WGGg...", "..WGGGGg..", ".WGWGGGgg.", ".GGGWGGgg.", ".GGGGGggg.", ".gGGGGggg.", "..gGGggg..", "...gggg...", "....gg...."),
+    "sting": (".......WW.", "......WGg.", ".....WGg..", "....WGGg..", "...WGGg...", "..WGGGg...", ".WGGGGgg..", ".GGGGGgg..", ".gGGGggg..", "..ggggg..."),
+    "gold_mask": (".WWGGGGG..", "WGGGGGGGg.", "WGGGOGGGgg", "GKKGOGKKgg", "GGGGGGGOgg", "GGGGGGGGOg", ".GGKKKGOg.", ".gGGGGGgg.", "..gGGgg...", "...ggg...."),
+    "drake_scale": (".WG....WG.", ".WGG..GGg.", "..WGGGGg..", "..GWGGGg..", "..GGWGgg..", "..gGGGgg..", "...GGgg...", "...gGgg...", "....gg....", "....g....."),
+    "obsidian_chip": ("......WG..", "....WWGg..", "...WOOGg..", "..WOOOOgg.", ".WGOOWOOg.", ".GOOOGOOgg", "gOOWOOOOg.", ".gOGOOOg..", "..gggOg...", "....gg...."),
+    "prayer_beads": ("...GGG....", ".WG...Gg..", ".GG...gg..", "GG.....Gg.", "Gg.....gg.", ".WG...Gg..", ".GggGGgg..", "....WG....", "...WWWW...", "....WG....", "....Gg...."),
 }
 
 
@@ -155,6 +206,13 @@ def main():
         write_json(PACK / f"items/core/{tier}.json",
                    {"model": {"type": "minecraft:model", "model": f"jhrpg:item/core/{tier}"}})
 
+    # 상점의 잡템 팔기 단추: 금화 자루
+    img = grid("...bBBb...", "....RR....", "...BBBb...", "..BBYBBb..", ".BBYYYBBb.", "BBBYBBBBbb", "BBBYYYBBbb", "BBBBBYBBbb", "BBBYYYBbbb", ".BBBYBbbb.", "..bbbbbb..").image()
+    img.save(PACK / "textures/item/gui/sell.png")
+    previews.append(img)
+    write_json(PACK / "models/item/gui/sell.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "jhrpg:item/gui/sell"}})
+    write_json(PACK / "items/gui/sell.json", {"model": {"type": "minecraft:model", "model": "jhrpg:item/gui/sell"}})
+
     # 강화 보호권 (일반 아이템 모델)
     img = scroll().image()
     (PACK / "textures/item").mkdir(parents=True, exist_ok=True)
@@ -176,12 +234,12 @@ def main():
         write_json(PACK / f"items/skill_card/{grade}.json",
                    {"model": {"type": "minecraft:model", "model": f"jhrpg:item/skill_card/{grade}"}})
 
-    # 미리보기: 8배 확대, 회색 바탕
-    scale, gap = 8, 8
+    # 미리보기: 8배 확대, 회색 바탕, 한 줄에 13개
+    scale, gap, cols = 8, 8, 13
     cell = N * scale + gap
-    sheet = Image.new("RGBA", (len(previews) * cell + gap, cell + gap), (70, 74, 84, 255))
+    sheet = Image.new("RGBA", (cols * cell + gap, -(-len(previews) // cols) * cell + gap), (70, 74, 84, 255))
     for n, img in enumerate(previews):
-        sheet.alpha_composite(img.resize((N * scale, N * scale), Image.NEAREST), (gap + n * cell, gap))
+        sheet.alpha_composite(img.resize((N * scale, N * scale), Image.NEAREST), (gap + n % cols * cell, gap + n // cols * cell))
     out = ROOT / "build/item_preview.png"
     out.parent.mkdir(exist_ok=True)
     sheet.save(out)
