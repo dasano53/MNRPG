@@ -126,10 +126,14 @@ final class Sidebar implements Runnable, Listener, CommandExecutor {
         var dungeon = plugin.dungeons().nameOf(p);
         var field = plugin.fields().here(p);
         var place = plugin.continent().here(p);
+        var farm = plugin.lands().place(p);
         String name, tip;
         if (dungeon != null) {
             name = dungeon;
             tip = "던전";
+        } else if (farm != null) {
+            name = farm[0];
+            tip = farm[1];
         } else if (field != null) {
             name = field.name();
             tip = "사냥터 Lv." + field.level();

@@ -14,6 +14,10 @@ commands:
   map:
     description: 대륙 지도와 길 안내
     aliases: [지도]
+  land:
+    description: 땅 사기, 내 땅으로 가기, 함께할 사람 초대
+    usage: /땅 [수락 | 거절]
+    aliases: [땅, 내땅]
   sidebar:
     description: 화면 오른쪽 정보창 끄고 켜기
     aliases: [정보창]

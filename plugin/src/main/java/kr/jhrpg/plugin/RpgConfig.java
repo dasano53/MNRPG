@@ -34,10 +34,18 @@ public record RpgConfig(
         Map<String, SkillDef> skillById,
         PartyRules party,
         Smithing smithing,
+        LandRules land,
         Map<String, String> messages) {
 
     /** 파티: 최대 인원, 처치 보상을 나누는 거리, 함께한 사람 1명당 보상 보너스 비율 */
     public record PartyRules(int maxSize, double shareRange, double shareBonus) {}
+
+    /** 땅: 값, 주인 말고 함께할 수 있는 사람 수 */
+    public record LandRules(long price, int maxMembers) {
+        static LandRules load(FileConfiguration c) {
+            return new LandRules(Math.max(0, c.getLong("land.price", 2000)), Math.max(0, c.getInt("land.max-members", 5)));
+        }
+    }
 
     /** color: 스킬 이펙트 색 (0xRRGGBB) */
     public record WeaponDef(Material material, double damage, String model, int color) {}
@@ -203,6 +211,7 @@ public record RpgConfig(
                 new PartyRules(Math.max(2, c.getInt("party.max-size", 4)), Math.max(0, c.getDouble("party.share-range", 32)),
                         Math.max(0, c.getDouble("party.share-bonus", 0.1))),
                 Smithing.load(c),
+                LandRules.load(c),
                 messages);
     }
 

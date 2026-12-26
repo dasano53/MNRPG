@@ -50,6 +50,7 @@ THEMES = {
     "dungeon": (((222, 226, 236, 255), (134, 142, 164, 255), (70, 76, 96, 255)), (22, 23, 28), (33, 35, 45), "plate"),
     "win": (((255, 246, 190, 255), (244, 192, 72, 255), (150, 100, 34, 255)), (38, 29, 16), (62, 45, 18), "step"),
     "fail": (((255, 186, 170, 255), (206, 62, 54, 255), (112, 30, 34, 255)), (31, 17, 18), (54, 21, 23), "spike"),
+    "land": (((236, 244, 178, 255), (138, 176, 74, 255), (70, 98, 40, 255)), (25, 25, 18), (40, 42, 24), "plate"),
 }
 
 
@@ -247,9 +248,26 @@ def p_fail(x, y, u, v):
     return 0
 
 
+def p_land(x, y, u, v):
+    """가운데로 모이는 밭고랑과 이랑 위의 새싹"""
+    r = math.hypot(x, y)
+    if abs(r - 34) < 0.7:
+        return 0.9
+    if r < 37:
+        return 0
+    fade = max(0, 1 - (u - 34) / 160)
+    row = y - u * 0.10
+    if abs((row + 60) % 15 - 7.5) < 0.8:
+        return 0.75 * fade
+    a, b = u % 18 - 9, (row + 60) % 15 - 7.5          # 이랑마다 갈라진 새싹
+    if -6 < b < -0.8 and abs(abs(a) - (-b - 1) * 0.7) < 0.7:
+        return 0.95 * fade
+    return 0
+
+
 PATTERNS = {"quest": p_quest, "forge": p_forge, "shop": p_shop, "party": p_party, "skill": p_skill, "jewel": p_jewel,
             "codex": p_codex, "job": p_job, "dungeon": p_dungeon,
-            "win": p_win, "fail": p_fail}
+            "win": p_win, "fail": p_fail, "land": p_land}
 
 
 def pattern(img, theme):
@@ -362,7 +380,7 @@ SYMBOLS = {
     "necklace": (lambda: art("Ac_Necklace01"), (84, 40, 58)), "earring": (earring, (84, 40, 58)),
     "skull": (lambda: art("skull_candle"), (92, 30, 28)), "tools": (lambda: stack(44, (art("W_Mace003", flip=True), -3, 1), (art("iron_pickaxe"), 2, 0)), (32, 74, 70)),
     "none_forge": (None, (126, 54, 26)), "none_shop": (None, (62, 78, 40)), "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
-    "broken": (broken, (70, 22, 24)), "chart": (lambda: art("I_Map"), (40, 66, 88)), "pot": (lambda: on_black("w_cauldron"), (110, 52, 28))}
+    "broken": (broken, (70, 22, 24)), "chart": (lambda: art("I_Map"), (40, 66, 88)), "pot": (lambda: on_black("w_cauldron"), (110, 52, 28)), "farm": (lambda: outline(bright(art("w_farm", 46, hue=(206, 66, 48)), 1.15)), (74, 88, 40))}
 
 
 def emblem(name, theme="quest"):

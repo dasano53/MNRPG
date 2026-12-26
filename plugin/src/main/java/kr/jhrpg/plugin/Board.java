@@ -22,7 +22,7 @@ import java.util.List;
  */
 @SuppressWarnings("UnstableApiUsage")
 final class Board {
-    enum Theme { QUEST, FORGE, SHOP, PARTY, SKILL, JEWEL, CODEX, JOB, DUNGEON, WIN, FAIL }
+    enum Theme { QUEST, FORGE, SHOP, PARTY, SKILL, JEWEL, CODEX, JOB, DUNGEON, WIN, FAIL, LAND }
 
     /** 제목 글씨와 문양은 그림에 들어 있다 */
     enum Art {
@@ -36,7 +36,8 @@ final class Board {
         CODEX(Theme.CODEX), JOBS(Theme.JOB), DUNGEONS(Theme.DUNGEON),
         SKILL_GREATSWORD(Theme.SKILL),
         FORGE_SUCCESS(Theme.WIN), FORGE_FAIL(Theme.FAIL), FORGE_BREAK(Theme.FAIL),
-        ABILITIES(Theme.SKILL);
+        ABILITIES(Theme.SKILL),
+        LAND(Theme.LAND), LAND_BUY(Theme.LAND), LAND_INVITE(Theme.LAND);
 
         final Theme theme;
 

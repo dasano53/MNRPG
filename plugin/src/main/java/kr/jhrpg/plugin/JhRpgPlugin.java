@@ -46,6 +46,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Continent continent;
     private Progress progress;
     private Atlas atlas;
+    private Lands lands;
 
     @Override
     public void onEnable() {
@@ -87,6 +88,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         fields = new Fields(this);
         continent = new Continent(this);
         atlas = new Atlas(this);
+        lands = new Lands(this);
         var sidebar = new Sidebar(this);
 
         var pm = getServer().getPluginManager();
@@ -107,6 +109,9 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(quests, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
+        pm.registerEvents(lands, this);
+        getCommand("land").setExecutor(lands);
+        getCommand("land").setTabCompleter(lands);
         pm.registerEvents(sidebar, this);
         getCommand("map").setExecutor(atlas);
         getCommand("sidebar").setExecutor(sidebar);
@@ -144,6 +149,7 @@ public final class JhRpgPlugin extends JavaPlugin {
 
         hud = new Hud(this);
         continent.start();
+        lands.start();
         fields.start();
         armorModels.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
@@ -214,6 +220,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Town town() { return town; }
     Continent continent() { return continent; }
     Atlas atlas() { return atlas; }
+    Lands lands() { return lands; }
     Fields fields() { return fields; }
     Progress progress() { return progress; }
     public Codex codex() { return codex; }

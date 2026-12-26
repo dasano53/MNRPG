@@ -132,7 +132,8 @@ def tile(w, h, symbol, theme, text):
 # 이름, 첫 칸(열, 줄), 크기(칸), 상징, 빛의 영역 색, 글씨 : Menu.java 의 Tile 과 같은 배치
 # 내 정보의 상징 자리에는 플레이어 머리 아이템이 놓인다
 TILES = [
-    ("TOWN", 0, 0, 3, 2, "castle", "quest", "마을"),
+    ("TOWN", 0, 0, 3, 1, "castle", "quest", "마을"),
+    ("LAND", 0, 1, 3, 1, "farm", "land", "내 땅"),
     ("DUNGEON", 3, 0, 3, 2, "gate", "forge", "던전"),
     ("MAP", 6, 0, 3, 2, "chart", "party", "지도"),
     ("QUEST", 0, 2, 3, 2, "scroll", "quest", "의뢰"),

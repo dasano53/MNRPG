@@ -34,7 +34,8 @@ import static kr.jhrpg.plugin.Weapons.line;
 public final class Menu implements Listener, CommandExecutor {
     /** 첫 칸(열, 줄)과 크기(칸). command 가 없는 타일은 click 에서 따로 처리한다. */
     enum Tile {
-        TOWN(0, 0, 3, 2, "마을", "광장으로 이동한다", null),
+        TOWN(0, 0, 3, 1, "마을", "광장으로 이동한다", null),
+        LAND(0, 1, 3, 1, "내 땅", "땅을 사고 집과 밭을 가꾼다", "land"),
         DUNGEON(3, 0, 3, 2, "던전", "던전을 골라 입장한다", null),
         MAP(6, 0, 3, 2, "지도", "대륙 지도를 보고 길 안내를 받는다", "map"),
         QUEST(0, 2, 3, 2, "의뢰", "의뢰를 받고 보상을 받는다", "quest"),

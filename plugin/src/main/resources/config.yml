@@ -164,6 +164,12 @@ powers:
     - { id: blizzard, name: 눈보라, grade: EPIC, type: FIELD, power: 1.1, hits: 9, range: 6, sprite: ice-spikes, cooldown: 20, mana: 45, desc: 앞쪽 넓은 땅에 눈보라를 일으킨다 }
     - { id: meteor, name: 별무리 낙하, grade: LEGENDARY, type: SLAM, power: 5.0, range: 7, cooldown: 30, mana: 60, desc: 넓은 범위에 별을 떨어뜨린다 }
 
+# 평지 월드의 개인 땅 (/땅). price: 20x20 땅 하나의 값(골드)
+land:
+  price: 2000
+  # 주인 말고 함께할 수 있는 사람 수
+  max-members: 5
+
 messages:
   level-up: "<gold><bold>레벨 업!</bold></gold> <yellow>Lv.<level></yellow> <gray>(전투 포인트 +1)</gray>"
   mastery-up: "<light_purple><bold>숙련도 상승!</bold></light_purple> <white><weapon></white> <yellow>Lv.<level></yellow>"
