@@ -399,7 +399,7 @@ public final class Cooking implements Listener, CommandExecutor {
         if (sessions.containsKey(p.getUniqueId())) return;
         food.needs().forEach((m, n) -> take(p, m, n * v.batch));
         if (v.herb != null) plugin.weapons().takeParts(p, Map.of(v.herb.id(), herbs(food, v)));
-        var s = new Session(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength), v.batch, CookTiming.of(plugin.jobs().skill(p, Job.COOKING), food.level(), ThreadLocalRandom.current().nextDouble()));
+        var s = new Session(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength), v.batch, CookTiming.of(plugin.jobs().skill(p, Job.COOKING) + plugin.tempJobs().cookLevels(p, food), food.level(), ThreadLocalRandom.current().nextDouble()));
         sessions.put(p.getUniqueId(), s);
         p.closeInventory();
         plugin.hud().notice(p, plugin.config().message("cook-hint"), 6);
@@ -458,7 +458,8 @@ public final class Cooking implements Listener, CommandExecutor {
         var food = s.meal.food;
         var meal = s.meal.with(quality);
         var item = create(meal, 1);
-        for (int left = food.amount() * s.batch; left > 0; left -= 16) give(p, item.asQuantity(Math.min(16, left)));
+        int amount = food.amount() * s.batch + plugin.tempJobs().extraFood(p, food, s.batch);
+        for (int left = amount; left > 0; left -= 16) give(p, item.asQuantity(Math.min(16, left)));
         plugin.hud().hideNotice(p);
         plugin.jobs().addExp(p, Job.COOKING, (int) Math.round(food.exp() * s.batch * quality.power));
         plugin.quests().progress(p, QuestConfig.Type.COOK, null, s.batch);
@@ -469,7 +470,7 @@ public final class Cooking implements Listener, CommandExecutor {
         }, Title.Times.times(Duration.ZERO, Duration.ofMillis(1200), Duration.ofMillis(300))));
         p.playSound(p.getLocation(), quality == Quality.PERFECT ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.3f);
         p.sendMessage(plugin.config().message("cook-done").append(Component.space()).append(meal.name())
-                .append(line(" x" + food.amount() * s.batch, NamedTextColor.GRAY)));
+                .append(line(" x" + amount, NamedTextColor.GRAY)));
     }
 
     /** 죽은 사람의 가방에 넣으면 사라지므로 바닥에 둔다 */
