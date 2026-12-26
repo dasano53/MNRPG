@@ -9,3 +9,12 @@
 - **임시 생활 직업** (광부·농부·도부·어부 → 대장장이·요리사): `docs/temp-jobs.md`
   - 코드 `TempJobs.java`, 설정 `temp-jobs.yml`. 다른 파일에서 부르는 곳은 `tempJobs` 로 찾는다.
   - 기존 직업 `Jobs.java` (채광·낚시·요리·대장장이) 는 임시가 아니다.
+- **개인 땅** (`/땅`, 평지 월드 `jh_farm`): 동작하지만 틀만 잡아 둔 상태다. 크기, 개수, 가격, 권한은 바뀔 수 있다.
+  - 코드 `Lands.java`, `LandGrid.java`, 설정 `config.yml` 의 `land`. 두 사람이 실제로 접속해 초대하는 것은 아직 시험하지 않았다.
+
+## 브랜치
+
+- `draft`: 땅과 임시 직업을 합친 것. 틀만 잡아 둔 상태이며 `source` 에 아직 합치지 않았다.
+- `ui-redesign`: 임시 직업을 뺀 것 (창 디자인, 메뉴, 땅)
+- `temp-jobs`: `source` 에 임시 직업만 더한 것
+- `ui-pack`: `draft` 와 `ui-redesign` 에 맞는 리소스팩. 주소는 `server/server.properties.example` 에 있다.
