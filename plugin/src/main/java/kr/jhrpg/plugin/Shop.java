@@ -47,16 +47,22 @@ public final class Shop implements CommandExecutor {
 
     public void open(Player p) { open(p, 0); }
 
+    /** 상점 틀과 지갑의 골드 (사기·팔기 공용) */
+    ChestUi.Art art(Player p) {
+        long gold = gold(p);
+        var digits = String.format(Locale.ROOT, "%,d", gold);
+        if (digits.length() > 9) digits = Long.toString(gold); // 표시 칸에 9글자까지 들어간다
+        return new ChestUi.Art(ChestUi.SHOP_TOP, ChestUi.SHOP_BODY).number(64, digits, TextColor.color(0xFFE9A8));
+    }
+
     private void open(Player p, int page) {
         var goods = plugin.gearConfig().shop();
         int last = Math.max(0, (goods.size() - 1) / PER_PAGE);
         long gold = gold(p);
-        var digits = String.format(Locale.ROOT, "%,d", gold);
-        if (digits.length() > 9) digits = Long.toString(gold); // 표시 칸에 9글자까지 들어간다
-        var art = new ChestUi.Art(ChestUi.SHOP_TOP, ChestUi.SHOP_BODY)
-                .number(64, digits, TextColor.color(0xFFE9A8));
-        var ui = new ChestUi.Page(2 + ROWS, art) // 맨 윗줄은 문양, 맨 아랫줄은 지갑
-                .set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
+        var ui = new ChestUi.Page(2 + ROWS, art(p)) // 맨 윗줄은 문양, 맨 아랫줄은 지갑
+                .set(0, 0, ChestUi.closeIcon(), Player::closeInventory)
+                .set(8, 4, ChestUi.label(ItemStack.of(Material.GOLD_INGOT), List.of(Weapons.line("물건 팔기", NamedTextColor.GOLD),
+                        Weapons.line("작물·고기·생선·광물을 골드로 바꿉니다", NamedTextColor.GRAY))), plugin.market()::open);
         if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(Weapons.line("이전 쪽 (" + page + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, page - 1));
         if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(Weapons.line("다음 쪽 (" + (page + 2) + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, page + 1));
 

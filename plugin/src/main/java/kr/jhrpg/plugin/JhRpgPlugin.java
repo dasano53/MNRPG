@@ -31,6 +31,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Abilities abilities;
     private Cooking cooking;
     private CookingConfig cookingConfig;
+    private Market.MarketConfig marketConfig;
+    private Market market;
     private Parties parties;
     private Jobs.JobsConfig jobsConfig;
     private Gear gear;
@@ -85,6 +87,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         cooking = new Cooking(this);
         parties = new Parties(this);
         shop = new Shop(this);
+        market = new Market(this);
         quests = new Quests(this);
         town = new Town(this);
         fields = new Fields(this);
@@ -131,6 +134,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("party").setExecutor(parties);
         getCommand("party").setTabCompleter(parties);
         getCommand("shop").setExecutor(shop);
+        getCommand("sell").setExecutor(market);
         pm.registerEvents(fields, this);
         getCommand("dungeon").setExecutor(dungeons);
         getCommand("dungeon").setTabCompleter(dungeons);
@@ -195,6 +199,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         var townConfig = Town.TownConfig.load(loadYaml("town.yml"));
         var jobsConfig = Jobs.JobsConfig.load(loadYaml("jobs.yml"));
         var cookingConfig = CookingConfig.load(loadYaml("cooking.yml"), gearConfig);
+        var marketConfig = Market.MarketConfig.load(loadYaml("sell.yml"));
         // 모두 문제없이 읽혔을 때만 바꾼다
         this.config = rpgConfig;
         this.gearConfig = gearConfig;
@@ -203,6 +208,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         this.townConfig = townConfig;
         this.jobsConfig = jobsConfig;
         this.cookingConfig = cookingConfig;
+        this.marketConfig = marketConfig;
         if (tempJobs != null) tempJobs.reload();
     }
 
@@ -220,6 +226,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     public QuestConfig questConfig() { return questConfig; }
     public Town.TownConfig townConfig() { return townConfig; }
     public Shop shop() { return shop; }
+    public Market market() { return market; }
+    public Market.MarketConfig marketConfig() { return marketConfig; }
     public Quests quests() { return quests; }
     public Town town() { return town; }
     Continent continent() { return continent; }

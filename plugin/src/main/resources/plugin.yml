@@ -33,6 +33,9 @@ commands:
   shop:
     description: 상점 열기
     aliases: [상점]
+  sell:
+    description: 작물, 고기, 생선, 광물 팔기
+    aliases: [판매, 팔기]
   party:
     description: 파티 (만들기 / 초대 / 수락 / 나가기 / 채팅)
     usage: /파티 [초대 <이름> | 수락 | 나가기 | 채팅 <말>]

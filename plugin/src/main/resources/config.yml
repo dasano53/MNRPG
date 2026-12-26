@@ -218,6 +218,8 @@ messages:
   dungeon-not-in: "<red>던전 안에 있지 않습니다."
   shop-bought: "<gold><price>G</gold><white> 에 구매:"
   shop-no-gold: "<red>골드가 부족합니다. (<price>G 필요)"
+  sell-done: "<gold><price></gold><white> 에 판매:"
+  sell-none: "<red>팔 물건이 없습니다."
   shop-full: "<red>인벤토리에 빈 칸이 없습니다."
   codex-new: "<aqua>[도감]</aqua> <white><name></white> <gray>등록!"
   codex-complete: "<gold>[도감 완성]</gold> <white><name></white> <gray>· 완성 <count>개, 영구 보너스가 올랐습니다."

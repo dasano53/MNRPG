@@ -10,14 +10,21 @@ import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
+import org.bukkit.block.data.Ageable;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
@@ -109,6 +116,9 @@ public final class Quests implements Listener, CommandExecutor {
 
     // ── 진행 ──
 
+    /** 고기를 얻는 가축 */
+    private static final Set<EntityType> LIVESTOCK = EnumSet.of(EntityType.COW, EntityType.MOOSHROOM, EntityType.PIG, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT);
+
     /** 처치·클리어·채집 등이 일어났을 때 맞는 진행 중 의뢰를 count 만큼 올린다 */
     public void progress(Player p, Type type, String target, int count) {
         var active = read(p, activeKey);
@@ -136,6 +146,16 @@ public final class Quests implements Listener, CommandExecutor {
         var killer = e.getEntity().getKiller();
         var id = Mobs.idOf(e.getEntity());
         if (killer != null && id != null) progress(killer, Type.KILL, id, 1);
+        // 새끼는 치지 않는다
+        else if (killer != null && LIVESTOCK.contains(e.getEntityType()) && e.getEntity() instanceof Animals a && a.isAdult()) progress(killer, Type.LIVESTOCK, null, 1);
+    }
+
+    /** 다 자란 작물만 친다 */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHarvest(BlockBreakEvent e) {
+        var b = e.getBlock();
+        if (e.getPlayer().getGameMode() != GameMode.CREATIVE && Tag.CROPS.isTagged(b.getType()) && b.getBlockData() instanceof Ageable a && a.getAge() == a.getMaximumAge())
+            progress(e.getPlayer(), Type.HARVEST, null, 1);
     }
 
     /** 들어왔을 때 받을 수 있는 일일·주간 의뢰를 알린다 */
@@ -176,6 +196,8 @@ public final class Quests implements Listener, CommandExecutor {
                 case DUNGEON -> "trial_key";
                 case MINE -> "iron_pickaxe";
                 case FISH -> "fishing_rod";
+                case HARVEST -> "wheat";
+                case LIVESTOCK -> "beef";
                 case COOK -> "cooked_beef";
                 case HERB -> "poppy";
                 case ENHANCE, REFINE, AWAKEN -> "amethyst_shard";
@@ -216,6 +238,8 @@ public final class Quests implements Listener, CommandExecutor {
             case LEVEL -> "Lv." + q.amount() + " 달성";
             case MINE -> "광석 " + q.amount() + "개 캐기";
             case FISH -> "물고기 " + q.amount() + "마리 낚기";
+            case HARVEST -> "다 자란 작물 " + q.amount() + "개 거두기";
+            case LIVESTOCK -> "가축 " + q.amount() + "마리 잡기";
             case COOK -> "요리 " + q.amount() + "번 하기";
             case HERB -> "약초 " + q.amount() + "개 캐기";
             case ENHANCE -> "장비 강화 " + q.amount() + "번 하기";
@@ -384,7 +408,7 @@ public final class Quests implements Listener, CommandExecutor {
             case KILL -> Board.Art.QUEST_KILL;
             case LEVEL -> Board.Art.QUEST_LEVEL;
             case DUNGEON -> Board.Art.QUEST_DUNGEON;
-            case MINE, FISH, COOK, HERB -> Board.Art.JOBS;
+            case MINE, FISH, HARVEST, LIVESTOCK, COOK, HERB -> Board.Art.JOBS;
             case ENHANCE, REFINE, AWAKEN -> Board.Art.FORGE;
             case DAILY -> Board.Art.QUEST_BOARD;
         };

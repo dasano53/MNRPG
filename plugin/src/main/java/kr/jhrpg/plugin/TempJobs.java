@@ -164,6 +164,16 @@ final class TempJobs implements Listener {
         return n;
     }
 
+    /** 자기 직업의 물건이면 더 비싸게 판다 */
+    boolean sellsBetter(Player p, Market.Group g) {
+        return start(p) == switch (g) {
+            case CROP -> Start.FARMER;
+            case MEAT -> Start.BUTCHER;
+            case FISH -> Start.FISHER;
+            case ORE -> Start.MINER;
+        };
+    }
+
     private boolean own(Start s, FoodDef food) { return food.needs().keySet().stream().anyMatch(cfg.ingredients.get(s.ordinal())::contains); }
 
     // ── 일하기 ──

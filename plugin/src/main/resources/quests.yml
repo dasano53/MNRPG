@@ -7,6 +7,8 @@
 #   dungeon target 던전(any = 아무 던전)을 amount 번 클리어
 #   mine    광석(jobs.yml 의 ores)을 amount 개 캐기
 #   fish    물고기 amount 마리 낚기
+#   harvest 다 자란 작물(밀, 당근, 감자, 비트 등) amount 개 거두기
+#   livestock 다 자란 가축(소, 돼지, 양, 닭, 토끼) amount 마리 잡기
 #   cook    요리 amount 번 (한꺼번에 여러 개 만들면 그만큼)
 #   herb    약초 amount 개 캐기 (cooking.yml 의 herbs)
 #   enhance 장비 강화 amount 번 (성공하지 않아도)
@@ -99,6 +101,13 @@ quests:
       exp: 80
       drops:
         - {item: core, id: herb_ember, amount: 6, chance: 1}
+  guide_sell:
+    name: "[안내] 첫 수확"
+    desc: 들판이나 내 땅(/땅)에서 다 자란 작물을 거두세요. 상점의 '물건 팔기'나 /판매 에서 골드로 바꿀 수 있습니다.
+    type: harvest
+    amount: 15
+    requires: [first_hunt]
+    rewards: {gold: 200, exp: 60}
   plateau_patrol:
     name: 고원 순찰
     desc: 솔바람 고원의 메마른 망령을 처치하세요.
@@ -449,6 +458,28 @@ quests:
     name: "[일일] 은파항의 밥상"
     desc: 물고기를 낚으세요.
     type: fish
+    amount: 10
+    daily: true
+    rewards:
+      gold: 500
+      exp: 150
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 0.3}
+  daily_harvest:
+    name: "[일일] 창고 채우기"
+    desc: 다 자란 작물을 거두세요. 들판의 밭이나 내 땅(/땅)에서 기를 수 있습니다.
+    type: harvest
+    amount: 60
+    daily: true
+    rewards:
+      gold: 500
+      exp: 150
+      drops:
+        - {item: protect_scroll, amount: 1, chance: 0.3}
+  daily_livestock:
+    name: "[일일] 푸줏간의 주문"
+    desc: 들판이나 내 땅에서 다 자란 소, 돼지, 양, 닭, 토끼를 잡으세요.
+    type: livestock
     amount: 10
     daily: true
     rewards:

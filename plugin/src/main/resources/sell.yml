@@ -1,0 +1,43 @@
+# 상점에 팔 수 있는 물건과 1개 값(골드). 서버에서 /rpg reload 로 다시 읽는다.
+# 창에는 적은 차례대로 한 줄에 9개씩 27개까지 놓인다.
+# 상점에서 파는 물건(gear.yml 의 shop)을 여기에 넣을 때는 사는 값보다 싸게 적는다. 비싸면 골드가 끝없이 늘어난다.
+
+# 자기 직업의 물건을 팔 때 더 받는 비율 (0.1 = 10%). 농부 CROP, 도부 MEAT, 어부 FISH, 광부 ORE
+job-bonus: 0.1
+
+prices:
+  # 농작물
+  CROP:
+    WHEAT: 5
+    CARROT: 2
+    POTATO: 2
+    BEETROOT: 5
+    PUMPKIN: 4
+    MELON_SLICE: 1
+    SUGAR_CANE: 1
+    SWEET_BERRIES: 1
+    COCOA_BEANS: 1
+  # 고기
+  MEAT:
+    BEEF: 8
+    PORKCHOP: 8
+    CHICKEN: 6
+    MUTTON: 7
+    RABBIT: 10
+  # 생선
+  FISH:
+    COD: 12
+    SALMON: 16
+    TROPICAL_FISH: 60
+    PUFFERFISH: 30
+  # 광물
+  ORE:
+    COAL: 4
+    RAW_COPPER: 2
+    RAW_IRON: 10
+    RAW_GOLD: 18
+    REDSTONE: 2
+    LAPIS_LAZULI: 3
+    QUARTZ: 4
+    EMERALD: 40
+    DIAMOND: 80
