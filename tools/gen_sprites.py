@@ -45,6 +45,17 @@ MODE = {
                             "dash-strike", "sword-energy-wave", "sword-earth-splitter", "sword-frost-plunge",
                             "frost-glacier-slash", "sword-slash", "sword-flame-blade", "flame-searing-slash"]},
 }
+# 게임에서 아직 쓰지 않아 팩에 넣지 않는 그림 (팩은 깃허브 API 한도인 40MB 를 넘으면 올라가지 않는다). 쓰려면 여기서 이름을 지우고 다시 돌린다
+UNUSED = {
+    "boss-bar-ornate", "boss-bar-phases", "button-prompt-pulse", "charge-line-telegraph-ground",
+    "charge-line-telegraph", "cone-cleave-telegraph-ground", "cone-cleave-telegraph", "cooking-pot-success",
+    "crit-star-number", "cross-rift-telegraph", "danger-circle-telegraph-ground", "danger-circle-telegraph",
+    "danger-zone", "donut-safe-zone-ground", "donut-safe-zone", "fire-breath", "fireball-throw", "fireball",
+    "frost-glacier-slash", "ice-crystal", "icicle-fall", "lucky-clover", "merge-three-gems", "merge-tier-up",
+    "merge-two-potions", "merge-two-swords", "miss-whiff", "mob-bar-mini", "orbiting-spirit-blades",
+    "plasma-shot", "quest-marker", "quicksand-ground", "quicksand", "rune-circle", "runestone-orbit",
+    "segmented-shield-bar", "sword-combo", "sword-slash", "sword-whirlwind",
+}
 # 프레임끼리 붙어 있어 칸 경계가 투명하지 않은 시트: (가로 칸, 세로 칸) 을 직접 적는다
 GRID = {
     "holy-cross-judgement": (9, 8),
@@ -117,6 +128,9 @@ def convert(path):
 
 def write(name, frames):
     """프레임들을 한 장으로 묶고 글꼴 jhrpg:fx/<name> 을 만든다"""
+    if name in UNUSED:
+        for old in (PACK / f"textures/font/fx/{name}.png", PACK / f"font/fx/{name}.json"): old.unlink(missing_ok=True)
+        return None
     fw, fh = frames[0].size
     n = len(frames)
     sc = min(SHEET_COLS, n)
@@ -139,7 +153,7 @@ def main():
     lines = ["# tools/gen_sprites.py 가 만든다. 직접 고치지 말 것.",
              "# 이펙트 이름: 프레임 수, 프레임 크기(px), 세우는 방식(Sprites.Mode)"]
     for p in sorted(SRC.glob("*.png")):
-        for name, n, w, h in convert(p):
+        for name, n, w, h in filter(None, convert(p)):
             mode = "GROUND" if name.endswith("-ground") else MODE.get(name, "FACING")
             lines.append(f"{name}: {{frames: {n}, width: {w}, height: {h}, mode: {mode}}}")
     YML.write_text("\n".join(lines) + "\n", encoding="utf-8")
