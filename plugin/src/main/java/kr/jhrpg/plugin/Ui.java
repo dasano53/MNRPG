@@ -132,12 +132,12 @@ public final class Ui {
         show(p, art, null, body, List.of(), buttons, columns, back);
     }
 
-    /** 예/아니오 창 */
+    /** 예/아니오 창. DialogType.confirmation 은 버튼을 화면 맨 아래에 두어 창 그림 밖으로 나가므로 쓰지 않는다. */
     void confirm(Player p, Board.Art art, List<? extends DialogBody> body,
                  Component yes, Consumer<Player> onYes, Component no, Consumer<Player> onNo) {
-        var frame = Board.frame(art, null, body, List.of(), 0, 1, maxContent(p)); // 예/아니오 버튼은 창 아래쪽에 따로 놓인다
+        var frame = Board.frame(art, null, body, List.of(), 2, 2, maxContent(p));
         var base = DialogBase.builder(frame.title()).canCloseWithEscape(true).pause(false).body(frame.body()).build();
-        var type = DialogType.confirmation(button(yes, List.of(), 120, onYes), button(no, List.of(), 120, onNo));
+        var type = DialogType.multiAction(List.of(button(yes, List.of(), 120, onYes), button(no, List.of(), 120, onNo))).columns(2).build();
         p.showDialog(Dialog.create(f -> f.empty().base(base).type(type)));
     }
 }

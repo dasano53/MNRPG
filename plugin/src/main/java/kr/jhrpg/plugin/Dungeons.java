@@ -593,6 +593,7 @@ public final class Dungeons implements Listener, TabExecutor {
         run.notice(plugin.config().message("dungeon-chest"), 8);
         for (var p : run.online()) p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         run.unclaimed.addAll(run.players);
+        for (var p : run.online()) plugin.titles().onClear(p, run.def.id());
         plugin.progress().onClear(run.def, run.online().stream().map(Player::getName).toList());
         // 보스가 쓰러지는 동작이 끝난 뒤 가운데에 상자가 내려온다
         run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin,

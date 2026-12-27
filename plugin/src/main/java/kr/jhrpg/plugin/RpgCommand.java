@@ -23,6 +23,7 @@ import java.util.List;
  * /rpg enhance             강화 창 (= /강화)
  * /rpg gold <수> [플레이어]  (관리자) 골드 주기
  * /rpg scroll [수]          (관리자) 강화 보호권 받기
+ * /rpg backup              (관리자) 지금 바로 백업
  */
 public final class RpgCommand implements TabExecutor {
     private final JhRpgPlugin plugin;
@@ -64,6 +65,7 @@ public final class RpgCommand implements TabExecutor {
                 case "sprite" -> { if (admin && sender instanceof Player p) sprite(p, args); else deny(sender); }
                 case "scroll" -> { if (admin) player(sender).getInventory()
                         .addItem(plugin.enhanceGui().protectScroll(args.length >= 2 ? Integer.parseInt(args[1]) : 1)); else deny(sender); }
+                case "backup" -> { if (admin) plugin.backups().run(sender); else deny(sender); }
                 case "core" -> { if (admin) core(sender, args); else deny(sender); }
                 default -> help(sender);
             }
@@ -249,7 +251,7 @@ public final class RpgCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         List<String> options = switch (args.length) {
-            case 1 -> List.of("stat", "enhance", "weapon", "gear", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "story", "cap", "reload", "town");
+            case 1 -> List.of("stat", "enhance", "weapon", "gear", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "story", "cap", "reload", "town", "backup");
             case 2 -> switch (args[0].toLowerCase()) {
                 case "stat" -> Arrays.stream(Stat.values()).map(Enum::name).toList();
                 case "gear" -> List.copyOf(plugin.gearConfig().gear().keySet());

@@ -32,6 +32,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Abilities abilities;
     private Cooking cooking;
     private CookingConfig cookingConfig;
+    private Market.MarketConfig marketConfig;
+    private Market market;
     private Parties parties;
     private Jobs.JobsConfig jobsConfig;
     private Gear gear;
@@ -47,6 +49,13 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Continent continent;
     private Progress progress;
     private Atlas atlas;
+    private Bazaar bazaar;
+    private Careers careers;
+    private Careers.CareersConfig careersConfig;
+    private Lands lands;
+    private Ranking ranking;
+    private Titles titles;
+    private Backups backups;
 
     @Override
     public void onEnable() {
@@ -54,6 +63,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         reloadRpgConfig();
         try {
             store = new ProfileStore(new File(getDataFolder(), "players.db"));
+            bazaar = new Bazaar(this, store);
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "DB를 열 수 없어 플러그인을 끕니다", e);
             getServer().getPluginManager().disablePlugin(this);
@@ -79,16 +89,22 @@ public final class JhRpgPlugin extends JavaPlugin {
         gear = new Gear(this);
         codex = new Codex(this);
         jobs = new Jobs(this);
+        careers = new Careers(this);
         abilities = new Abilities(this);
         cooking = new Cooking(this);
         parties = new Parties(this);
         shop = new Shop(this);
+        market = new Market(this);
         quests = new Quests(this);
         story = new Story(this);
         town = new Town(this);
         fields = new Fields(this);
         continent = new Continent(this);
         atlas = new Atlas(this);
+        lands = new Lands(this);
+        ranking = new Ranking(this, store);
+        titles = new Titles(this);
+        backups = new Backups(this, store);
         var sidebar = new Sidebar(this);
 
         var pm = getServer().getPluginManager();
@@ -102,6 +118,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
+        pm.registerEvents(careers, this);
         pm.registerEvents(cooking, this);
         pm.registerEvents(new Herbs(this), this);
         pm.registerEvents(smith, this);
@@ -110,6 +127,15 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(story, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
+        pm.registerEvents(lands, this);
+        pm.registerEvents(bazaar, this);
+        pm.registerEvents(ranking, this);
+        getCommand("bazaar").setExecutor(bazaar);
+        getCommand("ranking").setExecutor(ranking);
+        pm.registerEvents(titles, this);
+        getCommand("title").setExecutor(titles);
+        getCommand("land").setExecutor(lands);
+        getCommand("land").setTabCompleter(lands);
         pm.registerEvents(sidebar, this);
         getCommand("map").setExecutor(atlas);
         getCommand("sidebar").setExecutor(sidebar);
@@ -127,6 +153,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("party").setExecutor(parties);
         getCommand("party").setTabCompleter(parties);
         getCommand("shop").setExecutor(shop);
+        getCommand("sell").setExecutor(market);
         pm.registerEvents(fields, this);
         getCommand("dungeon").setExecutor(dungeons);
         getCommand("dungeon").setTabCompleter(dungeons);
@@ -148,10 +175,13 @@ public final class JhRpgPlugin extends JavaPlugin {
 
         hud = new Hud(this);
         continent.start();
+        lands.start();
         fields.start();
         dungeons.start();
         story.start();
         armorModels.start();
+        titles.start();
+        backups.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> sidebar.run(), 5, Sidebar.PERIOD_TICKS);
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> profiles.saveAllAsync(), 5, 5, TimeUnit.MINUTES);
@@ -162,12 +192,14 @@ public final class JhRpgPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (backups != null) backups.shutdown();
         if (armorModels != null) armorModels.shutdown();
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
         if (continent != null) continent.shutdown();
         if (cooking != null) cooking.shutdown();
         if (profiles != null) profiles.saveAllNow();
+        if (ranking != null) ranking.shutdown();
         try {
             if (store != null) store.close();
         } catch (Exception e) {
@@ -188,10 +220,12 @@ public final class JhRpgPlugin extends JavaPlugin {
         for (var id : rpgConfig.capRaids().keySet()) {
             if (!dungeonConfig.dungeons().containsKey(id)) throw new IllegalArgumentException("config.yml: level-cap-raids 에 없는 던전: " + id);
         }
-        var questConfig = QuestConfig.load(loadYaml("quests.yml"), dungeonConfig, gearConfig);
+        var cookingConfig = CookingConfig.load(loadYaml("cooking.yml"), gearConfig);
+        var careersConfig = Careers.CareersConfig.load(loadYaml("careers.yml"));
+        var questConfig = QuestConfig.load(loadYaml("quests.yml"), dungeonConfig, gearConfig, cookingConfig);
         var townConfig = Town.TownConfig.load(loadYaml("town.yml"));
         var jobsConfig = Jobs.JobsConfig.load(loadYaml("jobs.yml"));
-        var cookingConfig = CookingConfig.load(loadYaml("cooking.yml"), gearConfig);
+        var marketConfig = Market.MarketConfig.load(loadYaml("sell.yml"));
         // 모두 문제없이 읽혔을 때만 바꾼다
         this.config = rpgConfig;
         this.gearConfig = gearConfig;
@@ -200,6 +234,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         this.townConfig = townConfig;
         this.jobsConfig = jobsConfig;
         this.cookingConfig = cookingConfig;
+        this.marketConfig = marketConfig;
+        this.careersConfig = careersConfig;
     }
 
     /** 데이터 폴더의 yml (없으면 기본 파일을 꺼내 둔다) */
@@ -216,15 +252,22 @@ public final class JhRpgPlugin extends JavaPlugin {
     public QuestConfig questConfig() { return questConfig; }
     public Town.TownConfig townConfig() { return townConfig; }
     public Shop shop() { return shop; }
+    public Market market() { return market; }
+    public Market.MarketConfig marketConfig() { return marketConfig; }
     public Quests quests() { return quests; }
     Story story() { return story; }
     public Town town() { return town; }
     Continent continent() { return continent; }
     Atlas atlas() { return atlas; }
+    Lands lands() { return lands; }
+    Titles titles() { return titles; }
+    Backups backups() { return backups; }
     Fields fields() { return fields; }
     Progress progress() { return progress; }
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }
+    Careers careers() { return careers; }
+    Careers.CareersConfig careersConfig() { return careersConfig; }
     Abilities abilities() { return abilities; }
     public Cooking cooking() { return cooking; }
     public CookingConfig cookingConfig() { return cookingConfig; }

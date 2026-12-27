@@ -37,7 +37,7 @@ def castle():
 
 
 # 이 화면에서만 쓰는 그림. 나머지는 emblems.py 의 SYMBOLS 를 그대로 쓴다
-EXTRA = {"castle": castle}
+EXTRA = {"castle": castle, "mine": lambda: outline(bright(art("w_coal_mine", 40, hue=(206, 66, 48)), 1.3))}
 
 
 # ───────────────────────── 타일 ─────────────────────────
@@ -132,12 +132,16 @@ def tile(w, h, symbol, theme, text):
 # 이름, 첫 칸(열, 줄), 크기(칸), 상징, 빛의 영역 색, 글씨 : Menu.java 의 Tile 과 같은 배치
 # 내 정보의 상징 자리에는 플레이어 머리 아이템이 놓인다
 TILES = [
-    ("TOWN", 0, 0, 3, 2, "castle", "quest", "마을"),
+    ("TOWN", 0, 0, 3, 1, "castle", "quest", "마을"),
+    ("LAND", 0, 1, 3, 1, "farm", "land", "내 땅"),
     ("DUNGEON", 3, 0, 3, 2, "gate", "forge", "던전"),
-    ("MAP", 6, 0, 3, 2, "chart", "party", "지도"),
-    ("QUEST", 0, 2, 3, 2, "scroll", "quest", "의뢰"),
+    ("MAP", 6, 0, 3, 1, "chart", "party", "지도"),
+    ("MINE", 6, 1, 3, 1, "mine", "dungeon", "광산"),
+    ("QUEST", 0, 2, 3, 1, "scroll", "quest", "의뢰"),
+    ("RANKING", 0, 3, 3, 1, "podium", "win", "순위"),
     ("ENHANCE", 3, 2, 3, 2, "anvil", "forge", "강화"),
-    ("SHOP", 6, 2, 3, 2, "coins", "shop", "상점"),
+    ("SHOP", 6, 2, 3, 1, "coins", "shop", "상점"),
+    ("BAZAAR", 6, 3, 3, 1, "stall", "party", "장터"),
     ("SKILL", 0, 4, 3, 1, "sword_shield", "skill", "권능"),
     ("ACCESSORY", 3, 4, 3, 1, "gem", "jewel", "장신구"),
     ("CODEX", 6, 4, 3, 1, "skull", "codex", "도감"),

@@ -129,6 +129,17 @@ def save(name, img, border=None, stretch=False):
         path.with_suffix(".png.mcmeta").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
 
+def slot_glow(strength):
+    """커서가 놓인 칸의 표시. 네모 대신 가장자리로 갈수록 사라지는 금빛이라 여러 칸짜리 타일 위에서도 칸이 보이지 않는다"""
+    n = 96                          # 화면에서는 24 (칸보다 사방 4 크다)
+    img = Image.new("RGBA", (n, n), CLEAR)
+    for y in range(n):
+        for x in range(n):
+            q = max(0, 1 - ((x - 47.5) ** 2 + (y - 47.5) ** 2) ** 0.5 / 48)
+            img.putpixel((x, y), mix((214, 140, 52), (255, 196, 104), q) + (round(strength * q * q * (3 - 2 * q)),))
+    return img
+
+
 def main():
     cap = {"left": 8, "right": 8, "top": 5, "bottom": 5}
     save("widget/button", button("normal"), cap)
@@ -156,7 +167,10 @@ def main():
     back, edge = tooltip()
     save("tooltip/background", back, 18, True)
     save("tooltip/frame", edge, 18, True)
-    print("생성 완료: 버튼·슬라이더·입력칸·안전 버튼·설명 상자 -> packs/rpg")
+    for side, strength in (("back", 120), ("front", 22)):      # 아이템 뒤와 앞
+        save(f"container/slot_highlight_{side}", slot_glow(strength))
+        (SPRITES / f"container/slot_highlight_{side}.png.mcmeta").write_text(json.dumps({"gui": {"scaling": {"type": "stretch"}}}), encoding="utf-8")
+    print("생성 완료: 버튼·슬라이더·입력칸·안전 버튼·설명 상자·커서 표시 -> packs/rpg")
 
 
 if __name__ == "__main__":

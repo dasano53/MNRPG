@@ -191,6 +191,24 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/bazaar_top.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue007"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/bazaar_body.png",
+      "ascent": -21,
+      "height": 178,
+      "chars": [
+        "\ue008"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/map_top.png",
       "ascent": 67,
       "height": 88,

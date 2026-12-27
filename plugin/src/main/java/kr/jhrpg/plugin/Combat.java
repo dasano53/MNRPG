@@ -293,7 +293,7 @@ public final class Combat implements Listener {
         var group = plugin.parties().shareGroup(killer, e.getEntity().getLocation());
         double share = (1 + cfg.party().shareBonus() * (group.size() - 1)) / group.size();
         long exp = Math.round(mobHp * cfg.expPerMobHealth() * share);
-        long gold = Math.round(mobHp * cfg.goldPerMobHealth() * share);
+        long gold = Math.round(cfg.mobGold().of(mobHp) * share);
         for (var p : group) {
             var pp = plugin.profiles().get(p);
             if (pp == null) continue;

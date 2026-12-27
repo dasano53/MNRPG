@@ -80,7 +80,7 @@ public final class Profiles implements Listener {
         cache.values().forEach(this::saveAsync);
     }
 
-    /** 서버 종료 시: 동기로 전부 저장 */
+    /** 지금 스레드에서 전부 저장 (서버 종료 시, 순위를 읽기 전) */
     public void saveAllNow() {
         cache.values().forEach(this::save);
     }

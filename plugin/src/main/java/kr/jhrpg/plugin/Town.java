@@ -180,10 +180,7 @@ public final class Town implements Listener {
 
     /** 메뉴의 마을 타일: 광장으로 이동 */
     void travel(Player p) {
-        if (plugin.dungeons().inside(p)) {
-            p.sendMessage(Component.text("던전 안에서는 이동할 수 없습니다. 먼저 /던전 퇴장", NamedTextColor.RED));
-            return;
-        }
+        if (stuck(p)) return;
         var c = cfg();
         var w = Bukkit.getWorld(c.world());
         if (w == null) return;
@@ -192,11 +189,31 @@ public final class Town implements Listener {
                 p.sendMessage(Component.text("마을이 아직 지어지지 않았습니다.", NamedTextColor.GRAY));
                 return;
             }
-            p.teleportAsync(arrival(w, c)).thenAccept(ok -> {
-                if (!ok) return;
-                p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.5f, 1.2f);
-                p.sendMessage(Component.text(c.name() + "에 도착했습니다.", NamedTextColor.GOLD));
-            });
+            arrive(p, arrival(w, c), c.name());
+        });
+    }
+
+    /** 메뉴의 광산 타일: 노천광으로 내려가는 북쪽 비탈길 앞으로 이동 */
+    void travelMine(Player p) {
+        if (stuck(p)) return;
+        var w = Bukkit.getWorld(Continent.WORLD);
+        var q = plugin.continent().places.get("mine");
+        if (w == null || q == null) return;
+        var at = new Location(w, q.x() + 0.5, q.y() + 1, q.z() - 32.5, 0, 20);
+        w.getChunkAtAsync(at).thenAccept(chunk -> arrive(p, at, q.name()));
+    }
+
+    private boolean stuck(Player p) {
+        if (!plugin.dungeons().inside(p)) return false;
+        p.sendMessage(Component.text("던전 안에서는 이동할 수 없습니다. 먼저 /던전 퇴장", NamedTextColor.RED));
+        return true;
+    }
+
+    private static void arrive(Player p, Location at, String name) {
+        p.teleportAsync(at).thenAccept(ok -> {
+            if (!ok) return;
+            p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.5f, 1.2f);
+            p.sendMessage(Component.text(name + "에 도착했습니다.", NamedTextColor.GOLD));
         });
     }
 

@@ -151,6 +151,17 @@ public final class Cooking implements Listener, CommandExecutor {
         return item;
     }
 
+    /** 이 아이템이 요리면 그 요리, 아니면 null */
+    Meal meal(ItemStack item) {
+        if (item == null || item.isEmpty()) return null;
+        var pdc = item.getPersistentDataContainer();
+        var id = pdc.get(foodKey, PersistentDataType.STRING);
+        var food = id == null ? null : cfg().foods().get(id);
+        if (food == null) return null;
+        var herb = pdc.getOrDefault(herbKey, PersistentDataType.STRING, "").split(";");
+        return meal(food, pdc.getOrDefault(qualityKey, PersistentDataType.STRING, Quality.NORMAL.name()), herb.length < 2 ? null : herb[0], herb[herb.length - 1]);
+    }
+
     /** 약초를 넣으면 원래 버프가 없던 음식도 버프가 생긴다. 버프가 없으면 0 */
     private int minutes(Meal meal) { return meal.food.hasBuff() ? meal.food.minutes() : meal.herb != null ? cfg().herbMinutes() : 0; }
 
@@ -186,12 +197,9 @@ public final class Cooking implements Listener, CommandExecutor {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEat(PlayerItemConsumeEvent e) {
-        var pdc = e.getItem().getPersistentDataContainer();
-        var id = pdc.get(foodKey, PersistentDataType.STRING);
-        var food = id == null ? null : cfg().foods().get(id);
-        if (food == null) return;
-        var herb = pdc.getOrDefault(herbKey, PersistentDataType.STRING, "").split(";");
-        var meal = meal(food, pdc.getOrDefault(qualityKey, PersistentDataType.STRING, Quality.NORMAL.name()), herb.length < 2 ? null : herb[0], herb[herb.length - 1]);
+        var meal = meal(e.getItem());
+        if (meal == null) return;
+        var food = meal.food;
         var p = e.getPlayer();
         if (minutes(meal) > 0) {
             long until = System.currentTimeMillis() + minutes(meal) * 60_000L;
@@ -346,7 +354,7 @@ public final class Cooking implements Listener, CommandExecutor {
     private static ItemStack plain(Material m, int n) { return ItemStack.of(m, n); }
 
     /** 이름이 붙거나 꾸며진 아이템은 재료로 치지 않는다 (RPG 아이템을 써 버리지 않게) */
-    private static int have(Player p, Material m) {
+    static int have(Player p, Material m) {
         var plain = plain(m, 1);
         int n = 0;
         for (var item : p.getInventory().getStorageContents()) if (item != null && item.isSimilar(plain)) n += item.getAmount();
@@ -399,7 +407,7 @@ public final class Cooking implements Listener, CommandExecutor {
         if (sessions.containsKey(p.getUniqueId())) return;
         food.needs().forEach((m, n) -> take(p, m, n * v.batch));
         if (v.herb != null) plugin.weapons().takeParts(p, Map.of(v.herb.id(), herbs(food, v)));
-        var s = new Session(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength), v.batch, CookTiming.of(plugin.jobs().skill(p, Job.COOKING), food.level(), ThreadLocalRandom.current().nextDouble()));
+        var s = new Session(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength), v.batch, CookTiming.of(plugin.jobs().skill(p, Job.COOKING) + plugin.careers().cookLevels(p, food), food.level(), ThreadLocalRandom.current().nextDouble()));
         sessions.put(p.getUniqueId(), s);
         p.closeInventory();
         plugin.hud().notice(p, plugin.config().message("cook-hint"), 6);
@@ -407,8 +415,10 @@ public final class Cooking implements Listener, CommandExecutor {
         s.task = p.getScheduler().runAtFixedRate(plugin, t -> tick(p, s), null, 1, 1);
     }
 
-    private static void take(Player p, Material m, int n) {
-        var plain = plain(m, 1);
+    static void take(Player p, Material m, int n) { take(p, plain(m, 1), n); }
+
+    /** 이것과 똑같은 아이템을 n 개 꺼낸다 */
+    static void take(Player p, ItemStack plain, int n) {
         var contents = p.getInventory().getStorageContents();
         for (int i = 0; i < contents.length && n > 0; i++) {
             var item = contents[i];
@@ -458,10 +468,11 @@ public final class Cooking implements Listener, CommandExecutor {
         var food = s.meal.food;
         var meal = s.meal.with(quality);
         var item = create(meal, 1);
-        for (int left = food.amount() * s.batch; left > 0; left -= 16) give(p, item.asQuantity(Math.min(16, left)));
+        int amount = food.amount() * s.batch + plugin.careers().extraFood(p, food, s.batch);
+        for (int left = amount; left > 0; left -= 16) give(p, item.asQuantity(Math.min(16, left)));
         plugin.hud().hideNotice(p);
         plugin.jobs().addExp(p, Job.COOKING, (int) Math.round(food.exp() * s.batch * quality.power));
-        plugin.quests().progress(p, QuestConfig.Type.COOK, null, s.batch);
+        plugin.quests().progress(p, QuestConfig.Type.COOK, food.id(), s.batch);
         p.showTitle(Title.title(Component.empty(), switch (quality) {
             case NORMAL -> line("요리 완성", NamedTextColor.WHITE);
             case GOOD -> line("좋은 요리!", NamedTextColor.GREEN);
@@ -469,7 +480,7 @@ public final class Cooking implements Listener, CommandExecutor {
         }, Title.Times.times(Duration.ZERO, Duration.ofMillis(1200), Duration.ofMillis(300))));
         p.playSound(p.getLocation(), quality == Quality.PERFECT ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.3f);
         p.sendMessage(plugin.config().message("cook-done").append(Component.space()).append(meal.name())
-                .append(line(" x" + food.amount() * s.batch, NamedTextColor.GRAY)));
+                .append(line(" x" + amount, NamedTextColor.GRAY)));
     }
 
     /** 죽은 사람의 가방에 넣으면 사라지므로 바닥에 둔다 */

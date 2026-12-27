@@ -22,7 +22,7 @@ public record RpgConfig(
         Map<String, Integer> capRaids,
         Leveling leveling,
         double expPerMobHealth,
-        double goldPerMobHealth,
+        MobGold mobGold,
         StatFormula formula, long statResetCost, int lifePointLevels, Mastery mastery,
         Enhancement.Rules enhancement,
         long enhanceCostBase,
@@ -34,10 +34,36 @@ public record RpgConfig(
         Map<String, SkillDef> skillById,
         PartyRules party,
         Smithing smithing,
+        LandRules land,
+        BazaarRules bazaar,
         Map<String, String> messages) {
 
     /** 파티: 최대 인원, 처치 보상을 나누는 거리, 함께한 사람 1명당 보상 보너스 비율 */
     public record PartyRules(int maxSize, double shareRange, double shareBonus) {}
+
+    /** 처치 골드: 체력이 softHealth 를 넘으면 체력이 k 배일 때 골드는 k^softPower 배만 는다 (센 몬스터의 골드가 끝없이 커지지 않게) */
+    public record MobGold(double perHealth, double softHealth, double softPower) {
+        public double of(double hp) { return perHealth * (hp <= softHealth ? hp : softHealth * Math.pow(hp / softHealth, softPower)); }
+
+        static MobGold load(FileConfiguration c) {
+            return new MobGold(c.getDouble("gold-per-mob-health", 0.5), Math.max(1, c.getDouble("gold-soft-health", 20)), Math.clamp(c.getDouble("gold-soft-power", 0.75), 0, 1));
+        }
+    }
+
+    /** 장터: 수수료 비율, 한 사람이 올릴 수 있는 수, 올려 두는 날수, 가장 비싼 값 */
+    public record BazaarRules(double fee, int maxListings, int days, long maxPrice) {
+        static BazaarRules load(FileConfiguration c) {
+            return new BazaarRules(Math.clamp(c.getDouble("bazaar.fee", 0.05), 0, 1), Math.max(1, c.getInt("bazaar.max-listings", 10)),
+                    Math.max(1, c.getInt("bazaar.days", 3)), Math.max(1, c.getLong("bazaar.max-price", 100_000_000)));
+        }
+    }
+
+    /** 땅: 값, 주인 말고 함께할 수 있는 사람 수 */
+    public record LandRules(long price, int maxMembers) {
+        static LandRules load(FileConfiguration c) {
+            return new LandRules(Math.max(0, c.getLong("land.price", 2000)), Math.max(0, c.getInt("land.max-members", 5)));
+        }
+    }
 
     /** color: 스킬 이펙트 색 (0xRRGGBB) */
     public record WeaponDef(Material material, double damage, double speed, String model, int color) {}
@@ -193,7 +219,7 @@ public record RpgConfig(
                 c.getInt("level-cap", 20), Collections.unmodifiableMap(capRaids),
                 new Leveling(c.getDouble("leveling.base"), c.getDouble("leveling.exponent")),
                 c.getDouble("exp-per-mob-health", 1),
-                c.getDouble("gold-per-mob-health", 0.5),
+                MobGold.load(c),
                 formula, Math.max(0, s.getLong("reset-cost-per-level", 100)), Math.max(0, s.getInt("life-point-levels", 2)),
                 new Mastery(new Leveling(c.getDouble("mastery.base", 300), c.getDouble("mastery.exponent", 1.5)),
                         Math.max(0, c.getInt("mastery.max-level", 20)), c.getDouble("mastery.damage-per-level", 0.01)),
@@ -204,6 +230,8 @@ public record RpgConfig(
                 new PartyRules(Math.max(2, c.getInt("party.max-size", 4)), Math.max(0, c.getDouble("party.share-range", 32)),
                         Math.max(0, c.getDouble("party.share-bonus", 0.1))),
                 Smithing.load(c),
+                LandRules.load(c),
+                BazaarRules.load(c),
                 messages);
     }
 

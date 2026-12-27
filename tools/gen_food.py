@@ -124,6 +124,64 @@ def f_harvest_feast(d):
     d.point([(8, 2), (12, 1), (1, 3)], fill=rgb("#fff0a8"))
 
 
+def f_market_skewer(d):
+    d.line([1, 14, 14, 1], fill=WOOD, width=1)
+    for (x, y), c in zip(((4, 11), (8, 7), (12, 3)), ("#a8442c", "#6cb04c", "#a8442c")):
+        d.ellipse([x - 3, y - 2, x + 1, y + 2], fill=rgb(c))
+        d.line([x - 2, y - 2, x, y - 2], fill=rgb("#e88c5c" if c == "#a8442c" else "#b4e890"))
+        d.point([(x - 1, y + 1)], fill=rgb("#5c2014" if c == "#a8442c" else "#3c7830"))
+
+
+def f_carrot_soup(d):
+    bowl(d, rgb("#f09838"), rgb("#ffd08c"))
+    d.line([8, 7, 11, 7], fill=rgb("#fff0d0"))
+    d.point([(5, 8), (10, 8)], fill=rgb("#fff0d0"))
+    d.line([6, 5, 7, 6], fill=rgb("#6cc04c"))
+    d.line([8, 4, 7, 6], fill=rgb("#a6e878"))
+    d.line([5, 0, 6, 2], fill=PLATE)
+    d.line([10, 0, 9, 2], fill=PLATE)
+
+
+def f_seaweed_roll(d):
+    plate(d, 11)
+    for x, y in ((2, 6), (8, 6), (5, 2)):
+        d.ellipse([x, y, x + 6, y + 6], fill=rgb("#1f3a2c"))
+        d.ellipse([x + 1, y + 1, x + 5, y + 5], fill=rgb("#f6f2e4"))
+        d.rectangle([x + 2, y + 2, x + 4, y + 4], fill=rgb("#f08058"))
+        d.point((x + 2, y + 2), fill=rgb("#ffc83c"))
+
+
+def f_honey_chicken(d):
+    plate(d, 11)
+    d.ellipse([2, 4, 11, 12], fill=rgb("#c8742c"))
+    d.ellipse([3, 4, 9, 9], fill=rgb("#f0a848"))
+    d.line([4, 5, 7, 5], fill=rgb("#ffe08c"))
+    d.line([10, 6, 13, 3], fill=PLATE, width=2)
+    d.point([(13, 1), (14, 3)], fill=PLATE)
+    d.ellipse([8, 7, 12, 11], fill=rgb("#b45f24"))
+    d.line([5, 8, 5, 11], fill=rgb("#ffc83c"))
+    d.line([8, 9, 8, 12], fill=rgb("#ffc83c"))
+
+
+def f_pumpkin_bread(d):
+    d.ellipse([1, 5, 14, 13], fill=rgb("#a8602c"))
+    d.ellipse([2, 4, 13, 11], fill=rgb("#e8983c"))
+    d.line([4, 5, 9, 5], fill=rgb("#ffd484"))
+    for x in (5, 8, 11):
+        d.line([x, 5, x - 2, 9], fill=rgb("#fff0c0"))
+    d.point([(4, 10), (9, 10), (12, 8)], fill=rgb("#8fbf52"))
+
+
+def f_puffer_soup(d):
+    bowl(d, rgb("#cfe6dc"), rgb("#f4fffa"))
+    d.ellipse([4, 2, 11, 8], fill=rgb("#f2d060"))
+    d.rectangle([5, 6, 10, 7], fill=rgb("#fff6da"))
+    d.point([(6, 4), (9, 4)], fill=INK)
+    d.point([(4, 2), (7, 1), (11, 2), (3, 5), (12, 5)], fill=rgb("#c89030"))
+    d.line([3, 7, 4, 6], fill=rgb("#4c9a5c"))
+    d.line([12, 7, 11, 8], fill=rgb("#4c9a5c"))
+
+
 def icon(fid):
     """그림 둘레에 어두운 외곽선을 두른다"""
     art = Image.new("RGBA", (16, 16), (0, 0, 0, 0))

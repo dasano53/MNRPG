@@ -15,6 +15,7 @@ rem Without them the ids do not match pack.zip and models look wrong.
 "%SystemRoot%\System32\tar.exe" -xf "plugin\libs\bettermodel-3.8.0-paper.jar" -C "server\plugins\BetterModel\models" blue_wizard.bbmodel demon_knight.bbmodel || goto fail
 copy /y "models\fx\*.bbmodel" "server\plugins\BetterModel\models\" >nul || goto fail
 copy /y "models\boss\*.bbmodel" "server\plugins\BetterModel\models\" >nul || goto fail
+copy /y "models\armor\*.bbmodel" "server\plugins\BetterModel\models\" >nul || goto fail
 
 echo [3/3] Server settings...
 if exist "server\server.properties" (

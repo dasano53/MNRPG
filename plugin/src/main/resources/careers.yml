@@ -1,0 +1,25 @@
+# 직업(광부·농부·도부·어부) 설정. 서버에서 /rpg reload 로 다시 읽는다.
+# 레벨 상한과 필요한 경험치, 광석과 낚시의 경험치는 jobs.yml 에 있다. 승급 의뢰는 quests.yml 의 job 이 적힌 의뢰다.
+
+# 승급 의뢰를 받을 수 있는 레벨. 승급하기 전에는 여기서 레벨이 멈춘다
+promote-level: 10
+# 레벨 1마다 캐거나 거두거나 잡거나 낚을 때 하나 더 나올 확률
+extra-per-level: 0.01
+# 농부가 다 자란 작물 하나를, 도부가 가축 한 마리를 얻을 때의 경험치
+harvest-exp: 1
+livestock-exp: 8
+
+# 승급한 뒤의 이점
+# 대장장이: 강화·세공·각인 솜씨에 더하는 레벨
+smith-levels: 5
+# 요리사: 모든 요리의 불 맞추기에 더하는 레벨
+cook-levels: 2
+# 자기 재료가 든 요리면 더 더하는 레벨과, 한 번 만들 때마다 음식이 하나 더 나올 확률
+origin-levels: 5
+origin-extra: 0.25
+
+# 직업마다 자기 재료로 치는 아이템 (요리 재료 이름은 cooking.yml 의 needs 와 같다)
+ingredients:
+  FARMER: [WHEAT, BREAD, CARROT, GOLDEN_CARROT, POTATO, BEETROOT, PUMPKIN]
+  BUTCHER: [BEEF, PORKCHOP, CHICKEN, MUTTON, RABBIT]
+  FISHER: [COD, SALMON, KELP, DRIED_KELP, TROPICAL_FISH, PUFFERFISH]

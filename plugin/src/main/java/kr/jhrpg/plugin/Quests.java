@@ -10,14 +10,19 @@ import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
@@ -91,11 +96,12 @@ public final class Quests implements Listener, CommandExecutor {
             int now = plugin.questConfig().storyStep(done.keySet()), n = plugin.questConfig().steps().indexOf(q.id());
             if (n != now) return n < now ? State.DONE : State.LOCKED;
         }
+        if (q.job() != null && (plugin.careers().career(p) != q.job() || q.promotes() && plugin.careers().promoted(p))) return State.HIDDEN;
         if (active.containsKey(q.id())) return progressOf(p, q, active) >= q.amount() ? State.READY : State.ACTIVE;
         var doneDay = done.get(q.id());
         if (doneDay != null && !q.repeat().resetSince(doneDay, today())) return State.DONE;
-        if (level(p) > q.maxLevel()) return State.HIDDEN;
-        if (level(p) < q.minLevel()) return State.LOCKED;
+        if (level(p) > q.maxLevel() || q.job() != null && plugin.careers().level(p) > q.jobMaxLevel()) return State.HIDDEN;
+        if (level(p) < q.minLevel() || q.job() != null && plugin.careers().level(p) < q.jobLevel()) return State.LOCKED;
         for (var r : q.requires()) if (!done.containsKey(r)) return State.LOCKED;
         return State.AVAILABLE;
     }
@@ -164,6 +170,9 @@ public final class Quests implements Listener, CommandExecutor {
 
     // ── 진행 ──
 
+    /** 고기를 얻는 가축 */
+    private static final Set<EntityType> LIVESTOCK = EnumSet.of(EntityType.COW, EntityType.MOOSHROOM, EntityType.PIG, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT);
+
     /** 처치·클리어·채집 등이 일어났을 때 맞는 진행 중 의뢰를 count 만큼 올린다 */
     public void progress(Player p, Type type, String target, int count) { progress(p, type, target, count, false); }
 
@@ -195,10 +204,21 @@ public final class Quests implements Listener, CommandExecutor {
     public void onKill(EntityDeathEvent e) {
         var killer = e.getEntity().getKiller();
         var id = Mobs.idOf(e.getEntity());
-        if (killer == null || id == null) return;
-        progress(killer, Type.KILL, id, 1);
-        // 이야기는 가까운 파티원도 함께 나아간다
-        for (var m : plugin.parties().shareGroup(killer, e.getEntity().getLocation())) if (m != killer) progress(m, Type.KILL, id, 1, true);
+        if (killer == null) return;
+        if (id != null) {
+            progress(killer, Type.KILL, id, 1);
+            // 이야기는 가까운 파티원도 함께 나아간다
+            for (var m : plugin.parties().shareGroup(killer, e.getEntity().getLocation())) if (m != killer) progress(m, Type.KILL, id, 1, true);
+        }
+        // 새끼는 치지 않는다
+        else if (LIVESTOCK.contains(e.getEntityType()) && e.getEntity() instanceof Animals a && a.isAdult()) progress(killer, Type.LIVESTOCK, null, 1);
+    }
+
+    /** 다 자란 작물만 친다 */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHarvest(BlockBreakEvent e) {
+        var b = e.getBlock();
+        if (e.getPlayer().getGameMode() != GameMode.CREATIVE && Careers.ripe(b)) progress(e.getPlayer(), Type.HARVEST, null, 1);
     }
 
     /** 들어왔을 때 받을 수 있는 일일·주간 의뢰를 알린다 */
@@ -239,6 +259,8 @@ public final class Quests implements Listener, CommandExecutor {
                 case DUNGEON, FIND -> "trial_key";
                 case MINE -> "iron_pickaxe";
                 case FISH -> "fishing_rod";
+                case HARVEST -> "wheat";
+                case LIVESTOCK -> "beef";
                 case COOK -> "cooked_beef";
                 case HERB -> "poppy";
                 case ENHANCE, REFINE, PROMOTE, AWAKEN -> "amethyst_shard";
@@ -272,7 +294,7 @@ public final class Quests implements Listener, CommandExecutor {
         return Weapons.line("목표 " + target(q), NamedTextColor.GRAY);
     }
 
-    private static String target(QuestDef q) {
+    private String target(QuestDef q) {
         return switch (q.type()) {
             case KILL -> q.amount() + "마리 처치";
             case DUNGEON -> q.amount() + "회 클리어";
@@ -280,7 +302,9 @@ public final class Quests implements Listener, CommandExecutor {
             case LEVEL -> "Lv." + q.amount() + " 달성";
             case MINE -> "광석 " + q.amount() + "개 캐기";
             case FISH -> "물고기 " + q.amount() + "마리 낚기";
-            case COOK -> "요리 " + q.amount() + "번 하기";
+            case HARVEST -> "다 자란 작물 " + q.amount() + "개 거두기";
+            case LIVESTOCK -> "가축 " + q.amount() + "마리 잡기";
+            case COOK -> (q.target().equals(QuestConfig.ANY) ? "요리" : plugin.cookingConfig().foods().get(q.target()).name()) + " " + q.amount() + "번 만들기";
             case HERB -> "약초 " + q.amount() + "개 캐기";
             case ENHANCE -> "장비 강화 " + q.amount() + "번 하기";
             case REFINE -> "장비 세공 " + q.amount() + "번 하기";
@@ -412,7 +436,20 @@ public final class Quests implements Listener, CommandExecutor {
                 buttons, 2, this::open);
     }
 
-    private void detail(Player p, String id) {
+    /** 그 직업의 승급 의뢰 id. 없으면 null */
+    String promotion(Careers.Career job) {
+        return defs().values().stream().filter(q -> q.promotes() && q.job() == job).map(QuestDef::id).findFirst().orElse(null);
+    }
+
+    /** 직업을 바꾸면 하던 직업 의뢰는 사라지고 승급 의뢰는 처음부터 다시 한다. 오늘 끝낸 일일 의뢰는 되돌아와도 다시 받을 수 없다 */
+    void forgetCareer(Player p) {
+        for (var key : List.of(activeKey, doneKey)) {
+            var map = read(p, key);
+            if (map.keySet().removeIf(id -> defs().get(id) != null && (key == activeKey ? defs().get(id).job() != null : defs().get(id).promotes()))) write(p, key, map);
+        }
+    }
+
+    void detail(Player p, String id) {
         var q = defs().get(id);
         if (q == null) {
             open(p);
@@ -455,7 +492,7 @@ public final class Quests implements Listener, CommandExecutor {
             case KILL -> Board.Art.QUEST_KILL;
             case LEVEL -> Board.Art.QUEST_LEVEL;
             case DUNGEON, FIND -> Board.Art.QUEST_DUNGEON;
-            case MINE, FISH, COOK, HERB -> Board.Art.JOBS;
+            case MINE, FISH, HARVEST, LIVESTOCK, COOK, HERB -> Board.Art.JOBS;
             case ENHANCE, REFINE, PROMOTE, AWAKEN -> Board.Art.FORGE;
             case DAILY -> Board.Art.QUEST_BOARD;
         };
@@ -469,6 +506,7 @@ public final class Quests implements Listener, CommandExecutor {
         var money = new ArrayList<Component>();
         if (r.gold() > 0) money.add(Weapons.line(r.gold() + "G", NamedTextColor.GOLD));
         if (r.exp() > 0) money.add(Weapons.line("경험치 " + r.exp(), NamedTextColor.GREEN));
+        if (q.jobExp() > 0) money.add(Weapons.line(q.job().display + " 경험치 " + q.jobExp(), NamedTextColor.AQUA));
         return Weapons.line("보상  ", NamedTextColor.GRAY)
                 .append(Component.join(JoinConfiguration.separator(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)), money));
     }
@@ -539,6 +577,8 @@ public final class Quests implements Listener, CommandExecutor {
                 var got = Mobs.grant(plugin, p, q.rewards());
                 p.sendMessage(plugin.config().message("quest-complete", ph("name", q.name()), ph("list", String.join(", ", got))));
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.2f);
+                if (q.promotes()) plugin.careers().promote(p);
+                if (q.jobExp() > 0) plugin.careers().addExp(p, q.jobExp());
                 if (q.repeat() == Repeat.DAILY) progress(p, Type.DAILY, q.id(), 1);
             }
             default -> { }
@@ -547,6 +587,7 @@ public final class Quests implements Listener, CommandExecutor {
 
     private String lockReason(Player p, QuestDef q, Map<String, Integer> done) {
         if (level(p) < q.minLevel()) return "Lv." + q.minLevel() + " 부터";
+        if (q.job() != null && plugin.careers().level(p) < q.jobLevel()) return q.job().display + " Lv." + q.jobLevel() + " 부터";
         for (var r : q.requires()) {
             if (!done.containsKey(r)) {
                 var req = defs().get(r);
@@ -560,8 +601,10 @@ public final class Quests implements Listener, CommandExecutor {
     private List<Component> rewardLines(QuestDef q) {
         var out = new ArrayList<Component>();
         var r = q.rewards();
+        if (q.promotes()) out.add(reward("nether_star", "승급 : " + q.job().display + " 출신 " + q.job().next, TIP_TEXT));
         if (r.gold() > 0) out.add(reward("gold_ingot", r.gold() + "G", TIP_TEXT));
         if (r.exp() > 0) out.add(reward("experience_bottle", "경험치 " + r.exp(), TIP_TEXT));
+        if (q.jobExp() > 0) out.add(reward("experience_bottle", q.job().display + " 경험치 " + q.jobExp(), TIP_TEXT));
         for (var d : r.drops()) {
             var line = switch (d.item()) {
                 case "protect_scroll" -> reward("paper", "장비 보호권", TIP_TEXT);
