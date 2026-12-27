@@ -7,16 +7,19 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.util.*;
 
 /** quests.yml 을 읽은 불변 스냅샷. 다른 설정(몬스터·던전·장비) id 를 확인해야 해서 그것들을 받은 뒤 읽는다. */
-public record QuestConfig(Map<String, QuestDef> quests, String speaker, List<Chapter> chapters, List<String> steps) {
+public record QuestConfig(Map<String, QuestDef> quests, String speaker, Map<String, Person> people, List<Chapter> chapters, List<String> steps) {
 
     /** DAILY: 일일 의뢰 완료하기 */
-    public enum Type { KILL, LEVEL, DUNGEON, FIND, MINE, FISH, HARVEST, LIVESTOCK, COOK, HERB, ENHANCE, REFINE, PROMOTE, AWAKEN, DAILY }
+    public enum Type { KILL, LEVEL, DUNGEON, FIND, MEET, MINE, FISH, HARVEST, LIVESTOCK, COOK, HERB, ENHANCE, REFINE, PROMOTE, AWAKEN, DAILY }
 
     /** target 이 이것이면 종류를 가리지 않는다 */
     static final String ANY = "any";
 
     /** 이야기 한 장. no 는 1부터 */
     public record Chapter(int no, String name, List<String> fields, String dungeon, List<String> steps, List<String> intro, List<String> outro) {}
+
+    /** 이야기 인물. 외형은 id 로 찾는다 (tools/gen_npc.py). camp: 곁에 모닥불과 짐을 둔다. before, after: 이야기가 닿기 전과 그 장이 끝난 뒤의 말 */
+    public record Person(String id, String name, String title, int x, int z, float yaw, boolean camp, List<String> before, List<String> after) {}
 
     /** 이야기에서 이어지는 의뢰인지 (게시판에는 나오지 않는다) */
     boolean story(QuestDef q) { return steps.contains(q.id()); }
@@ -38,9 +41,9 @@ public record QuestConfig(Map<String, QuestDef> quests, String speaker, List<Cha
         return -1;
     }
 
-    /** job 이 있으면 그 직업만 받는다. 반복하지 않는 것은 승급 의뢰이고, 마치면 승급한다. jobExp: 보상으로 주는 직업 경험치 */
+    /** job 이 있으면 그 직업만 받는다. 반복하지 않는 것은 승급 의뢰이고, 마치면 승급한다. jobExp: 보상으로 주는 직업 경험치. meet: 찾아간 인물이 대화 창에서 하는 말 (MEET 만) */
     public record QuestDef(String id, String name, String desc, Type type, String target, int amount,
-                           List<String> requires, int minLevel, int maxLevel, Repeat repeat, Rewards rewards, List<String> talk,
+                           List<String> requires, int minLevel, int maxLevel, Repeat repeat, Rewards rewards, List<String> talk, List<String> meet,
                            Careers.Career job, int jobLevel, int jobMaxLevel, int jobExp) {
         boolean repeats() { return repeat != Repeat.NONE; }
 
@@ -48,6 +51,14 @@ public record QuestConfig(Map<String, QuestDef> quests, String speaker, List<Cha
     }
 
     public static QuestConfig load(FileConfiguration c, DungeonConfig dungeons, GearConfig gears, CookingConfig cooking) {
+        var people = new LinkedHashMap<String, Person>();
+        var ps = c.getConfigurationSection("story.people");
+        if (ps != null) for (var id : ps.getKeys(false)) {
+            var q = ps.getConfigurationSection(id);
+            for (var k : List.of("before", "after")) if (q.getStringList(k).isEmpty()) throw new IllegalArgumentException("quests.yml: story.people." + id + "." + k + " 가 비었음");
+            people.put(id, new Person(id, q.getString("name", id), q.getString("title", ""), q.getInt("x"), q.getInt("z"), (float) q.getDouble("yaw"), q.getBoolean("camp"),
+                    List.copyOf(q.getStringList("before")), List.copyOf(q.getStringList("after"))));
+        }
         var quests = new LinkedHashMap<String, QuestDef>();
         var qs = c.getConfigurationSection("quests");
         if (qs != null) for (var id : qs.getKeys(false)) {
@@ -72,6 +83,10 @@ public record QuestConfig(Map<String, QuestDef> quests, String speaker, List<Cha
                 case FIND -> {
                     if (target == null || !dungeons.dungeons().containsKey(target))
                         throw new IllegalArgumentException(where + ".target 없는 던전: " + target);
+                }
+                case MEET -> {
+                    if (target == null || !people.containsKey(target)) throw new IllegalArgumentException(where + ".target 없는 인물: " + target);
+                    if (q.getStringList("meet").isEmpty()) throw new IllegalArgumentException(where + ".meet 가 비었음");
                 }
                 case PROMOTE -> {
                     if (target == null) target = ANY;
@@ -103,7 +118,7 @@ public record QuestConfig(Map<String, QuestDef> quests, String speaker, List<Cha
             }
             if (job == null && q.isSet("rewards.job-exp")) throw new IllegalArgumentException(where + " rewards.job-exp 는 job 이 있는 의뢰에만 쓸 수 있음");
             quests.put(id, new QuestDef(id, q.getString("name", id), q.getString("desc", ""), type, target, amount,
-                    List.copyOf(q.getStringList("requires")), minLevel, maxLevel, repeat, rewards, List.copyOf(q.getStringList("talk")), job, q.getInt("job-level", 1),
+                    List.copyOf(q.getStringList("requires")), minLevel, maxLevel, repeat, rewards, List.copyOf(q.getStringList("talk")), List.copyOf(q.getStringList("meet")), job, q.getInt("job-level", 1),
                     q.getInt("job-max-level", Integer.MAX_VALUE), Math.max(0, q.getInt("rewards.job-exp"))));
         }
         for (var q : quests.values()) {
@@ -128,9 +143,9 @@ public record QuestConfig(Map<String, QuestDef> quests, String speaker, List<Cha
             chapters.add(ch);
         }
         for (var q : quests.values()) {
-            if (q.type() == Type.FIND && !steps.contains(q.id())) throw new IllegalArgumentException("quests.yml: quests." + q.id() + " find 의뢰는 story 의 steps 에 있어야 함");
+            if ((q.type() == Type.FIND || q.type() == Type.MEET) && !steps.contains(q.id())) throw new IllegalArgumentException("quests.yml: quests." + q.id() + " find, meet 의뢰는 story 의 steps 에 있어야 함");
         }
-        return new QuestConfig(Collections.unmodifiableMap(quests), c.getString("story.speaker", ""), List.copyOf(chapters), List.copyOf(steps));
+        return new QuestConfig(Collections.unmodifiableMap(quests), c.getString("story.speaker", ""), Collections.unmodifiableMap(people), List.copyOf(chapters), List.copyOf(steps));
     }
 
     private static List<String> strings(Object list) {

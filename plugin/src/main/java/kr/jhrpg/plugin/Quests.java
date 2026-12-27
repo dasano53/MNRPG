@@ -257,6 +257,7 @@ public final class Quests implements Listener, CommandExecutor {
                 case KILL -> "iron_sword";
                 case LEVEL -> "experience_bottle";
                 case DUNGEON, FIND -> "trial_key";
+                case MEET -> "writable_book";
                 case MINE -> "iron_pickaxe";
                 case FISH -> "fishing_rod";
                 case HARVEST -> "wheat";
@@ -299,6 +300,7 @@ public final class Quests implements Listener, CommandExecutor {
             case KILL -> q.amount() + "마리 처치";
             case DUNGEON -> q.amount() + "회 클리어";
             case FIND -> "던전 입구 찾기";
+            case MEET -> plugin.questConfig().people().get(q.target()).name() + " 만나기";
             case LEVEL -> "Lv." + q.amount() + " 달성";
             case MINE -> "광석 " + q.amount() + "개 캐기";
             case FISH -> "물고기 " + q.amount() + "마리 낚기";
@@ -494,6 +496,7 @@ public final class Quests implements Listener, CommandExecutor {
             case DUNGEON, FIND -> Board.Art.QUEST_DUNGEON;
             case MINE, FISH, HARVEST, LIVESTOCK, COOK, HERB -> Board.Art.JOBS;
             case ENHANCE, REFINE, PROMOTE, AWAKEN -> Board.Art.FORGE;
+            case MEET -> Board.Art.STORY;
             case DAILY -> Board.Art.QUEST_BOARD;
         };
         plugin.ui().show(p, art, body, buttons, 1,

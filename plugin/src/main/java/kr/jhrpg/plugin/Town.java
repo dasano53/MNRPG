@@ -38,14 +38,14 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
  * 스폰 마을: 광장과 건물(코드로 짓는다, 건물은 Village), 기능 NPC, 안전지대, 마을 이동.
- * NPC 는 역할에 맞는 스킨을 입은 마네킹이고, PDC jhrpg:npc = 역할. 우클릭하면 역할에 맞는 창을 연다.
+ * NPC 는 역할에 맞는 스킨을 입은 마네킹이고, PDC jhrpg:npc = 역할 (이야기 인물은 @id). 우클릭하면 역할에 맞는 창을 연다.
  */
 public final class Town implements Listener {
 
     /** label: 이름 밑에 뜨는 하는 일 / hand: 손에 든 것의 아이템 모델. 스킨과 머리 소품은 역할 이름으로 찾는다 (tools/gen_npc.py) */
     public enum Role {
-        SHOP("상점", "npc/shop_hand"), ENHANCE("강화 · 제작", "npc/enhance_hand"), DUNGEON("던전 입장", "npc/dungeon_hand"), SKILL("권능", "weapon/staff_frost"),
-        QUEST("의뢰", "npc/quest_hand"), ACCESSORY("장비 · 세공", "npc/accessory_hand"), WILD("야생으로 이동", "weapon/bow"), FERRY("배편", "npc/ferry_hand");
+        SHOP("상점", "npc/shop_hand"), ENHANCE("강화 · 제작", "npc/enhance_hand"), DUNGEON("던전 입장", "npc/dungeon_hand"), SKILL("권능", "npc/skill_hand"),
+        QUEST("의뢰", "npc/quest_hand"), ACCESSORY("장비 · 세공", "npc/accessory_hand"), WILD("야생으로 이동", "npc/wild_hand"), FERRY("배편", "npc/ferry_hand");
 
         final String label, hand;
 
@@ -157,6 +157,11 @@ public final class Town implements Listener {
     void spawnFerryman(Location at, String name) {
         at.getChunk();
         npc(at, new NpcDef(name, Role.FERRY));
+    }
+
+    void spawnPerson(Location at, QuestConfig.Person who) {
+        at.getChunk();
+        npc(at, who.title() + " " + who.name(), PERSON + who.id());
     }
 
     /** 마을에서 다시 시작할 자리. 마을이 없으면 null */
@@ -291,7 +296,11 @@ public final class Town implements Listener {
         }
     }
 
-    private void npc(Location at, NpcDef def) {
+    private static final String PERSON = "@";
+
+    private void npc(Location at, NpcDef def) { npc(at, def.name(), def.role().name()); }
+
+    private void npc(Location at, String name, String key) {
         at.getWorld().spawn(at, Mannequin.class, m -> {
             m.setInvulnerable(true);
             m.setImmovable(true);
@@ -300,22 +309,23 @@ public final class Town implements Listener {
             m.setCollidable(false);
             m.setPersistent(true);
             m.setBodyYaw(at.getYaw());
-            m.customName(Component.text(def.name(), NamedTextColor.GOLD));
+            m.customName(Component.text(name, NamedTextColor.GOLD));
             m.setCustomNameVisible(true);
-            m.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, def.role().name());
-            dress(m, def.role());
+            m.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, key);
+            dress(m, key);
         });
     }
 
-    private static void dress(Mannequin m, Role role) {
-        String id = role.name().toLowerCase(Locale.ROOT);
+    private static void dress(Mannequin m, String key) {
+        boolean person = key.startsWith(PERSON);
+        String id = person ? key.substring(PERSON.length()) : key.toLowerCase(Locale.ROOT);
         m.setProfile(ResolvableProfile.resolvableProfile().skinPatch(s -> s.body(Key.key("jhrpg", "entity/npc/" + id)).model(PlayerTextures.SkinModel.CLASSIC)).build());
-        m.setDescription(Component.text(role.label, NamedTextColor.GRAY));
+        m.setDescription(Component.text(person ? "이야기" : Role.valueOf(key).label, NamedTextColor.GRAY));
         m.getEquipment().setHelmet(prop("npc/" + id + "_head"));
-        m.getEquipment().setItemInMainHand(prop(role.hand));
+        m.getEquipment().setItemInMainHand(prop(person ? "npc/" + id + "_hand" : Role.valueOf(key).hand));
     }
 
-    private static ItemStack prop(String model) {
+    static ItemStack prop(String model) {
         var item = ItemStack.of(Material.PAPER);
         item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg", model));
         return item;
@@ -327,7 +337,14 @@ public final class Town implements Listener {
         for (var old : e.getEntities()) {
             var role = old.getPersistentDataContainer().get(npcKey, PersistentDataType.STRING);
             if (role == null) continue;
-            if (old instanceof Mannequin m) dress(m, Role.valueOf(role));
+            if (role.startsWith(PERSON)) {
+                var who = plugin.questConfig().people().get(role.substring(PERSON.length()));
+                if (who == null || plugin.continent().stand(old.getWorld(), who).distanceSquared(old.getLocation()) > 1) {
+                    old.remove();
+                    continue;
+                }
+            }
+            if (old instanceof Mannequin m) dress(m, role);
             else if (old instanceof Villager v) Bukkit.getRegionScheduler().run(plugin, v.getLocation(), t -> {
                 if (!v.isValid()) return;
                 npc(v.getLocation(), new NpcDef(PlainTextComponentSerializer.plainText().serialize(Objects.requireNonNullElse(v.customName(), Component.text(Role.valueOf(role).label))), Role.valueOf(role)));
@@ -349,6 +366,10 @@ public final class Town implements Listener {
         e.setCancelled(true); 
         if (e.getHand() != EquipmentSlot.HAND) return;
         var p = e.getPlayer();
+        if (role.startsWith(PERSON)) {
+            plugin.story().talk(p, plugin.questConfig().people().get(role.substring(PERSON.length())));
+            return;
+        }
         switch (Role.valueOf(role)) {
             case SHOP -> plugin.shop().open(p);
             case ENHANCE -> plugin.enhanceGui().open(p);

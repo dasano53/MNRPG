@@ -11,5 +11,5 @@ view-distance=10
 simulation-distance=10
 server-port=25565
 require-resource-pack=true
-resource-pack=https\://raw.githubusercontent.com/dasano53/MNRPG/f961f115d40de5ea2fe203cdd0bbedecfcb18af7/pack.zip
-resource-pack-sha1=69e95656598c89eb48492136cc4782f12488bf01
+resource-pack=https\://raw.githubusercontent.com/dasano53/MNRPG/7f37d6ef5b82752a0593056f979bad28b3cdd752/pack.zip
+resource-pack-sha1=645930a98c0845303fd1bf3816ff73822aac3027

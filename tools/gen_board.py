@@ -9,6 +9,7 @@
 글리프 코드와 크기는 plugin 의 Board.java 와 반드시 같아야 한다.
 """
 import json
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -34,6 +35,7 @@ SPACES = {0xF801: -1, 0xF802: -WIDTH, 0xF803: 25, 0xF804: 435}
 
 # 제목 글자의 16x16 도트 모양 (GNU Unifont)
 HEX = {
+    "야": "0000000000040E04110420842087208420842087208411040E04000400040004",
     "광": "000000003F840084008400870084048404047FF400000FF81004100410040FF8",
     "농": "0000000010001000100010000FFC008000807FFF00000FF81004100410040FF8",
     "리": "0000000000043F840084008400843F0420042004200420041F84000400040004",
@@ -137,6 +139,7 @@ TOPS = [
     ("JOB_SMITH", "대장장이", "anvil", "forge"), ("JOB_CHEF", "요리사", "pot", "win"), ("HARVEST", "수확물 도감", "basket", "shop"),
     ("BAZAAR", "장터", "stall", "party"), ("RANKING", "순위", "podium", "win"),
     ("TITLES", "칭호", "laurel", "win"),
+    ("STORY", "이야기", "none_quest", "quest"),
 ]
 THEME_ORDER = list(THEMES)   # Board.java 의 Theme 순서
 
@@ -312,8 +315,7 @@ def main():
     providers = [{"type": "space", "advances": {chr(k): v for k, v in SPACES.items()}}]
     out = J / "textures/font/board"
     out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob("*.png"):
-        old.unlink()
+    drawn = set()
 
     def halves(img, name):
         for side, x in (("l", 0), ("r", HALF)):
@@ -323,6 +325,7 @@ def main():
             if not any(part.getpixel((HALF - 1, y))[3] for y in range(part.height)):
                 part.putpixel((HALF - 1, 0), (0, 0, 0, 1))
             part.save(out / f"{name}_{side}.png")
+            drawn.add(f"{name}_{side}.png")
 
     def glyph(name, height, code, y):
         providers.append({"type": "bitmap", "file": f"jhrpg:font/board/{name}.png",
@@ -332,9 +335,11 @@ def main():
         glyph(f"{name}_l", height, code, y)
         glyph(f"{name}_r", height, code + gap, y)
 
-    for i, (_, title, symbol, theme) in enumerate(TOPS):
-        halves(top_piece(title, symbol, theme), f"top_{i}")
-        halves(top_piece(title, None, theme), f"slim_{i}")
+    with ProcessPoolExecutor(8) as ex:
+        tops = list(ex.map(top_piece, *zip(*[(t, s, th) for _, t, s, th in TOPS] + [(t, None, th) for _, t, _, th in TOPS])))
+    for i in range(len(TOPS)):
+        halves(tops[i], f"top_{i}")
+        halves(tops[len(TOPS) + i], f"slim_{i}")
         pair(f"top_{i}", TOP_H, TOP + i * 2, TOP_Y)
         pair(f"slim_{i}", SLIM_H, SLIM + i * 2, TOP_Y)
     for n, theme in enumerate(THEME_ORDER):
@@ -344,6 +349,9 @@ def main():
             code, y = PIECES + n * 160 + k, GRID_Y + k * MID_H
             pair(f"mid_{theme}", MID_H, code, y, 40)
             pair(f"bottom_{theme}", BOTTOM_H, code + 80, y, 40)
+    for old in out.glob("*.png"):  # 다 그린 뒤에 지운다. 먼저 지우면 도중에 멈췄을 때 창이 깨진다
+        if old.name not in drawn:
+            old.unlink()
     (J / "font").mkdir(parents=True, exist_ok=True)
     (J / "font/board.json").write_text(json.dumps({"providers": providers}, indent=1, ensure_ascii=True), encoding="utf-8")
     print(f"생성 완료: 창 {len(TOPS)}종, 글리프 {len(providers) - 1}개 -> packs/rpg")

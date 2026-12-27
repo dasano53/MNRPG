@@ -508,7 +508,7 @@ SYMBOLS = {
     "gem": (lambda: stack(44, (art("I_Sapphire", 24), -9, 5), (art("I_Ruby"), 5, -1)), (84, 40, 58)), "ring": (lambda: art("Ac_Ring02"), (84, 40, 58)),
     "necklace": (lambda: art("Ac_Necklace01"), (84, 40, 58)), "earring": (earring, (84, 40, 58)),
     "skull": (lambda: art("skull_candle"), (92, 30, 28)), "tools": (lambda: stack(44, (art("W_Mace003", flip=True), -3, 1), (art("iron_pickaxe"), 2, 0)), (32, 74, 70)),
-    "none_forge": (None, (126, 54, 26)), "none_shop": (None, (62, 78, 40)), "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
+    "none_forge": (None, (126, 54, 26)), "none_quest": (None, (40, 52, 74)), "none_shop": (None, (62, 78, 40)), "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
     "broken": (broken, (70, 22, 24)), "chart": (lambda: art("I_Map"), (40, 66, 88)), "pot": (lambda: on_black("w_cauldron"), (110, 52, 28)), "farm": (lambda: outline(bright(art("w_farm", 46, hue=(206, 66, 48)), 1.15)), (74, 88, 40)),
     "ore": (ore, (40, 74, 74)), "wheat": (wheat, (74, 88, 40)), "meat": (meat, (92, 38, 34)), "fish": (fish, (28, 58, 96)), "basket": (basket, (56, 70, 36)),
     "stall": (stall, (34, 54, 88)), "podium": (podium, (110, 78, 28))}

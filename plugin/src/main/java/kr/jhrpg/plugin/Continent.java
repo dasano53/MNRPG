@@ -197,7 +197,35 @@ final class Continent extends ChunkGenerator implements Listener {
         for (var f : ferries.values()) {
             if (have.add(f.id())) plugin.town().spawnFerryman(dock(world, f), f.name());
         }
+        for (var who : plugin.questConfig().people().values()) { // 자리를 옮기면 새로 세운다. 옛 자리의 마네킹은 Town.onLoad 가 치운다
+            var name = "person_" + who.id() + "_";
+            var id = name + who.x() + "_" + who.z();
+            have.removeIf(k -> k.startsWith(name) && !k.equals(id));
+            if (!have.add(id)) continue;
+            if (who.camp()) camp(world, who);
+            plugin.town().spawnPerson(stand(world, who), who);
+        }
         pdc.set(key, PersistentDataType.STRING, String.join(" ", have).trim());
+    }
+
+    /** 이야기 인물이 서 있는 자리 */
+    Location stand(World world, QuestConfig.Person who) {
+        return new Location(world, who.x() + 0.5, top(who.x(), who.z()) + 1, who.z() + 0.5, who.yaw(), 0);
+    }
+
+    /** 길가에 머무는 인물의 자리: 옆에 모닥불, 뒤에 짐과 등불 */
+    private void camp(World world, QuestConfig.Person who) {
+        double a = Math.toRadians(who.yaw());
+        int fx = (int) Math.round(-Math.sin(a)), fz = (int) Math.round(Math.cos(a)); // 바라보는 쪽
+        put(world, who.x() - fz * 3, who.z() + fx * 3, Material.CAMPFIRE);
+        put(world, who.x() - fx * 2, who.z() - fz * 2, Material.BARREL, Material.LANTERN);
+        put(world, who.x() - fx * 2 - fz, who.z() - fz * 2 + fx, Material.STRIPPED_SPRUCE_LOG);
+        put(world, who.x() - fx * 2 + fz, who.z() - fz * 2 - fx, Material.HAY_BLOCK);
+    }
+
+    private void put(World world, int x, int z, Material... up) {
+        world.getChunkAt(x >> 4, z >> 4);
+        for (int i = 0; i < up.length; i++) world.getBlockAt(x, top(x, z) + 1 + i, z).setType(up[i], false);
     }
 
     /** 이미 만들어진 청크에 나중에 늘어난 곳을 세운다. 가장자리에서 반쯤 만들어진 청크도 있어 모두 불러와 그린다 */

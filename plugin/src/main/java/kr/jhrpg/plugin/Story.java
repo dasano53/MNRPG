@@ -1,8 +1,10 @@
 package kr.jhrpg.plugin;
 
 import kr.jhrpg.plugin.QuestConfig.Chapter;
+import kr.jhrpg.plugin.QuestConfig.Person;
 import kr.jhrpg.plugin.QuestConfig.QuestDef;
 import kr.jhrpg.plugin.QuestConfig.Type;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -13,11 +15,17 @@ import org.bukkit.*;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -27,6 +35,7 @@ import static kr.jhrpg.plugin.Weapons.line;
 /**
  * 이야기: quests.yml 의 story 에 적은 의뢰를 차례로 저절로 이어 준다.
  * 사냥터에서 단서를 모으고 → 던전 입구를 찾고 → 보스를 쓰러뜨리면 다음 장의 사냥터가 열린다. 진행은 사람마다 따로다.
+ * 장마다 만나는 인물(people)이 있고, meet 의뢰는 그 인물의 대화 창을 끝까지 넘기면 끝난다.
  * 어디까지 왔는지는 끝낸 의뢰(Quests 의 quest_done)로 정한다. jhrpg:story_told = 시작을 알린 장
  */
 final class Story implements Listener, CommandExecutor {
@@ -40,6 +49,8 @@ final class Story implements Listener, CommandExecutor {
     /** 아직 들려주지 않은 말 */
     private final Map<UUID, Deque<Component>> talks = new HashMap<>();
     private final Map<UUID, Integer> at = new HashMap<>();
+    /** 만나야 하는 인물 머리 위의 느낌표. 그 사람에게만 보인다 */
+    private final Map<UUID, TextDisplay> marks = new HashMap<>();
     private int sec;
 
     Story(JhRpgPlugin plugin) {
@@ -98,6 +109,12 @@ final class Story implements Listener, CommandExecutor {
         return q != null && q.type() == Type.FIND && q.target().equals(dungeon) && plugin.quests().active(p).containsKey(q.id());
     }
 
+    /** 지금 찾아가야 하는 인물. 없으면 null */
+    Person meeting(Player p) {
+        var q = current(p);
+        return q != null && q.type() == Type.MEET && plugin.quests().state(p, q) == Quests.State.ACTIVE ? cfg().people().get(q.target()) : null;
+    }
+
     // ── 진행 ──
 
     private void tick() {
@@ -106,6 +123,7 @@ final class Story implements Listener, CommandExecutor {
             if (plugin.profiles().get(p) == null) continue;
             speak(p);
             advance(p);
+            point(p, meeting(p));
         }
     }
 
@@ -164,10 +182,74 @@ final class Story implements Listener, CommandExecutor {
             plugin.quests().progress(p, Type.FIND, q.target(), 1);
             plugin.hud().notice(p, Component.text("던전 입구 발견  ", NAME).append(Component.text(def.name(), NamedTextColor.WHITE, TextDecoration.BOLD)), 5);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
-        } else if (far < 160) {
-            var dust = new Particle.DustOptions(Color.fromRGB(def.theme().color), 4);
-            for (int i = 0; i < 50; i += 2) p.spawnParticle(Particle.DUST, gate.x() + 0.5, gate.y() + 24 + i, gate.z() + 0.5, 4, 0.6, 0.6, 0.6, 0, dust, true);
+        } else if (far < 160) beam(p, gate.x() + 0.5, gate.y() + 24, gate.z() + 0.5, def.theme().color);
+    }
+
+    private static void beam(Player p, double x, double y, double z, int color) {
+        var dust = new Particle.DustOptions(Color.fromRGB(color), 4);
+        for (int i = 0; i < 50; i += 2) p.spawnParticle(Particle.DUST, x, y + i, z, 4, 0.6, 0.6, 0.6, 0, dust, true);
+    }
+
+    /** 찾아갈 인물을 알려 준다: 멀면 빛기둥, 가까우면 머리 위의 느낌표 */
+    private void point(Player p, Person who) {
+        var world = Bukkit.getWorld(Continent.WORLD);
+        var at = who == null || p.getWorld() != world ? null : plugin.continent().stand(world, who).add(0, 3.5, 0);
+        double far = at == null ? 0 : Math.hypot(p.getX() - at.getX(), p.getZ() - at.getZ());
+        if (at != null && far >= 24 && far < 160) beam(p, at.getX(), at.getY() + 4, at.getZ(), NAME.value());
+        var mark = marks.get(p.getUniqueId());
+        if (mark != null && (at == null || far > 48 || !mark.isValid() || mark.getLocation().distanceSquared(at) > 1)) {
+            mark.remove();
+            marks.remove(p.getUniqueId());
+            mark = null;
         }
+        if (mark != null || at == null || far > 40) return;
+        marks.put(p.getUniqueId(), world.spawn(at, TextDisplay.class, t -> {
+            t.setPersistent(false);
+            t.setVisibleByDefault(false);
+            t.text(Component.text("!", NAME, TextDecoration.BOLD));
+            t.setBillboard(Display.Billboard.CENTER);
+            t.setBackgroundColor(Color.fromARGB(0));
+            t.setShadowed(true);
+            t.setBrightness(new Display.Brightness(15, 15));
+            t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(3), new Quaternionf()));
+        }));
+        p.showEntity(plugin, marks.get(p.getUniqueId()));
+    }
+
+    // ── 인물과 나누는 대화 ──
+
+    /** 만나는 차례면 이야기를 들려주고 다음으로 잇는다. 아니면 지금까지의 진행에 맞는 말을 한다 */
+    void talk(Player p, Person who) {
+        if (who == null || plugin.profiles().get(p) == null) return;
+        if (who.equals(meeting(p))) {
+            page(p, who, current(p).meet(), 0, pl -> { if (who.equals(meeting(pl))) plugin.quests().progress(pl, Type.MEET, who.id(), 1); });
+            return;
+        }
+        var lines = who.before();
+        for (int i = step(p) - 1; i >= 0; i--) {
+            var q = cfg().quests().get(cfg().steps().get(i));
+            if (q.type() != Type.MEET || !q.target().equals(who.id())) continue;
+            lines = cfg().chapterOf(q.id()).no() < chapterNo(p) ? who.after() : q.meet();
+            break;
+        }
+        page(p, who, lines, 0, pl -> { });
+    }
+
+    /** 대화 창 한 쪽. 마지막 쪽의 단추를 눌러야 end 가 불린다 */
+    private void page(Player p, Person who, List<String> lines, int n, java.util.function.Consumer<Player> end) {
+        boolean last = n == lines.size() - 1;
+        p.playSound(p.getLocation(), n == 0 ? Sound.ENTITY_VILLAGER_AMBIENT : Sound.ITEM_BOOK_PAGE_TURN, 0.5f, 1.2f);
+        var s = lines.get(n);
+        var text = List.of(line(who.title() + " " + who.name(), NAME).append(line("   " + (n + 1) + "/" + lines.size(), NamedTextColor.DARK_GRAY)),
+                s.startsWith("*") ? Component.text(s.substring(1), SCENE, TextDecoration.ITALIC) : line(s, NamedTextColor.WHITE));
+        plugin.ui().show(p, Board.Art.STORY, face(who.id(), who.name()), List.of(Ui.text(text)), List.of(),
+                List.of(plugin.ui().button(last ? "대화 마치기" : "다음 ▶", last ? NamedTextColor.GREEN : NamedTextColor.YELLOW, 200, last ? end : pl -> page(pl, who, lines, n + 1, end))), 1, null);
+    }
+
+    private static ItemStack face(String id, String name) {
+        var item = Town.prop("npc/" + id + "_face");
+        item.setData(DataComponentTypes.ITEM_NAME, Component.text(name, NAME));
+        return item;
     }
 
     // ── 말 ──
@@ -176,8 +258,15 @@ final class Story implements Listener, CommandExecutor {
 
     private void say(Player p, List<String> lines) {
         var queue = talks.computeIfAbsent(p.getUniqueId(), id -> new ArrayDeque<>());
-        for (var s : lines) queue.add(s.startsWith("*") ? Component.text("  " + s.substring(1), SCENE, TextDecoration.ITALIC)
-                : line(cfg().speaker() + "  ", NAME).append(line(s, NamedTextColor.WHITE)));
+        for (var s : lines) {
+            if (s.startsWith("*")) {
+                queue.add(Component.text("  " + s.substring(1), SCENE, TextDecoration.ITALIC));
+                continue;
+            }
+            int cut = s.indexOf(": "); // "가온: 말" 이면 그 인물이, 아니면 speaker 가 한 말
+            boolean named = cut > 0 && cfg().people().values().stream().anyMatch(w -> w.name().equals(s.substring(0, cut)));
+            queue.add(line((named ? s.substring(0, cut) : cfg().speaker()) + "  ", NAME).append(line(named ? s.substring(cut + 2) : s, NamedTextColor.WHITE)));
+        }
     }
 
     private void speak(Player p) {
@@ -191,6 +280,8 @@ final class Story implements Listener, CommandExecutor {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         talks.remove(e.getPlayer().getUniqueId());
+        var mark = marks.remove(e.getPlayer().getUniqueId());
+        if (mark != null) mark.remove();
         forget(e.getPlayer());
     }
 
@@ -242,7 +333,7 @@ final class Story implements Listener, CommandExecutor {
                 if (c.no() < chapterNo(pl)) say(pl, c.outro());
             }));
         }
-        plugin.ui().show(p, Board.Art.QUEST_BOARD, List.of(Ui.text(text)), buttons, 2, null);
+        plugin.ui().show(p, Board.Art.STORY, List.of(Ui.text(text)), buttons, 2, null);
     }
 
     /** 관리자: 그 장의 처음으로 옮긴다. 마지막 장 다음 번호면 모두 끝낸 것으로 */

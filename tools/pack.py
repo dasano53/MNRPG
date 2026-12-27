@@ -106,8 +106,14 @@ def validate(files):
         except Exception as ex:
             errors.append(f"JSON 오류: {path}: {ex}")
             continue
-        m = re.match(r"assets/[^/]+/(items|models)/", path)
+        m = re.match(r"assets/[^/]+/(items|models|font)/", path)
         if not m:
+            continue
+        if m.group(1) == "font":  # 그림이 빠지면 창이 네모 글자로 깨진다
+            for ref in {p["file"] for p in doc.get("providers", []) if p.get("type", "").endswith("bitmap")}:
+                ns, p = ref_path(ref, "textures", "")
+                if ns != "minecraft" and not exists(p):
+                    errors.append(f"글꼴 그림 없음: {path} -> {ref}")
             continue
         if m.group(1) == "items":
             for ref in find_key(doc, "model"):

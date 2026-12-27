@@ -73,6 +73,8 @@ final class Atlas implements CommandExecutor {
             var lock = story.fieldOpen(p, f.id()) ? null : "이야기 제" + story.chapterOfField(f.id()).no() + "장에서 열립니다";
             out.add(new Spot("field:" + f.id(), f.name(), "사냥터", f.level(), f.x(), f.z(), f.radius(), lock));
         }
+        var who = story.meeting(p);
+        if (who != null) out.add(new Spot("person:" + who.id(), who.name(), "이야기 인물", 0, who.x(), who.z(), 4, null));
         return out;
     }
 
@@ -161,6 +163,7 @@ final class Atlas implements CommandExecutor {
                 var gate = plugin.continent().gate(q.target());
                 yield spots(p).stream().filter(s -> gate == null ? s.kind.equals("수도") : s.id.equals(gate.id())).filter(s -> !s.locked()).findFirst().orElse(null);
             }
+            case MEET -> spots(p).stream().filter(s -> s.id.equals("person:" + q.target())).findFirst().orElse(null);
             default -> null;
         };
     }
