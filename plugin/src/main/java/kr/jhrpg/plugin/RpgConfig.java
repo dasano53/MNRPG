@@ -98,14 +98,14 @@ public record RpgConfig(
 
     /** 대장간. salvage: 장비 등급 id → 분해하면 나오는 세공석 */
     public record Smithing(RollRules refine, RollRules engrave, Map<String, Integer> salvage,
-                           double successPerLevel, int helpSeconds, double helpRange) {
+                           double successPerLevel, int helpSeconds, double helpRange, double craftQuality) {
         static Smithing load(FileConfiguration c) {
             var salvage = new HashMap<String, Integer>();
             var s = c.getConfigurationSection("smithing.salvage");
             if (s != null) for (var id : s.getKeys(false)) salvage.put(id, Math.max(0, s.getInt(id)));
             return new Smithing(RollRules.load(c, "refine"), RollRules.load(c, "engrave"), Map.copyOf(salvage),
                     Math.max(0, c.getDouble("smithing.success-per-level", 0.003)), Math.max(30, c.getInt("smithing.help-seconds", 180)),
-                    Math.max(4, c.getDouble("smithing.help-range", 12)));
+                    Math.max(4, c.getDouble("smithing.help-range", 12)), Math.clamp(c.getDouble("smithing.craft-quality", 0.7), 0, 1));
         }
     }
 

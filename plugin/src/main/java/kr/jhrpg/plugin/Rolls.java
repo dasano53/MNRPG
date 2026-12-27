@@ -70,18 +70,36 @@ final class Rolls {
         return out;
     }
 
-    /** 옵션을 모두 새로 정한다. 같은 효과는 겹치지 않는다. luck 0~1: 클수록 좋은 품질이 잘 나온다 */
+    /** 옵션을 모두 새로 정한다. luck 0~1: 클수록 좋은 품질이 잘 나온다 */
     void reroll(ItemStack item, Kind kind, double luck, RandomGenerator random) {
+        int times = times(item);
+        if (kind == Kind.REFINE) item.editPersistentDataContainer(pdc -> pdc.set(timesKey, PersistentDataType.INTEGER, times + 1));
+        write(item, kind, draw(item, kind, luck, 0, random));
+    }
+
+    /** 대장장이가 제작한 장비의 세공: 품질이 floor 이상이고 다음 세공 값은 오르지 않는다. 이미 붙은 세공이 더 좋으면 그대로 두고 false */
+    boolean bless(ItemStack item, double luck, double floor, RandomGenerator random) {
+        var rolls = draw(item, Kind.REFINE, luck, floor, random);
+        if (quality(get(item, Kind.REFINE)) >= quality(rolls)) return false;
+        write(item, Kind.REFINE, rolls);
+        return true;
+    }
+
+    private static double quality(List<Roll> rolls) { return rolls.stream().mapToDouble(Roll::quality).sum(); }
+
+    /** 같은 효과는 겹치지 않는다 */
+    private List<Roll> draw(ItemStack item, Kind kind, double luck, double floor, RandomGenerator random) {
         var effects = new ArrayList<>(pool(kind, item).keySet());
         Collections.shuffle(effects, random);
-        var text = new ArrayList<String>();
+        var out = new ArrayList<Roll>();
         for (var e : effects.subList(0, Math.min(effects.size(), rules(kind).lines())))
-            text.add(e.name() + ":" + String.format(Locale.ROOT, "%.4f", Math.pow(random.nextDouble(), 2 - Math.clamp(luck, 0, 1))));
-        int times = times(item);
-        item.editPersistentDataContainer(pdc -> {
-            pdc.set(keys[kind.ordinal()], PersistentDataType.STRING, String.join(";", text));
-            if (kind == Kind.REFINE) pdc.set(timesKey, PersistentDataType.INTEGER, times + 1);
-        });
+            out.add(new Roll(e, floor + (1 - floor) * Math.pow(random.nextDouble(), 2 - Math.clamp(luck, 0, 1))));
+        return out;
+    }
+
+    private void write(ItemStack item, Kind kind, List<Roll> rolls) {
+        var text = rolls.stream().map(r -> r.effect().name() + ":" + String.format(Locale.ROOT, "%.4f", r.quality())).toList();
+        item.editPersistentDataContainer(pdc -> pdc.set(keys[kind.ordinal()], PersistentDataType.STRING, String.join(";", text)));
         plugin.weapons().setEnhancement(item, plugin.weapons().enhancement(item)); // 설명을 다시 그린다
     }
 

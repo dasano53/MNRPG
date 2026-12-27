@@ -107,6 +107,24 @@ public final class Smith implements Listener, CommandExecutor {
         return h == null ? own : Math.max(own, (h.level - 1) * h.power);
     }
 
+    /** 세공·각인 품질에 쓰는 솜씨 0~1 */
+    double luck(Player p) { return skill(p) / plugin.jobsConfig().levelCap(); }
+
+    /** 이 사람의 제작에 솜씨를 보태는 대장장이(승급한 광부): 자기 자신이나 지금 돕는 사람, 없으면 null */
+    Player master(Player p) {
+        if (plugin.careers().smithLevels(p) > 0) return p;
+        var h = help(p);
+        var smith = h == null ? null : plugin.getServer().getPlayer(h.smith);
+        return smith != null && plugin.careers().smithLevels(smith) > 0 ? smith : null;
+    }
+
+    /** 제작 창에 보일 한 줄 */
+    Component craftLine(Player p) {
+        var master = master(p);
+        return master == null ? line("대장장이가 만들거나 도우면 좋은 세공 옵션이 붙습니다.", NamedTextColor.GRAY)
+                : line((master == p ? "내" : master.getName() + "의") + " 솜씨로 좋은 세공 옵션이 붙습니다.", NamedTextColor.AQUA);
+    }
+
     double successBonus(Player p) { return cfg().successPerLevel() * skill(p); }
 
     /** 이 사람이 강화할 때의 규칙 (대장장이 솜씨만큼 성공률이 오른다) */
@@ -248,7 +266,7 @@ public final class Smith implements Listener, CommandExecutor {
         long gold = plugin.rolls().gold(item, kind);
         plugin.weapons().takeParts(p, Map.of(kind.stone, 1));
         plugin.profiles().get(p).spendGold(gold);
-        plugin.rolls().reroll(item, kind, skill(p) / plugin.jobsConfig().levelCap(), ThreadLocalRandom.current());
+        plugin.rolls().reroll(item, kind, luck(p), ThreadLocalRandom.current());
         p.getInventory().setItemInMainHand(item);
         worked(p, kind == Kind.REFINE ? 10 : 50);
         if (kind == Kind.REFINE) plugin.quests().progress(p, QuestConfig.Type.REFINE, null, 1);
@@ -341,7 +359,7 @@ public final class Smith implements Listener, CommandExecutor {
 
     // ── 의뢰 ──
 
-    private void openCommission(Player p) {
+    void openCommission(Player p) {
         var near = p.getWorld().getPlayers().stream().filter(o -> o != p && !o.isDead() && p.canSee(o) && near(p, o))
                 .sorted(java.util.Comparator.comparingInt((Player o) -> -plugin.jobs().level(o, Job.SMITH))).limit(6).toList();
         if (near.isEmpty()) {
@@ -353,9 +371,11 @@ public final class Smith implements Listener, CommandExecutor {
         var buttons = near.stream().map(o -> {
             int level = plugin.jobs().level(o, Job.SMITH);
             double perfect = cfg().successPerLevel() * (plugin.jobs().skill(o, Job.SMITH) - 1) * 100;
-            return plugin.ui().button(line(o.getName() + "  Lv." + level, NamedTextColor.YELLOW), List.of(
+            boolean master = plugin.careers().smithLevels(o) > 0;
+            return plugin.ui().button(line(o.getName() + (master ? "  대장장이" : "") + "  Lv." + level, NamedTextColor.YELLOW), List.of(
                     line("강화 성공률 +" + Weapons.num(perfect * 0.5) + " ~ " + Weapons.num(perfect * 1.2) + "%p", NamedTextColor.GREEN),
-                    line("세공·각인 품질도 좋아집니다.", NamedTextColor.WHITE)), 150, (pl, view) -> ask(pl, o.getUniqueId(), view.getText("fee")));
+                    line("세공·각인 품질도 좋아집니다.", NamedTextColor.WHITE),
+                    line(master ? "제작한 장비에 좋은 세공 옵션이 붙습니다." : "승급한 대장장이가 아니라 제작에는 보탬이 없습니다.", master ? NamedTextColor.AQUA : NamedTextColor.GRAY)), 150, (pl, view) -> ask(pl, o.getUniqueId(), view.getText("fee")));
         }).toList();
         plugin.ui().show(p, Board.Art.FORGE, null, List.of(Ui.text(
                         line("맡길 사람을 고르세요. 망치질이 끝나면 " + cfg().helpSeconds() / 60 + "분 동안 도움을 받습니다.", NamedTextColor.WHITE),
@@ -454,7 +474,7 @@ public final class Smith implements Listener, CommandExecutor {
         smith.showTitle(Title.title(Component.empty(), line(word + "  (" + hits + "/" + KEYS + ")", hits == KEYS ? NamedTextColor.GOLD : NamedTextColor.WHITE),
                 Title.Times.times(Duration.ZERO, Duration.ofMillis(1500), Duration.ofMillis(300))));
         if (s.fee > 0) smith.sendMessage(line("[대장간] 수고비 " + s.fee + "G 를 받았습니다.", NamedTextColor.GOLD));
-        customer.sendMessage(line("[대장간] " + smith.getName() + " 님의 " + word + " " + cfg().helpSeconds() / 60 + "분 동안 강화·세공을 하세요.", NamedTextColor.GOLD));
+        customer.sendMessage(line("[대장간] " + smith.getName() + " 님의 " + word + " " + cfg().helpSeconds() / 60 + "분 동안 강화·세공·제작을 하세요.", NamedTextColor.GOLD));
         customer.playSound(customer.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.3f);
         plugin.enhanceGui().open(customer);
     }

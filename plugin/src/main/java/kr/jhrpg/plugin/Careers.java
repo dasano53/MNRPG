@@ -385,6 +385,7 @@ final class Careers implements Listener {
         if (from[0] == Career.MINER) {
             lines.add(line("강화·세공·각인 솜씨 +" + c.smithLevels + "레벨", NamedTextColor.LIGHT_PURPLE));
             lines.add(line("강화 성공률 +" + Weapons.num(plugin.config().smithing().successPerLevel() * c.smithLevels * 100) + "%p", NamedTextColor.LIGHT_PURPLE));
+            lines.add(line("제작하거나 도운 최종 장비에 좋은 세공 옵션이 붙음", NamedTextColor.LIGHT_PURPLE));
         } else {
             lines.add(line("모든 요리 솜씨 +" + c.cookLevels + "레벨", NamedTextColor.LIGHT_PURPLE));
             lines.add(line("자기 재료로 만든 요리는 솜씨 +" + c.originLevels + "레벨 더, 하나 더 나올 확률 " + Weapons.num(c.originExtra * 100) + "%", NamedTextColor.LIGHT_PURPLE));

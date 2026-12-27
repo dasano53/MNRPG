@@ -111,6 +111,8 @@ public final class Menu implements Listener, CommandExecutor {
     /** 지금 보는 창이 메뉴에서 이어진 창인지 */
     boolean inside(Player p) { return inside.contains(p.getUniqueId()); }
 
+    void enter(Player p) { inside.add(p.getUniqueId()); }
+
     void open(Player p) {
         inside.remove(p.getUniqueId());
         if (plugin.profiles().get(p) == null) return;
@@ -209,7 +211,7 @@ public final class Menu implements Listener, CommandExecutor {
         }
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
         p.closeInventory();
-        if (tile != Tile.TOWN && tile != Tile.MINE) inside.add(p.getUniqueId());
+        if (tile != Tile.TOWN && tile != Tile.MINE) enter(p);
         if (tile == Tile.TOWN) plugin.town().travel(p);
         else if (tile == Tile.MINE) plugin.town().travelMine(p);
         else if (tile == Tile.DUNGEON) plugin.town().openDungeons(p, null);

@@ -28,6 +28,8 @@ W = 176 + SIDE * 2
 SHOP_TOP, SHOP_BODY, TAB, ALTAR = 0xE000, 0xE001, 0xE002, 0xE003
 COOK_TOP, COOK_BODY = 0xE005, 0xE006
 BAZAAR_TOP, BAZAAR_BODY = 0xE007, 0xE008
+CRAFT_TOP, CRAFT_BODY = 0xE009, 0xE00A
+CRAFT_PICK, CRAFT_READY, CRAFT_BASE, CRAFT_PART, CRAFT_VIEW, CRAFT_MAKE = 0xE020, 0xE022, 0xE024, 0xE026, 0xE028, 0xE029
 MAP_TOP, MAP_BODY, MAP_LEFT, MAP_RIGHT = 0xE040, 0xE041, 0xE042, 0xE043
 MAP_Y, MAP_W, MAP_H = 35, 162, 90                    # 둘째 줄부터 여섯째 줄까지의 칸을 덮는다
 PIN_YOU, PIN_PARTY, PIN_GOAL, PIN_ROWS = 0xE100, 0xE140, 0xE180, 46    # + 지도 위 y / 2. 11x11, 가운데가 그 자리
@@ -46,7 +48,10 @@ X0 = board.CX - 88                 # 440px 도화지에서 창의 x = 0 인 자�
 
 INK = (13, 10, 9, 255)
 board.HEX |= {"륙": "000000001FFC00041FF810000FFC00007FFF0220022000001FFC000400040004", "요": "00000000000007F00808100410041004080807F00220022002207FFF00000000",
-              "리": "0000000000043F840084008400843F0420042004200420041F84000400040004"}
+              "리": "0000000000043F840084008400843F0420042004200420041F84000400040004",
+              "미": "0000000000043F84208420842084208420842084208420841F84000400040004", "보": "0000000000001004100410041FFC100410040FFC0080008000807FFF00000000",
+              "월": "000000001F0420842084209C1F0400047FF4040404001FFC00041FF810000FFC", "작": "000000003F84040404040A070A0411042084000400001FFC0004000400040004",
+              "제": "0000000000123F920412041204120A720A120A12111211122092001200120012", "혈": "0000000004047FC4003C1F04208420BC1F04000400001FFC00041FF810000FFC"}
 
 
 def rgb(h, a=255):
@@ -203,6 +208,45 @@ def cook():
         w.slot(col, 4, bright=True)
     w.bag()
     return w
+
+
+def craft():
+    """최종 장비 제작: 고르기 두 줄, 재료 장비 -> 완성품, 재료, 단추"""
+    c = rgb("#ff3355")
+    THEMES["blood"] = ((c4(mix(c, (255, 255, 255), 0.55)), c4(mix(c, (0, 0, 0), 0.2)), c4(mix(c, (0, 0, 0), 0.6))), (30, 16, 19), (52, 18, 26), "spike")
+    PATTERNS["blood"] = PATTERNS["forge"]
+    w = Window(6, "혈월 제작", "anvil", "blood")
+    w.close()
+    top, _, line, (_, gold, _) = STYLES["normal"]
+    w.paste(frame(18, 18, top + (255,), line, gold), 151, 17)        # 대장장이의 솜씨
+    for row in (1, 2):
+        for col in range(1, 8):
+            w.slot(col, row, bright=True)
+    w.rect(97, 54, 97, 70, c4(w.mid))                                # 방어구 | 장신구
+    for col in (2, 6):
+        w.slot(col, 3, bright=True)
+    pts = [(66, 79), (100, 79), (100, 75), (110, 80), (100, 85), (100, 81), (66, 81)]
+    shape(w.img, [w.at(*p) for p in pts], w.light, w.mid, w.dark)
+    for col in (1, 2, 3, 4, 5, 7):
+        w.slot(col, 4, bright=True)
+    w.bag()
+    return w
+
+
+def big_button(text, width, style):
+    """글자가 적힌 한 줄 높이 단추"""
+    fill, edge, ink = style
+    img = frame(width, 17, fill, INK, edge)
+    step = 17 if len(text) < 4 else 16
+    x = (width - step * len(text)) // 2 + (1 if step == 17 else 0)
+    for ch in text:
+        for y in range(16):
+            bits = int(board.HEX[ch][y * 4:y * 4 + 4], 16)
+            for i in range(16):
+                if bits >> (15 - i) & 1:
+                    img.putpixel((x + i, y), ink)
+        x += step
+    return img
 
 
 def atlas():
@@ -627,6 +671,19 @@ def main():
     top, body = bazaar_w.pieces()
     glyph("bazaar_top", top, chr(BAZAAR_TOP), HEAD_Y)
     glyph("bazaar_body", body, chr(BAZAAR_BODY), CUT)
+    craft_w = craft()
+    top, body = craft_w.pieces()
+    glyph("craft_top", top, chr(CRAFT_TOP), HEAD_Y)
+    glyph("craft_body", body, chr(CRAFT_BODY), CUT)
+    green, red = (rgb("#6ce05a"), rgb("#2f7a2c")), (rgb("#ff5a4a"), rgb("#7a2420"))
+    for n in range(2):
+        glyph(f"craft_pick_{n}", glow(20, GOLD_L, GOLD), chr(CRAFT_PICK + n), 34 + n * 18)
+        glyph(f"craft_ready_{n}", glow(20, *green), chr(CRAFT_READY + n), 34 + n * 18)
+        glyph(f"craft_base_{n}", glow(20, *(green, red)[n]), chr(CRAFT_BASE + n), 70)
+        glyph(f"craft_part_{n}", glow(20, *(green, red)[n]), chr(CRAFT_PART + n), 88)
+    glyph("craft_view", big_button("미리보기", 72, ((38, 52, 70, 255), rgb("#7fc8f0"), rgb("#dff4ff"))), chr(CRAFT_VIEW), 108)
+    glyph("craft_make", big_button("제작", 54, ((150, 34, 52, 255), GOLD, rgb("#fff2d0"))), chr(CRAFT_MAKE), 108)
+    glyph("craft_make_off", big_button("제작", 54, ((44, 36, 38, 255), (84, 70, 70, 255), (134, 120, 118, 255))), chr(CRAFT_MAKE + 1), 108)
     atlas_w, picture = atlas(), land()
     top, body = atlas_w.pieces()
     glyph("map_top", top, chr(MAP_TOP), HEAD_Y)

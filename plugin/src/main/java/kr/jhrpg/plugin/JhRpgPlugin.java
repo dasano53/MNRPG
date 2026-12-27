@@ -19,6 +19,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Rolls rolls;
     private Smith smith;
     private Menu menu;
+    private Showcase showcase;
     private SkillGui skillGui;
     private DungeonConfig dungeonConfig;
     private GearConfig gearConfig;
@@ -78,6 +79,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         sprites = new Sprites(this);
         ui = new Ui(this);
         menu = new Menu(this);
+        showcase = new Showcase(this);
         fxModels = FxModels.create(this);
         mobModels = new MobModels(this);
         armorModels = new ArmorModels(this);
@@ -126,6 +128,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(cooking, this);
         pm.registerEvents(new Herbs(this), this);
         pm.registerEvents(smith, this);
+        pm.registerEvents(showcase, this);
         pm.registerEvents(parties, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(story, this);
@@ -300,4 +303,5 @@ public final class JhRpgPlugin extends JavaPlugin {
     Rolls rolls() { return rolls; }
     Smith smith() { return smith; }
     Menu menu() { return menu; }
+    Showcase showcase() { return showcase; }
 }
