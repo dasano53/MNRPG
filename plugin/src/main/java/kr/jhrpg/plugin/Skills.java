@@ -267,7 +267,7 @@ public final class Skills implements Listener {
                         .min((a, b) -> Double.compare(a.getLocation().distanceSquared(p.getLocation()),
                                 b.getLocation().distanceSquared(p.getLocation())))
                         .orElse(null);
-                fx.beat(p, s, target != null ? middle(target) : p.getEyeLocation().add(p.getLocation().getDirection().multiply(1.8)), n);
+                fx.beat(p, s, target != null ? middle(target) : p.getEyeLocation().add(p.getLocation().getDirection().multiply(3)).subtract(0, 1, 0), n);
                 if (target != null) hit(p, target, damage);
                 p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.6f, 1.6f);
             }, null, 1L + (n - 1) * 3L);
