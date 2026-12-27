@@ -7,7 +7,7 @@ level-cap-raids: {colossus_garden: 30, wreck_tide: 40, sun_tomb: 50}
 
 leveling:
   base: 100       # 다음 레벨 필요 경험치 = base * 레벨^exponent
-  exponent: 1.5
+  exponent: 1.8
 
 # 몹 처치 경험치 = 몹 최대 체력 * multiplier
 exp-per-mob-health: 1.0
