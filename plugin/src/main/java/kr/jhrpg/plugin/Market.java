@@ -84,7 +84,7 @@ public final class Market implements CommandExecutor {
     private void open(Player p, int unit) {
         var goods = plugin.marketConfig().goods();
         var ui = new ChestUi.Page(5, plugin.shop().art(p))
-                .set(0, 0, ChestUi.closeIcon(), Player::closeInventory)
+                .exit(0, p, plugin.menu())
                 .set(0, 4, ChestUi.label(ItemStack.of(Material.CHEST), List.of(line("물건 사기", NamedTextColor.YELLOW),
                         line("상점으로 돌아갑니다", NamedTextColor.GRAY))), plugin.shop()::open);
         for (int i = 0; i < goods.size(); i++) {
@@ -149,7 +149,7 @@ public final class Market implements CommandExecutor {
     private void dishes(Player p, int unit) {
         var have = dishes(p);
         var ui = new ChestUi.Page(5, plugin.shop().art(p))
-                .set(0, 0, ChestUi.closeIcon(), Player::closeInventory)
+                .exit(0, p, plugin.menu())
                 .set(0, 4, ChestUi.label(ItemStack.of(Material.CHEST), List.of(line("재료 팔기", NamedTextColor.YELLOW),
                         line("작물·고기·생선·광물로 돌아갑니다", NamedTextColor.GRAY))), pl -> open(pl, unit));
         if (have.isEmpty()) ui.set(4, 2, ChestUi.label(ItemStack.of(Material.BOWL), List.of(line("팔 수 있는 요리가 없습니다", NamedTextColor.WHITE),

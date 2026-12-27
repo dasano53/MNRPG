@@ -12,16 +12,25 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerInputEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import static kr.jhrpg.plugin.Weapons.line;
 
@@ -86,6 +95,8 @@ public final class Menu implements Listener, CommandExecutor {
             .font(Key.key("jhrpg:menu"));
 
     private final JhRpgPlugin plugin;
+    /** 메뉴의 타일을 눌러 연 창을 보고 있는 사람. 이 사람의 창은 닫기 대신 메뉴로 돌아간다 */
+    private final Set<UUID> inside = new HashSet<>();
 
     public Menu(JhRpgPlugin plugin) {
         this.plugin = plugin;
@@ -97,7 +108,11 @@ public final class Menu implements Listener, CommandExecutor {
         return true;
     }
 
-    private void open(Player p) {
+    /** 지금 보는 창이 메뉴에서 이어진 창인지 */
+    boolean inside(Player p) { return inside.contains(p.getUniqueId()); }
+
+    void open(Player p) {
+        inside.remove(p.getUniqueId());
         if (plugin.profiles().get(p) == null) return;
         var holder = new Holder();
         holder.inventory = Bukkit.createInventory(holder, SIZE, TITLE);
@@ -144,6 +159,27 @@ public final class Menu implements Listener, CommandExecutor {
         return out;
     }
 
+    // ── 메뉴에서 나감 ──
+    // Esc 로 창을 닫은 것은 서버가 모른다. 창이 떠 있는 동안에는 할 수 없는 일을 하면 나간 것으로 본다.
+
+    @EventHandler
+    public void onInput(PlayerInputEvent e) {
+        var in = e.getInput();
+        if (in.isForward() || in.isBackward() || in.isLeft() || in.isRight() || in.isJump() || in.isSneak()) inside.remove(e.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCommand(PlayerCommandPreprocessEvent e) { inside.remove(e.getPlayer().getUniqueId()); }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onInteract(PlayerInteractEvent e) { inside.remove(e.getPlayer().getUniqueId()); }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onInteract(PlayerInteractEntityEvent e) { inside.remove(e.getPlayer().getUniqueId()); }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) { inside.remove(e.getPlayer().getUniqueId()); }
+
     // ── 클릭 ──
 
     /** 메뉴가 열려 있는 동안은 아래쪽 자기 인벤토리도 움직이지 못한다 (보이지 않는 아이템을 꺼내지 못하게) */
@@ -173,6 +209,7 @@ public final class Menu implements Listener, CommandExecutor {
         }
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
         p.closeInventory();
+        if (tile != Tile.TOWN && tile != Tile.MINE) inside.add(p.getUniqueId());
         if (tile == Tile.TOWN) plugin.town().travel(p);
         else if (tile == Tile.MINE) plugin.town().travelMine(p);
         else if (tile == Tile.DUNGEON) plugin.town().openDungeons(p, null);

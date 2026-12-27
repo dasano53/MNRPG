@@ -18,6 +18,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Craft craft;
     private Rolls rolls;
     private Smith smith;
+    private Menu menu;
     private SkillGui skillGui;
     private DungeonConfig dungeonConfig;
     private GearConfig gearConfig;
@@ -76,6 +77,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         effects = new Effects(this);
         sprites = new Sprites(this);
         ui = new Ui(this);
+        menu = new Menu(this);
         fxModels = FxModels.create(this);
         mobModels = new MobModels(this);
         armorModels = new ArmorModels(this);
@@ -141,7 +143,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(sidebar, this);
         getCommand("map").setExecutor(atlas);
         getCommand("sidebar").setExecutor(sidebar);
-        var menu = new Menu(this);
         pm.registerEvents(menu, this);
         getCommand("menu").setExecutor(menu);
         getCommand("quest").setExecutor(quests);
@@ -298,4 +299,5 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Craft craft() { return craft; }
     Rolls rolls() { return rolls; }
     Smith smith() { return smith; }
+    Menu menu() { return menu; }
 }

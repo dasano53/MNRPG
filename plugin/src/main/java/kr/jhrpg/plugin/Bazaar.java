@@ -349,7 +349,7 @@ final class Bazaar implements Listener, CommandExecutor {
         expire();
         var shown = listings.values().stream().filter(l -> matches(p, l, filter)).sorted(Comparator.comparingLong(Listing::id).reversed()).toList();
         int last = Math.max(0, (shown.size() - 1) / PER_PAGE), page = Math.min(wanted, last);
-        var ui = new ChestUi.Page(5, plugin.shop().art(p, ChestUi.BAZAAR_TOP, ChestUi.BAZAAR_BODY)).set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
+        var ui = new ChestUi.Page(5, plugin.shop().art(p, ChestUi.BAZAAR_TOP, ChestUi.BAZAAR_BODY)).exit(0, p, plugin.menu());
         if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(line("이전 쪽 (" + page + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, filter, page - 1));
         if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(line("다음 쪽 (" + (page + 2) + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, filter, page + 1));
         if (shown.isEmpty()) ui.set(4, 2, ChestUi.label(ItemStack.of(Material.CHEST), List.of(line("올라온 물건이 없습니다", NamedTextColor.WHITE),

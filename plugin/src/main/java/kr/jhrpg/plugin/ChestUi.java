@@ -121,6 +121,12 @@ final class ChestUi implements Listener {
             return this;
         }
 
+        /** 왼쪽 위 단추: 메뉴에서 연 창이면 메뉴로 돌아가고, 아니면 닫는다 */
+        Page exit(int row, Player p, Menu menu) {
+            return menu.inside(p) ? set(0, row, icon("gui/prev", List.of(Weapons.line("메뉴로 돌아가기", NamedTextColor.YELLOW), Weapons.line("Esc: 닫기", NamedTextColor.GRAY))), menu::open)
+                    : set(0, row, blank(List.of(Weapons.line("닫기", NamedTextColor.RED))), Player::closeInventory);
+        }
+
         void open(Player p) { p.openInventory(inv); }
 
         @Override
@@ -146,7 +152,6 @@ final class ChestUi implements Listener {
     /** 배경에 이미 그려진 단추 위에 놓는 투명한 아이템 */
     static ItemStack blank(List<Component> text) { return icon("gui/blank", text); }
 
-    static ItemStack closeIcon() { return blank(List.of(Weapons.line("닫기", NamedTextColor.RED))); }
 
     // 창 안의 아이템은 그림일 뿐이므로, 창이 열려 있는 동안에는 자기 가방까지 모든 이동을 막는다
 

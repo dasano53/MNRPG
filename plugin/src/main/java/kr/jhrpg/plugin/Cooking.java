@@ -294,7 +294,7 @@ public final class Cooking implements Listener, CommandExecutor {
         int level = plugin.jobs().level(p, Job.COOKING);
         boolean stove = nearStove(p);
         var ui = new ChestUi.Page(5, new ChestUi.Art(ChestUi.COOK_TOP, ChestUi.COOK_BODY))
-                .set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
+                .exit(0, p, plugin.menu());
         if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(line("이전 쪽", NamedTextColor.WHITE))), pl -> open(pl, new View(batch, page - 1, v.herb, v.strength)));
         if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(line("다음 쪽", NamedTextColor.WHITE))), pl -> open(pl, new View(batch, page + 1, v.herb, v.strength)));
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < foods.size(); i++) {

@@ -108,13 +108,13 @@ public final class Ui {
     /**
      * 창을 띄운다. 버튼이 없으면 알림 창(확인 버튼 하나).
      * @param medal 문양의 메달 안에 놓을 아이템 (없으면 null)
-     * @param back 닫기 버튼을 눌렀을 때 할 일 (null 이면 그냥 닫힘, 아니면 "뒤로" 버튼)
+     * @param back 닫기 버튼을 눌렀을 때 할 일 (null 이면 그냥 닫히고, 메뉴에서 연 창이면 메뉴로 돌아간다)
      */
     void show(Player p, Board.Art art, ItemStack medal, List<? extends DialogBody> body, List<? extends DialogInput> inputs,
               List<ActionButton> buttons, int columns, Consumer<Player> back) {
         var frame = Board.frame(art, medal, body, inputs, buttons.size(), columns, maxContent(p));
-        var exit = back == null
-                ? ActionButton.builder(Component.text("닫기")).width(120).build()
+        var exit = back == null && plugin.menu().inside(p) ? button(Component.text("◀ 메뉴"), List.of(), 120, plugin.menu()::open)
+                : back == null ? ActionButton.builder(Component.text("닫기")).width(120).build()
                 : button(Component.text("◀ 뒤로"), List.of(), 120, back);
         var base = DialogBase.builder(frame.title())
                 .canCloseWithEscape(true)

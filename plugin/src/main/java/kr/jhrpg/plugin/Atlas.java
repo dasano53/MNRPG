@@ -96,7 +96,7 @@ final class Atlas implements CommandExecutor {
         var cells = new TreeMap<Integer, List<Spot>>();
         for (var s : spots(p)) cells.computeIfAbsent(cell(s.x, COLS, plugin.continent().width()) + COLS * cell(s.z, ROWS, plugin.continent().height()), k -> new ArrayList<>()).add(s);
         var page = new ChestUi.Page(ROWS + 1, art);
-        page.set(0, 0, ChestUi.closeIcon(), Player::closeInventory);
+        page.exit(0, p, plugin.menu());
         page.set(8, 0, ChestUi.blank(List.of(line("길 안내 끄기", NamedTextColor.RED),
                 line(goal == null ? "지금은 안내 중인 곳이 없습니다" : "안내 중: " + goal.name, NamedTextColor.GRAY),
                 Component.empty(),

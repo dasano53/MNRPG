@@ -62,7 +62,7 @@ public final class Shop implements CommandExecutor {
         int last = Math.max(0, (goods.size() - 1) / PER_PAGE);
         long gold = gold(p);
         var ui = new ChestUi.Page(2 + ROWS, art(p)) // 맨 윗줄은 문양, 맨 아랫줄은 지갑
-                .set(0, 0, ChestUi.closeIcon(), Player::closeInventory)
+                .exit(0, p, plugin.menu())
                 .set(7, 4, ChestUi.label(ItemStack.of(Material.WHEAT), List.of(Weapons.line("물건 팔기", NamedTextColor.GOLD),
                         Weapons.line("작물·고기·생선·광물을 골드로 바꿉니다", NamedTextColor.GRAY))), plugin.market()::open);
         if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(Weapons.line("이전 쪽 (" + page + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, page - 1));
@@ -87,7 +87,7 @@ public final class Shop implements CommandExecutor {
         var digits = String.format(Locale.ROOT, "%,d", gold(p));
         if (digits.length() > 9) digits = Long.toString(gold(p));
         var ui = new ChestUi.Page(2 + ROWS, new ChestUi.Art(ChestUi.SHOP_TOP, ChestUi.SHOP_BODY).number(64, digits, TextColor.color(0xFFE9A8)))
-                .set(0, 0, ChestUi.closeIcon(), Player::closeInventory)
+                .exit(0, p, plugin.menu())
                 .set(7, 0, ChestUi.icon("gui/prev", List.of(Weapons.line("상점으로", NamedTextColor.WHITE))), this::open);
         int slot = 0;
         long all = 0;

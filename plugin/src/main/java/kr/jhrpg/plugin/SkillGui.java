@@ -61,7 +61,7 @@ public final class SkillGui {
         if (picked != null)
             for (int i = 0; i < SkillBook.SLOTS; i++) art.put(3 + altarCol(i) * 18, ChestUi.ALTAR, ChestUi.ALTAR_W);
         var ui = new ChestUi.Page(ROWS, art)
-                .set(0, TOP_ROW, ChestUi.closeIcon(), Player::closeInventory)
+                .exit(TOP_ROW, p, plugin.menu())
                 .set(8, TOP_ROW, ChestUi.blank(List.of(
                         line("권능 쓰는 법", NamedTextColor.GOLD),
                         line("F / Shift+F / Q / Shift+Q 로 1~4번 칸 사용", NamedTextColor.WHITE),
