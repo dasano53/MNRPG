@@ -115,17 +115,17 @@ final class RewardChest {
         return e.getUniqueId().equals(button.getUniqueId());
     }
 
-    /** 상자를 연 사람에게만 받은 보상 이름이 상자 위로 떠오른다 */
+    /** 처음 열릴 때 한 번만 뚜껑이 열린다. 받은 보상 이름은 p 에게만 상자 위로 떠오른다 */
     void open(Player p, List<String> got) {
         var w = center.getWorld();
         if (!open) {
             open = true;
             move(lid, shape(0, 105), 7);
             w.playSound(center, Sound.BLOCK_ENDER_CHEST_OPEN, 1.2f, 0.7f);
+            w.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, 0.8f);
+            plugin.effects().ring(center, 3.5, theme.color, 10);
+            dust(60, 0.7, 1.2);
         }
-        w.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, 0.8f);
-        plugin.effects().ring(center, 3.5, theme.color, 10);
-        dust(60, 0.7, 1.2);
         for (int i = 0; i < got.size(); i++) {
             var text = Component.text(got.get(i), i == 0 ? TextColor.color(theme.color) : NamedTextColor.WHITE);
             var from = center.clone().add(0, 1.2, 0);

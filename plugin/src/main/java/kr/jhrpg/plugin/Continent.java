@@ -193,10 +193,11 @@ final class Continent extends ChunkGenerator implements Listener {
         var have = new LinkedHashSet<>(List.of(pdc.getOrDefault(key, PersistentDataType.STRING, before).split(" ")));
         for (var g : Landmarks.gates(this)) {
             if (!have.add(g.id())) continue;
-            raise(world, places.get(g.id()));
+            raise(world, places.get(g.id()), places.get(g.id()).flat() + 8);
             plugin.town().spawnGuide(new Location(world, g.x() + 0.5, g.y(), g.z() + 0.5, g.yaw(), 0), g.name());
         }
-        for (var p : places.values()) if (p.late() && have.add(p.id)) raise(world, p);
+        for (var p : places.values()) if (p.late() && have.add(p.id)) raise(world, p, p.flat() + 8);
+        if (have.add("mine_houses")) raise(world, places.get("mine"), places.get("mine").radius()); // 산에 묻혀 있던 광산 집을 옮긴다
         for (var f : ferries.values()) {
             if (have.add(f.id())) plugin.town().spawnFerryman(dock(world, f), f.name());
         }
@@ -232,8 +233,7 @@ final class Continent extends ChunkGenerator implements Listener {
     }
 
     /** 이미 만들어진 청크에 나중에 늘어난 곳을 세운다. 가장자리에서 반쯤 만들어진 청크도 있어 모두 불러와 그린다 */
-    private void raise(World world, Place p) {
-        int r = p.flat() + 8;
+    private void raise(World world, Place p, int r) {
         for (int cx = p.x() - r >> 4; cx <= p.x() + r >> 4; cx++) for (int cz = p.z() - r >> 4; cz <= p.z() + r >> 4; cz++) {
             var chunk = world.getChunkAt(cx, cz);
             for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) {

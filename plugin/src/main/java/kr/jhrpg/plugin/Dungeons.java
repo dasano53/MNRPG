@@ -50,8 +50,8 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
 public final class Dungeons implements Listener, TabExecutor {
     static final String WORLD = "jh_depths";
     static final int FLOOR_Y = 64;
-    /** 보상 상자를 열 수 있는 시간과, 모두 연 뒤 돌아가기까지(초) */
-    private static final int CHEST_SEC = 60, RETURN_SEC = 8;
+    /** 보상 상자를 열 수 있는 시간과, 연 뒤 저절로 돌아가기까지(초) */
+    private static final int CHEST_SEC = 60, RETURN_SEC = 30;
     /** 토벌 보스의 체력이 이 비율 아래면 처음 온 사람은 합류할 수 없다 (막판에 보상만 받는 것을 막는다) */
     private static final double LATE = 0.3;
     /** 보스 문 앞에서 다시 시작할 수 있는 시간, 먼저 닿은 사람이 나머지를 기다리는 시간(초) */
@@ -90,8 +90,10 @@ public final class Dungeons implements Listener, TabExecutor {
         int countdown = -1;
         Boss boss;
         RewardChest chest;
-        /** 아직 상자를 열지 않은 사람 */
+        /** 아직 보상을 받지 않은 사람. 상자는 한 번만 열리고 그때 모두 받는다 */
         final Set<UUID> unclaimed = new HashSet<>();
+        /** 판을 저절로 닫는 예약 */
+        ScheduledTask closing;
         /** 이 판에 한 번이라도 들어온 사람. 쓰러져 나가도 다시 합류할 수 있다 */
         final Set<UUID> known = new HashSet<>();
         final List<ScheduledTask> tasks = new ArrayList<>();
@@ -430,7 +432,7 @@ public final class Dungeons implements Listener, TabExecutor {
             case WAVE -> run.wave < 0 ? "열린 문으로 들어가기" : "남은 적 " + run.mobs.size() + "  (" + (run.wave + 1) + "/" + run.def.waves().size() + ")";
             case COUNTDOWN -> "보스의 방으로 들어가기";
             case BOSS -> "보스와 싸우는 중";
-            case CLEAR -> "보상 상자 열기";
+            case CLEAR -> run.unclaimed.isEmpty() ? "/던전 퇴장 으로 나가기" : "보상 상자 열기";
         };
     }
 
@@ -520,27 +522,29 @@ public final class Dungeons implements Listener, TabExecutor {
 
     private void chestsBack(Run run) { for (var c : run.site.chests) block(run, c[0], c[1], c[2]).setBlockData(Canvas.data("chest[facing=" + (c[0] < 0 ? "east" : "west") + "]"), false); }
 
-    /** 숨은 상자: 사람마다 한 번씩 골드와 이 던전 몬스터의 잡템 */
+    /** 숨은 상자: 한 사람이 열면 함께 온 사람이 모두 골드와 이 던전 몬스터의 잡템을 받는다. 다시 받기까지의 시간은 사람마다 잰다 */
     private boolean loot(Run run, Player p, int x, int y, int z) {
         for (int i = 0; i < run.site.chests.size(); i++) {
             var c = run.site.chests.get(i);
             if (c[0] != x || c[1] != y || c[2] != z) continue;
             long now = System.currentTimeMillis();
             looted.values().removeIf(until -> until < now);
-            if (looted.putIfAbsent(run.def.id() + ":" + i + ":" + p.getUniqueId(), now + CHEST_MIN * 60_000L) != null) {
-                p.sendMessage(Component.text("비어 있습니다. 숨은 상자는 " + CHEST_MIN + "분마다 다시 채워집니다.", NamedTextColor.GRAY));
-                return true;
-            }
+            var chest = run.def.id() + ":" + i + ":";
+            var takers = run.online().stream().filter(q -> looted.putIfAbsent(chest + q.getUniqueId(), now + CHEST_MIN * 60_000L) == null).toList();
+            if (!takers.contains(p)) p.sendMessage(Component.text("비어 있습니다. 숨은 상자는 " + CHEST_MIN + "분마다 다시 채워집니다.", NamedTextColor.GRAY));
+            if (takers.isEmpty()) return true;
             var rnd = ThreadLocalRandom.current();
             var drops = new ArrayList<DungeonConfig.Drop>();
             for (var wave : run.def.waves()) for (var w : wave) for (var d : cfg().mobs().get(w.mob()).drops())
                 if (drops.stream().noneMatch(o -> o.id().equals(d.id()))) drops.add(new DungeonConfig.Drop("core", null, d.id(), 2 + rnd.nextInt(4), 1));
             drops.add(new DungeonConfig.Drop("core", null, "refine_stone", 1, 0.25));
             drops.add(new DungeonConfig.Drop("protect_scroll", null, null, 1, 0.3));
-            var got = Mobs.grant(plugin, p, new DungeonConfig.Rewards(60 + run.def.minLevel() * 20L, 0, drops));
-            p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, 1f, 0.9f);
+            for (var q : takers) {
+                var got = Mobs.grant(plugin, q, new DungeonConfig.Rewards(60 + run.def.minLevel() * 20L, 0, drops));
+                q.playSound(q.getLocation(), Sound.BLOCK_CHEST_OPEN, 1f, 0.9f);
+                q.sendMessage(Component.text("[숨은 상자] ", NamedTextColor.GOLD).append(Component.text(String.join(", ", got), NamedTextColor.WHITE)));
+            }
             at(run, 0, 0, 0).getWorld().spawnParticle(Particle.HAPPY_VILLAGER, at(run, x + 0.5, y + 1, z + 0.5), 15, 0.4, 0.3, 0.4);
-            p.sendMessage(Component.text("[숨은 상자] ", NamedTextColor.GOLD).append(Component.text(String.join(", ", got), NamedTextColor.WHITE)));
             return true;
         }
         return false;
@@ -676,7 +680,7 @@ public final class Dungeons implements Listener, TabExecutor {
         // 보스가 쓰러지는 동작이 끝난 뒤 가운데에 상자가 내려온다
         run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin,
                 t -> run.chest = new RewardChest(plugin, arenaCenter(run.def).add(0.5, 1, 0.5), run.def.theme()), 40L));
-        run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin, t -> reset(run), 20L * CHEST_SEC));
+        closeAfter(run, CHEST_SEC);
     }
 
     /** 심연을 깬 기록. 새 단계면 알린다 */
@@ -689,12 +693,21 @@ public final class Dungeons implements Listener, TabExecutor {
         p.sendMessage(Component.text("[심연] ", NamedTextColor.LIGHT_PURPLE).append(Component.text(run.def.name() + " 첫 격파! " + (last ? "이 던전의 심연을 모두 깼습니다." : "다음 단계가 열렸습니다."), NamedTextColor.WHITE)));
     }
 
-    private void openChest(Run run, Player p) {
-        if (!run.unclaimed.remove(p.getUniqueId())) return;
-        run.chest.open(p, giveRewards(p, run.def));
-        if (!run.unclaimed.isEmpty()) return;
-        run.notice(plugin.config().message("dungeon-return"), RETURN_SEC);
-        run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin, t -> reset(run), 20L * RETURN_SEC));
+    private void closeAfter(Run run, int sec) {
+        if (run.closing != null) run.closing.cancel();
+        run.tasks.add(run.closing = Bukkit.getGlobalRegionScheduler().runDelayed(plugin, t -> reset(run), 20L * sec));
+    }
+
+    /** 한 사람이 열면 함께 깬 사람이 모두 보상을 받는다 */
+    private void openChest(Run run) {
+        if (run.unclaimed.isEmpty()) return;
+        for (var p : run.online()) {
+            if (run.unclaimed.remove(p.getUniqueId())) run.chest.open(p, giveRewards(p, run.def));
+            p.sendMessage(plugin.config().message("dungeon-exit"));
+        }
+        run.unclaimed.clear();
+        run.notice(plugin.config().message("dungeon-return", ph("sec", RETURN_SEC)), 10);
+        closeAfter(run, RETURN_SEC);
     }
 
     private List<String> giveRewards(Player p, DungeonDef def) {
@@ -711,7 +724,7 @@ public final class Dungeons implements Listener, TabExecutor {
         var run = byPlayer.get(e.getPlayer().getUniqueId());
         if (run == null || run.chest == null || e.getHand() != EquipmentSlot.HAND || !run.chest.is(e.getRightClicked())) return;
         e.setCancelled(true);
-        openChest(run, e.getPlayer());
+        openChest(run);
     }
 
     /** 체력 상한을 넘는 보스 (필드 보스도): 다른 계산이 끝난 피해를 나눈다. 체력바는 비율이라 그대로 맞는다 */

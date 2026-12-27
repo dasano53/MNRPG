@@ -683,7 +683,18 @@ final class Landmarks {
         for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) set(x + a, y + 14, z + b, "dark_oak_slab");
         for (int i = -10; i < 13; i++) set(x, y + i, z, "iron_chain[axis=y]");
         set(x, y - 11, z, "barrel");
-        for (int n = 0; n < 2; n++) house(new Frame(x + (n == 0 ? -36 : 36), z - 8, n == 0 ? 1 : -1, 0), 9, 9, 1, y, HILL, 12 + n);
+        for (int e : new int[]{-1, 1}) { // 예전 집터(산비탈과 길 위)는 원래 땅으로 되돌린다. 이미 지은 대륙에도 다시 그리기 때문이다
+            for (int a = 32; a <= 47; a++) for (int b = -15; b <= -1; b++) {
+                int px = x + a * e, pz = z + b, top = land.top(px, pz);
+                var zone = land.zone(px, pz);
+                c.take(px, pz);
+                for (int i = p.y() - 2; i <= top; i++) c.set(px, i, pz, Canvas.data(i < top ? land.below(zone, px, i, pz) : land.surface(zone, px, i, pz)));
+            }
+        }
+        for (int e : new int[]{-1, 1}) { // 비탈길 들머리의 양옆
+            Wilds.flatten(land, c, x + e * 14, z - 40, 8, 3, p.y());
+            house(new Frame(x + e * 14, z - 36, 0, 1), 9, 9, 1, y, HILL, e < 0 ? 12 : 13);
+        }
         for (int n = 0; n < 4; n++) lamp(x + (n < 2 ? 27 : -27), y, z + (n % 2 == 0 ? 22 : -22), "spruce_fence");
     }
 
