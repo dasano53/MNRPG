@@ -2,7 +2,7 @@
 # 플러그인은 이 자리에 건물을 짓고 들어온 사람에게 이름을 알린다. 좌표를 바꾸면 지도를 다시 그려야 한다.
 #
 # x, z: 월드 좌표 / y: 평평한 땅의 높이 / flat: 평평한 반지름 / radius: 이름을 알리는 반지름
-# kind: capital(수도) port(항구) village(산마을) mine(광산) lighthouse(등대) shrine(정자) bones(용뼈 마을)
+# kind: capital(수도) port(항구) village(산마을) mine(광산) lighthouse(등대) shrine(정자) bones(용뼈 마을) altar(필드 보스 제단)
 #       ash·frost·ember·moss·moon·tide·sun·dragon(그 테마의 던전 입구. name 은 dungeons.yml 의 던전 이름과 같아야 한다) field(사냥터, 이름은 dungeons.yml 의 fields 가 알린다)
 places:
   capital: {name: 수도 하늘마루, kind: capital, x: -384, y: 64, z: 24, flat: 150, radius: 200}
@@ -22,6 +22,10 @@ places:
   tide_gate: {name: 난파선의 만, kind: tide, level: 28, x: 584, y: 65, z: 156, flat: 21, radius: 34}
   # 땅은 그대로 두고 플러그인이 터를 고른다. 사냥터와 들판의 볼거리(Wilds)를 비켜 난 자리다
   bone_village: {name: 용뼈 마을, kind: bones, x: 118, y: 73, z: 0, flat: 34, radius: 40}
+  # 필드 보스의 제단 (dungeons.yml 의 field-bosses). flat 은 싸움터와 선돌까지의 반지름
+  boar_altar: {name: 바위갈기 제단, kind: altar, x: -148, y: 73, z: 128, flat: 24, radius: 26}
+  elder_altar: {name: 천년목 제단, kind: altar, x: 208, y: 71, z: 80, flat: 24, radius: 26}
+  beetle_altar: {name: 흑철 제단, kind: altar, x: -592, y: 71, z: 316, flat: 24, radius: 26}
   wind_hill: {name: 바람언덕, kind: field, x: -110, y: 70, z: 10, flat: 26, radius: 0}
   pine_plateau: {name: 솔바람 고원, kind: field, x: 130, y: 84, z: -260, flat: 30, radius: 0}
   rime_valley: {name: 서릿발 골짜기, kind: field, x: -540, y: 80, z: -320, flat: 30, radius: 0}

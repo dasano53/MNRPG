@@ -23,21 +23,22 @@ import java.util.logging.Level;
 import static kr.jhrpg.plugin.Weapons.line;
 
 /**
- * /순위: 레벨·골드·직업·도감 순위. 접속하지 않은 사람도 나온다.
- * 직업과 도감은 플레이어 데이터에 있어 접속 중에만 읽을 수 있으므로, 나갈 때와 순위를 볼 때 players.db 의 ranking 에 적어 둔다.
+ * /순위: 레벨·골드·직업·도감·심연 순위. 접속하지 않은 사람도 나온다.
+ * 직업과 도감, 심연 기록은 플레이어 데이터에 있어 접속 중에만 읽을 수 있으므로, 나갈 때와 순위를 볼 때 players.db 의 ranking 에 적어 둔다.
  */
 final class Ranking implements Listener, CommandExecutor {
     /** 순위표에 적어 두는 것 */
-    record Entry(UUID id, String name, String career, int careerLevel, int codex, String title) {}
+    record Entry(UUID id, String name, String career, int careerLevel, int codex, String title, int abyss) {}
 
     /** name 은 순위표가 생긴 뒤로 접속하지 않았으면 null, title 은 달고 있지 않으면 null */
-    record Row(UUID id, String name, int level, long exp, long gold, String career, int careerLevel, int codex, Titles.Title title) {}
+    record Row(UUID id, String name, int level, long exp, long gold, String career, int careerLevel, int codex, Titles.Title title, int abyss) {}
 
     private enum Kind {
         LEVEL("레벨", Comparator.comparingInt(Row::level).thenComparingLong(Row::exp)),
         GOLD("골드", Comparator.comparingLong(Row::gold)),
         CAREER("직업", Comparator.comparingInt(Row::careerLevel)),
-        CODEX("도감", Comparator.comparingInt(Row::codex));
+        CODEX("도감", Comparator.comparingInt(Row::codex)),
+        ABYSS("심연", Comparator.comparingInt(Row::abyss));
 
         final String display;
         final Comparator<Row> order;
@@ -53,6 +54,7 @@ final class Ranking implements Listener, CommandExecutor {
                 case GOLD -> String.format("%,dG", r.gold);
                 case CAREER -> r.career + " Lv." + r.careerLevel;
                 case CODEX -> r.codex + "종 등록";
+                case ABYSS -> "모두 " + r.abyss + "단계";
             };
         }
 
@@ -63,6 +65,7 @@ final class Ranking implements Listener, CommandExecutor {
                 case GOLD -> r.gold > 0;
                 case CAREER -> r.careerLevel > 0;
                 case CODEX -> r.codex > 0;
+                case ABYSS -> r.abyss > 0;
             };
         }
     }
@@ -83,7 +86,7 @@ final class Ranking implements Listener, CommandExecutor {
         var career = careers.career(p);
         var worn = plugin.titles().worn(p);
         return new Entry(p.getUniqueId(), p.getName(), career == null ? "" : careers.promoted(p) ? career.next : career.display,
-                career == null ? 0 : careers.level(p), plugin.codex().registered(p), worn == null ? "" : worn.name());
+                career == null ? 0 : careers.level(p), plugin.codex().registered(p), worn == null ? "" : worn.name(), plugin.dungeons().depth(p));
     }
 
     private List<Entry> online() { return Bukkit.getOnlinePlayers().stream().map(this::entry).toList(); }
@@ -129,7 +132,7 @@ final class Ranking implements Listener, CommandExecutor {
         var rows = new ArrayList<Row>();
         for (var r : all) {
             var name = r.name != null ? r.name : Bukkit.getOfflinePlayer(r.id).getName();
-            if (name != null && kind.counts(r)) rows.add(new Row(r.id, name, r.level, r.exp, r.gold, r.career, r.careerLevel, r.codex, r.title));
+            if (name != null && kind.counts(r)) rows.add(new Row(r.id, name, r.level, r.exp, r.gold, r.career, r.careerLevel, r.codex, r.title, r.abyss));
         }
         rows.sort(kind.order.reversed().thenComparing(Row::name));
         var lines = new ArrayList<Component>();
@@ -149,6 +152,6 @@ final class Ranking implements Listener, CommandExecutor {
         var buttons = new ArrayList<ActionButton>();
         for (var k : Kind.values()) buttons.add(plugin.ui().button(k.display, k == kind ? NamedTextColor.GREEN : NamedTextColor.YELLOW, 70, pl -> open(pl, k)));
         buttons.add(plugin.ui().button("내 칭호", NamedTextColor.AQUA, 70, plugin.titles()::open));
-        plugin.ui().show(p, Board.Art.RANKING, List.of(Ui.text(lines)), buttons, buttons.size(), null);
+        plugin.ui().show(p, Board.Art.RANKING, List.of(Ui.text(lines)), buttons, 4, null);
     }
 }

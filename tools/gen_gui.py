@@ -230,7 +230,7 @@ PLACE = {"capital": ("w_stronghold", 42, (206, 62, 48)), "port": ("w_dock", 30, 
          "lighthouse": ("w_guard_tower", 24, (214, 66, 54)), "shrine": ("w_church", 26, (226, 112, 160)),
          "ash": ("w_yale_cave", 26, None), "frost": ("w_cavern_entrance", 26, None), "ember": ("w_academy", 28, (200, 74, 40)),
          "moss": ("w_cavern_entrance_brown", 26, None), "sun": ("w_temple", 28, (236, 180, 60)), "dragon": ("w_wyrm_egg_level_4", 25, None),
-         "moon": ("w_temple", 26, (236, 150, 200)), "bones": ("w_farm", 27, (236, 226, 196)), "tide": ("w_cavern_entrance", 26, None)}
+         "moon": ("w_temple", 26, (236, 150, 200)), "bones": ("w_farm", 27, (236, 226, 196)), "tide": ("w_cavern_entrance", 26, None), "altar": ("w_temple", 24, (150, 150, 170))}
 
 
 def place(kind):

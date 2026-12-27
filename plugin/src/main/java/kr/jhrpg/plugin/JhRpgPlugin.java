@@ -39,6 +39,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Gear gear;
     private Dungeons dungeons;
     private Fields fields;
+    private FieldBosses fieldBosses;
     private Effects effects;
     private Sprites sprites;
     private Ui ui;
@@ -99,6 +100,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         story = new Story(this);
         town = new Town(this);
         fields = new Fields(this);
+        fieldBosses = new FieldBosses(this);
         continent = new Continent(this);
         atlas = new Atlas(this);
         lands = new Lands(this);
@@ -155,6 +157,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("shop").setExecutor(shop);
         getCommand("sell").setExecutor(market);
         pm.registerEvents(fields, this);
+        pm.registerEvents(fieldBosses, this);
+        getCommand("fieldboss").setExecutor(fieldBosses);
         getCommand("dungeon").setExecutor(dungeons);
         getCommand("dungeon").setTabCompleter(dungeons);
         var cmd = new RpgCommand(this);
@@ -177,6 +181,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         continent.start();
         lands.start();
         fields.start();
+        fieldBosses.start();
         dungeons.start();
         story.start();
         armorModels.start();
@@ -196,6 +201,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         if (armorModels != null) armorModels.shutdown();
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
+        if (fieldBosses != null) fieldBosses.shutdown();
         if (continent != null) continent.shutdown();
         if (cooking != null) cooking.shutdown();
         if (profiles != null) profiles.saveAllNow();
@@ -263,6 +269,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     Titles titles() { return titles; }
     Backups backups() { return backups; }
     Fields fields() { return fields; }
+
+    FieldBosses fieldBosses() { return fieldBosses; }
     Progress progress() { return progress; }
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }

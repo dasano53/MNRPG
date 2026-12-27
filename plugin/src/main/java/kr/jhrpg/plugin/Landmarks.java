@@ -68,7 +68,8 @@ final class Landmarks {
         details.fields();
         details.roads();
         land.sites = new Wilds(land, l.c, l).build();
-        for (var p : land.places.values()) if (p.kind().equals("bones")) l.bones(p); // 들판의 볼거리가 자리를 옮기지 않게 맨 나중에
+        for (var p : land.places.values()) if (p.kind().equals("bones")) l.bones(p);
+        for (var p : land.places.values()) if (p.kind().equals("altar")) l.altar(p);
         l.c.connect();
         return l.c;
     }
@@ -1011,6 +1012,32 @@ final class Landmarks {
             double k = t / len, r = r0 + (r1 - r0) * k, x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k, z = a[2] + (b[2] - a[2]) * k;
             int e = (int) Math.ceil(r);
             for (int i = -e; i <= e; i++) for (int j = -e; j <= e; j++) for (int n = -e; n <= e; n++) if (i * i + j * j + n * n <= r * r) bone(x + i, y + j, z + n);
+        }
+    }
+
+    /** 필드 보스의 제단: 평평한 싸움터에 문양을 깔고 둘레에 선돌을 세운다. 안쪽 반지름 20 은 비워 둔다 */
+    private void altar(Place p) {
+        int x = p.x(), z = p.z(), y = p.y() + 1;
+        // 바닥의 바탕 셋, 문양, 선돌, 선돌의 무늬, 불빛
+        var look = switch (p.id()) {
+            case "boar_altar" -> new String[]{"mossy_cobblestone", "coarse_dirt", "cobblestone", "polished_andesite", "mossy_stone_bricks", "chiseled_stone_bricks", "campfire[lit=true]"};
+            case "elder_altar" -> new String[]{"moss_block", "rooted_dirt", "podzol", "cherry_planks", "stripped_cherry_log", "chiseled_quartz_block", "pearlescent_froglight"};
+            default -> new String[]{"cobbled_deepslate", "polished_deepslate", "tuff", "oxidized_copper", "deepslate_bricks", "chiseled_deepslate", "soul_campfire[lit=true]"};
+        };
+        Wilds.flatten(land, c, x, z, p.flat(), 4, p.y());
+        for (int a = -21; a <= 21; a++) for (int b = -21; b <= 21; b++) {
+            double d = Math.hypot(a, b), r = rnd(x + a, 5, z + b), turn = Math.atan2(b, a);
+            if (d > 21 || d > 18.5 && r < 0.45) continue;
+            boolean mark = Math.abs(d - 5.5) < 0.6 || Math.abs(d - 17) < 0.6 || d < 1.6
+                    || d > 6 && d < 16.5 && Math.abs(Math.sin(turn * 3 + (p.id().equals("elder_altar") ? d * 0.16 : 0))) * d < 1.3; // 여섯 갈래. 벚나무 제단은 휘어 돈다
+            if (!mark && r > 0.72) continue;
+            set(x + a, y - 1, z + b, mark ? look[3] : look[r < 0.36 ? 0 : r < 0.56 ? 1 : 2]);
+        }
+        for (int n = 0; n < 12; n++) {
+            double a = Math.PI * n / 6 + 0.26;
+            int px = x + (int) Math.round(Math.cos(a) * 22.5), pz = z + (int) Math.round(Math.sin(a) * 22.5), tall = n % 3 == 0 ? 8 : 3 + Continent.hash(px, 3, pz) % 4;
+            for (int i = -1; i < tall; i++) for (int e = 0; e < 2; e++) for (int g = 0; g < 2; g++) if (i < tall - 1 || e + g < 2 && rnd(px + e, i, pz + g) < 0.7) set(px + e, y + i, pz + g, i == tall / 2 ? look[5] : look[4]);
+            if (n % 3 == 0) set(px, y + tall, pz, look[6]);
         }
     }
 

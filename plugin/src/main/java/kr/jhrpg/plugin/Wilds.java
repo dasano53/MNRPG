@@ -87,7 +87,7 @@ final class Wilds {
         int far = r + SLOPE, low = 999, high = 0, sum = 0, count = 0;
         var here = land.zone(x, z);
         int floor = here == Zone.BEACH ? Continent.SEA - 4 : Continent.SEA, steep = here == Zone.ROCK || here == Zone.GRAVEL ? 9 : 6; // 바닷가는 물에 걸쳐도 된다
-        for (var p : land.places.values()) if (!p.kind().equals("bones") && Math.hypot(x - p.x(), z - p.z()) < p.flat() + far + 10) return -1;
+        for (var p : land.places.values()) if (!p.late() && Math.hypot(x - p.x(), z - p.z()) < p.flat() + far + 10) return -1;
         for (var s : land.fields()) if (Math.hypot(x - s[0], z - s[1]) < s[2] + far + 8) return -1;
         for (var q : land.ferries.values()) if (Math.hypot(x - q.x(), z - q.z()) < far + 12) return -1;
         for (int a = -far; a <= far; a++) for (int b = -far; b <= far; b++) {

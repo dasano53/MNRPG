@@ -142,7 +142,7 @@ final class Board {
         return lines;
     }
 
-    private static int width(String s) {
+    static int width(String s) {
         return s.codePoints().map(c -> c == ' ' ? 4 : c >= 0x1100 ? 8 : 6).sum();
     }
 }

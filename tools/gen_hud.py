@@ -105,6 +105,7 @@ MP_BASE = 0xE020      # mp_0..mp_20
 SLOT_BASE = 0xE040    # 장착 칸 틀 4개 (F, ⇧F, Q, ⇧Q)
 SLOT_DIM = 0xE044     # 쿨타임 어둡게 덮개
 BANNER = 0xE060       # 상단 알림 틀
+BANNER_WIDE, WIDE = 0xE064, 372   # 긴 글을 담는 틀 (왼쪽 반, 오른쪽 반)
 COIN, BOWL, GEM = 0xE061, 0xE062, 0xE063   # 골드, 음식 효과, 레벨 보석
 SPACE = {0xF800 + i: -(1 << i) for i in range(10)} | {0xF810 + i: (1 << i) for i in range(10)}
 
@@ -269,9 +270,9 @@ def slot_dim():
     return img
 
 
-def banner():
-    """상단 알림 틀 240x22 (폰트 글리프는 256px 을 넘으면 안 보인다): 어두운 반투명 띠 + 금색 테두리 장식 (우리 디자인)"""
-    w, h = 240, 22
+def banner(w=240):
+    """상단 알림 틀 w x 22: 어두운 반투명 띠 + 금색 테두리 장식 (우리 디자인)"""
+    h = 22
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     for x in range(w):
@@ -322,6 +323,9 @@ def main():
         previews.append(glyph(slot_frame(label), f"slot_{i}", SLOT_BASE + i, 15))
     glyph(slot_dim(), "slot_dim", SLOT_DIM, 15)
     previews.append(glyph(banner(), "banner", BANNER, -4))
+    wide = banner(WIDE)                               # 폰트 글리프는 256px 을 넘으면 안 보여서 반씩 나눈다
+    for i, name in enumerate(("banner_l", "banner_r")):
+        glyph(wide.crop((WIDE // 2 * i, 0, WIDE // 2 * (i + 1), wide.height)), name, BANNER_WIDE + i, -4)
     glyph(coin(), "coin", COIN, 8)
     glyph(bowl(), "bowl", BOWL, 8)
     glyph(gem(), "gem", GEM, 15)

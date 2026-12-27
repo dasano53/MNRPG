@@ -253,7 +253,7 @@ public final class Combat implements Listener {
         double left = Math.max(0, target.getHealth() - dealt);
         double full = max == null ? target.getHealth() : max.getValue();
         // 체력 상한을 넘는 보스는 피해를 나눠 받는다. 보여 줄 때는 원래 크기로 되돌린다
-        double tough = plugin.dungeons().toughness(target);
+        double tough = Boss.toughness(target);
         dealt *= tough;
         left *= tough;
         full *= tough;

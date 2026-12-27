@@ -26,6 +26,13 @@
 - 직업 일일 의뢰는 `quests.yml` 에서 `job` 과 `daily` 가 함께 적힌 의뢰다. 직업을 바꿔도 그날 끝낸 기록은 지우지 않는다 (보상을 두 번 받지 못하게).
 - 수수료, 일일 의뢰 보상, 처치 골드(`gold-soft-*`)는 아직 조정 중이다.
 
+## 심연과 필드 보스
+
+- 심연(던전 난이도 단계): `dungeons.yml` 의 `abyss`, 코드는 `DungeonConfig.Abyss` 와 `Dungeons.java`. 던전마다 어디까지 깼는지를 플레이어 데이터(`jhrpg:abyss`)와 `ranking` 의 `abyss` 열에 적는다.
+- 필드 보스: `dungeons.yml` 의 `field-bosses`, 코드 `FieldBosses.java`. 제단은 `continent.yml` 의 `kind: altar` 이고, 이미 만들어진 월드에도 켤 때 한 번 세운다. 보상은 깎은 체력에 따라 나눈다.
+- 보스의 두뇌(`Boss.java`, `BossMoves.java`)는 던전과 필드 보스가 함께 쓰고, 싸우는 자리만 `Arena` 로 갈린다. 패턴의 windup 은 모델 동작(`tools/gen_*.py`)과 맞춰져 있어 한쪽만 고치면 어긋난다.
+- 체력, 보상, 간격은 아직 조정 중이다.
+
 ## 브랜치
 
 - `draft`: 땅, 직업, 판매, 장터, 순위를 합친 것. 2026-12-27 에 `cb85b3d` 까지 본 코드에 합쳤다.

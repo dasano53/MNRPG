@@ -8,6 +8,54 @@
 #       달그림자 사당 10, 난파선 15, 해무덤 22, 화산룡 11. hp-per-player 0.9 라서 여럿이 싸워도 비슷하게 걸린다.
 # 던전 월드(jh_depths)는 서버를 처음 켤 때 자동으로 지어진다. 숨은 상자가 던전마다 둘 있다.
 
+# 심연: level 부터 모든 던전에 열리는 어려운 단계. 앞 단계를 깨야 다음 단계에 들어간다. 던전 안내인 창이나 /던전 입장 <id> <단계>
+#   어느 던전이든 보스의 체력과 평타는 hp, damage 로 맞추고 공격들의 피해도 같은 비율로 는다. 일반 몬스터는 mob-hp(1024 이하), mob-damage.
+#   interval: 공격 간격 배율, extra: 공격 횟수 더하기 (숨을 자리는 줄어든다), enrage: 광폭화하는 체력 비율, changed: 2단계 모습으로 시작
+#   text 는 그 단계에서 새로 더해지는 것. 앞 단계의 것도 모두 이어서 적는다
+abyss:
+  level: 50
+  tiers:
+    1:
+      {hp: 60000, damage: 28, mob-hp: 900, mob-damage: 28, text: "보스와 부하가 모두 Lv.50 의 힘을 냅니다", gold: 15000, drops: [
+        {item: core, id: dragon_heart, amount: 1}, {item: core, id: refine_stone, amount: 5}, {item: core, id: lord, amount: 8}, {item: core, id: engrave_stone, chance: 0.4},
+        {item: core, id: frost_crown, chance: 0.4}, {item: core, id: ember_heart, chance: 0.4}, {item: core, id: stone_heart, chance: 0.4}, {item: protect_scroll, amount: 6}, {item: skill_card, grade: LEGENDARY, chance: 0.3}]}
+    2:
+      {hp: 70000, damage: 32, mob-hp: 1024, mob-damage: 32, interval: 0.8, text: "보스가 더 자주 공격합니다", gold: 18000, drops: [
+        {item: core, id: dragon_heart, amount: 1}, {item: core, id: dragon_heart, chance: 0.4}, {item: core, id: refine_stone, amount: 6}, {item: core, id: lord, amount: 9}, {item: core, id: engrave_stone, chance: 0.6},
+        {item: core, id: frost_crown, chance: 0.5}, {item: core, id: ember_heart, chance: 0.5}, {item: core, id: stone_heart, chance: 0.5}, {item: protect_scroll, amount: 7}, {item: skill_card, grade: LEGENDARY, chance: 0.4}]}
+    3:
+      {hp: 82000, damage: 36, mob-hp: 1024, mob-damage: 37, interval: 0.8, extra: 1, text: "공격이 한 번씩 더 이어지고 숨을 자리는 줄어듭니다", gold: 22000, drops: [
+        {item: core, id: dragon_heart, amount: 2}, {item: core, id: refine_stone, amount: 7}, {item: core, id: lord, amount: 10}, {item: core, id: engrave_stone, amount: 1},
+        {item: core, id: frost_crown, chance: 0.7}, {item: core, id: ember_heart, chance: 0.7}, {item: core, id: stone_heart, chance: 0.7}, {item: protect_scroll, amount: 8}, {item: skill_card, grade: LEGENDARY, chance: 0.6}]}
+    4:
+      {hp: 95000, damage: 41, mob-hp: 1024, mob-damage: 42, interval: 0.8, extra: 1, enrage: 0.5, text: "체력이 절반만 남아도 광폭화합니다", gold: 26000, drops: [
+        {item: core, id: dragon_heart, amount: 2}, {item: core, id: dragon_heart, chance: 0.5}, {item: core, id: refine_stone, amount: 8}, {item: core, id: lord, amount: 12}, {item: core, id: engrave_stone, amount: 1},
+        {item: core, id: frost_crown}, {item: core, id: ember_heart}, {item: core, id: stone_heart}, {item: protect_scroll, amount: 9}, {item: skill_card, grade: LEGENDARY, chance: 0.8}]}
+    5:
+      {hp: 110000, damage: 46, mob-hp: 1024, mob-damage: 48, interval: 0.8, extra: 1, enrage: 0.5, changed: true, text: "처음부터 본모습을 드러냅니다", gold: 32000, drops: [
+        {item: core, id: dragon_heart, amount: 3}, {item: core, id: refine_stone, amount: 10}, {item: core, id: lord, amount: 15}, {item: core, id: engrave_stone, amount: 2},
+        {item: core, id: frost_crown}, {item: core, id: ember_heart}, {item: core, id: stone_heart}, {item: protect_scroll, amount: 10}, {item: skill_card, grade: LEGENDARY}]}
+
+# 필드 보스: every 분마다(정각 기준) 접속한 사람의 레벨에 맞는 하나가 제단에 나타난다. notice 분 전에 알리고, limit 분 안에 잡지 못하면 떠난다.
+# 보상은 평균만큼 깎은 사람이 적힌 만큼 받고, 기여도에 따라 0.4~2배가 된다. 열쇠는 continent.yml 의 제단 id.
+field-bosses:
+  every: 60
+  notice: 5
+  limit: 15
+  bosses:
+    boar_altar:
+      {mob: boar_king, level: 12, gold: 2000, exp: 1500, drops: [
+        {item: core, id: frost, amount: 2}, {item: core, id: refine_stone, amount: 2}, {item: core, id: frost_crown, chance: 0.3}, {item: protect_scroll, amount: 3},
+        {item: skill_card, grade: EPIC, chance: 0.35}, {item: skill_card, grade: LEGENDARY, chance: 0.05}]}
+    elder_altar:
+      {mob: elder_tree, level: 28, gold: 8000, exp: 9000, drops: [
+        {item: core, id: lord, amount: 4}, {item: core, id: refine_stone, amount: 4}, {item: core, id: engrave_stone, chance: 0.4}, {item: core, id: ember_heart, chance: 0.3}, {item: core, id: stone_heart, chance: 0.3},
+        {item: protect_scroll, amount: 4}, {item: skill_card, grade: EPIC, chance: 0.6}, {item: skill_card, grade: LEGENDARY, chance: 0.12}]}
+    beetle_altar:
+      {mob: iron_beetle, level: 42, gold: 16000, exp: 20000, drops: [
+        {item: core, id: dragon_heart, chance: 0.6}, {item: core, id: lord, amount: 6}, {item: core, id: refine_stone, amount: 6}, {item: core, id: engrave_stone, chance: 0.7},
+        {item: protect_scroll, amount: 6}, {item: skill_card, grade: LEGENDARY, chance: 0.3}]}
+
 dungeons:
   ash_hall:
     name: 잿빛 회랑
@@ -943,5 +991,57 @@ mobs:
     slash: "#ffd27a"
 
   # 던전 기믹에서 부수는 것 (움직이지 않는다)
+  # ── 필드 보스 ── (모델: tools/gen_altar.py. windup 은 모델 동작과 맞춰져 있다)
+  boar_king:
+    name: 바위갈기 쿠르간
+    type: IRON_GOLEM
+    hp: 12000
+    damage: 10
+    speed: 0.24
+    scale: 1.9
+    model: jhboss_boar
+    # 바위 던지기 → 강타 → 폭주. 폭주하는 길에 던져 놓은 바위가 있으면 부딪혀 정신을 잃는다
+    boss:
+      fx: moss
+      hp-per-player: 0.9
+      pattern-interval: 3.5
+      patterns: [boulder, slam, stampede]
+      slam: {radius: 7, windup: 1.2, damage: 13}
+      boulder: {size: 2.6, windup: 1.2, damage: 12, count: 5}      # 0.8초마다 하나. 떨어진 바위는 남는다
+      stampede: {size: 2.2, windup: 1.1, damage: 15, count: 4}     # 제단 끝에서 끝까지. count 번
+  elder_tree:
+    name: 천년목 도르벨
+    type: IRON_GOLEM
+    hp: 28000
+    damage: 18
+    speed: 0.19
+    scale: 1.6
+    model: jhboss_elder
+    # 뿌리 우리 → 강타 → 꽃보라
+    boss:
+      fx: moon
+      hp-per-player: 0.9
+      pattern-interval: 3.2
+      patterns: [cage, slam, gale]
+      slam: {radius: 8, windup: 1.2, damage: 24}
+      cage: {size: 4.5, windup: 2.4, damage: 30}                   # 조여드는 뿌리 우리. 초록 틈으로만 나갈 수 있다
+      gale: {size: 5, windup: 1.4, damage: 9}                      # 바람이 가시덤불로 떠민다. size = 가시덤불의 폭
+  iron_beetle:
+    name: 흑철 뿔벌레 카르둔
+    type: IRON_GOLEM
+    hp: 48000
+    damage: 26
+    speed: 0.23
+    scale: 1.8
+    model: jhboss_beetle
+    # 큰턱 → 강타 → 쇳조각 되부르기. 큰턱이 남긴 쇳조각이 되돌아온다
+    boss:
+      fx: ember
+      hp-per-player: 0.9
+      pattern-interval: 3
+      patterns: [pincer, slam, recall]
+      slam: {radius: 8, windup: 1.2, damage: 33}
+      pincer: {size: 12, windup: 1.8, damage: 38, count: 4}        # 1.3초마다 앞을 문다. 턱 안쪽이나 옆구리는 안전하다
+      recall: {size: 1.3, windup: 2.2, damage: 36, count: 5}       # 박힌 쇳조각이 몸으로 날아온다. count = 적어도 이만큼
   root_heart: {name: 뿌리 심장, type: HUSK, hp: 320, damage: 0, speed: 0}
   chain_crystal: {name: 봉인 수정, type: HUSK, hp: 900, damage: 0, speed: 0}

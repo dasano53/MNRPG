@@ -43,6 +43,7 @@ public final class ProfileStore implements AutoCloseable {
             var ranks = st.executeQuery("PRAGMA table_info(ranking)");
             while (ranks.next()) cols.add(ranks.getString("name"));
             if (!cols.contains("title")) st.execute("ALTER TABLE ranking ADD COLUMN title TEXT NOT NULL DEFAULT ''");
+            if (!cols.contains("abyss")) st.execute("ALTER TABLE ranking ADD COLUMN abyss INTEGER NOT NULL DEFAULT 0");
         }
     }
 
@@ -73,7 +74,7 @@ public final class ProfileStore implements AutoCloseable {
 
     void saveRanking(java.util.List<Ranking.Entry> entries) throws SQLException {
         tx(c -> {
-            try (var ps = c.prepareStatement("INSERT OR REPLACE INTO ranking(uuid, name, career, career_level, codex, title) VALUES(?,?,?,?,?,?)")) {
+            try (var ps = c.prepareStatement("INSERT OR REPLACE INTO ranking(uuid, name, career, career_level, codex, title, abyss) VALUES(?,?,?,?,?,?,?)")) {
                 for (var e : entries) {
                     ps.setString(1, e.id().toString());
                     ps.setString(2, e.name());
@@ -81,6 +82,7 @@ public final class ProfileStore implements AutoCloseable {
                     ps.setInt(4, e.careerLevel());
                     ps.setInt(5, e.codex());
                     ps.setString(6, e.title());
+                    ps.setInt(7, e.abyss());
                     ps.executeUpdate();
                 }
             }
@@ -91,10 +93,10 @@ public final class ProfileStore implements AutoCloseable {
     synchronized java.util.List<Ranking.Row> ranking() throws SQLException {
         var out = new java.util.ArrayList<Ranking.Row>();
         try (var st = conn.createStatement(); var rs = st.executeQuery("""
-                SELECT p.uuid, r.name, p.level, p.exp, p.gold, r.career, r.career_level, r.codex, r.title
+                SELECT p.uuid, r.name, p.level, p.exp, p.gold, r.career, r.career_level, r.codex, r.title, r.abyss
                 FROM profiles p LEFT JOIN ranking r ON r.uuid = p.uuid""")) {
             while (rs.next()) out.add(new Ranking.Row(UUID.fromString(rs.getString(1)), rs.getString(2), rs.getInt(3), rs.getLong(4), rs.getLong(5),
-                    rs.getString(6), rs.getInt(7), rs.getInt(8), Titles.Title.of(rs.getString(9))));
+                    rs.getString(6), rs.getInt(7), rs.getInt(8), Titles.Title.of(rs.getString(9)), rs.getInt(10)));
         }
         return out;
     }

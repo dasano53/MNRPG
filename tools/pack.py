@@ -165,11 +165,17 @@ def build():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for path in sorted(files):
-            zf.writestr(zipfile.ZipInfo(path, FIXED_TIME), files[path], zipfile.ZIP_DEFLATED)
+            zf.writestr(zipfile.ZipInfo(path, FIXED_TIME), tidy(path, files[path]), zipfile.ZIP_DEFLATED)
     OUT.write_bytes(buf.getvalue())
     sha1 = hashlib.sha1(buf.getvalue()).hexdigest()
     print(f"\n성공: {OUT.relative_to(ROOT)} ({len(files)}개 파일, {len(buf.getvalue()) // 1024}KB)\n  sha1={sha1}")
     return buf.getvalue(), sha1
+
+
+def tidy(path, data):
+    """JSON 의 공백을 없앤다. 깃허브 API 는 40MB 가 넘는 파일을 받지 않는다"""
+    if not path.endswith((".json", ".mcmeta")): return data
+    return json.dumps(json.loads(data.decode("utf-8-sig")), ensure_ascii=False, separators=(",", ":")).encode()
 
 
 def load_env():

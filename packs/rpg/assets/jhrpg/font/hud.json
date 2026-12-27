@@ -434,6 +434,24 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/hud/banner_l.png",
+      "ascent": -4,
+      "height": 22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/hud/banner_r.png",
+      "ascent": -4,
+      "height": 22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/hud/coin.png",
       "ascent": 8,
       "height": 9,

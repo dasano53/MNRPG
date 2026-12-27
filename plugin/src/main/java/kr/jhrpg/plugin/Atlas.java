@@ -58,6 +58,7 @@ final class Atlas implements CommandExecutor {
                 case "village" -> "산마을";
                 case "mine" -> "광산";
                 case "lighthouse", "shrine", "bones" -> "명소";
+                case "altar" -> "필드 보스 제단";
                 default -> "던전 입구";
             };
             var dungeon = plugin.dungeonConfig().dungeons().values().stream().filter(d -> d.name().equals(q.name())).findFirst().orElse(null);
@@ -66,7 +67,8 @@ final class Atlas implements CommandExecutor {
                 out.add(new Spot(q.id(), seeking ? TRACE : "???", seeking ? "이야기에서 찾는 곳" : "아직 알려지지 않은 곳", 0, q.x(), q.z(), 0, seeking ? null : "이야기를 따라가면 찾을 수 있습니다"));
                 continue;
             }
-            out.add(new Spot(q.id(), q.name(), kind, q.level(), q.x(), q.z(), Math.min(30, q.radius()), null));
+            var boss = plugin.dungeonConfig().fieldBosses().bosses().get(q.id());
+            out.add(new Spot(q.id(), q.name(), kind, boss == null ? q.level() : boss.level(), q.x(), q.z(), Math.min(30, q.radius()), null));
         }
         for (var f : plugin.dungeonConfig().fields().values()) {
             if (!f.world().equals(Continent.WORLD)) continue;
@@ -171,6 +173,8 @@ final class Atlas implements CommandExecutor {
     private static double share(DungeonConfig.FieldDef f, String mob) {
         return f.spawns().stream().filter(s -> s.mob().equals(mob)).mapToInt(DungeonConfig.FieldSpawn::weight).sum() / (double) f.totalWeight();
     }
+
+    void lead(Player p, String place) { spots(p).stream().filter(s -> s.id.equals(place)).findFirst().ifPresent(s -> lead(p, s)); }
 
     void lead(Player p, Spot s) {
         p.getPersistentDataContainer().set(goalKey, PersistentDataType.STRING, s.id);

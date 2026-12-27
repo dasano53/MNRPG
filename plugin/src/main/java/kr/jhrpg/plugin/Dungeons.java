@@ -33,6 +33,7 @@ import org.bukkit.persistence.PersistentDataType;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
@@ -41,6 +42,8 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
  * 던전마다 동시에 한 판(Run)만 돌고, 그 판은 시작한 사람(파티)만 쓴다.
  * 파티장이 시작하면 접속 중인 파티원이 함께 들어가고, 늦게 온 파티원은 진행 중인 판에 합류한다.
  * 토벌(raid)은 파티와 상관없이 누구나 진행 중인 판에 합류하고, 사람이 많을수록 보스가 튼튼해진다.
+ * 심연: 정해진 레벨부터 같은 던전을 단계(tier)마다 더 어렵게 연다. 기믹 없이 싸움터에서 시작하고, 앞 단계를 깬 사람만 다음 단계에 들어간다.
+ * 심연 기록은 플레이어 데이터 jhrpg:abyss = "던전:깬 단계;…".
  * 보스 앞까지 가 본 사람은 쓰러져도 잠시 동안 보스 문 앞에서 다시 시작한다.
  * 던전 월드는 처음 켤 때 설계도대로 한 번에 만들어진다. 설계를 바꾸면 월드 폴더를 옮겨야 새로 지어진다.
  */
@@ -57,7 +60,7 @@ public final class Dungeons implements Listener, TabExecutor {
     private static final int CHEST_MIN = 30;
 
     private final JhRpgPlugin plugin;
-    private final NamespacedKey runKey, mobKey;
+    private final NamespacedKey runKey, mobKey, abyssKey;
     private final Map<String, Run> runs = new HashMap<>();
     private final Map<UUID, Run> byPlayer = new HashMap<>();
 
@@ -70,8 +73,10 @@ public final class Dungeons implements Listener, TabExecutor {
     /** COUNTDOWN: 보스 문 앞 대기, EXPLORE·WAVE·TRIAL: 보스 앞까지의 길 */
     enum Phase { EXPLORE, WAVE, TRIAL, COUNTDOWN, BOSS, CLEAR }
 
-    final class Run {
+    final class Run implements Arena {
         final DungeonDef def;
+        /** 심연 단계. 보통 던전은 0 */
+        final int tier;
         final Parties.Party party; // 혼자면 null
         final Set<UUID> players = new LinkedHashSet<>();
         final Map<UUID, Location> returns = new HashMap<>();
@@ -91,8 +96,9 @@ public final class Dungeons implements Listener, TabExecutor {
         final Set<UUID> known = new HashSet<>();
         final List<ScheduledTask> tasks = new ArrayList<>();
 
-        Run(DungeonDef def, Parties.Party party) {
+        Run(DungeonDef def, int tier, Parties.Party party) {
             this.def = def;
+            this.tier = tier;
             this.party = party;
             this.site = site(def);
         }
@@ -100,11 +106,31 @@ public final class Dungeons implements Listener, TabExecutor {
         /** 다시 시작하는 자리: 0 입구, 1 싸움터 앞, 2 시련 앞, 3 보스 문 앞 */
         int stage() { return phase == Phase.EXPLORE ? 0 : phase == Phase.WAVE ? 1 : phase == Phase.TRIAL ? 2 : 3; }
 
-        List<Player> online() {
+        /** 보스 문 앞에서 다시 시작할 자격은 같은 던전의 같은 단계에만 통한다 */
+        String passKey() { return def.id() + ":" + tier; }
+
+        @Override
+        public String name() { return def.name(); }
+
+        @Override
+        public boolean raid() { return def.raid(); }
+
+        @Override
+        public Location center() { return arenaCenter(def).add(0.5, 1, 0.5); }
+
+        @Override
+        public double radius() { return def.arenaRadius(); }
+
+        @Override
+        public LivingEntity spawnMob(MobDef mob, Location at) { return Dungeons.this.spawnMob(this, mob, at); }
+
+        @Override
+        public List<Player> online() {
             return players.stream().map(Bukkit::getPlayer).filter(Objects::nonNull).toList();
         }
 
-        void notice(Component text, double seconds) {
+        @Override
+        public void notice(Component text, double seconds) {
             for (var p : online()) plugin.hud().notice(p, text, seconds);
         }
     }
@@ -113,6 +139,7 @@ public final class Dungeons implements Listener, TabExecutor {
         this.plugin = plugin;
         this.runKey = new NamespacedKey(plugin, "dungeon_run");
         this.mobKey = new NamespacedKey(plugin, "dungeon_mob");
+        this.abyssKey = new NamespacedKey(plugin, "abyss");
     }
 
     private DungeonConfig cfg() {
@@ -135,7 +162,7 @@ public final class Dungeons implements Listener, TabExecutor {
                     p.sendMessage(Component.text("사용법: /던전 입장 <id>", NamedTextColor.RED));
                     return true;
                 }
-                enter(p, args[1]);
+                enter(p, args[1], args.length > 2 && args[2].matches("\\d{1,3}") ? Integer.parseInt(args[2]) : 0);
             }
             case "퇴장", "leave" -> {
                 if (!byPlayer.containsKey(p.getUniqueId())) p.sendMessage(msg.message("dungeon-not-in"));
@@ -160,9 +187,32 @@ public final class Dungeons implements Listener, TabExecutor {
 
     // ── 입장/퇴장 ──
 
-    public void enter(Player p, String id) {
+    /** 깬 심연 단계: 던전 id → 단계 */
+    private Map<String, Integer> depths(Player p) {
+        var out = new LinkedHashMap<String, Integer>();
+        for (var part : p.getPersistentDataContainer().getOrDefault(abyssKey, PersistentDataType.STRING, "").split(";")) {
+            var kv = part.split(":");
+            if (kv.length == 2) out.put(kv[0], Integer.parseInt(kv[1]));
+        }
+        return out;
+    }
+
+    int depth(Player p, String id) { return depths(p).getOrDefault(id, 0); }
+
+    /** 모든 던전에서 깬 단계의 합. 순위에 쓴다 */
+    int depth(Player p) { return depths(p).values().stream().mapToInt(Integer::intValue).sum(); }
+
+    /** 이 사람이 못 들어가는 까닭. 들어갈 수 있으면 null */
+    private String barred(Player p, DungeonDef def, int tier) {
+        return !plugin.story().gateOpen(p, def.id()) ? "아직 입구를 찾지 못함" : !levelOk(p, def) ? "Lv." + def.minLevel() + " 미만"
+                : tier > depth(p, def.id()) + 1 ? "심연 " + (tier - 1) + "단계를 깨지 않음" : null;
+    }
+
+    /** tier: 심연 단계. 보통 던전은 0 */
+    public void enter(Player p, String id, int tier) {
         var msg = plugin.config();
         var def = cfg().dungeons().get(id);
+        if (def != null && tier > 0) def = tier > cfg().abyss().tiers().size() ? null : cfg().abyss().dungeon(def, tier);
         if (def == null) {
             p.sendMessage(msg.message("dungeon-unknown", ph("id", id)));
             return;
@@ -181,6 +231,15 @@ public final class Dungeons implements Listener, TabExecutor {
         }
         var party = plugin.parties().of(p);
         var run = runs.get(id);
+        if (run != null && run.tier != tier && (def.raid() || run.party != null && run.party == party)) { // 파티나 토벌은 이미 열린 단계에 합류한다
+            def = run.def;
+            tier = run.tier;
+        }
+        var why = barred(p, def, tier);
+        if (why != null) {
+            p.sendMessage(Component.text(def.name() + "에 들어갈 수 없습니다: " + why, NamedTextColor.RED));
+            return;
+        }
         if (run != null) { // 진행 중인 판: 같은 파티만 합류
             if (run.phase == Phase.CLEAR) p.sendMessage(msg.message("dungeon-busy"));
             else if (!def.raid() && (run.party == null || run.party != party)) p.sendMessage(msg.message("dungeon-occupied"));
@@ -194,22 +253,21 @@ public final class Dungeons implements Listener, TabExecutor {
             p.sendMessage(msg.message("dungeon-party-leader"));
             return;
         }
-        run = new Run(def, party);
+        run = new Run(def, tier, party);
         runs.put(id, run);
-        long until = passes.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(id, 0L);
+        long until = passes.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(run.passKey(), 0L);
         open(run, until > System.currentTimeMillis());
         join(run, p);
         if (leader) for (var m : party.online()) {
             if (m.equals(p)) continue;
-            String reason = byPlayer.containsKey(m.getUniqueId()) ? "다른 던전에 있음"
-                    : !plugin.story().gateOpen(m, id) ? "아직 입구를 찾지 못함" : !levelOk(m, def) ? "Lv." + def.minLevel() + " 미만" : m.isDead() ? "쓰러져 있음" : null;
+            String reason = byPlayer.containsKey(m.getUniqueId()) ? "다른 던전에 있음" : m.isDead() ? "쓰러져 있음" : barred(m, def, tier);
             if (reason == null) join(run, m);
             else for (var x : party.online()) x.sendMessage(msg.message("dungeon-party-skip", ph("name", m.getName()), ph("reason", reason)));
         }
         if (def.raid()) {
             var call = msg.message("raid-open", ph("player", p.getName()), ph("name", def.name()))
-                    .clickEvent(ClickEvent.runCommand("/던전 입장 " + def.id()));
-            for (var x : Bukkit.getOnlinePlayers()) if (!byPlayer.containsKey(x.getUniqueId()) && levelOk(x, def) && plugin.story().gateOpen(x, id)) x.sendMessage(call);
+                    .clickEvent(ClickEvent.runCommand("/던전 입장 " + def.id() + (tier > 0 ? " " + tier : "")));
+            for (var x : Bukkit.getOnlinePlayers()) if (!byPlayer.containsKey(x.getUniqueId()) && barred(x, def, tier) == null) x.sendMessage(call);
         }
     }
 
@@ -233,13 +291,6 @@ public final class Dungeons implements Listener, TabExecutor {
             run.boss.crowd(run.players.size());
             run.boss.showBar(p);
         }
-    }
-
-    /** 체력 상한을 넘는 보스가 피해를 나눠 받는 정도. 다른 대상은 1 */
-    double toughness(Entity e) {
-        var id = e.getPersistentDataContainer().get(runKey, PersistentDataType.STRING);
-        var run = id == null ? null : runs.get(id);
-        return run == null || run.boss == null || !run.boss.is(e) ? 1 : run.boss.toughness();
     }
 
     /** 들어가 있는 던전 이름. 밖이면 null */
@@ -306,6 +357,7 @@ public final class Dungeons implements Listener, TabExecutor {
         for (int i = 0; i < 3; i++) gate(run, i, !pass);
         chestsBack(run);
         if (pass) run.phase = Phase.COUNTDOWN;
+        else if (run.tier > 0) run.phase = Phase.WAVE;
         else {
             run.trial = DungeonTrials.first(this, run);
             run.trial.start();
@@ -341,6 +393,13 @@ public final class Dungeons implements Listener, TabExecutor {
         int i = run.stage();
         if (run.trial != null) run.trial.stop();
         run.trial = null;
+        if (run.tier > 0) { // 심연은 시련의 길을 건너뛴다
+            run.phase = Phase.COUNTDOWN;
+            gate(run, 2, false);
+            for (var p : run.online()) toCheckpoint(run, p);
+            run.notice(Component.text("보스 문 앞으로 옮겨졌습니다. 들어가면 싸움이 시작됩니다", NamedTextColor.GOLD), 5);
+            return;
+        }
         gate(run, i, false);
         for (var p : run.online()) p.playSound(p.getLocation(), Sound.BLOCK_END_PORTAL_SPAWN, 0.5f, 1.6f);
         if (i == 0) {
@@ -384,7 +443,7 @@ public final class Dungeons implements Listener, TabExecutor {
                 gate(run, 2, true);
                 for (var p : run.online()) {
                     if (p.getZ() > run.site.r - 1 || !p.getWorld().getName().equals(WORLD)) p.teleportAsync(playerSpawn(run.def));
-                    passes.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(run.def.id(), System.currentTimeMillis() + PASS_MIN * 60_000L);
+                    passes.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(run.passKey(), System.currentTimeMillis() + PASS_MIN * 60_000L);
                 }
                 spawnBoss(run);
                 return;
@@ -576,10 +635,10 @@ public final class Dungeons implements Listener, TabExecutor {
     }
 
     private void appear(Run run, Location at) {
-        var def = cfg().mobs().get(run.def.boss());
+        var def = scaled(run, cfg().mobs().get(run.def.boss()));
         at.getWorld().strikeLightningEffect(at);
         var entity = spawnMob(run, def, at);
-        run.boss = new Boss(plugin, this, run, entity, def);
+        run.boss = new Boss(plugin, run, entity, def);
         run.notice(plugin.config().message("dungeon-boss", ph("boss", def.name())), 4);
         for (var p : run.online()) {
             run.boss.showBar(p);
@@ -587,7 +646,10 @@ public final class Dungeons implements Listener, TabExecutor {
         }
     }
 
-    LivingEntity spawnMob(Run run, MobDef def, Location at) {
+    private MobDef scaled(Run run, MobDef def) { return run.tier > 0 ? cfg().abyss().mob(def, run.tier) : def; }
+
+    LivingEntity spawnMob(Run run, MobDef base, Location at) {
+        var def = base.boss() == null ? scaled(run, base) : base; // 보스는 appear 가 맞춰서 넘긴다
         var e = Mobs.spawn(def, at, ent -> {
             var pdc = ent.getPersistentDataContainer();
             pdc.set(runKey, PersistentDataType.STRING, run.def.id());
@@ -595,37 +657,36 @@ public final class Dungeons implements Listener, TabExecutor {
         });
         run.mobs.add(e.getUniqueId());
         plugin.mobModels().attach(e, def);
-        if (e instanceof Mob mob) mob.setTarget(nearest(run, e.getLocation()));
+        if (e instanceof Mob mob) mob.setTarget(run.nearest(e.getLocation()));
         return e;
-    }
-
-    Player nearest(Run run, Location from) {
-        Player best = null;
-        double bestD = Double.MAX_VALUE;
-        for (var p : run.online()) {
-            if (p.isDead() || !p.getWorld().equals(from.getWorld())) continue;
-            double d = p.getLocation().distanceSquared(from);
-            if (d < bestD) {
-                bestD = d;
-                best = p;
-            }
-        }
-        return best;
     }
 
     private void clear(Run run) {
         run.phase = Phase.CLEAR;
         removeMobs(run);
-        for (var id : run.known) passes.getOrDefault(id, new HashMap<>()).remove(run.def.id()); // 다음 판은 처음부터
+        for (var id : run.known) passes.getOrDefault(id, new HashMap<>()).remove(run.passKey()); // 다음 판은 처음부터
         run.notice(plugin.config().message("dungeon-chest"), 8);
         for (var p : run.online()) p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         run.unclaimed.addAll(run.players);
-        for (var p : run.online()) plugin.titles().onClear(p, run.def.id());
+        for (var p : run.online()) {
+            plugin.titles().onClear(p, run.def.id());
+            if (run.tier > 0) deeper(p, run);
+        }
         plugin.progress().onClear(run.def, run.online().stream().map(Player::getName).toList());
         // 보스가 쓰러지는 동작이 끝난 뒤 가운데에 상자가 내려온다
         run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin,
                 t -> run.chest = new RewardChest(plugin, arenaCenter(run.def).add(0.5, 1, 0.5), run.def.theme()), 40L));
         run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin, t -> reset(run), 20L * CHEST_SEC));
+    }
+
+    /** 심연을 깬 기록. 새 단계면 알린다 */
+    private void deeper(Player p, Run run) {
+        var all = depths(p);
+        if (all.getOrDefault(run.def.id(), 0) >= run.tier) return;
+        all.put(run.def.id(), run.tier);
+        p.getPersistentDataContainer().set(abyssKey, PersistentDataType.STRING, all.entrySet().stream().map(e -> e.getKey() + ":" + e.getValue()).collect(Collectors.joining(";")));
+        boolean last = run.tier == cfg().abyss().tiers().size();
+        p.sendMessage(Component.text("[심연] ", NamedTextColor.LIGHT_PURPLE).append(Component.text(run.def.name() + " 첫 격파! " + (last ? "이 던전의 심연을 모두 깼습니다." : "다음 단계가 열렸습니다."), NamedTextColor.WHITE)));
     }
 
     private void openChest(Run run, Player p) {
@@ -653,20 +714,19 @@ public final class Dungeons implements Listener, TabExecutor {
         openChest(run, e.getPlayer());
     }
 
-    /** 체력 상한을 넘는 보스: 다른 계산이 끝난 피해를 나눈다. 체력바는 비율이라 그대로 맞는다 */
+    /** 체력 상한을 넘는 보스 (필드 보스도): 다른 계산이 끝난 피해를 나눈다. 체력바는 비율이라 그대로 맞는다 */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBossHurt(EntityDamageEvent e) {
-        double tough = toughness(e.getEntity());
-        if (tough > 1) e.setDamage(e.getDamage() / tough);
+        var boss = Boss.of(e.getEntity());
+        if (boss != null) e.setDamage(e.getDamage() * boss.open / boss.toughness());
     }
 
     /** 보스에게 실제로 들어간 피해를 때린 사람 앞으로 적는다. 남은 체력을 넘는 몫은 세지 않는다 */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBossHit(EntityDamageEvent e) {
-        var id = e.getEntity().getPersistentDataContainer().get(runKey, PersistentDataType.STRING);
-        var run = id == null ? null : runs.get(id);
-        if (run == null || run.boss == null || !run.boss.is(e.getEntity()) || !(e.getDamageSource().getCausingEntity() instanceof Player p)) return;
-        run.boss.hurtBy(p, Math.min(e.getFinalDamage(), ((LivingEntity) e.getEntity()).getHealth()) * run.boss.toughness());
+        var boss = Boss.of(e.getEntity());
+        if (boss == null || !(e.getDamageSource().getCausingEntity() instanceof Player p)) return;
+        boss.hurtBy(p, Math.min(e.getFinalDamage(), boss.entity.getHealth()) * boss.toughness());
     }
 
     @EventHandler

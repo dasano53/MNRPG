@@ -66,6 +66,7 @@ public final class RpgCommand implements TabExecutor {
                 case "scroll" -> { if (admin) player(sender).getInventory()
                         .addItem(plugin.enhanceGui().protectScroll(args.length >= 2 ? Integer.parseInt(args[1]) : 1)); else deny(sender); }
                 case "backup" -> { if (admin) plugin.backups().run(sender); else deny(sender); }
+                case "boss" -> { if (admin) plugin.fieldBosses().call(sender, args.length > 1 ? args[1] : ""); else deny(sender); }
                 case "core" -> { if (admin) core(sender, args); else deny(sender); }
                 default -> help(sender);
             }
@@ -251,8 +252,9 @@ public final class RpgCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         List<String> options = switch (args.length) {
-            case 1 -> List.of("stat", "enhance", "weapon", "gear", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "story", "cap", "reload", "town", "backup");
+            case 1 -> List.of("stat", "enhance", "weapon", "gear", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "story", "cap", "reload", "town", "backup", "boss");
             case 2 -> switch (args[0].toLowerCase()) {
+                case "boss" -> List.copyOf(plugin.dungeonConfig().fieldBosses().bosses().keySet());
                 case "stat" -> Arrays.stream(Stat.values()).map(Enum::name).toList();
                 case "gear" -> List.copyOf(plugin.gearConfig().gear().keySet());
                 case "weapon" -> Arrays.stream(WeaponType.values()).map(Enum::name).toList();

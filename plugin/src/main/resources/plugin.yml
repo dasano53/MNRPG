@@ -39,8 +39,11 @@ commands:
   bazaar:
     description: 장터 (플레이어끼리 물건 사고팔기)
     aliases: [장터, 거래소]
+  fieldboss:
+    description: 필드 보스가 나타날 시각과 제단, 길 안내
+    aliases: [필드보스]
   ranking:
-    description: 레벨, 골드, 직업, 도감 순위
+    description: 레벨, 골드, 직업, 도감, 심연 순위
     aliases: [순위, 랭킹]
   title:
     description: 모은 칭호를 보고 이름 앞에 달기

@@ -104,7 +104,12 @@ public final class Codex implements Listener, CommandExecutor {
     public void onKill(EntityDeathEvent e) {
         var p = e.getEntity().getKiller();
         var id = Mobs.idOf(e.getEntity());
-        if (p == null || id == null) return;
+        if (p != null && id != null && !plugin.fieldBosses().is(e.getEntity())) record(p, id); // 필드 보스는 함께 싸운 사람 모두에게 FieldBosses 가 적는다
+    }
+
+    boolean met(Player p, String mob) { return counts(p).containsKey(mob); }
+
+    void record(Player p, String id) {
         var mob = cfg().mobs().get(id);
         if (mob == null) return;
         var counts = counts(p);
@@ -249,6 +254,7 @@ public final class Codex implements Listener, CommandExecutor {
             }
             if (in) names.add(d.name());
         }
+        for (var b : cfg().fieldBosses().bosses().values()) if (b.mob().equals(mob.id())) names.add(plugin.continent().places.get(b.place()).name());
         return names.isEmpty() ? "알 수 없음" : String.join(", ", names);
     }
 

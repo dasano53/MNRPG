@@ -6,6 +6,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
@@ -132,7 +133,9 @@ public final class Hud implements Runnable {
     /** 화면 위쪽 장식 틀 안에 글자를 seconds 초 동안 띄운다 */
     public void notice(Player p, Component text, double seconds) {
         hideNotice(p);
-        var frame = BossBar.bossBar(Glyphs.glyph(Glyphs.BANNER, NamedTextColor.WHITE), 0f, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
+        boolean wide = Board.width(PlainTextComponentSerializer.plainText().serialize(text)) > Glyphs.BANNER_ROOM;
+        var art = wide ? Glyphs.glyph(Glyphs.BANNER_WIDE, NamedTextColor.WHITE).append(Glyphs.space(-1)).append(Glyphs.glyph(Glyphs.BANNER_WIDE + 1)) : Glyphs.glyph(Glyphs.BANNER, NamedTextColor.WHITE);
+        var frame = BossBar.bossBar(art, 0f, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
         var line = BossBar.bossBar(text, 0f, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
         p.showBossBar(frame); // 먼저 띄운 줄이 위 → 틀 위에 글자가 겹쳐 그려진다
         p.showBossBar(line);

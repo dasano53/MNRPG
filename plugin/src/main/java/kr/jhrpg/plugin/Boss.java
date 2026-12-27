@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
- * 보스 하나의 두뇌: 체력바, 패턴(설정의 patterns 순서. 보스마다 다른 전용 공격은 BossMoves), 50% 부하 소환, 2단계 변신, 25% 광폭화.
+ * 보스 하나의 두뇌: 체력바, 패턴(설정의 patterns 순서. 보스마다 다른 전용 공격은 BossMoves), 50% 부하 소환, 2단계 변신, 25% 광폭화 (심연에서는 더 일찍).
  * 패턴은 바닥에 붉은 예고를 먼저 그리고 windup 뒤에 판정한다 — 피할 수 있어야 한다.
  */
 final class Boss {
@@ -44,8 +44,7 @@ final class Boss {
     static final Particle.DustOptions WARN_DUST = new Particle.DustOptions(Color.fromRGB(255, 70, 40), 1.6f);
 
     private final JhRpgPlugin plugin;
-    private final Dungeons dungeons;
-    final Dungeons.Run run;
+    final Arena run;
     final LivingEntity entity;
     final MobDef def;
     private final BossMoves moves;
@@ -57,16 +56,29 @@ final class Boss {
     private boolean summoned, enraged;
     private int step; // 다음에 쓸 패턴 순번
     private double toughness;
+    /** 받는 피해 배율. 정신을 잃은 동안 커진다 (BossMoves) */
+    double open = 1;
+    /** 지금 살아 있는 보스. 던전과 들판이 함께 쓴다 */
+    private static final Map<UUID, Boss> LIVE = new HashMap<>();
 
-    Boss(JhRpgPlugin plugin, Dungeons dungeons, Dungeons.Run run, LivingEntity entity, MobDef def) {
+    /** 이 엔티티가 보스면 그 두뇌, 아니면 null */
+    static Boss of(Entity e) { return LIVE.get(e.getUniqueId()); }
+
+    /** 체력 상한을 넘는 보스가 피해를 나눠 받는 정도. 다른 대상은 1 */
+    static double toughness(Entity e) {
+        var b = of(e);
+        return b == null ? 1 : b.toughness;
+    }
+
+    Boss(JhRpgPlugin plugin, Arena run, LivingEntity entity, MobDef def) {
         this.plugin = plugin;
-        this.dungeons = dungeons;
         this.run = run;
         this.entity = entity;
         this.def = def;
         this.anim = plugin.fxModels().attach(entity, def.model());
-        this.moves = new BossMoves(this, plugin, dungeons.arenaCenter(run.def).add(0.5, 1, 0.5), run.def.arenaRadius());
-        crowd(run.players.size());
+        this.moves = new BossMoves(this, plugin, run.center(), run.radius());
+        LIVE.put(entity.getUniqueId(), this);
+        crowd(run.online().size());
         this.bar = BossBar.bossBar(Component.text(def.name(), NamedTextColor.RED, TextDecoration.BOLD), 1f,
                 BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
         this.brain = entity.getScheduler().runAtFixedRate(plugin, t -> think(), null, ENTER + 20L, TICK);
@@ -102,7 +114,7 @@ final class Boss {
             } else if (t[0] == ENTER_ROAR) {
                 w.playSound(c, Sound.ENTITY_WARDEN_ROAR, 2f, 0.7f);
                 shake(c, 40);
-                for (var p : targets()) p.showTitle(Title.title(Component.text(def.name(), NamedTextColor.GOLD, TextDecoration.BOLD), Component.text(run.def.name(), NamedTextColor.GRAY),
+                for (var p : targets()) p.showTitle(Title.title(Component.text(def.name(), NamedTextColor.GOLD, TextDecoration.BOLD), Component.text(run.name(), NamedTextColor.GRAY),
                         Title.Times.times(Duration.ofMillis(150), Duration.ofMillis(1500), Duration.ofMillis(400))));
             }
             if (t[0] >= ENTER_ROAR && t[0] < ENTER_ROAR + 12) for (double r = 1 + (t[0] - ENTER_ROAR) * 0.9, a = 0; a < Math.PI * 2; a += 0.35)
@@ -125,6 +137,28 @@ final class Boss {
     void hurtBy(Player p, double amount) {
         dealt.merge(p.getUniqueId(), amount, Double::sum);
         names.put(p.getUniqueId(), p.getName());
+    }
+
+    /** 사람마다 깎은 체력의 비율 (모두 더하면 1). 많이 깎은 사람부터 */
+    Map<UUID, Double> shares() {
+        double all = dealt.values().stream().mapToDouble(Double::doubleValue).sum();
+        var out = new java.util.LinkedHashMap<UUID, Double>();
+        dealt.entrySet().stream().sorted(Map.Entry.<UUID, Double>comparingByValue().reversed()).forEach(e -> out.put(e.getKey(), e.getValue() / all));
+        return out;
+    }
+
+    String nameOf(UUID id) { return names.get(id); }
+
+    /** 싸우던 사람이 모두 떠났다: 처음 상태로 돌아간다 */
+    void rest() {
+        entity.setHealth(entity.getAttribute(Attribute.MAX_HEALTH).getValue());
+        entity.setGlowing(false);
+        bar.color(BossBar.Color.RED);
+        enraged = summoned = false;
+        dealt.clear();
+        toughness = 0; // 몰려왔던 사람 수만큼 튼튼해진 것도 되돌린다
+        crowd(0);
+        began = System.currentTimeMillis();
     }
 
     /** 격파한 뒤 모두에게: 걸린 시간과 누가 얼마나 깎았는지. 중간에 쓰러져 나간 사람도 적힌다 */
@@ -183,6 +217,7 @@ final class Boss {
     }
 
     void onDeath() {
+        LIVE.remove(entity.getUniqueId());
         if (brain != null) brain.cancel();
         moves.close();
         bar.progress(0f);
@@ -193,6 +228,7 @@ final class Boss {
     }
 
     void remove() {
+        LIVE.remove(entity.getUniqueId());
         if (brain != null) brain.cancel();
         for (var p : run.online()) hideBar(p);
         moves.close();
@@ -217,7 +253,7 @@ final class Boss {
             summoned = true;
             summon();
         }
-        if (!enraged && hp <= 0.25) {
+        if (!enraged && hp <= b.enrageAt()) {
             enraged = true;
             bar.color(BossBar.Color.PURPLE);
             entity.setGlowing(true);
@@ -225,7 +261,7 @@ final class Boss {
             entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.6f);
         }
         if (entity instanceof Mob mob && (mob.getTarget() == null || !(mob.getTarget() instanceof Player))) {
-            mob.setTarget(dungeons.nearest(run, entity.getLocation()));
+            mob.setTarget(run.nearest(entity.getLocation()));
         }
         if (busy) return;
         if (!phase2 && b.phase2() != null && hp <= b.phase2().at()) {
@@ -272,7 +308,7 @@ final class Boss {
     /** 패턴이 노릴 사람. 토벌에서는 가까운 사람만 계속 노리지 않게 아무나 고른다 */
     Player victim() {
         var all = targets();
-        if (!run.def.raid() || all.isEmpty()) return dungeons.nearest(run, entity.getLocation());
+        if (!run.raid() || all.isEmpty()) return run.nearest(entity.getLocation());
         return all.get(ThreadLocalRandom.current().nextInt(all.size()));
     }
 
@@ -425,7 +461,7 @@ final class Boss {
         var s = def.boss().swords();
         freeze(true);
         anim.play("swords");
-        rain(Math.max(s.count(), run.players.size() + 2) + (phase2 ? 3 : 0), s.radius(), s.windup(), s.damage(), SWORD_HIT, 16,
+        rain(Math.max(s.count(), run.online().size() + 2) + (phase2 ? 3 : 0), s.radius(), s.windup(), s.damage(), SWORD_HIT, 16,
                 at -> plugin.fxModels().play(fx("sword"), at, (float) (s.radius() / 2.4)),
                 at -> {
                     ember(at.clone().add(0, 0.5, 0), 25, s.radius() / 2);
@@ -780,7 +816,7 @@ final class Boss {
             var text = def.boss().phase2().text();
             run.notice(text == null ? plugin.config().message("dungeon-phase2", ph("boss", def.name()))
                     : Component.text(def.name(), NamedTextColor.GOLD, TextDecoration.BOLD).append(Component.text(text, NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)), 3);
-            plugin.fxModels().play(fx("core"), c, run.def.raid() ? 1.8f : 0.8f);
+            plugin.fxModels().play(fx("core"), c, run.raid() ? 1.8f : 0.8f);
             w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.6f, 0.5f);
             ember(c.clone().add(0, 2, 0), 120, 1.5);
             for (var p : targets()) { // 피해 없이 밀어내기만
@@ -809,7 +845,7 @@ final class Boss {
             double a = rnd.nextDouble(Math.PI * 2);
             var at = c.clone().add(Math.cos(a) * 3, 0.5, Math.sin(a) * 3);
             at.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, at, 20, 0.3, 0.6, 0.3, 0.02);
-            dungeons.spawnMob(run, mobDef, at);
+            run.spawnMob(mobDef, at);
         }
     }
 

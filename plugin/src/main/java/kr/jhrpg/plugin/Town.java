@@ -391,11 +391,13 @@ public final class Town implements Listener {
     void openDungeons(Player p, DungeonConfig.DungeonDef only) {
         var profile = plugin.profiles().get(p);
         int level = profile == null ? 0 : profile.level();
+        boolean abyss = level >= plugin.dungeonConfig().abyss().level(); // 던전 옆에 심연 버튼을 나란히 둔다
         var buttons = new ArrayList<ActionButton>();
         for (var d : plugin.dungeonConfig().dungeons().values()) {
             if (only != null && only != d) continue;
             if (!plugin.story().gateOpen(p, d.id())) {
                 buttons.add(plugin.ui().button("???", NamedTextColor.DARK_GRAY, 200, plugin.story()::open));
+                if (abyss) buttons.add(plugin.ui().button("???", NamedTextColor.DARK_GRAY, 90, plugin.story()::open));
                 continue;
             }
             boolean ok = level >= d.minLevel();
@@ -406,10 +408,42 @@ public final class Town implements Listener {
                     Weapons.line(ok ? "누르면 입장" : "레벨이 부족합니다", ok ? NamedTextColor.YELLOW : NamedTextColor.RED));
             var id = d.id();
             buttons.add(plugin.ui().button(Weapons.line((d.raid() ? "[토벌] " : "") + d.name() + "  Lv." + d.minLevel(), ok ? NamedTextColor.GOLD : NamedTextColor.GRAY),
-                    tip, 200, pl -> plugin.dungeons().enter(pl, id)));
+                    tip, 200, pl -> plugin.dungeons().enter(pl, id, 0)));
+            if (!abyss) continue;
+            int done = plugin.dungeons().depth(p, id), all = plugin.dungeonConfig().abyss().tiers().size();
+            buttons.add(plugin.ui().button(Weapons.line("심연  " + done + " / " + all, ABYSS), List.of(
+                    Weapons.line("같은 던전의 어려운 단계. 최종 장비 재료를 더 줍니다", NamedTextColor.GRAY),
+                    Weapons.line("기믹 없이 싸움터에서 시작합니다", NamedTextColor.GRAY)), 90, pl -> openAbyss(pl, d, only)));
         }
+        if (only == null) buttons.add(plugin.ui().button(Weapons.line("필드 보스", NamedTextColor.RED), List.of(Weapons.line("정해진 시각에 대륙의 제단에 나타나는 보스", NamedTextColor.GRAY)), 200, plugin.fieldBosses()::open));
         plugin.ui().show(p, Board.Art.DUNGEONS, List.of(Ui.text(
-                Weapons.line("파티장이 입장하면 파티원도 함께 들어갑니다. ??? 는 이야기를 따라가면 찾을 수 있습니다.", NamedTextColor.GRAY))), buttons, 1, null);
+                Weapons.line("파티장이 입장하면 파티원도 함께 들어갑니다. ??? 는 이야기를 따라가면 찾을 수 있습니다.", NamedTextColor.GRAY))), buttons, abyss ? 2 : 1, null);
+    }
+
+    private static final net.kyori.adventure.text.format.TextColor ABYSS = net.kyori.adventure.text.format.TextColor.color(0xC99AFF);
+
+    /** 심연 단계 고르기. 앞 단계를 깨야 다음 단계가 열린다 */
+    private void openAbyss(Player p, DungeonConfig.DungeonDef d, DungeonConfig.DungeonDef only) {
+        var tiers = plugin.dungeonConfig().abyss().tiers();
+        int done = plugin.dungeons().depth(p, d.id());
+        var buttons = new ArrayList<ActionButton>();
+        for (int n = 1; n <= tiers.size(); n++) {
+            var t = tiers.get(n - 1);
+            int tier = n;
+            boolean open = n <= done + 1;
+            var tip = new ArrayList<Component>();
+            for (int i = 0; i < n; i++) tip.add(Weapons.line("· " + tiers.get(i).text(), i == n - 1 ? NamedTextColor.WHITE : NamedTextColor.GRAY));
+            tip.add(Weapons.line("보상 " + t.rewards().gold() + "G", NamedTextColor.GOLD));
+            for (var drop : t.rewards().drops()) if (drop.item().equals("core") && drop.chance() >= 1)
+                tip.add(Weapons.line(plugin.gearConfig().parts().get(drop.id()).name() + " " + drop.amount() + "개", NamedTextColor.GOLD));
+            tip.add(Weapons.line(open ? "누르면 입장" : "심연 " + (n - 1) + "단계를 깨면 열립니다", open ? NamedTextColor.YELLOW : NamedTextColor.RED));
+            buttons.add(plugin.ui().button(Weapons.line((n <= done ? "✔ " : "") + "심연 " + n + "단계", open ? ABYSS : NamedTextColor.DARK_GRAY), tip, 200, pl -> {
+                if (tier <= plugin.dungeons().depth(pl, d.id()) + 1) plugin.dungeons().enter(pl, d.id(), tier);
+                else openAbyss(pl, d, only);
+            }));
+        }
+        plugin.ui().show(p, Board.Art.DUNGEONS, List.of(Ui.text(Weapons.line(d.name() + "의 심연", ABYSS),
+                Weapons.line("깬 단계의 합이 /순위 에 오릅니다. 함께 가는 파티원도 앞 단계를 깼어야 합니다.", NamedTextColor.GRAY))), buttons, 1, pl -> openDungeons(pl, only));
     }
 
     // ── 안전지대 ──

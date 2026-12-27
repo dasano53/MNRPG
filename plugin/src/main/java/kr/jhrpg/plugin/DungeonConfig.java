@@ -7,19 +7,54 @@ import org.bukkit.entity.EntityType;
 import java.util.*;
 
 /** dungeons.yml(던전·사냥터·몬스터)을 읽은 불변 스냅샷. 잘못된 값은 로드할 때 바로 알려준다. */
-public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldDef> fields, Map<String, MobDef> mobs, CodexRules codex) {
+public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldDef> fields, Map<String, MobDef> mobs, CodexRules codex, Abyss abyss, FieldBosses fieldBosses) {
 
     /** 도감: 일반 몬스터 kills 마리 / 보스 bossKills 번 처치로 완성, 완성 항목마다 hp·attack 보너스 */
     public record CodexRules(int kills, int bossKills, double hp, double attack) {}
 
+    /** 심연: level 부터 여는 던전의 어려운 단계. 어느 던전이든 같은 단계면 보스의 체력과 세기, 보상이 같다 */
+    public record Abyss(int level, List<Tier> tiers) {
+        /** 던전 def 의 n 단계 (1부터) */
+        DungeonDef dungeon(DungeonDef def, int n) {
+            return new DungeonDef(def.id(), def.name() + " · 심연 " + n + "단계", def.raid(), level, def.arenaX(), def.arenaRadius(), def.theme(), def.waves(), def.boss(), tiers.get(n - 1).rewards());
+        }
+
+        MobDef mob(MobDef def, int n) {
+            var t = tiers.get(n - 1);
+            return def.boss() != null ? def.with(t.hp(), t.damage(), def.boss().harder(t, t.damage() / def.damage())) : def.with(t.mobHp(), t.mobDamage(), null);
+        }
+    }
+
+    /** hp, damage: 보스의 체력과 평타. interval: 공격 간격 배율, extra: 공격 횟수 더하기, enrage: 광폭화하는 체력 비율, changed: 2단계 모습으로 시작. text: 앞 단계에서 더해지는 것 */
+    public record Tier(double hp, double damage, double mobHp, double mobDamage, double interval, int extra, double enrage, boolean changed, String text, Rewards rewards) {}
+
+    /** 필드 보스: every 분마다(정각 기준) 하나가 나타나고 notice 분 전에 알린다. limit 분 안에 잡지 못하면 떠난다. 열쇠는 제단(continent.yml 의 지명 id) */
+    public record FieldBosses(int every, int notice, int limit, Map<String, FieldBoss> bosses) {}
+
+    public record FieldBoss(String place, String mob, int level, Rewards rewards) {}
+
     public record MobDef(String id, String name, EntityType type, double hp, double damage, double speed,
-                         double scale, String model, int slashColor, BossDef boss, List<Drop> drops) {}
+                         double scale, String model, int slashColor, BossDef boss, List<Drop> drops) {
+        MobDef with(double hp, double damage, BossDef boss) { return new MobDef(id, name, type, hp, damage, speed, scale, model, slashColor, boss, drops); }
+    }
 
     public record BossDef(double intervalSec, double slamRadius, double slamWindup, double slamDamage,
                           double chargeDistance, double chargeWindup, double chargeDamage,
                           String summonMob, int summonCount,
                           int meteorCount, double meteorRadius, double meteorWindup, double meteorDamage,
-                          String fx, double hpPerPlayer, List<Pattern> patterns, Fissure fissure, Ring ring, Swords swords, Gaze gaze, Breath breath, Share share, Map<Pattern, Move> moves, Phase2 phase2) {}
+                          String fx, double hpPerPlayer, List<Pattern> patterns, Fissure fissure, Ring ring, Swords swords, Gaze gaze, Breath breath, Share share, Map<Pattern, Move> moves, Phase2 phase2, double enrageAt) {
+        /** 심연 단계만큼 강하게. k: 피해 배율. 2단계 모습이 없는 보스는 changed 면 처음부터 광폭화한다 */
+        BossDef harder(Tier t, double k) {
+            var harder = new EnumMap<Pattern, Move>(Pattern.class);
+            moves.forEach((p, m) -> harder.put(p, new Move(m.size(), m.windup(), m.damage() * k, Math.max(1, m.count() + (p.shelter() ? -t.extra() : t.extra())))));
+            return new BossDef(intervalSec * t.interval(), slamRadius, slamWindup, slamDamage * k, chargeDistance, chargeWindup, chargeDamage * k,
+                    summonMob, summonCount + t.extra(), meteorCount == 0 ? 0 : meteorCount + t.extra(), meteorRadius, meteorWindup, meteorDamage * k, fx, hpPerPlayer, patterns,
+                    new Fissure(fissure.length(), fissure.width(), fissure.windup(), fissure.damage() * k), new Ring(ring.radius(), ring.windup(), ring.damage() * k),
+                    new Swords(swords.count() + t.extra(), swords.radius(), swords.windup(), swords.damage() * k), new Gaze(gaze.windup(), gaze.damage() * k),
+                    new Breath(breath.length(), breath.windup(), breath.damage() * k), new Share(share.radius(), share.windup(), share.damage() * k), harder,
+                    t.changed() && phase2 != null ? new Phase2(phase2.model(), 1, phase2.text()) : phase2, t.changed() && phase2 == null ? 1 : t.enrage());
+        }
+    }
 
     /** 보스 공격 종류. patterns 에 적은 순서대로 돌아가며 쓴다 */
     public enum Pattern {
@@ -27,9 +62,13 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         // 여기부터 BossMoves: 이름을 소문자로 쓴 칸에 {size, windup, damage, count} 를 적는다
         LEAP, BLIZZARD, GLACIER, CLEAVE, QUAKE, ROOTS, SEEDS, MIRAGE, FOXFIRE, MOONLIGHT, TAILS,
         WHIRLPOOL, BROADSIDE, ANCHOR, ROLL, BURROW, VENOM, SUNDIAL, STRAFE, SCATTER, COMET,
-        SHARDS, TOMBS, SHEAR, STALK, BLINK, SALVO, ECLIPSE, LANCES;
+        SHARDS, TOMBS, SHEAR, STALK, BLINK, SALVO, ECLIPSE, LANCES,
+        BOULDER, STAMPEDE, CAGE, GALE, PINCER, RECALL;
 
         boolean custom() { return ordinal() >= LEAP.ordinal(); }
+
+        /** count 가 숨을 자리의 수인 공격. 적을수록 어렵다 */
+        boolean shelter() { return this == MOONLIGHT || this == TOMBS; }
 
         /** 둘 이상 있어야 뜻이 있는 공격. 혼자 싸울 때는 건너뛴다 */
         boolean group() { return this == SHARE || this == SCATTER; }
@@ -73,7 +112,19 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     /** item: protect_scroll | skill_card(grade) | gear(id) | core(id: 재료) */
     public record Drop(String item, RpgConfig.Grade grade, String id, int amount, double chance) {}
 
-    public record Rewards(long gold, long exp, List<Drop> drops) {}
+    public record Rewards(long gold, long exp, List<Drop> drops) {
+        /** k 배의 보상. 아이템은 평균 개수가 k 배가 되게 나눈다 */
+        Rewards times(double k) {
+            var out = new ArrayList<Drop>();
+            for (var d : drops) {
+                double n = d.amount() * d.chance() * k;
+                int whole = (int) Math.floor(n + 1e-6);
+                if (whole > 0) out.add(new Drop(d.item(), d.grade(), d.id(), whole, 1));
+                if (n - whole > 1e-6) out.add(new Drop(d.item(), d.grade(), d.id(), 1, n - whole));
+            }
+            return new Rewards(Math.round(gold * k), Math.round(exp * k), List.copyOf(out));
+        }
+    }
 
     /** raid: 파티가 아니어도 누구나 합류하는 토벌 */
     public record DungeonDef(String id, String name, boolean raid, int minLevel, int arenaX, int arenaRadius, Theme theme,
@@ -119,7 +170,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                         new Breath(b.getDouble("breath.length", 16), b.getDouble("breath.windup", 1.4), b.getDouble("breath.damage", 10)),
                         new Share(b.getDouble("share.radius", 4), b.getDouble("share.windup", 3), b.getDouble("share.damage", 10)),
                         moves(b, where),
-                        b.getString("phase2.model") == null ? null : new Phase2(b.getString("phase2.model"), b.getDouble("phase2.at", 0.5), b.getString("phase2.text")));
+                        b.getString("phase2.model") == null ? null : new Phase2(b.getString("phase2.model"), b.getDouble("phase2.at", 0.5), b.getString("phase2.text")), 0.25);
             }
             if (boss == null && m.getDouble("hp", 20) > Mobs.MAX_HP) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한. 보스만 넘길 수 있음)");
             mobs.put(id, new MobDef(id, m.getString("name", id), type, positive(m, "hp", 20, where),
@@ -189,7 +240,35 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         var cx = new CodexRules(Math.max(1, c.getInt("codex.kills", 30)), Math.max(1, c.getInt("codex.boss-kills", 1)),
                 c.getDouble("codex.bonus.hp", 1), c.getDouble("codex.bonus.attack", 0.005));
         return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(fields),
-                Collections.unmodifiableMap(mobs), cx);
+                Collections.unmodifiableMap(mobs), cx, abyss(section(c, "abyss"), gears), fieldBosses(section(c, "field-bosses"), mobs, gears));
+    }
+
+    private static FieldBosses fieldBosses(ConfigurationSection c, Map<String, MobDef> mobs, GearConfig gears) {
+        var out = new LinkedHashMap<String, FieldBoss>();
+        for (var id : section(c, "bosses", "dungeons.yml: field-bosses.bosses").getKeys(false)) {
+            var b = c.getConfigurationSection("bosses." + id);
+            var where = "dungeons.yml: field-bosses.bosses." + id;
+            var mob = mobs.get(b.getString("mob", ""));
+            if (mob == null || mob.boss() == null) throw new IllegalArgumentException(where + ".mob 은 boss: 설정이 있는 몬스터여야 함: " + b.getString("mob"));
+            out.put(id, new FieldBoss(id, mob.id(), b.getInt("level", 1), new Rewards(b.getLong("gold"), b.getLong("exp"), drops(b.getMapList("drops"), where + ".drops", gears))));
+        }
+        if (out.isEmpty()) throw new IllegalArgumentException("dungeons.yml: field-bosses.bosses 가 비어 있음");
+        int every = (int) positive(c, "every", 60, "dungeons.yml: field-bosses"), notice = c.getInt("notice", 5), limit = (int) positive(c, "limit", 15, "dungeons.yml: field-bosses");
+        if (notice < 1 || notice + limit >= every) throw new IllegalArgumentException("dungeons.yml: field-bosses 는 notice + limit 이 every 보다 작아야 함");
+        return new FieldBosses(every, notice, limit, Collections.unmodifiableMap(out));
+    }
+
+    private static Abyss abyss(ConfigurationSection a, GearConfig gears) {
+        var tiers = new ArrayList<Tier>();
+        for (var id : section(a, "tiers", "dungeons.yml: abyss.tiers").getKeys(false)) {
+            var where = "dungeons.yml: abyss.tiers." + id;
+            var t = a.getConfigurationSection("tiers." + id);
+            if (!id.equals(String.valueOf(tiers.size() + 1))) throw new IllegalArgumentException(where + " 단계는 1부터 차례로 적어야 함");
+            tiers.add(new Tier(positive(t, "hp", 0, where), positive(t, "damage", 0, where), Math.min(Mobs.MAX_HP, positive(t, "mob-hp", 0, where)), positive(t, "mob-damage", 0, where),
+                    positive(t, "interval", 1, where), Math.max(0, t.getInt("extra")), t.getDouble("enrage", 0.25), t.getBoolean("changed"), t.getString("text", ""),
+                    new Rewards(t.getLong("gold"), 0, drops(t.getMapList("drops"), where + ".drops", gears))));
+        }
+        return new Abyss(a.getInt("level", 50), List.copyOf(tiers));
     }
 
     private static int color(String hex, String where) {
@@ -246,8 +325,12 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     }
 
     private static ConfigurationSection section(FileConfiguration c, String key) {
+        return section(c, key, "dungeons.yml: " + key);
+    }
+
+    private static ConfigurationSection section(ConfigurationSection c, String key, String where) {
         var s = c.getConfigurationSection(key);
-        if (s == null) throw new IllegalArgumentException("dungeons.yml: " + key + " 없음");
+        if (s == null) throw new IllegalArgumentException(where + " 없음");
         return s;
     }
 

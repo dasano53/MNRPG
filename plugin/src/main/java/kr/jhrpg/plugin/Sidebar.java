@@ -100,6 +100,8 @@ final class Sidebar implements Runnable, Listener, CommandExecutor {
         out.add(rule());
         place(p, out);
         if (guide != null) out.add(Component.text(" ").append(guide));
+        var boss = plugin.fieldBosses().line();
+        if (boss != null) out.add(boss);
         var profile = plugin.profiles().get(p);
         int points = profile.combatPoints() + profile.lifePoints();
         if (points > 0) out.add(Component.text(" ✚ 능력치 포인트 " + points, NamedTextColor.GREEN).append(Component.text("  /능력치", DIM)));
@@ -144,7 +146,7 @@ final class Sidebar implements Runnable, Listener, CommandExecutor {
             tip = "사냥터 Lv." + field.level();
         } else if (place != null) {
             name = place.name();
-            tip = place.level() > 0 ? "권장 Lv." + place.level() : "안전한 곳";
+            tip = place.kind().equals("altar") ? "필드 보스 제단 Lv." + plugin.dungeonConfig().fieldBosses().bosses().get(place.id()).level() : place.level() > 0 ? "권장 Lv." + place.level() : "안전한 곳";
         } else {
             boolean land = p.getWorld().getName().equals(Continent.WORLD);
             name = land ? "대륙의 들길" : "야생";

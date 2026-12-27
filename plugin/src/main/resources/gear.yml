@@ -60,14 +60,14 @@ gear:
 # 드롭은 dungeons.yml 의 {item: core, id: <재료 id>}. use 는 쓰임새 설명 (없으면 승급·제작 재료)
 materials:
   ash:         {name: 잿빛 정수, from: 잿빛 회랑, color: "#b9b2c8"}
-  frost:       {name: 서리 정수, from: 서리 묘소, color: "#7fdcff"}
-  lord:        {name: 군주의 불씨, from: "잿불 왕좌, 거상 토벌", color: "#ff9a3c"}
-  frost_crown: {name: 묘지기의 서리관, from: 서리 묘소의 보스, color: "#cfe4ff"}
-  ember_heart: {name: 바르칸의 불심장, from: 잿불 왕좌의 보스, color: "#ff6a3c"}
-  stone_heart: {name: 오르둔의 심핵, from: 거상 토벌, color: "#8fe07a"}
-  dragon_heart: {name: 화산룡의 심장, from: "화산룡의 둥지 토벌, 흑요석 벌판", use: 대장간(/대장간)에서 혈월 무기를 각성할 때 쓰는 재료., color: "#ff5a3c"}
-  refine_stone: {name: 세공석, from: "장비 분해, 채광, 던전", use: 대장간(/대장간)에서 장비를 세공할 때 쓰는 돌., color: "#8ff0d0"}
-  engrave_stone: {name: 각인석, from: "토벌, 달그림자 사당", use: 끝까지 강화한 장비에 각인할 때 쓰는 돌., color: "#ffd76a"}
+  frost:       {name: 서리 정수, from: "서리 묘소, 바위갈기 쿠르간", color: "#7fdcff"}
+  lord:        {name: 군주의 불씨, from: "잿불 왕좌, 거상 토벌, 필드 보스, 심연", color: "#ff9a3c"}
+  frost_crown: {name: 묘지기의 서리관, from: "서리 묘소의 보스, 바위갈기 쿠르간, 심연", color: "#cfe4ff"}
+  ember_heart: {name: 바르칸의 불심장, from: "잿불 왕좌의 보스, 천년목 도르벨, 심연", color: "#ff6a3c"}
+  stone_heart: {name: 오르둔의 심핵, from: "거상 토벌, 천년목 도르벨, 심연", color: "#8fe07a"}
+  dragon_heart: {name: 화산룡의 심장, from: "화산룡의 둥지 토벌, 흑요석 벌판, 흑철 뿔벌레 카르둔, 심연", use: 대장간(/대장간)에서 혈월 무기를 각성할 때 쓰는 재료., color: "#ff5a3c"}
+  refine_stone: {name: 세공석, from: "장비 분해, 채광, 던전, 필드 보스", use: 대장간(/대장간)에서 장비를 세공할 때 쓰는 돌., color: "#8ff0d0"}
+  engrave_stone: {name: 각인석, from: "토벌, 달그림자 사당, 필드 보스, 심연", use: 끝까지 강화한 장비에 각인할 때 쓰는 돌., color: "#ffd76a"}
   herb_ember: {name: 불씨꽃잎, from: 들판의 양귀비 우클릭, use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#ff7a5c"}
   herb_sun: {name: 햇살풀, from: 들판의 민들레 우클릭, use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#ffd84a"}
   herb_dew: {name: 이슬국화, from: 들판의 흰 꽃 우클릭, use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#e4f2ff"}
