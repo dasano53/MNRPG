@@ -179,6 +179,21 @@ class Painted(Model):
         return super().save()
 
 
+def _lift(pose, y):
+    """자세 전체를 y 만큼 옮긴다"""
+    r = pose.get("root", {})
+    r = r if isinstance(r, dict) else {"r": r}
+    x0, y0, z0 = r.get("p", ZERO)
+    return {**pose, "root": {**r, "p": (x0, y0 + y, z0)}}
+
+
+def entrance(m, rest, land, roar, sky=False, skip=()):
+    """보스 등장. 0.9초에 하늘에서 내려앉거나(sky) 땅을 뚫고 솟고, 1.9초에 울부짖는다 (Boss.java 의 ENTER_HIT, ENTER_ROAR, ENTER)"""
+    way = [(0, 260), (0.9, 0)] if sky else [(0, -110), (0.6, -110), (0.9, 7), (1.05, 0)]
+    frames = [(t, _lift(land, y)) for t, y in way] + [(1.45, _lift(land, 0)), (1.9, _lift(roar, 0)), (2.7, _lift(roar, 0)), (3.2, _lift(rest, 0))]
+    m.poses("entrance", 3.2, "once", [(t, {k: v for k, v in p.items() if k not in skip}) for t, p in frames])
+
+
 # 대검을 어깨에 걸친 기본 자세 (모든 동작이 여기서 시작해 여기로 돌아온다)
 REST = {"armu_r": (18, 0, 12), "armf_r": (112, 0, 0), "weapon": (-88, 0, 0), "armu_l": (-6, 0, -12), "armf_l": (24, 0, 0),
         "chest": (0, 0, 0), "waist": {"r": (0, 0, 0), "p": (0, 0, 0)}, "head": (-4, 0, 0),
@@ -372,6 +387,10 @@ def animate(m, armor):
         poses("emerge", 1.4, "once", [(0, burst), (0.8, {**burst, "chest": (26, 0, 0)}), (1.4, REST)])
         for side, s in (("r", 1), ("l", -1)):
             m.key(f"wing_{side}", "scale", (0, GONE), (0.25, (1.35, 1.35, 1.35)), (0.8, ONE), (1.4, ONE))
+
+    # 불가위: 칼을 옆으로 벌렸다가 앞으로 맞물린다
+    h = 1.4; poses("shear", h + 1.5, "once", [(0, REST), (0.5, swing(70, 4)), (h, swing(78, 6)), (h + 0.9, swing(-70)), (h + 1.1, swing(-70)), (h + 1.5, REST)])
+    if armor: entrance(m, REST, kneel, burst, skip=drop)
 
     fall = mix(armu_r=(24, 0, 20), armf_r=(20, 0, 0), weapon=(-60, 0, 0), armu_l=(20, 0, -24), armf_l=(20, 0, 0), chest=(-46, 0, 0), head=(-30, 0, 0),
                root={"p": (0, -9, 0)}, legu_r=(20, 0, 8), legl_r=(-100, 0, 0), legu_l=(20, 0, -8), legl_l=(-100, 0, 0), **cape(-40, -8, -4))

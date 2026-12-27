@@ -87,7 +87,7 @@ final class Wilds {
         int far = r + SLOPE, low = 999, high = 0, sum = 0, count = 0;
         var here = land.zone(x, z);
         int floor = here == Zone.BEACH ? Continent.SEA - 4 : Continent.SEA, steep = here == Zone.ROCK || here == Zone.GRAVEL ? 9 : 6; // 바닷가는 물에 걸쳐도 된다
-        for (var p : land.places.values()) if (Math.hypot(x - p.x(), z - p.z()) < p.flat() + far + 10) return -1;
+        for (var p : land.places.values()) if (!p.kind().equals("bones") && Math.hypot(x - p.x(), z - p.z()) < p.flat() + far + 10) return -1;
         for (var s : land.fields()) if (Math.hypot(x - s[0], z - s[1]) < s[2] + far + 8) return -1;
         for (var q : land.ferries.values()) if (Math.hypot(x - q.x(), z - q.z()) < far + 12) return -1;
         for (int a = -far; a <= far; a++) for (int b = -far; b <= far; b++) {
@@ -102,17 +102,24 @@ final class Wilds {
         }
         if (high - low > steep) return -1;
         int flat = Math.max(Continent.SEA, Math.round(sum / (float) count));
+        flatten(land, c, x, z, r, SLOPE, flat);
+        return flat + 1;
+    }
+
+    /** 반지름 r 까지 높이 flat 으로 고르고, 거기서 slope 칸에 걸쳐 둘레 땅과 잇는다. 길은 건드리지 않는다 */
+    static void flatten(Continent land, Canvas c, int x, int z, int r, int slope, int flat) {
+        int far = r + slope;
         for (int a = -far; a <= far; a++) for (int b = -far; b <= far; b++) {
             double d = Math.hypot(a, b);
             if (d > far) continue;
-            int px = x + a, pz = z + b, top = land.top(px, pz), to = d <= r ? flat : (int) Math.round(flat + (top - flat) * (d - r) / (SLOPE + 1));
-            c.take(px, pz);
+            int px = x + a, pz = z + b, top = land.top(px, pz), to = d <= r ? flat : (int) Math.round(flat + (top - flat) * (d - r) / (slope + 1));
             var zone = land.zone(px, pz);
+            if (zone == Zone.ROAD) continue;
+            c.take(px, pz);
             for (int i = top; i < to; i++) c.set(px, i, pz, Canvas.data(land.below(zone, px, i, pz)));
-            for (int i = to + 1; i <= top; i++) set(px, i, pz, i <= Continent.SEA ? "water" : "air");
+            for (int i = to + 1; i <= top; i++) c.set(px, i, pz, i <= Continent.SEA ? "water" : "air");
             if (to != top) c.set(px, to, pz, Canvas.data(land.surface(zone, px, to, pz)));
         }
-        return flat + 1;
     }
 
     /** 고른 터에는 나무와 풀이 자라지 않으니, 남은 풀밭에 풀을 다시 심는다 */

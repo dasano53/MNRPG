@@ -269,8 +269,8 @@ fields:
     z: 10
     radius: 28
     level: 1
-    max-mobs: 10
-    respawn: 3
+    max-mobs: 16
+    respawn: 1.5
     spawns:
       - [thorn_spider, 2]
       - [wandering_corpse, 3]
@@ -286,8 +286,8 @@ fields:
     z: -260
     radius: 26
     level: 5
-    max-mobs: 9
-    respawn: 4
+    max-mobs: 14
+    respawn: 2
     spawns:
       - [plateau_archer, 2]
       - [plateau_wraith, 2]
@@ -305,8 +305,8 @@ fields:
     z: -320
     radius: 26
     level: 10
-    max-mobs: 9
-    respawn: 4
+    max-mobs: 14
+    respawn: 2
     spawns:
       - [frost_ghoul, 3]
       - [rime_archer, 2]
@@ -324,8 +324,8 @@ fields:
     z: 370
     radius: 26
     level: 12
-    max-mobs: 9
-    respawn: 4
+    max-mobs: 14
+    respawn: 2
     spawns:
       - [ember_archer, 2]
       - [crypt_knight, 2]
@@ -342,8 +342,8 @@ fields:
     z: -250
     radius: 28
     level: 15
-    max-mobs: 9
-    respawn: 5
+    max-mobs: 14
+    respawn: 2.5
     spawns:
       - [cinder_soldier, 3]
       - [cinder_knight, 1]
@@ -361,8 +361,8 @@ fields:
     z: 384
     radius: 22
     level: 17
-    max-mobs: 9
-    respawn: 4
+    max-mobs: 14
+    respawn: 2
     spawns:
       - [moss_guard, 3]
       - [spore_cap, 2]
@@ -379,8 +379,8 @@ fields:
     z: 190
     radius: 24
     level: 21
-    max-mobs: 9
-    respawn: 4
+    max-mobs: 14
+    respawn: 2
     spawns:
       - [moon_rabbit, 3]
       - [dokkaebi, 1]
@@ -397,8 +397,8 @@ fields:
     z: 255
     radius: 24
     level: 26
-    max-mobs: 9
-    respawn: 4
+    max-mobs: 14
+    respawn: 2
     spawns:
       - [dokkaebi, 2]
       - [stone_lantern, 2]
@@ -415,8 +415,8 @@ fields:
     z: 74
     radius: 20
     level: 28
-    max-mobs: 9
-    respawn: 4
+    max-mobs: 14
+    respawn: 2
     spawns:
       - [drowned_sailor, 3]
       - [lamp_jelly, 1]
@@ -433,8 +433,8 @@ fields:
     z: 82
     radius: 26
     level: 33
-    max-mobs: 10
-    respawn: 4
+    max-mobs: 16
+    respawn: 2
     spawns:
       - [lamp_jelly, 2]
       - [crab_captain, 3]
@@ -453,8 +453,8 @@ fields:
     z: 508
     radius: 24
     level: 37
-    max-mobs: 10
-    respawn: 4
+    max-mobs: 16
+    respawn: 2
     spawns:
       - [scale_spear, 3]
       - [sun_scorpion, 1]
@@ -472,8 +472,8 @@ fields:
     z: 300
     radius: 24
     level: 41
-    max-mobs: 10
-    respawn: 4
+    max-mobs: 16
+    respawn: 2
     spawns:
       - [sun_scorpion, 2]
       - [mask_guard, 2]
@@ -493,8 +493,8 @@ fields:
     z: -460
     radius: 24
     level: 43
-    max-mobs: 10
-    respawn: 4
+    max-mobs: 16
+    respawn: 2
     spawns:
       - [lava_drake, 3]
       - [obsidian_giant, 1]
@@ -512,8 +512,8 @@ fields:
     z: -326
     radius: 24
     level: 47
-    max-mobs: 10
-    respawn: 4
+    max-mobs: 16
+    respawn: 2
     spawns:
       - [obsidian_giant, 2]
       - [dragon_priest, 2]
@@ -563,7 +563,8 @@ mobs:
     boss:
       hp-per-player: 0.9
       pattern-interval: 6
-      patterns: [slam, leap, charge]
+      patterns: [slam, shards, leap, charge]
+      shards: {size: 1, windup: 1, damage: 6, count: 3}            # 벽에서 되돌아오는 파편
       slam: {radius: 5, windup: 1.2, damage: 8}
       leap: {size: 3.5, windup: 1.2, damage: 7, count: 2}          # 뛰어올라 덮친다. count 번
       charge: {distance: 12, windup: 0.8, damage: 6}
@@ -608,7 +609,8 @@ mobs:
     boss:
       hp-per-player: 0.9
       fx: frost
-      patterns: [meteor, glacier, blizzard]
+      patterns: [meteor, glacier, tombs, blizzard]
+      tombs: {size: 1.6, windup: 4, damage: 18, count: 4}          # 비석 뒤에 숨는 칼바람. size = 가려 주는 폭의 절반
       pattern-interval: 4
       meteor: {count: 5, radius: 2.6, windup: 1.4, damage: 12}     # 고드름
       glacier: {size: 5, windup: 1.6, damage: 13}                  # 밀려오는 얼음벽. size = 뚫린 틈의 폭
@@ -648,7 +650,8 @@ mobs:
     boss:
       hp-per-player: 0.9
       pattern-interval: 3.5
-      patterns: [fissure, ring, cleave, swords]
+      patterns: [fissure, ring, cleave, shear, swords]
+      shear: {size: 13, windup: 1.4, damage: 16, count: 2}         # 앞뒤로 번갈아 닫히는 가윗날
       fissure: {length: 14, width: 1.6, windup: 1.1, damage: 16}
       ring: {radius: 9, windup: 1.3, damage: 18}
       swords: {count: 4, radius: 2.4, windup: 1.5, damage: 15}
@@ -670,7 +673,8 @@ mobs:
       fx: moss          # 공격 이펙트 색 (jhfx_<fx>_*). 없으면 ember
       hp-per-player: 0.9   # 함께 싸우는 사람이 한 명 늘 때마다 체력 +90%
       pattern-interval: 3.5
-      patterns: [quake, seeds, roots]
+      patterns: [quake, seeds, stalk, roots]
+      stalk: {size: 1.8, windup: 1, damage: 14, count: 12}         # 발자국을 쫓아 솟는 뿌리
       quake: {windup: 1.3, damage: 18, count: 3}                   # 뛰어넘는 돌 물결. count 번
       seeds: {size: 1.8, windup: 5, damage: 14, count: 4}          # 밟아 뭉갤 씨앗 (사람 수까지만)
       roots: {size: 1.7, windup: 1.3, damage: 17, count: 4}        # 나선으로 솟는 뿌리. count = 팔 수
@@ -738,7 +742,8 @@ mobs:
       fx: moon
       hp-per-player: 0.9
       pattern-interval: 3
-      patterns: [mirage, moonlight, tails, foxfire]
+      patterns: [mirage, moonlight, tails, blink, foxfire]
+      blink: {size: 12, windup: 0.8, damage: 21, count: 3}         # 등 뒤에 나타나 십자로 벤다
       mirage: {size: 1.4, windup: 1.1, damage: 20, count: 4}       # 꿰뚫고 지나가는 분신
       moonlight: {size: 3.2, windup: 3, damage: 26, count: 3}      # 달빛 원 안만 안전하다
       tails: {size: 13, windup: 1.3, damage: 23}                   # 부챗살 여덟 칸을 번갈아 내려친다
@@ -788,7 +793,8 @@ mobs:
       fx: tide
       hp-per-player: 0.9
       pattern-interval: 3.2
-      patterns: [broadside, whirlpool, roll, anchor]
+      patterns: [broadside, whirlpool, salvo, roll, anchor]
+      salvo: {windup: 1, damage: 30}                               # 번쩍인 차례대로 터지는 네 칸
       broadside: {size: 4, windup: 1.4, damage: 27}                # 한 줄 건너 한 줄씩 포격. size = 줄의 폭
       whirlpool: {size: 7, windup: 3, damage: 34}                  # 끌어당긴 뒤 터진다
       roll: {size: 2.4, windup: 0.8, damage: 28, count: 3}         # 벽에서 벽으로 구른다
@@ -838,7 +844,8 @@ mobs:
       fx: sun
       hp-per-player: 0.9
       pattern-interval: 3
-      patterns: [venom, gaze, burrow, sundial]
+      patterns: [venom, gaze, burrow, eclipse, sundial]
+      eclipse: {size: 4.5, windup: 2.5, damage: 18}                # 떠도는 그늘 밖은 1초마다 탄다
       venom: {size: 3, windup: 1.1, damage: 30, count: 3}          # 독 웅덩이가 남는다
       gaze: {windup: 2.2, damage: 40}                              # 등을 돌려 피한다
       burrow: {size: 4.5, windup: 3, damage: 37, count: 2}         # 땅속에서 쫓아와 솟구친다. windup = 쫓는 시간
@@ -888,7 +895,8 @@ mobs:
       fx: dragon
       hp-per-player: 0.9
       pattern-interval: 2.8
-      patterns: [breath, strafe, share, comet, scatter]
+      patterns: [breath, strafe, share, comet, lances, scatter]
+      lances: {size: 1.6, windup: 1, damage: 38, count: 8}         # 잇달아 꿰뚫고 마지막 셋은 되돌아온다
       breath: {length: 24, windup: 1.4, damage: 42}                # 쓸어 내는 불숨
       strafe: {size: 2.5, windup: 1.2, damage: 38, count: 3}       # 날아 지나간 길이 불탄다
       share: {radius: 4, windup: 3, damage: 24}                    # 모여서 나눠 맞는다 (혼자면 건너뜀)

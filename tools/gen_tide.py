@@ -269,6 +269,10 @@ def moves(m, whole):
         m.poses("transform", 2.1, "once", [(0, REST), (0.45, tuck(0)), *[(0.5 + 0.1 * i, {**tuck(0), "ship": {"r": (0, 0, 7 if i % 2 else -7), "p": ZERO}}) for i in range(1, 12)], (1.85, burst), (2.1, burst)])
     else:
         m.poses("emerge", 1.4, "once", [(0, burst), (0.8, burst), (1.4, REST)])
+    # 포문 순서: 집게를 들어 네 번 겨눈 뒤 네 번 내려친다 (BossMoves.salvo 의 fire, gap)
+    fire, step = 4.6 if whole else 3.8, 0.8 if whole else 0.6
+    m.poses("salvo", fire + 3.7, "once", [(0, REST), *[f for k in range(4) for f in ((1.0 + step * k - 0.3, back), (1.0 + step * k, up))], (fire - 0.12, back), *[f for k in range(4) for f in (*([(fire + 0.9 * k - 0.12, back)] if k else []), (fire + 0.9 * k, chop), (fire + 0.9 * k + 0.4, chop))], (fire + 3.7, REST)])
+    if whole: el.entrance(m, REST, tuck(0), burst)
     splay = {n: (0, 0, (1 if n.endswith("r") else -1) * 34) for n, _ in LEGS} | {n + "k": (0, 0, (1 if n.endswith("r") else -1) * 50) for n, _ in LEGS}
     flat = mix(**splay, body={"r": (-6, 0, 5), "p": (0, -9, 0)}, face={"r": (-14, 0, 0), "p": ZERO}, armu_r=(4, -30, 0), armu_l=(4, 30, 0), pin_r=(26, 0, 0), pin_l=(26, 0, 0), ship={"r": (0, 0, 22), "p": ZERO})
     m.poses("death", 2.0, "once", [(0, REST), (0.4, burst), (1.0, flat), (2.0, flat)])

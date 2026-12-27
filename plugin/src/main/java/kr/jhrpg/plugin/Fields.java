@@ -21,17 +21,26 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
  * 사냥터: 본 월드의 원형 구역마다 설정된 몬스터를 채워 둔다.
- * - 근처(반경+24)에 플레이어가 있을 때만 respawn 초마다 한 마리씩, max-mobs 까지
+ * - 근처(반경+24)에 플레이어가 있을 때만 respawn 초마다 한 마리씩, max-mobs 까지. 비어 있던 곳은 절반을 한꺼번에 채운다
+ * - 사냥터 사이 들판에는 사람 둘레에 두세 마리씩 떠돈다. 그 사람에게 열린 사냥터 가운데 가장 가까운 곳의 몬스터다
  * - 아무도 없으면 남은 몬스터를 치운다 (쌓이지 않게)
  * - 처치 시 바닐라 드롭 대신 사냥터 드롭표 (경험치·골드는 Combat 이 체력 기준으로 준다)
  */
 final class Fields implements Listener {
     private static final int NEAR = 24, MIN_PLAYER_DIST = 6;
+    /** 이보다 멀면 못 알아본다. 몬스터가 많아도 한꺼번에 몰려오지 않게 */
+    private static final double SIGHT = 18;
+    /** 들판: 한 사람 둘레(ROAM_NEAR 칸)에 ROAM_MAX 마리까지, ROAM_SEC 초마다 한 무리. ROAM_FAR 칸 안에 아무도 없으면 치운다 */
+    private static final int ROAM_MAX = 9, ROAM_SEC = 3, ROAM_NEAR = 44, ROAM_FAR = 64, ROAM_MIN = 18, ROAM_SPREAD = 16;
+    /** 마을과 던전 입구 둘레의 조용한 땅 */
+    private static final int QUIET = 16;
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey fieldKey;
     private final Map<String, Set<UUID>> mobs = new HashMap<>();
     private final Map<String, Long> nextSpawn = new HashMap<>();
+    private final Set<UUID> roaming = new HashSet<>();
+    private int ticks;
     private final Map<UUID, String> inField = new HashMap<>();
     private final Map<UUID, Long> warned = new HashMap<>();
 
@@ -70,9 +79,11 @@ final class Fields implements Listener {
             }
             if (alive.size() < f.maxMobs() && now >= nextSpawn.getOrDefault(f.id(), 0L)) {
                 nextSpawn.put(f.id(), now + (long) (f.respawnSec() * 1000));
-                spawnOne(f, world, near, alive);
+                for (int n = alive.isEmpty() ? f.maxMobs() / 2 : 1; n > 0; n--) spawnOne(f, world, near, alive);
             }
         }
+        var land = Bukkit.getWorld(Continent.WORLD);
+        if (land != null) roam(land);
         // 구역에 들어서면 이름 알림
         for (var p : Bukkit.getOnlinePlayers()) {
             var here = fields.values().stream()
@@ -133,19 +144,79 @@ final class Fields implements Listener {
         var rnd = ThreadLocalRandom.current();
         for (int attempt = 0; attempt < 8; attempt++) {
             double a = rnd.nextDouble(Math.PI * 2), r = Math.sqrt(rnd.nextDouble()) * f.radius();
-            int x = f.x() + (int) Math.round(Math.cos(a) * r), z = f.z() + (int) Math.round(Math.sin(a) * r);
-            if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
-            var ground = ground(world, x, z);
-            if (!ground.getType().isSolid() || Tag.LOGS.isTagged(ground.getType())) continue; // 물과 나무줄기 위는 건너뜀
-            var at = ground.getLocation().add(0.5, 1, 0.5);
-            at.setYaw(rnd.nextFloat() * 360);
-            if (near.stream().anyMatch(p -> p.getWorld() == world && p.getLocation().distanceSquared(at) < MIN_PLAYER_DIST * MIN_PLAYER_DIST)) continue;
-            var def = plugin.dungeonConfig().mobs().get(pick(f, rnd));
-            var e = Mobs.spawn(def, at, ent -> ent.getPersistentDataContainer().set(fieldKey, PersistentDataType.STRING, f.id()));
-            alive.add(e.getUniqueId());
-            plugin.mobModels().attach(e, def);
+            var at = stand(world, f.x() + (int) Math.round(Math.cos(a) * r), f.z() + (int) Math.round(Math.sin(a) * r));
+            if (at == null || near.stream().anyMatch(p -> p.getWorld() == world && p.getLocation().distanceSquared(at) < MIN_PLAYER_DIST * MIN_PLAYER_DIST)) continue;
+            alive.add(spawn(f, at));
             return;
         }
+    }
+
+    /** 몬스터가 설 수 있는 땅 위. 물과 나무줄기 위, 아직 불러오지 않은 땅이면 null */
+    private static Location stand(World world, int x, int z) {
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) return null;
+        var ground = ground(world, x, z);
+        if (!ground.getType().isSolid() || Tag.LOGS.isTagged(ground.getType())) return null;
+        return ground.getLocation().add(0.5, 1, 0.5);
+    }
+
+    private UUID spawn(FieldDef f, Location at) {
+        var rnd = ThreadLocalRandom.current();
+        var def = plugin.dungeonConfig().mobs().get(pick(f, rnd));
+        at.setYaw(rnd.nextFloat() * 360);
+        var e = Mobs.spawn(def, at, ent -> {
+            ent.getPersistentDataContainer().set(fieldKey, PersistentDataType.STRING, f.id());
+            ent.getAttribute(org.bukkit.attribute.Attribute.FOLLOW_RANGE).setBaseValue(SIGHT);
+        });
+        plugin.mobModels().attach(e, def);
+        return e.getUniqueId();
+    }
+
+    /** 사냥터 사이 들판을 떠도는 무리 */
+    private void roam(World land) {
+        var people = land.getPlayers().stream().filter(Fields::walks).toList();
+        roaming.removeIf(id -> {
+            var e = Bukkit.getEntity(id);
+            if (e == null || !e.isValid()) return true;
+            if (!quiet(e.getLocation()) && people.stream().anyMatch(p -> p.getLocation().distanceSquared(e.getLocation()) < ROAM_FAR * ROAM_FAR)) return false;
+            e.remove();
+            return true;
+        });
+        if (++ticks % ROAM_SEC != 0) return;
+        for (var p : people) {
+            long around = roaming.stream().map(Bukkit::getEntity).filter(e -> e.getLocation().distanceSquared(p.getLocation()) < ROAM_NEAR * ROAM_NEAR).count();
+            if (around < ROAM_MAX) pack(land, p, people, (int) Math.min(ROAM_MAX - around, ThreadLocalRandom.current().nextInt(2, 4)));
+        }
+    }
+
+    private void pack(World land, Player p, List<Player> people, int count) {
+        var rnd = ThreadLocalRandom.current();
+        for (int attempt = 0; attempt < 6; attempt++) {
+            double a = rnd.nextDouble(Math.PI * 2), r = ROAM_MIN + rnd.nextDouble(ROAM_SPREAD);
+            var at = stand(land, (int) Math.floor(p.getX() + Math.cos(a) * r), (int) Math.floor(p.getZ() + Math.sin(a) * r));
+            if (at == null || Math.abs(at.getY() - p.getY()) > 14 || !wild(at)
+                    || people.stream().anyMatch(q -> q.getLocation().distanceSquared(at) < (ROAM_MIN - 4) * (ROAM_MIN - 4))) continue;
+            var f = plugin.dungeonConfig().fields().values().stream()
+                    .filter(q -> q.world().equals(Continent.WORLD) && plugin.story().fieldOpen(p, q.id()))
+                    .min(Comparator.comparingDouble(q -> dist(at, q))).orElse(null);
+            if (f == null) return;
+            for (int i = 0; i < count; i++) {
+                var spot = i == 0 ? at : stand(land, at.getBlockX() + rnd.nextInt(-3, 4), at.getBlockZ() + rnd.nextInt(-3, 4));
+                if (spot != null && wild(spot)) roaming.add(spawn(f, spot));
+            }
+            return;
+        }
+    }
+
+    /** 떠돌이가 나와도 되는 들판: 길과 밭, 마을, 던전 입구, 사냥터는 뺀다 */
+    private boolean wild(Location at) {
+        return switch (plugin.continent().zone(at.getBlockX(), at.getBlockZ())) {
+            case SEA, ROAD, FARM, CITY, MAGMA -> false;
+            default -> !quiet(at) && plugin.dungeonConfig().fields().values().stream().noneMatch(f -> f.world().equals(Continent.WORLD) && dist(at, f) < f.radius() + 6);
+        };
+    }
+
+    private boolean quiet(Location at) {
+        return plugin.continent().places.values().stream().anyMatch(q -> !q.kind().equals("field") && Math.hypot(at.getX() - q.x(), at.getZ() - q.z()) < q.flat() + QUIET);
     }
 
     /** 나뭇잎 아래의 땅. 숲에서도 나무 밑에 자리를 잡는다 */
@@ -181,6 +252,7 @@ final class Fields implements Listener {
         e.setDroppedExp(0);
         var set = mobs.get(id);
         if (set != null) set.remove(e.getEntity().getUniqueId());
+        roaming.remove(e.getEntity().getUniqueId());
         var f = plugin.dungeonConfig().fields().get(id);
         var killer = e.getEntity().getKiller();
         if (f == null || killer == null) return;
@@ -203,5 +275,6 @@ final class Fields implements Listener {
     /** 서버 종료 시 사냥터 몬스터 정리 */
     void shutdown() {
         mobs.values().forEach(Fields::removeAll);
+        removeAll(roaming);
     }
 }

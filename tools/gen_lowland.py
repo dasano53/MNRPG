@@ -403,6 +403,9 @@ def warden(phase):
             if a["name"] in ("idle", "walk"):
                 m.anim, ln = a["animators"], 2.4 if a["name"] == "idle" else 1.0
                 for s in (1, -1): m.key(f"wing{s}", "rotation", (0, ZERO), (ln / 2, (0, s * -12, s * 7)), (ln, ZERO))
+    # 비석: 도끼창으로 땅을 찍어 비석을 세우고, 바람을 모았다가 4초에 터뜨린다
+    m.poses("tombs", 4.9, "once", [(0, W_REST), (0.5, raise_), (0.88, raise_), (1.0, crash), (1.4, crash), *[(1.9 + 0.35 * i, stir(1 if i % 2 else -1)) for i in range(6)], (3.88, call), (4.0, knock), (4.4, knock), (4.9, W_REST)])
+    if whole: el.entrance(m, W_REST, kneel, burst)
     fall = wmix(chest=(-70, 0, 8), head=(-20, 0, 14), armu_r=(30, 0, 30), armf_r=(10, 0, 0), weapon=(-40, 0, 40), armu_l=(30, 0, -20), legu_r=(34, 0, 8), legl_r=(-94, 0, 0), legu_l=(34, 0, -8), legl_l=(-94, 0, 0), root={"p": (0, -9, 0)})
     m.poses("death", 2.0, "once", [(0, W_REST), (0.3, {**burst, "head": (30, 0, 0)}), (0.8, kneel), (1.1, kneel), (1.5, fall), (2.0, fall)]); m.key("root", "scale", (0, ONE), (1.7, ONE), (2.0, (1, 0.03, 1)))
     return m

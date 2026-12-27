@@ -296,6 +296,9 @@ def moves(m, whole):
         m.poses("transform", 2.1, "once", [(0, REST), *[(0.35 + 0.22 * i, writhe(1 if i % 2 else -1)) for i in range(7)], (1.85, tall), (2.1, tall)])
     else:
         m.poses("emerge", 1.4, "once", [(0, tall), (0.8, {**tall, "halo": {"r": (0, 0, 180), "s": (1.4, 1.4, 1.4)}}), (1.4, REST)])
+    # 일식: 해를 우러러 삼키고 7초 동안 가린다 (BossMoves 의 ECLIPSE)
+    h, dark = 2.5, 7.0; m.poses("eclipse", h + dark + 0.6, "once", [(0, REST), (0.7, cocked), (h - 0.2, {**sky, "jaw": (-50, 0, 0)}), *[(h + dark * i / 14, {**sky, "halo": {"r": (0, 0, 180 - 60 * i), "s": (0.5, 0.5, 0.5)}, "n0": (-10, 0, 6 if i % 2 else -6)}) for i in range(15)], (h + dark + 0.6, REST)])
+    if whole: el.entrance(m, REST, tall, sky)
     fall = mix(**shut, n0=(-20, 0, 40), n1=(-14, 0, 38), n2=(0, 0, 26), n3=(6, 0, 8), head=(10, 30, 0), jaw=(-26, 0, 0), coil={"r": ZERO, "p": (0, -2, 0)}, halo={"r": (60, 0, 60), "s": (0.6, 0.6, 0.6)})
     m.poses("death", 2.0, "once", [(0, REST), (0.4, writhe(-1)), (0.7, writhe(1)), (1.2, fall), (2.0, fall)])
     m.key("root", "scale", (0, ONE), (1.6, ONE), (2.0, (1.1, 0.02, 1.1)))

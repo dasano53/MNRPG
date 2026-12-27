@@ -183,7 +183,7 @@ final class Continent extends ChunkGenerator implements Listener {
         world.getPersistentDataContainer().set(done, PersistentDataType.BYTE, (byte) 1);
     }
 
-    /** 아직 안내인이 없는 던전 입구에 세운다. 이미 있는 대륙에 던전이 늘어도 채워진다 */
+    /** 아직 안내인이 없는 던전 입구에 세운다. 이미 있는 대륙에 던전이나 마을이 늘어도 채워진다 */
     private void guides(World world, String before) {
         var key = new NamespacedKey(plugin, "continent_guides");
         var pdc = world.getPersistentDataContainer();
@@ -193,21 +193,21 @@ final class Continent extends ChunkGenerator implements Listener {
             raise(world, places.get(g.id()));
             plugin.town().spawnGuide(new Location(world, g.x() + 0.5, g.y(), g.z() + 0.5, g.yaw(), 0), g.name());
         }
+        for (var p : places.values()) if (p.kind.equals("bones") && have.add(p.id)) raise(world, p);
         for (var f : ferries.values()) {
             if (have.add(f.id())) plugin.town().spawnFerryman(dock(world, f), f.name());
         }
         pdc.set(key, PersistentDataType.STRING, String.join(" ", have).trim());
     }
 
-    /** 이미 만들어진 청크에 나중에 늘어난 던전 입구를 세운다. 아직 없는 청크는 만들어질 때 함께 그려진다 */
+    /** 이미 만들어진 청크에 나중에 늘어난 곳을 세운다. 가장자리에서 반쯤 만들어진 청크도 있어 모두 불러와 그린다 */
     private void raise(World world, Place p) {
         int r = p.flat() + 8;
         for (int cx = p.x() - r >> 4; cx <= p.x() + r >> 4; cx++) for (int cz = p.z() - r >> 4; cz <= p.z() + r >> 4; cz++) {
-            if (!world.isChunkGenerated(cx, cz)) continue;
             var chunk = world.getChunkAt(cx, cz);
             for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) {
                 int x = cx * 16 + i, z = cz * 16 + j;
-                if (canvas().taken(x, z)) for (int y = top(x, z) + 1; !chunk.getBlock(i, y, j).isEmpty(); y++) chunk.getBlock(i, y, j).setType(Material.AIR, false); // 자라던 선인장과 덤불
+                if (canvas().taken(x, z)) for (int y = top(x, z) + 1; y < top(x, z) + 24; y++) chunk.getBlock(i, y, j).setType(Material.AIR, false); // 자라던 나무와 덤불
             }
             canvas().copy(cx, cz, (i, y, j, d) -> chunk.getBlock(i, y, j).setBlockData(d, false));
         }

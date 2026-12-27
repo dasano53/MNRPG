@@ -81,6 +81,14 @@ final class BossMoves {
             case STRAFE -> strafe(m);
             case SCATTER -> scatter(m);
             case COMET -> comet(m);
+            case SHARDS -> shards(m);
+            case TOMBS -> tombs(m);
+            case SHEAR -> shear(m);
+            case STALK -> stalk(m);
+            case BLINK -> blink(m);
+            case SALVO -> salvo(m);
+            case ECLIPSE -> eclipse(m);
+            case LANCES -> lances(m);
             default -> throw new IllegalArgumentException("BossMoves 에 없는 공격: " + pattern);
         }
     }
@@ -1088,5 +1096,373 @@ final class BossMoves {
     /** 5칸 안은 온전히, 거기서부터 size 칸까지 고르게 줄어든다 */
     static double cometDamage(double damage, double distance, double size) {
         return damage * Math.max(0, Math.min(1, (size - distance) / (size - 5)));
+    }
+
+    // ── 보스마다 하나씩 더한 공격 ──
+
+    /** 잿빛 파수꾼 · 떠도는 파편: 부챗살로 날아간 파편이 벽에서 멈췄다가 뒤에서 되돌아온다 */
+    private void shards(Move m) {
+        var target = b.victim();
+        if (target == null) { b.recover(1); return; }
+        tell(b.josa("이", "가") + " 파편을 날립니다! 날아간 파편은 되돌아옵니다!");
+        var from = here();
+        var mid = dir(from, target.getLocation());
+        face(mid);
+        int windup = ticks(m.windup()), pause = 16;
+        double out = 0.7, back = 0.85;
+        var lanes = new ArrayList<Vector>();
+        for (int i = 0; i < m.count(); i++) lanes.add(mid.clone().rotateAroundY(Math.toRadians(24) * (i - (m.count() - 1) / 2.0)));
+        var far = lanes.stream().map(d -> toWall(from, d) - 1.5).toList();
+        double longest = far.stream().mapToDouble(Double::doubleValue).max().orElse(1);
+        int gone = windup + (int) Math.ceil(longest / out), turn = gone + pause, end = turn + (int) Math.ceil(longest / back);
+        var stones = new ArrayList<FxModels.Prop>();
+        var hitOut = new HashSet<UUID>();
+        var hitBack = new HashSet<UUID>();
+        loop(t -> {
+            if (t < windup || t >= gone && t < turn) {
+                if (t % 4 == 0) for (int i = 0; i < lanes.size(); i++) b.warnLine(from, lanes.get(i), far.get(i), m.size());
+                if (t >= gone && t < gone + 2) sound(from, Sound.BLOCK_BEACON_ACTIVATE, 1.5, 1.6);
+                return false;
+            }
+            if (stones.isEmpty()) {
+                for (var d : lanes) stones.add(prop("shard", from.clone().setDirection(d), 1, end + 10));
+                sound(from, Sound.ENTITY_BREEZE_SHOOT, 2, 0.6);
+            }
+            boolean home = t >= turn;
+            for (int i = 0; i < lanes.size(); i++) {
+                double at = home ? far.get(i) - (t - turn) * back : Math.min(far.get(i), (t - windup) * out);
+                if (at < 0) { stones.get(i).close(); continue; }
+                var s = from.clone().add(lanes.get(i).clone().multiply(at));
+                stones.get(i).move(s.clone().setDirection(lanes.get(i)));
+                for (var p : b.targets()) if (low(p) && dist(p.getLocation(), s) <= m.size() + 0.3 && (home ? hitBack : hitOut).add(p.getUniqueId()))
+                    hurt(p, m.damage(), lanes.get(i).clone().multiply(home ? -0.5 : 0.5).setY(0.35));
+            }
+            if (t < end) return false;
+            b.recover(8);
+            return true;
+        });
+    }
+
+    /** 서리관 묘지기 · 비석: 솟은 비석 뒤에 숨어 칼바람을 피한다. 2단계에서는 비석이 하나 적다 */
+    private void tombs(Move m) {
+        tell(b.josa("이", "가") + " 칼바람을 모읍니다! 비석 뒤에 숨으세요!");
+        var from = here();
+        int rise = 20, windup = ticks(m.windup()), n = Math.max(1, m.count() - (b.phase2 ? 1 : 0));
+        var stones = new ArrayList<Location>();
+        for (int i = 0; i < 60 && stones.size() < n; i++) {
+            var s = spot(3, arena - 6);
+            if (dist(s, from) > 5 && stones.stream().allMatch(q -> dist(q, s) > 7)) stones.add(s);
+        }
+        for (var s : stones) prop("tomb", s.clone().setDirection(dir(s, from)), 1, windup + 24);
+        sound(from, Sound.BLOCK_DEEPSLATE_BREAK, 2, 0.5);
+        loop(t -> {
+            if (t < windup) {
+                if (t % 4 == 0) for (var s : stones) { // 비석이 가려 주는 자리
+                    var d = dir(from, s);
+                    var side = new Vector(-d.getZ(), 0, d.getX()).multiply(m.size());
+                    line(s.clone().add(side), s.clone().add(side).add(d.clone().multiply(SHELTER)), SAFE);
+                    line(s.clone().subtract(side), s.clone().subtract(side).add(d.clone().multiply(SHELTER)), SAFE);
+                }
+                if (t >= rise) for (var p : b.targets()) {
+                    from.getWorld().spawnParticle(Particle.SNOWFLAKE, p.getLocation().add(0, 1.2, 0), 8, 2.5, 1, 2.5, 0.1);
+                    boolean safe = stones.stream().anyMatch(s -> covered(from, s, p.getLocation(), m.size()));
+                    if (t % 4 == 0) b.hint(p, Component.text(safe ? "비석이 바람을 막아 줍니다" : "비석 뒤로 숨으세요", safe ? NamedTextColor.GREEN : NamedTextColor.RED));
+                }
+                if (t % 12 == 0) sound(from, Sound.ENTITY_BREEZE_CHARGE, 2, 0.5 + t / (double) windup);
+                return false;
+            }
+            sound(center, Sound.ENTITY_BREEZE_WIND_BURST, 3, 0.5);
+            for (int i = 0; i < 48; i++) {
+                double a = Math.PI * i / 24;
+                for (double r = 2; r < arena; r += 2) from.getWorld().spawnParticle(Particle.SNOWFLAKE, from.getX() + Math.cos(a) * r, from.getY() + 1, from.getZ() + Math.sin(a) * r, 1, 0.2, 0.5, 0.2, 0.05);
+            }
+            for (var p : b.targets()) {
+                if (stones.stream().anyMatch(s -> covered(from, s, p.getLocation(), m.size()))) continue;
+                hurt(p, m.damage(), dir(from, p.getLocation()).multiply(1.2).setY(0.4));
+                p.setFreezeTicks(200);
+            }
+            b.recover(18);
+            return true;
+        });
+    }
+
+    /** 비석 뒤 이만큼까지 바람이 닿지 않는다 */
+    private static final double SHELTER = 7;
+
+    /** from 에서 부는 바람을 stone 이 막아 주는 자리인지. half = 비석이 가리는 폭의 절반 */
+    static boolean covered(Location from, Location stone, Location at, double half) {
+        var d = dir(from, stone);
+        var off = at.toVector().subtract(stone.toVector()).setY(0);
+        double behind = off.dot(d);
+        return behind > 0 && behind < SHELTER && off.clone().subtract(d.multiply(behind)).length() <= half;
+    }
+
+    private static final double SHEAR_FROM = 80; // 가윗날이 벌어진 각도(한쪽)
+
+    /** 바르칸 · 불가위: 양쪽으로 벌어진 불의 칼날이 앞에서 맞물린다. 앞과 뒤를 번갈아 자르므로 반대쪽으로 돌아간다 */
+    private void shear(Move m) {
+        var target = b.victim();
+        if (target == null) { b.recover(1); return; }
+        tell(b.josa("이", "가") + " 불가위를 벌립니다! 날이 닫히기 전에 반대편으로 도세요!");
+        var axis = dir(here(), target.getLocation());
+        face(axis);
+        shear(m, axis, ticks(m.windup()), m.count() + (b.phase2 ? 1 : 0));
+    }
+
+    private void shear(Move m, Vector axis, int windup, int left) {
+        var from = here();
+        int close = 18;
+        var hit = new HashSet<UUID>();
+        var blades = new ArrayList<FxModels.Prop>();
+        loop(t -> {
+            if (t < windup) {
+                for (int s = -1; s <= 1; s += 2) {
+                    var d = axis.clone().rotateAroundY(Math.toRadians(s * SHEAR_FROM));
+                    line(from, from.clone().add(d.multiply(m.size())), Boss.WARN_DUST);
+                }
+                for (double a = -SHEAR_FROM; a <= SHEAR_FROM; a += 4) { // 닫히며 쓸고 갈 자리
+                    var d = axis.clone().rotateAroundY(Math.toRadians(a));
+                    from.getWorld().spawnParticle(Particle.DUST, from.clone().add(d.multiply(m.size() * ((t % 10 + 2) / 12.0))).add(0, 0.15, 0), 1, Boss.WARN_DUST);
+                }
+                return false;
+            }
+            double was = SHEAR_FROM * (1 - (t - windup) / (double) close), now = Math.max(0, SHEAR_FROM * (1 - (t + 2 - windup) / (double) close));
+            for (int i = 0; i < 2; i++) {
+                var at = from.clone().setDirection(axis.clone().rotateAroundY(Math.toRadians((i == 0 ? 1 : -1) * now)));
+                if (blades.size() <= i) blades.add(prop("blade", at, m.size() / 14, close + 14));
+                else blades.get(i).move(at);
+            }
+            if (t - windup < 2) sound(from, Sound.ITEM_FIRECHARGE_USE, 2, 0.5);
+            for (var p : b.targets()) {
+                if (!low(p) || dist(p.getLocation(), from) > m.size()) continue;
+                double off = Math.toDegrees(dir(from, p.getLocation()).angle(axis));
+                if (off > was + 4 || off < now - 4 || !hit.add(p.getUniqueId())) continue;
+                hurt(p, m.damage(), new Vector(0, 0.5, 0));
+                b.afflict(p, 60);
+            }
+            if (t < windup + close) return false;
+            sound(from, Sound.BLOCK_ANVIL_LAND, 2, 0.6);
+            if (left > 1) later(4, () -> {
+                var back = axis.clone().multiply(-1);
+                face(back);
+                b.anim.play("shear");
+                shear(m, back, windup, left - 1);
+            });
+            else b.recover(16);
+            return true;
+        });
+    }
+
+    /** 오르둔 · 뒤쫓는 뿌리: 밟고 지나간 자리마다 뿌리가 솟는다. 2단계에서는 가끔 앞길도 막는다 */
+    private void stalk(Move m) {
+        tell(b.josa("이", "가") + " 발자국을 쫓습니다! 멈추거나 되돌아가지 마세요!");
+        int windup = ticks(m.windup()), gap = 8;
+        var last = new HashMap<UUID, Location>();
+        loop(t -> {
+            if (t < windup) {
+                if (t % 4 == 0) for (var p : b.targets()) ring(flat(p.getLocation()), m.size(), GOLD);
+                return false;
+            }
+            int n = (t - windup) / gap;
+            if (n >= m.count()) { b.recover(24); return true; }
+            if ((t - windup) % gap != 0) return false;
+            for (var p : b.targets()) {
+                var at = flat(p.getLocation());
+                var was = last.put(p.getUniqueId(), at);
+                var spot = at;
+                if (b.phase2 && n % 3 == 2 && was != null) spot = inside(at.clone().add(at.toVector().subtract(was.toVector()).multiply(2.4)), 1);
+                spot = spot.clone();
+                spot.setYaw(rnd().nextFloat() * 360);
+                strike(spot, m.size(), 14, m.damage(), "root", m.size() / 1.7, 0, q -> q.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 20, 1, false, true, true)));
+                sound(spot, Sound.BLOCK_ROOTED_DIRT_BREAK, 1.4, 0.6);
+            }
+            return false;
+        });
+    }
+
+    /** 은월 · 그림자 걸음: 사라졌다가 등 뒤에 나타나 십자로 벤다. 십자와 엑스자를 번갈아 벤다 */
+    private void blink(Move m) {
+        tell(b.josa("이", "가") + " 그림자에 숨습니다! 갈라지는 선 사이로 피하세요!");
+        blink(m, 0, m.count() + (b.phase2 ? 2 : 0));
+    }
+
+    private void blink(Move m, int done, int total) {
+        var target = b.victim();
+        if (done >= total || target == null) { b.recover(16); return; }
+        var old = here();
+        var back = target.getLocation().getDirection().setY(0);
+        if (back.lengthSquared() < 1e-4) back = new Vector(0, 0, 1);
+        var to = inside(target.getLocation().add(back.normalize().multiply(-3)), 2);
+        old.getWorld().spawnParticle(Particle.REVERSE_PORTAL, old.clone().add(0, 1.2, 0), 60, 0.8, 1, 0.8, 0.1);
+        to.getWorld().spawnParticle(Particle.CHERRY_LEAVES, to.clone().add(0, 1.5, 0), 40, 1, 1, 1);
+        b.entity.teleport(to.clone().setDirection(dir(to, target.getLocation())));
+        b.anim.play("blink");
+        sound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 1.5, 0.7);
+        int windup = ticks(m.windup());
+        double turn = done % 2 * Math.PI / 4;
+        double half = 1.3;
+        loop(t -> {
+            if (t < windup) {
+                if (t % 4 == 0) for (int i = 0; i < 4; i++) b.warnLine(to, new Vector(0, 0, 1).rotateAroundY(turn + Math.PI / 2 * i), m.size(), half);
+                return false;
+            }
+            prop("slash", to.clone().setDirection(new Vector(0, 0, 1).rotateAroundY(turn)), m.size() / 12, 24);
+            sound(to, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 2, 0.6);
+            for (var p : b.targets()) if (low(p) && onCross(to, turn, p.getLocation(), m.size(), half)) hurt(p, m.damage(), new Vector(0, 0.45, 0));
+            later(12, () -> blink(m, done + 1, total));
+            return true;
+        });
+    }
+
+    /** turn 만큼 돌린 십자(길이 length, 폭의 절반 half) 위에 있는지 */
+    static boolean onCross(Location c, double turn, Location at, double length, double half) {
+        var d = new Vector(0, 0, 1).rotateAroundY(turn);
+        double x = at.getX() - c.getX(), z = at.getZ() - c.getZ();
+        double along = Math.abs(x * d.getX() + z * d.getZ()), across = Math.abs(x * d.getZ() - z * d.getX());
+        return along <= length && across <= half || across <= length && along <= half;
+    }
+
+    /** 무르간 · 포문 순서: 갑판을 네 칸으로 나눠 번쩍인 차례대로 터뜨린다. 차례를 외워 먼저 터진 칸으로 옮긴다 */
+    private void salvo(Move m) {
+        tell(b.josa("이", "가") + " 포문을 엽니다! 번쩍이는 차례를 외우세요!");
+        int windup = ticks(m.windup()), step = b.phase2 ? 12 : 16, fire = windup + step * 4 + 8, gap = 18;
+        var order = new ArrayList<>(List.of(0, 1, 2, 3));
+        java.util.Collections.shuffle(order, rnd());
+        loop(t -> {
+            if (t % 4 == 0) for (int s = -1; s <= 1; s += 2) { // 칸을 나누는 선
+                line(center, center.clone().add(s * arena, 0, 0), GOLD);
+                line(center, center.clone().add(0, 0, s * arena), GOLD);
+            }
+            if (t < windup) return false;
+            if (t < fire) {
+                int k = (t - windup) / step;
+                if (k > 3) return false;
+                if ((t - windup) % step < 2) for (var p : b.targets()) {
+                    p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BELL, 1.5f, 0.8f + k * 0.25f);
+                    b.hint(p, Component.text((k + 1) + "번째", NamedTextColor.RED));
+                }
+                if ((t - windup) % step < step - 4) quarter(order.get(k), 70, p -> center.getWorld().spawnParticle(Particle.DUST, p.add(0, 0.2, 0), 1, Boss.WARN_DUST));
+                return false;
+            }
+            int k = (t - fire) / gap;
+            if (k > 3) { b.recover(14); return true; }
+            if ((t - fire) % gap >= 2) return false;
+            int zone = order.get(k);
+            quarter(zone, 5, p -> prop("shell", p, 1, 40));
+            quarter(zone, 26, p -> center.getWorld().spawnParticle(Particle.EXPLOSION, p.add(0, 0.6, 0), 1));
+            sound(center, Sound.ENTITY_GENERIC_EXPLODE, 2.5, 0.7);
+            for (var p : b.targets()) if (low(p) && quarterOf(center, p.getLocation()) == zone) hurt(p, m.damage(), new Vector(0, 0.6, 0));
+            return false;
+        });
+    }
+
+    static int quarterOf(Location c, Location at) {
+        return (at.getX() > c.getX() ? 1 : 0) + (at.getZ() > c.getZ() ? 2 : 0);
+    }
+
+    /** 네 칸 가운데 한 칸의 아무 자리 n 군데 */
+    private void quarter(int zone, int n, Consumer<Location> put) {
+        for (int i = 0; i < n; i++) {
+            double a = rnd().nextDouble(Math.PI / 2), d = Math.sqrt(rnd().nextDouble()) * (arena - 1);
+            put.accept(center.clone().add((zone & 1) == 0 ? -Math.cos(a) * d : Math.cos(a) * d, 0, (zone & 2) == 0 ? -Math.sin(a) * d : Math.sin(a) * d));
+        }
+    }
+
+    private static final int ECLIPSE = 140; // 해가 가려진 동안 (gen_canyon.py 의 ECLIPSE)
+
+    /** 사르한 · 일식: 떠도는 그늘 밖은 모두 타오른다. 그늘을 따라 걷는다. 2단계에서는 더 빠르다 */
+    private void eclipse(Move m) {
+        var target = b.victim();
+        if (target == null) { b.recover(1); return; }
+        tell(b.josa("이", "가") + " 해를 삼킵니다! 움직이는 그늘 안에 머무르세요!");
+        int windup = ticks(m.windup());
+        double speed = b.phase2 ? 0.15 : 0.1;
+        var at = inside(target.getLocation().add(rnd().nextDouble(-7, 7), 0, rnd().nextDouble(-7, 7)), m.size() + 2);
+        var goal = new Location[]{spot(4, arena - m.size() - 2)};
+        var shade = prop("shade", at, m.size() / 4, windup + ECLIPSE + 10);
+        loop(t -> {
+            if (t >= windup + ECLIPSE) {
+                shade.close();
+                b.recover(16);
+                return true;
+            }
+            if (t >= windup) {
+                if (dist(at, goal[0]) < 1) goal[0] = spot(4, arena - m.size() - 2);
+                at.add(dir(at, goal[0]).multiply(speed * 2));
+                shade.move(at);
+            }
+            ring(at, m.size(), SAFE);
+            int glow = t < windup ? 30 : 90;
+            for (int i = 0; i < glow; i++) {
+                var s = spot(0, arena - 1);
+                if (dist(s, at) > m.size()) center.getWorld().spawnParticle(Particle.DUST, s.add(0, 0.2, 0), 1, Boss.WARN_DUST);
+            }
+            if (t < windup) {
+                if (t % 10 == 0) sound(center, Sound.BLOCK_BEACON_POWER_SELECT, 2, 0.5 + t / (double) windup);
+                return false;
+            }
+            if ((t - windup) % 20 == 0) for (var p : b.targets()) if (low(p) && dist(p.getLocation(), at) > m.size()) {
+                hurt(p, m.damage(), null);
+                b.afflict(p, 40);
+            }
+            return false;
+        });
+    }
+
+    /** 이그람 · 불벼락 창: 벽에서 벽으로 꿰뚫는 창이 한 사람씩 노리며 잇달아 날아온다. 마지막 몇 줄은 한꺼번에 되돌아온다 */
+    private void lances(Move m) {
+        tell(b.josa("이", "가") + " 불벼락 창을 퍼붓습니다! 마지막 창들은 되돌아옵니다!");
+        int windup = ticks(m.windup()), gap = 11, n = m.count() + (b.phase2 ? 4 : 0), again = 3;
+        var thrown = new ArrayList<Location>();
+        loop(t -> {
+            if (t < windup || (t - windup) % gap >= 2) return false;
+            int k = (t - windup) / gap;
+            if (k < n) {
+                var all = b.targets();
+                if (all.isEmpty()) { b.recover(1); return true; }
+                var at = flat(all.get(k % all.size()).getLocation());
+                var d = new Vector(0, 0, 1).rotateAroundY(rnd().nextDouble(Math.PI * 2));
+                var from = at.clone().add(d.clone().multiply(-toWall(at, d.clone().multiply(-1)))).setDirection(d);
+                lance(from, m, 18);
+                if (k >= n - again) thrown.add(from);
+                return false;
+            }
+            if (k < n + 2) return false;
+            sound(center, Sound.BLOCK_BELL_RESONATE, 2, 1.4);
+            for (var from : thrown) {
+                var d = from.getDirection().setY(0).normalize();
+                lance(from.clone().add(d.clone().multiply(toWall(from, d))).setDirection(d.multiply(-1)), m, 24);
+            }
+            b.recover(44);
+            return true;
+        });
+    }
+
+    private void lance(Location from, Move m, int delay) {
+        var d = from.getDirection().setY(0).normalize();
+        double length = toWall(from, d);
+        int fly = 6;
+        var spear = new FxModels.Prop[1];
+        loop(t -> {
+            if (t < delay) {
+                if (t % 4 == 0) b.warnLine(from, d, length, m.size());
+                return false;
+            }
+            var at = from.clone().add(d.clone().multiply(Math.min(length, length * (t - delay) / fly))).setDirection(d);
+            if (spear[0] == null) {
+                spear[0] = prop("lance", at, 1, fly + 12);
+                sound(at, Sound.ITEM_TRIDENT_THROW, 2, 0.6);
+                for (var p : b.targets()) {
+                    var off = p.getLocation().toVector().subtract(from.toVector());
+                    if (!low(p) || Math.abs(off.getX() * d.getZ() - off.getZ() * d.getX()) > m.size()) continue;
+                    hurt(p, m.damage(), new Vector(0, 0.45, 0));
+                    b.afflict(p, 40);
+                }
+            } else spear[0].move(at);
+            at.getWorld().spawnParticle(Particle.FLAME, at.clone().add(0, 1, 0), 12, 0.6, 0.4, 0.6, 0.03);
+            if (t < delay + fly) return false;
+            spear[0].close();
+            return true;
+        });
     }
 }

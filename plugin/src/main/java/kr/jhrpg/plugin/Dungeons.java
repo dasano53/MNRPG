@@ -7,6 +7,8 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -28,6 +30,7 @@ import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -544,12 +547,36 @@ public final class Dungeons implements Listener, TabExecutor {
         }
     }
 
+    /** 등장 예고: 붉은 선이 보스가 나올 자리로 모여든다 */
+    private static final int WARNING = 50;
+
     private void spawnBoss(Run run) {
         removeMobs(run);
         run.phase = Phase.BOSS;
-        var def = cfg().mobs().get(run.def.boss());
         var at = arenaCenter(run.def).add(0.5, 1, -0.4 * run.def.arenaRadius());
         at.setYaw(0);
+        for (var p : run.online()) p.showTitle(Title.title(Component.text("경고", NamedTextColor.RED, TextDecoration.BOLD), Component.text("거대한 기운이 다가옵니다", NamedTextColor.GRAY),
+                Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1900), Duration.ofMillis(300))));
+        int[] t = {0};
+        run.tasks.add(Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, task -> {
+            if (t[0] >= WARNING) {
+                task.cancel();
+                appear(run, at);
+                return;
+            }
+            double left = 1 - t[0] / (double) WARNING, far = run.def.arenaRadius() * 0.55;
+            for (int i = 0; i < 12; i++) {
+                double a = Math.PI * i / 6 + left;
+                for (double r = far * left; r < far * left + 4 && r < far; r += 0.5)
+                    at.getWorld().spawnParticle(Particle.DUST, at.getX() + Math.cos(a) * r, at.getY() + 0.15, at.getZ() + Math.sin(a) * r, 1, Boss.WARN_DUST);
+            }
+            if (t[0] % 10 == 0) for (var p : run.online()) p.playSound(p.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 2f, (float) (1.4 - left * 0.6));
+            t[0] += 2;
+        }, 1L, 2L));
+    }
+
+    private void appear(Run run, Location at) {
+        var def = cfg().mobs().get(run.def.boss());
         at.getWorld().strikeLightningEffect(at);
         var entity = spawnMob(run, def, at);
         run.boss = new Boss(plugin, this, run, entity, def);
@@ -633,6 +660,15 @@ public final class Dungeons implements Listener, TabExecutor {
         if (tough > 1) e.setDamage(e.getDamage() / tough);
     }
 
+    /** 보스에게 실제로 들어간 피해를 때린 사람 앞으로 적는다. 남은 체력을 넘는 몫은 세지 않는다 */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBossHit(EntityDamageEvent e) {
+        var id = e.getEntity().getPersistentDataContainer().get(runKey, PersistentDataType.STRING);
+        var run = id == null ? null : runs.get(id);
+        if (run == null || run.boss == null || !run.boss.is(e.getEntity()) || !(e.getDamageSource().getCausingEntity() instanceof Player p)) return;
+        run.boss.hurtBy(p, Math.min(e.getFinalDamage(), ((LivingEntity) e.getEntity()).getHealth()) * run.boss.toughness());
+    }
+
     @EventHandler
     public void onMobDeath(EntityDeathEvent e) {
         var id = e.getEntity().getPersistentDataContainer().get(runKey, PersistentDataType.STRING);
@@ -643,6 +679,7 @@ public final class Dungeons implements Listener, TabExecutor {
         if (run == null || !run.mobs.remove(e.getEntity().getUniqueId())) return;
         if (run.boss != null && run.boss.is(e.getEntity())) {
             run.boss.onDeath();
+            run.boss.report(run.known.stream().map(Bukkit::getPlayer).filter(Objects::nonNull).toList());
             clear(run);
             return;
         }

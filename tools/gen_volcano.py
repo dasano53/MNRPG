@@ -252,6 +252,10 @@ def moves(m, whole):
         m.poses("transform", 2.1, "once", [(0, REST), *[(0.35 + 0.22 * i, thrash(1 if i % 2 else -1)) for i in range(7)], (1.85, roar), (2.1, roar)])
     else:
         m.poses("emerge", 1.4, "once", [(0, roar), (0.4, roar2), (0.8, roar), (1.4, REST)]); m.key("moon", "scale", (0, GONE), (0.3, GONE), (0.9, (1.3, 1.3, 1)), (1.4, ONE))
+    # 불벼락 창: 날개를 치며 창을 퍼붓는다. 길이는 BossMoves.lances 의 gap(0.55초) x 발수
+    shots = 10 if whole else 14
+    m.poses("lances", 1.0 + 0.55 * shots + 2.0, "once", [(0, REST), (0.6, roar), *[(1.0 + 0.55 * i, roar2 if i % 2 else roar) for i in range(shots)], (1.0 + 0.55 * shots, rear), (1.0 + 0.55 * shots + 0.5, stomp), (1.0 + 0.55 * shots + 1.2, stomp), (1.0 + 0.55 * shots + 2.0, REST)])
+    if whole: el.entrance(m, REST, {**stomp, "root": {"r": ZERO, "p": ZERO}}, roar, sky=True)
     fall = mix(**wings(up=-22, back=20, fold=-20, tip=-20), body={"r": (-4, 0, 14), "p": (0, -14, 0)}, n0=(-14, 16, 0), n1=(-10, 12, 0), n2=(-2, 8, 0), n3=(6, 6, 0), head=(8, 0, 20), jaw=(-22, 0, 0), fu_r=(40, 0, 30), fu_l=(40, 0, -34), bu_r=(-30, 0, 30), bu_l=(-30, 0, -34), t0=(-6, 14, 0), t1=(-4, 12, 0))
     m.poses("death", 2.0, "once", [(0, REST), (0.4, thrash(1)), (0.7, thrash(-1)), (1.2, fall), (2.0, fall)])
     m.key("root", "scale", (0, ONE), (1.65, ONE), (2.0, (1.1, 0.02, 1.1)))

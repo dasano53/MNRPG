@@ -57,7 +57,36 @@ def ember_cleave():
     return m
 
 
+def ember_shard():
+    """날아가며 도는 잿돌 파편. 6초"""
+    m = model("ember_shard", 6.0, 61); b = m.bone("spin", (0, 14, 0))
+    for y, w, h, mat in ((14, 13, 12, "char"), (23, 8, 8, "char"), (29, 4, 5, "ember"), (5, 8, 8, "char"), (0, 4, 4, "ember")): m.box(b, (0, y, 0), (w, h, w), mat)
+    m.box(b, (0, 14, 0), (14, 3, 14), "ember", sides=SIDE); flame(m, b, 0, 0, 26, 40)
+    turn(m, "spin", 0, 6.0, 0, 360 * 7)
+    return m
+
+
+def ember_blade():
+    """누운 불의 가윗날. 길이 14칸, 앞(-Z)으로 뻗는다"""
+    m = model("ember_blade", 2.0, 62); root = m.bone("blade")
+    for i in range(7):
+        z, w = -20 - 32 * i, 16 - i * 1.6; b = m.bone(f"s{i}", (0, 12, z), (0, 0, 0), root)
+        m.box(b, (0, 12, z), (w, 5, 32), "char", trim=True); m.box(b, (0, 12, z), (w + 5, 2, 32), "ember"); m.box(b, (0, 24, z), (0.1, 24, 32), "flame", sides=("east", "west"))
+        show(m, b, 0.01 * i, 1.0, 2.0, 0.06, 0.25)
+    return m
+
+
 # ── 묘지기 ──
+def frost_tomb():
+    """바람을 막아 주는 비석. 폭 3칸, 높이 4칸. 땅에서 솟아 6초 서 있다"""
+    m = model("frost_tomb", 6.0, 63); b = m.bone("stone")
+    m.box(b, (0, 4, 0), (56, 8, 24), "char", trim=True); m.box(b, (0, 32, 0), (44, 50, 13), "plate", trim=True); m.box(b, (0, 60, 0), (32, 8, 12), "plate", trim=True); m.box(b, (0, 67, 0), (18, 6, 10), "plate")
+    for s in (-1, 1): m.box(b, (0, 40, s * 7), (4, 26, 1.4), "ember"); m.box(b, (0, 45, s * 7), (18, 4, 1.4), "ember")
+    for i, (x, z, h) in enumerate(((-24, 8, 22), (25, -7, 26), (20, 9, 16))): c = m.bone(f"spk{i}", (x, 0, z), (0, 0, -x * 0.7), b); el.spike(m, c, x, z, h, 8, 0)
+    m.key("stone", "position", (0, (0, -80, 0)), (0.75, (0, -80, 0)), (1.0, (0, 3, 0)), (1.1, ZERO), (6.0, ZERO))
+    return m
+
+
 def frost_wall():
     """밀려오는 얼음벽 한 조각. 폭 3칸, 10초 동안 서 있다"""
     m = model("frost_wall", 10.0, 42); b = m.bone("wall")
@@ -147,6 +176,18 @@ def moon_tail():
     return m
 
 
+def moon_slash():
+    """바닥에 새겨지는 십자 할퀸 자국. 한쪽 길이 12칸"""
+    m = model("moon_slash", 1.0, 64)
+    for k in range(4):
+        root = m.bone(f"arm{k}", (0, 0, 0), (0, 90 * k, 0))
+        for i in range(6):
+            z, w = -16 - 32 * i, 26 - i * 3; b = m.bone(f"s{k}_{i}", (0, 2, z), (0, 0, 0), root)
+            m.box(b, (0, 1.4, z), (w, 0.6, 32), "flame", sides=("up",)); m.box(b, (0, 2.2, z), (w * 0.35, 1.2, 32), "ember"); m.box(b, (0, 13 - i, z), (0.1, 26 - 2 * i, 32), "flame", sides=("east", "west"))
+            show(m, b, 0.012 * i, 0.45, 1.0, 0.05, 0.35)
+    return m
+
+
 # ── 무르간 ──
 def tide_whirl():
     """도는 소용돌이. 반지름 7칸, 3.3초"""
@@ -217,7 +258,28 @@ def sun_beam():
     return m
 
 
+def sun_shade():
+    """떠도는 그늘: 검은 해가 머리 위에 떠 있고 바닥에 둥근 그늘이 진다. 반지름 4칸, 10초"""
+    m = model("sun_shade", 10.0, 65); g = m.bone("ground"); d = m.bone("disc", (0, 130, 0))
+    for a, w in ((0, 118), (45, 118), (90, 118), (135, 118)): b = m.bone(f"g{a}", (0, 0, 0), (0, a, 0), g); m.box(b, (0, 0.6 + a / 100, 0), (w, 0.4, 50), "char", sides=("up",))
+    for a in (0, 45): b = m.bone(f"d{a}", (0, 130, 0), (0, a, 0), d); m.box(b, (0, 130, 0), (46, 10, 46), "char"); m.box(b, (0, 130, 0), (58, 3, 58), "ember")
+    for i in range(8): b = m.bone(f"ray{i}", (0, 130, 0), (0, 45 * i, 0), d); m.box(b, (0, 130, -42), (7, 2, 26), "ember"); m.box(b, (0, 130, -56), (3, 1.4, 14), "ember")
+    for b in ("ground", "disc"): m.key(b, "scale", (0, GONE), (0.6, ONE), (9.6, ONE), (10.0, GONE))
+    turn(m, "disc", 0, 10.0, 0, 540)
+    return m
+
+
 # ── 이그람 ──
+def dragon_lance():
+    """날아가는 불벼락 창. 길이 7칸, 앞(-Z)이 창끝"""
+    m = model("dragon_lance", 2.0, 66); b = m.bone("lance", (0, 18, 0))
+    m.box(b, (0, 18, 10), (5, 5, 84), "char"); m.box(b, (0, 18, 10), (7, 2, 80), "ember")
+    for i, (z, w, l) in enumerate(((-34, 18, 14), (-46, 12, 12), (-56, 6, 10))): m.box(b, (0, 18, z), (w, 4, l), "ember"); m.box(b, (0, 18, z), (4, w, l), "ember")
+    m.box(b, (0, 18, 20), (34, 0.1, 110), "flame", sides=("up", "down")); m.box(b, (0, 18, 20), (0.1, 34, 110), "flame", sides=("east", "west"))
+    m.key("lance", "rotation", *[(round(0.1 * i, 2), (0, 0, 60 * i)) for i in range(21)])
+    return m
+
+
 TRAIL_LEAD, TRAIL = 0.6, 3.5
 
 
@@ -252,8 +314,8 @@ def dragon_comet():
     return m
 
 
-MAKERS = (({}, (ember_cleave,)), (ICY, (frost_wall,)), (THEMES["moss"], (moss_quake, moss_root, moss_seed)), (THEMES["moon"], (moon_foxfire, moon_moonlight)), (FOX, (moon_tail,)),
-          (THEMES["tide"], (tide_whirl, tide_shell, tide_hook)), (THEMES["sun"], (sun_geyser, sun_beam)), (POISON, (sun_venom,)), (THEMES["dragon"], (dragon_trail, dragon_comet)))
+MAKERS = (({}, (ember_cleave, ember_shard, ember_blade)), (ICY, (frost_wall, frost_tomb)), (THEMES["moss"], (moss_quake, moss_root, moss_seed)), (THEMES["moon"], (moon_foxfire, moon_moonlight, moon_slash)), (FOX, (moon_tail,)),
+          (THEMES["tide"], (tide_whirl, tide_shell, tide_hook)), (THEMES["sun"], (sun_geyser, sun_beam, sun_shade)), (POISON, (sun_venom,)), (THEMES["dragon"], (dragon_trail, dragon_comet, dragon_lance)))
 
 
 def main():
@@ -267,8 +329,9 @@ def main():
     if "--preview" not in sys.argv: return
     by = {m.name[5:]: m for m in made}
     looks = (("ember_cleave", 0.25, 2.2), ("frost_wall", 1, 5), ("moss_quake", 0.6, 2), ("moss_root", 0.3, 5), ("moss_seed", 3, 6), ("moon_foxfire", 1, 6), ("moon_moonlight", 1, 3.2), ("moon_tail", 0.3, 1.7),
-             ("tide_whirl", 1.5, 2), ("tide_shell", 0.2, 4.5), ("tide_hook", 1, 4), ("sun_geyser", 0.3, 2.8), ("sun_venom", 1, 4), ("sun_beam", 1, 0.9), ("dragon_trail", 1.5, 4), ("dragon_comet", 0.9, 1.2))
-    for k in range(2): el.strip(ROOT / f"build/boss_fx{k + 1}.png", [el.shot(by[n], "play", t, 215, 28, (300, 340), s, 30) for n, t, s in looks[k * 8:k * 8 + 8]])
+             ("tide_whirl", 1.5, 2), ("tide_shell", 0.2, 4.5), ("tide_hook", 1, 4), ("sun_geyser", 0.3, 2.8), ("sun_venom", 1, 4), ("sun_beam", 1, 0.9), ("dragon_trail", 1.5, 4), ("dragon_comet", 0.9, 1.2),
+             ("ember_shard", 0.4, 6), ("ember_blade", 0.5, 1.5), ("frost_tomb", 2, 4), ("moon_slash", 0.3, 1.1), ("sun_shade", 2, 2.2), ("dragon_lance", 0.1, 2.6))
+    for k in range(3): el.strip(ROOT / f"build/boss_fx{k + 1}.png", [el.shot(by[n], "play", t, 215, 28, (300, 340), s, 30) for n, t, s in looks[k * 8:k * 8 + 8]])
 
 
 if __name__ == "__main__":

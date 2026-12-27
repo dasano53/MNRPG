@@ -286,6 +286,9 @@ def fox_moves(m, full, n):
     else:
         m.poses("emerge", 1.4, "once", [(0, burst), (0.9, burst), (1.4, FOX_REST)])
         m.key("tails", "scale", (0, (0.3, 0.3, 0.3)), (0.35, (1.15, 1.15, 1.15)), (0.55, ONE), (1.4, ONE)); m.key("halo", "scale", (0, GONE), (0.5, (1.2, 1.2, 1.2)), (0.7, ONE), (1.4, ONE))
+    # 그림자 걸음: 몸을 낮춰 나타났다가 0.8초에 할퀸다
+    m.poses("blink", 1.4, "once", [(0, pounce), (0.3, rear), (0.68, rear), (0.8, swipe), (1.05, swipe), (1.4, FOX_REST)])
+    if not full: el.entrance(m, FOX_REST, pounce, burst, sky=True)
     m.poses("death", 2.0, "once", [(0, FOX_REST), (0.45, burst), (1.1, lie), (2.0, {**lie, "neck": (-52, 0, 14)})])
     m.key("root", "scale", (0, ONE), (1.6, ONE), (2.0, (1.1, 0.02, 1.1)))
 

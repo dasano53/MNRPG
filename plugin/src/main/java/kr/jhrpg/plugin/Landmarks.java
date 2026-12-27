@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 대륙의 건물: 성벽 수도, 항구, 산마을, 광산, 등대, 정자, 던전 입구.
+ * 대륙의 건물: 성벽 수도, 항구, 산마을, 광산, 등대, 정자, 던전 입구, 용뼈 마을.
  * 난수 대신 좌표로 뽑은 값만 쓰므로 언제 그려도 같다. 수도 한가운데(반지름 36)는 비워 두고 Village 가 짓는다.
  */
 final class Landmarks {
@@ -68,6 +68,7 @@ final class Landmarks {
         details.fields();
         details.roads();
         land.sites = new Wilds(land, l.c, l).build();
+        for (var p : land.places.values()) if (p.kind().equals("bones")) l.bones(p); // 들판의 볼거리가 자리를 옮기지 않게 맨 나중에
         l.c.connect();
         return l.c;
     }
@@ -990,6 +991,152 @@ final class Landmarks {
             if (best < 1e9) out.add(new Sign(bx, land.top(bx, bz) + 1, bz, s.to().stream().map(land.places::get).toList()));
         }
         return out;
+    }
+
+    // ── 용뼈 마을 ──
+
+    private static final Look BONE_RED = new Look("dark_oak_log", "stone_bricks", "calcite", "mangrove_stairs", "mangrove_planks", "cobblestone", "dark_oak");
+    private static final Look BONE_GREEN = new Look("spruce_log", "cobblestone", "smooth_sandstone", "dark_prismarine_stairs", "dark_prismarine", "stone_bricks", "spruce");
+
+    private void bone(double x, double y, double z) {
+        int a = (int) Math.round(x), b = (int) Math.round(y), d = (int) Math.round(z);
+        double r = rnd(a, b, d);
+        set(a, b, d, r < 0.7 ? "bone_block" : r < 0.86 ? "smooth_sandstone" : "calcite");
+    }
+
+    /** 두 점을 잇는 뼈. 굵기는 r0 에서 r1 로 바뀐다 */
+    private void boneLine(double[] a, double[] b, double r0, double r1) {
+        double len = Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2) + Math.pow(b[2] - a[2], 2));
+        for (double t = 0; t <= len; t += 0.5) {
+            double k = t / len, r = r0 + (r1 - r0) * k, x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k, z = a[2] + (b[2] - a[2]) * k;
+            int e = (int) Math.ceil(r);
+            for (int i = -e; i <= e; i++) for (int j = -e; j <= e; j++) for (int n = -e; n <= e; n++) if (i * i + j * j + n * n <= r * r) bone(x + i, y + j, z + n);
+        }
+    }
+
+    /** 서쪽을 보고 엎드린 용의 뼈 속에 들어선 마을. 벌린 입이 들머리이고, 등뼈 위로 다리가 지난다 */
+    private void bones(Place p) {
+        int x = p.x(), z = p.z(), y = p.y() + 1, back = y + 17;
+        Wilds.flatten(land, c, x, z, 30, 5, p.y());
+        for (int a = -36; a <= 34; a++) for (int b = -12; b <= 12; b++) { // 입에서 꼬리까지 뻗은 길과 가운데 마당
+            double edge = rnd(x + a, 6, z + b) * 1.4;
+            if (Math.abs(b) > 2 + edge && Math.hypot(a - 4, b * 0.8) > 6 + edge) continue;
+            double r = rnd(x + a, 7, z + b);
+            if (land.zone(x + a, z + b) != Continent.Zone.ROAD && Math.abs(a) < 31) set(x + a, y - 1, z + b, r < 0.45 ? "dirt_path" : r < 0.75 ? "gravel" : "coarse_dirt");
+        }
+        // 갈비뼈 사이의 집. 길 양쪽으로 마주 본다
+        int[] ribs = {-14, -1, 12, 25};
+        for (int n = 0; n < 6; n++) {
+            int side = n % 2 == 0 ? 1 : -1;
+            house(new Frame(x - 7 + n / 2 * 13, z + side * 4, 0, -side), 9, 7, 1, y, (n + n / 2) % 2 == 0 ? BONE_RED : BONE_GREEN, 13 + n * 3);
+        }
+        for (int rib : ribs) for (int side : new int[]{-1, 1}) {
+            for (double a = 0; a <= 1.12; a += 0.02) { // 등에서 바깥으로 벌어져 땅에 꽂힌다. 끝은 안으로 휜다
+                double t = a * Math.PI / 2, out = Math.sin(t) * 14.5, up = Math.max(-2, Math.cos(t) * 17);
+                for (int w = 0; w < 2; w++) for (int h = 0; h < 2; h++) if (a < 0.9 || w == 0) bone(x + rib + w, y + up - h, z + side * out);
+            }
+            set(x + rib, y + 9, z + side * 11, "iron_chain[axis=y]");
+            set(x + rib, y + 8, z + side * 11, "lantern[hanging=true]");
+        }
+        // 등뼈: 목에서 솟아 갈비 위를 지나 꼬리로 내려간다
+        boneLine(new double[]{x - 20, y + 11, z}, new double[]{x - 15, back - 1, z}, 1.7, 1.7);
+        boneLine(new double[]{x - 15, back - 1, z}, new double[]{x + 26, back - 1, z}, 1.6, 1.6);
+        boneLine(new double[]{x + 26, back - 1, z}, new double[]{x + 31, y + 8, z}, 1.6, 1.3);
+        boneLine(new double[]{x + 31, y + 8, z}, new double[]{x + 34, y, z + 3}, 1.3, 0.9);
+        for (int a = -12; a <= 28; a += 4) for (int e : new int[]{-1, 1}) for (int i = 0; i < 2; i++) bone(x + a, back - 1 - i, z + e * (2 + i)); // 옆돌기
+        // 등뼈 위 다리
+        for (int a = -15; a <= 26; a++) for (int b = -1; b <= 1; b++) set(x + a, back + 1, z + b, rnd(x + a, 8, z + b) < 0.8 ? "spruce_planks" : "stripped_spruce_log[axis=z]");
+        for (int a = -15; a <= 26; a++) for (int e : new int[]{-2, 2}) {
+            set(x + a, back + 1, z + e, "spruce_slab[type=top]");
+            set(x + a, back + 2, z + e, "spruce_fence");
+            if (Math.floorMod(a, 8) == 0) set(x + a, back + 3, z + e, "lantern[hanging=false]");
+        }
+        for (int e : new int[]{-15, 26}) for (int b = -1; b <= 1; b++) set(x + e, back + 2, z + b, "spruce_fence");
+        // 망루: 남쪽 사다리로 올라 다리로 건너간다
+        int tx = x + 5, tz = z + 21;
+        tower(tx, tz, 3, y, 19, false, null, "smooth_sandstone");
+        for (int i = 0; i < 19; i++) {
+            set(tx, y + i, tz + 3, "stone_bricks");
+            set(tx, y + i, tz + 4, "ladder[facing=south]");
+        }
+        set(tx, y + 19, tz, "campfire[lit=true]");
+        for (int b = z + 2; b <= tz - 3; b++) for (int a = -2; a <= 2; a++) {
+            if (Math.abs(a) < 2) set(tx + a, back + 1, b, "spruce_planks");
+            else {
+                if (b == z + 2) continue;
+                set(tx + a, back + 1, b, "spruce_slab[type=top]");
+                set(tx + a, back + 2, b, "spruce_fence");
+            }
+        }
+        for (int a = -1; a <= 1; a++) { // 난간을 터서 잇는다
+            set(tx + a, back + 2, z + 2, "air");
+            set(tx + a, back + 3, z + 2, "air");
+            set(tx + a, back + 2, tz - 3, "air");
+        }
+        // 날개뼈: 어깨에서 솟은 팔과 땅으로 늘어진 손가락
+        for (int side : new int[]{-1, 1}) {
+            double[] elbow = {x - 11, y + 26, z + side * 14};
+            boneLine(new double[]{x - 9, back, z + side * 2}, elbow, 1.4, 1.1);
+            for (int[] tip : new int[][]{{-22, 18}, {-14, 25}, {-3, 26}}) boneLine(elbow, new double[]{x + tip[0], y - 1, z + side * tip[1]}, 0.9, 0.6);
+        }
+        skull(x - 19, y, z);
+        // 등에서 늘어뜨린 빛나는 심장
+        for (int i = 0; i < 4; i++) set(x + 5, back - 3 - i, z, "iron_chain[axis=y]");
+        String[] heart = {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."};
+        for (int i = 0; i < heart.length; i++) for (int b = 0; b < 7; b++) for (int a = -1; a <= 1; a++) {
+            if (heart[i].charAt(b) != '#') continue;
+            boolean rim = i == 0 || b == 0 || b == 6 || i + 1 == heart.length || heart[i + 1].charAt(b) != '#';
+            if (a != 0 && rim) continue;
+            set(x + 5 + a, back - 7 - i, z + b - 3, a == 0 && !rim ? "shroomlight" : "red_stained_glass");
+        }
+        set(x + 5, back - 7, z, "iron_chain[axis=y]");
+        // 마당의 좌판과 가로등
+        for (int e : new int[]{-1, 1}) {
+            for (int a = -1; a <= 1; a++) {
+                set(x + 15 + a, y, z + e * 24, a == 0 ? "barrel[facing=up]" : "hay_block");
+                set(x - 6 + a, y, z + e * 20, a == 0 ? "composter" : "barrel[facing=up]");
+            }
+            for (int a : new int[]{-16, 22}) if (!c.taken(x + a, z + e * 5) || c.get(x + a, y, z + e * 5) == null) lamp(x + a, y, z + e * 5, "dark_oak_fence");
+        }
+        for (int[] t : new int[][]{{20, -21}, {24, 17}, {6, -23}, {-20, 24}}) Continent.broad(this::soft, x + t[0], y, z + t[1], "cherry", 6, 3.4, Continent.hash(x + t[0], 9, z + t[1]));
+        for (int a = -29; a <= 29; a++) for (int b = -29; b <= 29; b++) { // 남은 풀밭
+            double r = rnd(x + a, 11, z + b);
+            if (Math.hypot(a, b) > 29 || r > 0.22 || c.get(x + a, y, z + b) != null) continue;
+            var under = c.get(x + a, y - 1, z + b);
+            if (under == null || under.getMaterial().name().equals("GRASS_BLOCK")) if (land.zone(x + a, z + b) != Continent.Zone.ROAD) set(x + a, y, z + b, r < 0.16 ? "short_grass" : r < 0.19 ? "poppy" : "azure_bluet");
+        }
+    }
+
+    /** 서쪽으로 입을 벌린 용의 머리뼈. (x, z) 는 뒤통수, 아래턱 사이로 걸어 들어간다 */
+    private void skull(int x, int y, int z) {
+        for (int t = 0; t <= 15; t++) { // t = 주둥이 끝에서 뒤로
+            int px = x - 15 + t;
+            double half = t < 9 ? 3.6 + t * 0.22 : 7.4 - Math.max(0, t - 13) * 0.8, roof = t < 9 ? 9 + t * 0.35 : 14 - Math.max(0, t - 13) * 0.8;
+            for (int b = -8; b <= 8; b++) {
+                double k = Math.abs(b) / half;
+                if (k > 1.02) continue;
+                for (int i = 6; i <= roof - k * k * 3; i++) {
+                    boolean eye = t >= 9 && t <= 12 && i >= 8 && i <= 10 && Math.abs(b) >= 5, nose = t == 1 && Math.abs(b) == 2 && i >= 8;
+                    if (eye) set(px, y + i, z + b, Math.abs(b) == 5 ? "shroomlight" : "air");
+                    else if (nose) set(px, y + i, z + b, "black_concrete");
+                    else bone(px, y + i, z + b);
+                }
+            }
+            int e = (int) Math.round(Math.min(half, 6.4));
+            for (int s : new int[]{-1, 1}) {
+                for (int i = 0; i <= (t > 12 ? 6 : t > 9 ? 2 : 1); i++) bone(px, y + i, z + s * e); // 아래턱
+                bone(px, y, z + s * (e + 1));
+                if (t > 10 || t % 2 != 0) continue;
+                int fang = t == 2 ? 3 : 2; // 윗니와 아랫니가 어긋나게
+                for (int i = 1; i <= fang; i++) set(px, y + 6 - i, z + s * e, i == fang ? "pointed_dripstone[vertical_direction=down,thickness=tip]" : "quartz_block");
+                if (t < 10) set(px + 1, y + 2, z + s * e, "quartz_block");
+            }
+        }
+        for (int s : new int[]{-1, 1}) { // 뒤로 휘어 오르는 뿔
+            boneLine(new double[]{x - 3, y + 12, z + s * 5}, new double[]{x + 3, y + 17, z + s * 9}, 1.6, 1.3);
+            boneLine(new double[]{x + 3, y + 17, z + s * 9}, new double[]{x + 6, y + 24, z + s * 10}, 1.2, 0.6);
+            boneLine(new double[]{x - 1, y + 8, z + s * 7}, new double[]{x + 4, y + 8, z + s * 11}, 1.1, 0.6);
+        }
     }
 
     // ── 길가 등불 ──

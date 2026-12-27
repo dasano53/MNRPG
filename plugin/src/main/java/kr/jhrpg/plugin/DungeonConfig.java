@@ -26,7 +26,8 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         SLAM, CHARGE, METEOR, FISSURE, RING, SWORDS, GAZE, BREATH, SHARE,
         // 여기부터 BossMoves: 이름을 소문자로 쓴 칸에 {size, windup, damage, count} 를 적는다
         LEAP, BLIZZARD, GLACIER, CLEAVE, QUAKE, ROOTS, SEEDS, MIRAGE, FOXFIRE, MOONLIGHT, TAILS,
-        WHIRLPOOL, BROADSIDE, ANCHOR, ROLL, BURROW, VENOM, SUNDIAL, STRAFE, SCATTER, COMET;
+        WHIRLPOOL, BROADSIDE, ANCHOR, ROLL, BURROW, VENOM, SUNDIAL, STRAFE, SCATTER, COMET,
+        SHARDS, TOMBS, SHEAR, STALK, BLINK, SALVO, ECLIPSE, LANCES;
 
         boolean custom() { return ordinal() >= LEAP.ordinal(); }
 

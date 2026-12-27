@@ -23,8 +23,11 @@ import org.bukkit.util.Vector;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -66,7 +69,92 @@ final class Boss {
         crowd(run.players.size());
         this.bar = BossBar.bossBar(Component.text(def.name(), NamedTextColor.RED, TextDecoration.BOLD), 1f,
                 BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
-        this.brain = entity.getScheduler().runAtFixedRate(plugin, t -> think(), null, 40L, TICK);
+        this.brain = entity.getScheduler().runAtFixedRate(plugin, t -> think(), null, ENTER + 20L, TICK);
+        enter();
+    }
+
+    /** 모델의 entrance 동작(gen_ember_lord.py 의 entrance): 땅에 닿거나 솟는 틱, 울부짖는 틱, 전체 길이 */
+    private static final int ENTER_HIT = 18, ENTER_ROAR = 38, ENTER = 64;
+
+    /** 등장: 땅을 뚫고 솟거나 하늘에서 떨어져 울부짖는다. 그동안은 서로 다치지 않는다 */
+    private void enter() {
+        busy = true;
+        entity.setInvulnerable(true);
+        freeze(true);
+        anim.play("entrance");
+        var w = entity.getWorld();
+        var c = ground(entity.getLocation());
+        int[] t = {0};
+        loop(task -> {
+            if (t[0] < ENTER_HIT) {
+                w.spawnParticle(Particle.BLOCK, c, 30, 1.6, 0.2, 1.6, c.clone().subtract(0, 1, 0).getBlock().getBlockData());
+                if (t[0] % 6 == 0) w.playSound(c, Sound.BLOCK_DEEPSLATE_BREAK, 2f, 0.5f);
+            } else if (t[0] == ENTER_HIT) {
+                plugin.fxModels().play(fx("core"), c, 1.2f);
+                w.spawnParticle(Particle.EXPLOSION, c, 6, 2, 0.5, 2);
+                ember(c.clone().add(0, 1, 0), 80, 2.5);
+                w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.5f);
+                shake(c, 40);
+                for (var p : targets()) { // 피해 없이 밀어내기만
+                    var away = p.getLocation().toVector().subtract(c.toVector()).setY(0);
+                    if (away.length() < 7 && away.lengthSquared() > 1e-4) p.setVelocity(away.normalize().multiply(1.1).setY(0.4));
+                }
+            } else if (t[0] == ENTER_ROAR) {
+                w.playSound(c, Sound.ENTITY_WARDEN_ROAR, 2f, 0.7f);
+                shake(c, 40);
+                for (var p : targets()) p.showTitle(Title.title(Component.text(def.name(), NamedTextColor.GOLD, TextDecoration.BOLD), Component.text(run.def.name(), NamedTextColor.GRAY),
+                        Title.Times.times(Duration.ofMillis(150), Duration.ofMillis(1500), Duration.ofMillis(400))));
+            }
+            if (t[0] >= ENTER_ROAR && t[0] < ENTER_ROAR + 12) for (double r = 1 + (t[0] - ENTER_ROAR) * 0.9, a = 0; a < Math.PI * 2; a += 0.35)
+                w.spawnParticle(Particle.CLOUD, c.getX() + Math.cos(a) * r, c.getY() + 0.4, c.getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+            if ((t[0] += 2) < ENTER) return;
+            task.cancel();
+            entity.setInvulnerable(false);
+            began = System.currentTimeMillis();
+            recover(1);
+        });
+    }
+
+    // ── 기여도 ──
+
+    private long began = System.currentTimeMillis();
+    private final Map<UUID, Double> dealt = new HashMap<>();
+    private final Map<UUID, String> names = new HashMap<>();
+
+    /** p 가 보스 체력을 amount 만큼 깎았다 (사람에게 보이는 크기) */
+    void hurtBy(Player p, double amount) {
+        dealt.merge(p.getUniqueId(), amount, Double::sum);
+        names.put(p.getUniqueId(), p.getName());
+    }
+
+    /** 격파한 뒤 모두에게: 걸린 시간과 누가 얼마나 깎았는지. 중간에 쓰러져 나간 사람도 적힌다 */
+    void report(Collection<Player> to) {
+        double all = dealt.values().stream().mapToDouble(Double::doubleValue).sum();
+        if (all <= 0) return;
+        long sec = Math.max(1, (System.currentTimeMillis() - began) / 1000);
+        var order = dealt.entrySet().stream().sorted(Map.Entry.<UUID, Double>comparingByValue().reversed()).toList();
+        for (var p : to) {
+            p.sendMessage(Component.empty());
+            p.sendMessage(Component.text("  " + def.name() + " 격파", NamedTextColor.GOLD, TextDecoration.BOLD)
+                    .append(Component.text("   " + (sec >= 60 ? sec / 60 + "분 " : "") + sec % 60 + "초", NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
+            for (int i = 0; i < order.size(); i++) {
+                var id = order.get(i).getKey();
+                boolean me = id.equals(p.getUniqueId());
+                if (i >= 10 && !me) continue; // 토벌에 사람이 많아도 열 줄까지, 그 아래면 자기 줄만 덧붙인다
+                double share = order.get(i).getValue() / all;
+                int full = (int) Math.round(share * 20);
+                p.sendMessage(Component.text("  " + (i + 1) + ". ", i == 0 ? NamedTextColor.YELLOW : NamedTextColor.GRAY)
+                        .append(Component.text(names.get(id), me ? NamedTextColor.GREEN : NamedTextColor.WHITE))
+                        .append(Component.text("  " + "|".repeat(full), i == 0 ? NamedTextColor.GOLD : NamedTextColor.RED))
+                        .append(Component.text("|".repeat(20 - full), NamedTextColor.DARK_GRAY))
+                        .append(Component.text(String.format("  %.1f%%", share * 100), NamedTextColor.YELLOW))
+                        .append(Component.text(String.format("  피해 %,.0f · 초당 %,.0f", order.get(i).getValue(), order.get(i).getValue() / sec), NamedTextColor.GRAY)));
+            }
+            p.sendMessage(Component.empty());
+            double mine = dealt.getOrDefault(p.getUniqueId(), 0.0) / all;
+            p.showTitle(Title.title(Component.text("격파!", NamedTextColor.GOLD, TextDecoration.BOLD), Component.text(String.format("내 기여도 %.1f%%", mine * 100), NamedTextColor.YELLOW),
+                    Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(2500), Duration.ofMillis(500))));
+        }
     }
 
     /** 모델의 death 동작 길이 */

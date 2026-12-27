@@ -176,6 +176,9 @@ def animate(m, whole):
         m.poses("transform", 2.1, "once", [(0, mix(jaw=shut)), (0.5, kneel), *shake, (1.85, burst), (2.1, burst)])
     else:
         m.poses("emerge", 1.4, "once", [(0, burst), (0.8, {**burst, "chest": (30, 0, 0)}), (1.4, mix(jaw=shut))])
+    # 뒤쫓는 뿌리: 두 손을 땅에 묻고 뿌리를 부린다
+    m.poses("stalk", 7.0, "once", [(0, mix(jaw=shut)), (0.55, up), (0.86, up), (1.0, down), *[(1.5 + 0.5 * i, {**down, "chest": (-52 + (6 if i % 2 else 0), 0, 5 if i % 2 else -5)}) for i in range(10)], (7.0, mix(jaw=shut))])
+    if whole: el.entrance(m, mix(jaw=shut), kneel, burst)
     fall = mix(armu_r=(120, 0, 30), armf_r=(10, 0, 0), armu_l=(120, 0, -30), armf_l=(10, 0, 0), chest=(-70, 0, 6), head=(-14, 0, 10), jaw=(-20, 0, 0),
                root={"p": (0, -8, 0)}, legu_r=(40, 0, 10), legl_r=(-100, 0, 0), legu_l=(40, 0, -10), legl_l=(-100, 0, 0))
     m.poses("death", 2.0, "once", [(0, mix(jaw=shut)), (0.5, {**burst, "chest": (18, 0, 6)}), (1.0, kneel), (1.45, fall), (2.0, fall)])
