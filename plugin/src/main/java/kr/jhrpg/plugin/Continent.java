@@ -22,6 +22,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.player.*;
+import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
@@ -82,9 +83,11 @@ final class Continent extends ChunkGenerator implements Listener {
     private final Map<UUID, Wilds.Site> found = new HashMap<>();
     /** 캔 자리 → 원래 블록 */
     private final Map<Location, BlockData> regrow = new HashMap<>();
+    private final NamespacedKey minedKey;
 
     Continent(JhRpgPlugin plugin) {
         this.plugin = plugin;
+        minedKey = new NamespacedKey(plugin, "mined");
         try (var png = plugin.getResource("continent.png"); var yml = plugin.getResource("continent.yml")) {
             var img = ImageIO.read(png);
             w = img.getWidth();
@@ -226,8 +229,7 @@ final class Continent extends ChunkGenerator implements Listener {
 
     /** 서버를 끄기 전에 캔 자리를 되돌린다 */
     void shutdown() {
-        regrow.forEach((l, d) -> l.getBlock().setBlockData(d, false));
-        regrow.clear();
+        List.copyOf(regrow.keySet()).forEach(this::grow);
     }
 
     int width() { return w; }
@@ -764,7 +766,36 @@ final class Continent extends ChunkGenerator implements Listener {
 
     private void regrowLater(Location at, BlockData was) {
         regrow.put(at, was);
-        Bukkit.getRegionScheduler().runDelayed(plugin, at, t -> { if (regrow.remove(at) != null) at.getBlock().setBlockData(was, false); }, REGROW_TICKS);
+        // 서버가 갑자기 꺼져도 되돌릴 수 있게 캔 자리를 청크에 함께 저장한다
+        var pdc = at.getChunk().getPersistentDataContainer();
+        pdc.set(minedKey, PersistentDataType.STRING, pdc.getOrDefault(minedKey, PersistentDataType.STRING, "") + mark(at) + was.getAsString() + "\n");
+        Bukkit.getRegionScheduler().runDelayed(plugin, at, t -> grow(at), REGROW_TICKS);
+    }
+
+    private static String mark(Location at) { return at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ() + " "; }
+
+    /** 캔 자리를 원래 블록으로 되돌리고 청크에 적어 둔 것을 지운다 */
+    private void grow(Location at) {
+        var was = regrow.remove(at);
+        if (was == null) return;
+        at.getBlock().setBlockData(was, false);
+        var pdc = at.getChunk().getPersistentDataContainer();
+        var left = pdc.getOrDefault(minedKey, PersistentDataType.STRING, "").lines().filter(l -> !l.startsWith(mark(at))).map(l -> l + "\n").collect(java.util.stream.Collectors.joining());
+        if (left.isEmpty()) pdc.remove(minedKey);
+        else pdc.set(minedKey, PersistentDataType.STRING, left);
+    }
+
+    /** 지난번에 갑자기 꺼져 되돌리지 못한 자리를 되돌린다 */
+    @EventHandler
+    public void onLoad(ChunkLoadEvent e) {
+        if (!here(e.getWorld())) return;
+        var saved = e.getChunk().getPersistentDataContainer().get(minedKey, PersistentDataType.STRING);
+        if (saved == null) return;
+        saved.lines().forEach(l -> {
+            var s = l.split(" ", 4);
+            var at = new Location(e.getWorld(), Integer.parseInt(s[0]), Integer.parseInt(s[1]), Integer.parseInt(s[2]));
+            if (regrow.putIfAbsent(at, Bukkit.createBlockData(s[3])) == null) grow(at); // 이미 있으면 아직 되살아날 때가 아니다
+        });
     }
 
     @EventHandler(ignoreCancelled = true)

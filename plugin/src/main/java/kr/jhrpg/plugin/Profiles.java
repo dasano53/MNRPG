@@ -1,6 +1,8 @@
 package kr.jhrpg.plugin;
 
 import kr.jhrpg.core.PlayerProfile;
+import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent;
+import org.bukkit.Bukkit;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -33,6 +35,8 @@ public final class Profiles implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void preLogin(AsyncPlayerPreLoginEvent e) {
         if (e.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) return;
+        // 같은 계정이 아직 접속 중이면 그 프로필이 최신이다. DB 값으로 덮으면 나갈 때 옛 값이 저장된다
+        if (cache.containsKey(e.getUniqueId())) return;
         try {
             cache.put(e.getUniqueId(), store.load(e.getUniqueId()));
         } catch (Exception ex) {
@@ -55,6 +59,12 @@ public final class Profiles implements Listener {
         applyAttributes(e.getPlayer());
         profile.setMana(plugin.config().formula().maxMana(profile));
         plugin.combat().grantExp(e.getPlayer(), 0); // 없는 사이 상한이 올랐으면 쌓아 둔 경험치로 오른다
+    }
+
+    /** 화이트리스트 등에 막혀 들어오지 못한 사람의 프로필은 저장하지 않고 버린다 */
+    @EventHandler
+    public void closed(PlayerConnectionCloseEvent e) {
+        if (Bukkit.getPlayer(e.getPlayerUniqueId()) == null) cache.remove(e.getPlayerUniqueId());
     }
 
     @EventHandler
