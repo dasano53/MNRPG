@@ -95,6 +95,11 @@ public final class Ui {
     }
 
     /** 글자 크기로 그려지는 아이템 그림. item 은 마크 아이템 그림 이름. */
+    /** 블록 그림 (꽃처럼 아이템 그림이 따로 없는 것) */
+    static Component blockSprite(String block) {
+        return Component.object(ObjectContents.sprite(Key.key("blocks"), Key.key("block/" + block))).color(NamedTextColor.WHITE);
+    }
+
     static Component sprite(String item) {
         return Component.object(ObjectContents.sprite(Key.key("items"), Key.key("item/" + item))).color(NamedTextColor.WHITE);
     }

@@ -140,7 +140,7 @@ public record RpgConfig(
 
     public record SkillDef(String id, String name, WeaponType weapon, Grade grade, SkillType type,
                            double power, double range, int hits, double cooldownSec, double mana,
-                           double invulnSec, double durationSec, double health, String sprite, String desc) {}
+                           double invulnSec, double durationSec, double health, String sprite, String throwModel, String desc) {}
 
     public static RpgConfig load(FileConfiguration c) {
         var s = c.getConfigurationSection("stats");
@@ -199,6 +199,7 @@ public record RpgConfig(
                         num(m, "cooldown", 5), num(m, "mana", 0),
                         num(m, "invuln", 0), num(m, "duration", 0), num(m, "health", 0),
                         m.get("sprite") == null ? null : m.get("sprite").toString(),
+                        m.get("throw") == null ? null : m.get("throw").toString(),
                         m.get("desc") == null ? "" : m.get("desc").toString());
                 if (skillById.put(def.id(), def) != null)
                     throw new IllegalArgumentException("config.yml: 권능 id 중복: " + def.id());

@@ -385,6 +385,10 @@ public final class Skills implements Listener {
         var wall = p.getWorld().rayTraceBlocks(eye, dir, s.range(), org.bukkit.FluidCollisionMode.NEVER, true);
         var from = eye.toVector();
         var to = wall != null ? wall.getHitPosition() : from.clone().add(dir.clone().multiply(s.range()));
+        if (s.throwModel() != null) {
+            lance(p, s, damage, dir, to.distance(from));
+            return;
+        }
         sprite(eye.clone().subtract(0, 0.4, 0).add(dir.clone().multiply(0.6)), s, "sword-energy-wave", s.range(), 30, p);
         for (var target : enemiesNear(p, s.range() + 2)) {
             var body = target.getBoundingBox();
@@ -394,6 +398,57 @@ public final class Skills implements Listener {
         }
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.7f);
         p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_THROW, 1f, 1.2f);
+    }
+
+    /** 얼음 창이 한 틱에 나아가는 거리, 창 가운데에서 끝까지의 길이, 처음 나타나는 자리(눈앞을 가리지 않게 앞쪽) */
+    private static final double LANCE_SPEED = 1.8, LANCE_HALF = 1.5, LANCE_START = 2.6;
+
+    /** 입체 얼음 창이 곧게 날아가며 지나는 적을 꿰뚫고, 끝에서 부서진다 */
+    private void lance(Player p, SkillDef s, double damage, Vector dir, double length) {
+        var from = p.getEyeLocation().subtract(0, 0.4, 0);
+        var look = ItemStack.of(Material.STICK);
+        look.setData(DataComponentTypes.ITEM_MODEL, Key.key(s.throwModel()));
+        // 무기 그림의 날은 왼쪽 위를 본다. 날아가는 쪽으로 돌린다. 처음부터 돌려 둬야 눈앞에서 뒤집히지 않는다
+        var turned = new org.bukkit.util.Transformation(new org.joml.Vector3f(),
+                new org.joml.Quaternionf().rotationTo(new org.joml.Vector3f(-1, 1, 0).normalize(), dir.toVector3f()), new org.joml.Vector3f(1.1f), new org.joml.Quaternionf());
+        var item = from.getWorld().spawn(from.clone().add(dir.clone().multiply(LANCE_START)).setRotation(0, 0), ItemDisplay.class, d -> {
+            d.setItemStack(look);
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setPersistent(false);
+            d.setTeleportDuration(1);
+            d.setTransformation(turned);
+        });
+        from.getWorld().playSound(from, Sound.ITEM_TRIDENT_THROW, 1f, 1.4f);
+        from.getWorld().playSound(from, Sound.BLOCK_GLASS_BREAK, 0.5f, 1.7f);
+        var done = new java.util.HashSet<java.util.UUID>();
+        double[] tip = {0};
+        p.getScheduler().runAtFixedRate(plugin, task -> {
+            if (p.isDead() || !from.getWorld().equals(p.getWorld())) {
+                task.cancel();
+                item.remove();
+                return;
+            }
+            double next = Math.min(length, tip[0] + LANCE_SPEED);
+            var a = from.clone().add(dir.clone().multiply(tip[0]));
+            var b = from.clone().add(dir.clone().multiply(next));
+            for (var target : enemiesNear(b, LANCE_SPEED + 4)) {
+                var body = target.getBoundingBox();
+                if (distanceToSegment(body.getCenter(), a.toVector(), b.toVector()) > 0.9 + Math.max(body.getWidthX(), body.getHeight()) / 2 || !done.add(target.getUniqueId())) continue;
+                hit(p, target, damage);
+                target.setVelocity(dir.clone().setY(0).multiply(0.4).setY(0.25));
+            }
+            if (next > LANCE_START + LANCE_HALF) from.getWorld().spawnParticle(Particle.SNOWFLAKE, b.clone().subtract(dir.clone().multiply(LANCE_HALF)), 6, 0.15, 0.15, 0.15, 0.01);
+            tip[0] = next;
+            if (next < length) {
+                item.teleport(from.clone().add(dir.clone().multiply(Math.max(LANCE_START, next - LANCE_HALF))).setRotation(0, 0));
+                return;
+            }
+            task.cancel();
+            item.remove();
+            from.getWorld().spawnParticle(Particle.BLOCK, b, 40, 0.35, 0.35, 0.35, 0.1, Material.PACKED_ICE.createBlockData());
+            from.getWorld().spawnParticle(Particle.SNOWFLAKE, b, 25, 0.3, 0.3, 0.3, 0.12);
+            from.getWorld().playSound(b, Sound.BLOCK_GLASS_BREAK, 1f, 0.9f);
+        }, item::remove, 1L, 1L);
     }
 
     /** 장판이 한 번 치는 간격(틱) */

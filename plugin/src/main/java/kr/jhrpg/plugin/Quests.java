@@ -247,6 +247,7 @@ public final class Quests implements Listener, CommandExecutor {
 
     /** 글자 크기로 그려지는 아이템 그림 */
     private static Component icon(QuestDef q, State state) {
+        if (state == State.ACTIVE && q.type() == Type.HERB) return Ui.blockSprite("poppy");
         var item = switch (state) {
             case READY -> "emerald";
             case DONE -> "book";
@@ -263,8 +264,7 @@ public final class Quests implements Listener, CommandExecutor {
                 case HARVEST -> "wheat";
                 case LIVESTOCK -> "beef";
                 case COOK -> "cooked_beef";
-                case HERB -> "poppy";
-                case ENHANCE, REFINE, PROMOTE, AWAKEN -> "amethyst_shard";
+                case HERB, ENHANCE, REFINE, PROMOTE, AWAKEN -> "amethyst_shard";
                 case DAILY -> "clock_00";
             };
         };
