@@ -121,7 +121,7 @@ public record RpgConfig(
         return stoneCost.length == 0 ? 0 : stoneCost[Math.min(level, stoneCost.length - 1)];
     }
 
-    public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, HEAL, LEAP, GUARD, JUDGMENT, FISSURE, SWORDFALL, BOLT, FIELD,
+    public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, RAIN, HEAL, LEAP, GUARD, JUDGMENT, FISSURE, SWORDFALL, BOLT, FIELD,
         COUNTER, BARRIER, SUMMON, BUFF, EXECUTE, BARRAGE, VENOM, BLINK, BOOMERANG, PULL, CHAIN, TRAP }
 
     /** 권능 등급. COMMON 은 처음부터 알고, 나머지는 스킬 카드로 배운다. */
@@ -140,7 +140,7 @@ public record RpgConfig(
 
     public record SkillDef(String id, String name, WeaponType weapon, Grade grade, SkillType type,
                            double power, double range, int hits, double cooldownSec, double mana,
-                           double invulnSec, double durationSec, double health, String sprite, String throwModel, String desc) {}
+                           double invulnSec, double durationSec, double health, String throwModel, String desc) {}
 
     public static RpgConfig load(FileConfiguration c) {
         var s = c.getConfigurationSection("stats");
@@ -198,7 +198,6 @@ public record RpgConfig(
                         num(m, "power", 1), num(m, "range", 4), (int) num(m, "hits", 1),
                         num(m, "cooldown", 5), num(m, "mana", 0),
                         num(m, "invuln", 0), num(m, "duration", 0), num(m, "health", 0),
-                        m.get("sprite") == null ? null : m.get("sprite").toString(),
                         m.get("throw") == null ? null : m.get("throw").toString(),
                         m.get("desc") == null ? "" : m.get("desc").toString());
                 if (skillById.put(def.id(), def) != null)

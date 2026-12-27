@@ -160,7 +160,7 @@ public final class SkillGui {
             case BARRIER -> "보호막 " + Weapons.num(def.power()) + " · " + Weapons.num(sec) + "초";
             case GUARD -> "받는 피해 -" + Weapons.num(pct) + "% · " + Weapons.num(sec) + "초";
             case BUFF -> "주는 피해 +" + Weapons.num(pct) + "% · " + Weapons.num(sec) + "초";
-            default -> "피해 " + Math.round(pct) + "%" + (def.hits() > 1 ? " x " + def.hits() + (def.type() == RpgConfig.SkillType.VOLLEY ? "발" : "번") : "");
+            default -> "피해 " + Math.round(pct) + "%" + (def.hits() > 1 ? " x " + def.hits() + (def.type() == RpgConfig.SkillType.VOLLEY || def.type() == RpgConfig.SkillType.RAIN ? "발" : "번") : "");
         };
         return String.format("재사용 %.0f초 · 마나 %.0f · ", def.cooldownSec(), def.mana()) + power;
     }

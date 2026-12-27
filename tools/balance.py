@@ -17,7 +17,7 @@ GRADE = {"COMMON": 0.75, "RARE": 0.85, "EPIC": 0.95, "LEGENDARY": 1.1}
 # 지키는 힘(방패·보호막)이나 거리가 있으면 낮게, 평타가 약하거나 몸이 약하면 높게
 ROLE = {"SWORD": 0.85, "GREATSWORD": 1.1, "DAGGER": 1.1, "SPEAR": 1.0, "AXE": 1.05, "BOW": 0.9, "STAFF": 1.15}
 # 한 명만 맞히거나 맞히기 어려우면 높게, 여럿을 맞히거나 끌고 묶으면 낮게
-KIND = {"DASH": 0.9, "SLAM": 0.9, "FLURRY": 1.15, "VOLLEY": 1, "LEAP": 0.95, "JUDGMENT": 1, "FISSURE": 0.95, "SWORDFALL": 1, "BOLT": 1, "FIELD": 1,
+KIND = {"DASH": 0.9, "SLAM": 0.9, "FLURRY": 1.15, "VOLLEY": 1, "RAIN": 1, "LEAP": 0.95, "JUDGMENT": 1, "FISSURE": 0.95, "SWORDFALL": 1, "BOLT": 1, "FIELD": 1,
         "COUNTER": 1.25, "SUMMON": 1, "EXECUTE": 1.05, "BARRAGE": 1, "VENOM": 1.1, "BLINK": 1.15, "BOOMERANG": 1, "PULL": 0.8, "CHAIN": 0.95, "TRAP": 0.9}
 INVULN = 0.9                          # 무적이 붙은 권능
 BOW_SHOT = 1.6                        # Combat.SHOT: 활은 1초에 한 발, 공격력의 1.6배
@@ -29,7 +29,7 @@ def hits(s):
     """보스 하나가 맞는 횟수 (피해가 다른 타격은 그 비율로)"""
     n, kind = s.get("hits", 1), s["type"]
     return {"FLURRY": n, "FIELD": n, "SUMMON": n, "VENOM": n, "BOOMERANG": 2, "EXECUTE": 1.5, "COUNTER": 0.8, "TRAP": 1, "CHAIN": 1 + 0.5 * (n - 1),
-            "BARRAGE": n * 0.65, "VOLLEY": min(n, 3 + n * 0.25)}.get(kind, 1)
+            "BARRAGE": n * 0.65, "VOLLEY": min(n, 3 + n * 0.25), "RAIN": min(n, 3 + n * 0.25)}.get(kind, 1)
 
 
 def basic(name, w):
