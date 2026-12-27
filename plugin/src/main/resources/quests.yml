@@ -18,8 +18,9 @@
 # requires: 먼저 끝내야 하는 의뢰 id 목록 / min-level, max-level: 받을 수 있는 레벨 범위 (넘으면 목록에서 사라진다)
 # daily: true 면 하루에 한 번씩 다시 받을 수 있다 (서버 시간 기준 자정에 초기화)
 # weekly: true 면 한 주에 한 번씩 다시 받을 수 있다 (월요일 0시에 초기화)
-# job: 직업(MINER, FARMER, BUTCHER, FISHER)의 승급 의뢰. 직업 레벨이 job-level 이 되면 열리고, 보상을 받으면 승급한다.
-#      직업을 바꾸면 다시 할 수 있으므로 골드 같은 보상은 적지 않는다
+# job: 그 직업(MINER, FARMER, BUTCHER, FISHER)만 받는 의뢰. 직업 레벨이 job-level 부터 job-max-level 까지일 때 보인다.
+#      daily, weekly 가 없으면 승급 의뢰다: 보상을 받으면 승급한다. 직업을 바꾸면 다시 할 수 있으므로 골드 같은 보상은 적지 않는다
+#      rewards 에 job-exp 를 적으면 직업 경험치도 준다
 # rewards: 던전 보상과 같은 형식 (gold, exp, drops)
 quests:
   first_hunt:
@@ -543,6 +544,151 @@ quests:
       exp: 150
       drops:
         - {item: protect_scroll, amount: 1, chance: 0.2}
+  # ── 직업 일일: 그 직업만 받는다. 승급하기 전(Lv.10 까지)과 승급한 뒤가 다르다 ──
+  job_miner_work:
+    name: "[일일·광부] 갱도의 하루"
+    desc: 광석을 캐세요. 쇠울림 광산(/메뉴)에 많습니다.
+    type: mine
+    amount: 40
+    daily: true
+    job: MINER
+    job-max-level: 10
+    rewards: {gold: 300, job-exp: 60}
+  job_miner_craft:
+    name: "[일일·광부] 쇠 다루기 연습"
+    desc: 장비를 강화해 보세요. 성공하지 않아도 됩니다. (/강화)
+    type: enhance
+    amount: 3
+    daily: true
+    job: MINER
+    job-max-level: 10
+    rewards: {gold: 300, job-exp: 60}
+  job_miner_work_2:
+    name: "[일일·대장장이] 갱도의 긴 하루"
+    desc: 광석을 캐세요. 쇠울림 광산(/메뉴)에 많습니다.
+    type: mine
+    amount: 80
+    daily: true
+    job: MINER
+    job-level: 11
+    rewards: {gold: 900, job-exp: 200}
+  job_miner_craft_2:
+    name: "[일일·대장장이] 대장간 주문"
+    desc: 장비를 강화하세요. 성공하지 않아도 됩니다. (/강화)
+    type: enhance
+    amount: 8
+    daily: true
+    job: MINER
+    job-level: 11
+    rewards: {gold: 900, job-exp: 200}
+  job_farmer_work:
+    name: "[일일·농부] 밭의 하루"
+    desc: 다 자란 작물을 거두세요. 들판의 밭이나 내 땅에서 기를 수 있습니다.
+    type: harvest
+    amount: 80
+    daily: true
+    job: FARMER
+    job-max-level: 10
+    rewards: {gold: 300, job-exp: 60}
+  job_farmer_craft:
+    name: "[일일·농부] 부엌일 배우기"
+    desc: 화덕에서 음식을 만드세요. (/요리)
+    type: cook
+    amount: 5
+    daily: true
+    job: FARMER
+    job-max-level: 10
+    rewards: {gold: 300, job-exp: 60}
+  job_farmer_work_2:
+    name: "[일일·요리사] 밭의 긴 하루"
+    desc: 다 자란 작물을 거두세요. 들판의 밭이나 내 땅에서 기를 수 있습니다.
+    type: harvest
+    amount: 160
+    daily: true
+    job: FARMER
+    job-level: 11
+    rewards: {gold: 900, job-exp: 200}
+  job_farmer_craft_2:
+    name: "[일일·요리사] 잔칫상 주문"
+    desc: 화덕에서 음식을 만드세요. (/요리)
+    type: cook
+    amount: 12
+    daily: true
+    job: FARMER
+    job-level: 11
+    rewards: {gold: 900, job-exp: 200}
+  job_butcher_work:
+    name: "[일일·도부] 우리의 하루"
+    desc: 다 자란 소, 돼지, 양, 닭, 토끼를 잡으세요.
+    type: livestock
+    amount: 15
+    daily: true
+    job: BUTCHER
+    job-max-level: 10
+    rewards: {gold: 300, job-exp: 60}
+  job_butcher_craft:
+    name: "[일일·도부] 부엌일 배우기"
+    desc: 화덕에서 음식을 만드세요. (/요리)
+    type: cook
+    amount: 5
+    daily: true
+    job: BUTCHER
+    job-max-level: 10
+    rewards: {gold: 300, job-exp: 60}
+  job_butcher_work_2:
+    name: "[일일·요리사] 우리의 긴 하루"
+    desc: 다 자란 소, 돼지, 양, 닭, 토끼를 잡으세요.
+    type: livestock
+    amount: 30
+    daily: true
+    job: BUTCHER
+    job-level: 11
+    rewards: {gold: 900, job-exp: 200}
+  job_butcher_craft_2:
+    name: "[일일·요리사] 잔칫상 주문"
+    desc: 화덕에서 음식을 만드세요. (/요리)
+    type: cook
+    amount: 12
+    daily: true
+    job: BUTCHER
+    job-level: 11
+    rewards: {gold: 900, job-exp: 200}
+  job_fisher_work:
+    name: "[일일·어부] 물가의 하루"
+    desc: 물고기를 낚으세요.
+    type: fish
+    amount: 12
+    daily: true
+    job: FISHER
+    job-max-level: 10
+    rewards: {gold: 300, job-exp: 60}
+  job_fisher_craft:
+    name: "[일일·어부] 부엌일 배우기"
+    desc: 화덕에서 음식을 만드세요. (/요리)
+    type: cook
+    amount: 5
+    daily: true
+    job: FISHER
+    job-max-level: 10
+    rewards: {gold: 300, job-exp: 60}
+  job_fisher_work_2:
+    name: "[일일·요리사] 물가의 긴 하루"
+    desc: 물고기를 낚으세요.
+    type: fish
+    amount: 24
+    daily: true
+    job: FISHER
+    job-level: 11
+    rewards: {gold: 900, job-exp: 200}
+  job_fisher_craft_2:
+    name: "[일일·요리사] 잔칫상 주문"
+    desc: 화덕에서 음식을 만드세요. (/요리)
+    type: cook
+    amount: 12
+    daily: true
+    job: FISHER
+    job-level: 11
+    rewards: {gold: 900, job-exp: 200}
   # ── 주간 ──
   weekly_hunt:
     name: "[주간] 토벌대의 장부"

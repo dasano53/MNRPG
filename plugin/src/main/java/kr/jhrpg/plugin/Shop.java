@@ -48,11 +48,13 @@ public final class Shop implements CommandExecutor {
     public void open(Player p) { open(p, 0); }
 
     /** 상점 틀과 지갑의 골드 (사기·팔기 공용) */
-    ChestUi.Art art(Player p) {
+    ChestUi.Art art(Player p) { return art(p, ChestUi.SHOP_TOP, ChestUi.SHOP_BODY); }
+
+    ChestUi.Art art(Player p, int top, int body) {
         long gold = gold(p);
         var digits = String.format(Locale.ROOT, "%,d", gold);
         if (digits.length() > 9) digits = Long.toString(gold); // 표시 칸에 9글자까지 들어간다
-        return new ChestUi.Art(ChestUi.SHOP_TOP, ChestUi.SHOP_BODY).number(64, digits, TextColor.color(0xFFE9A8));
+        return new ChestUi.Art(top, body).number(64, digits, TextColor.color(0xFFE9A8));
     }
 
     private void open(Player p, int page) {

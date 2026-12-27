@@ -361,8 +361,33 @@ final class Careers implements Listener {
                                 line("바꾸기", NamedTextColor.RED), q -> choose(q, s), line("취소", NamedTextColor.GRAY), this::choices);
                     }));
         }
+        buttons.add(plugin.ui().button("승급: 대장장이 알아보기", NamedTextColor.GOLD, 150, pl -> about(pl, Board.Art.JOB_SMITH, Career.MINER)));
+        buttons.add(plugin.ui().button("승급: 요리사 알아보기", NamedTextColor.GOLD, 150, pl -> about(pl, Board.Art.JOB_CHEF, Career.FARMER, Career.BUTCHER, Career.FISHER)));
         plugin.ui().show(p, Board.Art.JOBS, List.of(Ui.text(
                 line("직업은 하나만 가질 수 있습니다.", NamedTextColor.WHITE),
                 line("다른 일도 할 수 있지만 경험치와 이점은 없습니다.", NamedTextColor.GRAY))), buttons, 2, now == null ? null : this::open);
+    }
+
+    /** 승급하면 되는 직업 설명. from: 그 직업으로 승급하는 직업들 */
+    private void about(Player p, Board.Art art, Career... from) {
+        var c = cfg();
+        var lines = new ArrayList<Component>();
+        lines.add(line("처음부터 고를 수 없고, 승급해야 됩니다.", NamedTextColor.WHITE));
+        lines.add(line("Lv." + c.promoteLevel + " 이 되면 /직업 에서 승급 의뢰를 받습니다.", NamedTextColor.GRAY));
+        for (var s : from) {
+            var quest = plugin.questConfig().quests().get(plugin.quests().promotion(s));
+            boolean mine = career(p) == s;
+            lines.add(line(s.display + (mine ? promoted(p) ? " (승급함)" : " (지금 Lv." + level(p) + ")" : "") + (quest == null ? "" : " · " + quest.name().replace("[승급] ", "")),
+                    mine ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+        }
+        if (from[0] == Career.MINER) {
+            lines.add(line("강화·세공·각인 솜씨 +" + c.smithLevels + "레벨", NamedTextColor.LIGHT_PURPLE));
+            lines.add(line("강화 성공률 +" + Weapons.num(plugin.config().smithing().successPerLevel() * c.smithLevels * 100) + "%p", NamedTextColor.LIGHT_PURPLE));
+        } else {
+            lines.add(line("모든 요리 솜씨 +" + c.cookLevels + "레벨", NamedTextColor.LIGHT_PURPLE));
+            lines.add(line("자기 재료로 만든 요리는 솜씨 +" + c.originLevels + "레벨 더, 하나 더 나올 확률 " + Weapons.num(c.originExtra * 100) + "%", NamedTextColor.LIGHT_PURPLE));
+            lines.add(line("자기 재료로 만든 요리를 " + Weapons.num(plugin.marketConfig().jobBonus() * 100) + "% 비싸게 판다", NamedTextColor.LIGHT_PURPLE));
+        }
+        plugin.ui().show(p, art, List.of(Ui.text(lines)), List.of(), 1, this::choices);
     }
 }

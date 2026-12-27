@@ -27,6 +27,7 @@ SIDE = 14                          # 창 양옆으로 나가는 폭
 W = 176 + SIDE * 2
 SHOP_TOP, SHOP_BODY, TAB, ALTAR = 0xE000, 0xE001, 0xE002, 0xE003
 COOK_TOP, COOK_BODY = 0xE005, 0xE006
+BAZAAR_TOP, BAZAAR_BODY = 0xE007, 0xE008
 MAP_TOP, MAP_BODY, MAP_LEFT, MAP_RIGHT = 0xE040, 0xE041, 0xE042, 0xE043
 MAP_Y, MAP_W, MAP_H = 35, 162, 90                    # 둘째 줄부터 여섯째 줄까지의 칸을 덮는다
 PIN_YOU, PIN_PARTY, PIN_GOAL, PIN_ROWS = 0xE100, 0xE140, 0xE180, 46    # + 지도 위 y / 2. 11x11, 가운데가 그 자리
@@ -122,8 +123,9 @@ class Window:
         return img.crop((0, 0, W, CUT - HEAD_Y)), img.crop((0, CUT - HEAD_Y, W, img.height))
 
 
-def shop():
-    w = Window(SHOP_ROWS, "상점", "coins", "shop")
+def shop(title="상점", symbol="coins", theme="shop"):
+    """물건 27칸과 지갑. 장터도 같은 배치를 쓴다"""
+    w = Window(SHOP_ROWS, title, symbol, theme)
     w.close()
     for row in range(1, 4):
         for col in range(9):
@@ -614,6 +616,10 @@ def main():
     top, body = cook_w.pieces()
     glyph("cook_top", top, chr(COOK_TOP), HEAD_Y)
     glyph("cook_body", body, chr(COOK_BODY), CUT)
+    bazaar_w = shop("장터", "stall", "party")
+    top, body = bazaar_w.pieces()
+    glyph("bazaar_top", top, chr(BAZAAR_TOP), HEAD_Y)
+    glyph("bazaar_body", body, chr(BAZAAR_BODY), CUT)
     atlas_w, picture = atlas(), land()
     top, body = atlas_w.pieces()
     glyph("map_top", top, chr(MAP_TOP), HEAD_Y)
@@ -652,8 +658,8 @@ def main():
 
     # 미리보기
     s, pad = 3, 8
-    crop = [w.img.crop((X0 - SIDE, 0, X0 - SIDE + W, w.img.height)) for w in (shop_w, skills[weapons.index("GREATSWORD")], skills[weapons.index("STAFF")])]
-    sheet = Image.new("RGBA", (pad + (W + pad) * 3, max(c.height for c in crop) + pad * 2), (96, 118, 92, 255))
+    crop = [w.img.crop((X0 - SIDE, 0, X0 - SIDE + W, w.img.height)) for w in (shop_w, bazaar_w, skills[weapons.index("GREATSWORD")], skills[weapons.index("STAFF")])]
+    sheet = Image.new("RGBA", (pad + (W + pad) * 4, max(c.height for c in crop) + pad * 2), (96, 118, 92, 255))
     for i, c in enumerate(crop):
         sheet.alpha_composite(c, (pad + i * (W + pad), pad))
     for i, ch in enumerate("12,480"):
@@ -662,7 +668,7 @@ def main():
         im.paste(rgb("#ffe9a8"), mask=im.getchannel("A"))
         sheet.alpha_composite(im, (pad + SIDE + 64 + i * 7, pad + DIGIT_Y - HEAD_Y))
     big = []                                                        # 권능 그림은 32px 이라 키운 뒤에 얹는다
-    for n, name in ((1, "GREATSWORD"), (2, "STAFF")):
+    for n, name in ((2, "GREATSWORD"), (3, "STAFF")):
         ox, oy = pad + n * (W + pad) + SIDE, pad - HEAD_Y
         sheet.alpha_composite(tab, (ox + 6 + (1 + weapons.index(name)) * 18, oy + 34))
         for i, v in enumerate(v for v in icons.values() if v[0] == name):

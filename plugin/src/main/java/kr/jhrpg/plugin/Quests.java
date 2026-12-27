@@ -92,11 +92,11 @@ public final class Quests implements Listener, CommandExecutor {
     }
 
     State state(Player p, QuestDef q, Map<String, Integer> active, Map<String, Integer> done) {
-        if (q.job() != null && (plugin.careers().career(p) != q.job() || plugin.careers().promoted(p))) return State.HIDDEN;
+        if (q.job() != null && (plugin.careers().career(p) != q.job() || q.promotes() && plugin.careers().promoted(p))) return State.HIDDEN;
         if (active.containsKey(q.id())) return progressOf(p, q, active) >= q.amount() ? State.READY : State.ACTIVE;
         var doneDay = done.get(q.id());
         if (doneDay != null && !q.repeat().resetSince(doneDay, today())) return State.DONE;
-        if (level(p) > q.maxLevel()) return State.HIDDEN;
+        if (level(p) > q.maxLevel() || q.job() != null && plugin.careers().level(p) > q.jobMaxLevel()) return State.HIDDEN;
         if (level(p) < q.minLevel() || q.job() != null && plugin.careers().level(p) < q.jobLevel()) return State.LOCKED;
         for (var r : q.requires()) if (!done.containsKey(r)) return State.LOCKED;
         return State.AVAILABLE;
@@ -369,14 +369,14 @@ public final class Quests implements Listener, CommandExecutor {
 
     /** 그 직업의 승급 의뢰 id. 없으면 null */
     String promotion(Careers.Career job) {
-        return defs().values().stream().filter(q -> q.job() == job).map(QuestDef::id).findFirst().orElse(null);
+        return defs().values().stream().filter(q -> q.promotes() && q.job() == job).map(QuestDef::id).findFirst().orElse(null);
     }
 
-    /** 직업을 바꾸면 승급 의뢰를 처음부터 다시 한다 */
+    /** 직업을 바꾸면 하던 직업 의뢰는 사라지고 승급 의뢰는 처음부터 다시 한다. 오늘 끝낸 일일 의뢰는 되돌아와도 다시 받을 수 없다 */
     void forgetCareer(Player p) {
         for (var key : List.of(activeKey, doneKey)) {
             var map = read(p, key);
-            if (map.keySet().removeIf(id -> defs().get(id) != null && defs().get(id).job() != null)) write(p, key, map);
+            if (map.keySet().removeIf(id -> defs().get(id) != null && (key == activeKey ? defs().get(id).job() != null : defs().get(id).promotes()))) write(p, key, map);
         }
     }
 
@@ -433,6 +433,7 @@ public final class Quests implements Listener, CommandExecutor {
         var money = new ArrayList<Component>();
         if (r.gold() > 0) money.add(Weapons.line(r.gold() + "G", NamedTextColor.GOLD));
         if (r.exp() > 0) money.add(Weapons.line("경험치 " + r.exp(), NamedTextColor.GREEN));
+        if (q.jobExp() > 0) money.add(Weapons.line(q.job().display + " 경험치 " + q.jobExp(), NamedTextColor.AQUA));
         return Weapons.line("보상  ", NamedTextColor.GRAY)
                 .append(Component.join(JoinConfiguration.separator(Weapons.line("  ·  ", NamedTextColor.DARK_GRAY)), money));
     }
@@ -501,7 +502,8 @@ public final class Quests implements Listener, CommandExecutor {
                 var got = Mobs.grant(plugin, p, q.rewards());
                 p.sendMessage(plugin.config().message("quest-complete", ph("name", q.name()), ph("list", String.join(", ", got))));
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.2f);
-                if (q.job() != null) plugin.careers().promote(p);
+                if (q.promotes()) plugin.careers().promote(p);
+                if (q.jobExp() > 0) plugin.careers().addExp(p, q.jobExp());
                 if (q.repeat() == Repeat.DAILY) progress(p, Type.DAILY, q.id(), 1);
             }
             default -> { }
@@ -524,9 +526,10 @@ public final class Quests implements Listener, CommandExecutor {
     private List<Component> rewardLines(QuestDef q) {
         var out = new ArrayList<Component>();
         var r = q.rewards();
-        if (q.job() != null) out.add(reward("nether_star", "승급 : " + q.job().display + " 출신 " + q.job().next, TIP_TEXT));
+        if (q.promotes()) out.add(reward("nether_star", "승급 : " + q.job().display + " 출신 " + q.job().next, TIP_TEXT));
         if (r.gold() > 0) out.add(reward("gold_ingot", r.gold() + "G", TIP_TEXT));
         if (r.exp() > 0) out.add(reward("experience_bottle", "경험치 " + r.exp(), TIP_TEXT));
+        if (q.jobExp() > 0) out.add(reward("experience_bottle", q.job().display + " 경험치 " + q.jobExp(), TIP_TEXT));
         for (var d : r.drops()) {
             var line = switch (d.item()) {
                 case "protect_scroll" -> reward("paper", "장비 보호권", TIP_TEXT);

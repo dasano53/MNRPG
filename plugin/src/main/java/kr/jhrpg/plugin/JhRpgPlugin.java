@@ -48,9 +48,11 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Continent continent;
     private Progress progress;
     private Atlas atlas;
+    private Bazaar bazaar;
     private Careers careers;
     private Careers.CareersConfig careersConfig;
     private Lands lands;
+    private Ranking ranking;
 
     @Override
     public void onEnable() {
@@ -58,6 +60,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         reloadRpgConfig();
         try {
             store = new ProfileStore(new File(getDataFolder(), "players.db"));
+            bazaar = new Bazaar(this, store);
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "DB를 열 수 없어 플러그인을 끕니다", e);
             getServer().getPluginManager().disablePlugin(this);
@@ -95,6 +98,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         continent = new Continent(this);
         atlas = new Atlas(this);
         lands = new Lands(this);
+        ranking = new Ranking(this, store);
         var sidebar = new Sidebar(this);
 
         var pm = getServer().getPluginManager();
@@ -117,6 +121,10 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
         pm.registerEvents(lands, this);
+        pm.registerEvents(bazaar, this);
+        pm.registerEvents(ranking, this);
+        getCommand("bazaar").setExecutor(bazaar);
+        getCommand("ranking").setExecutor(ranking);
         getCommand("land").setExecutor(lands);
         getCommand("land").setTabCompleter(lands);
         pm.registerEvents(sidebar, this);
@@ -176,6 +184,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         if (continent != null) continent.shutdown();
         if (cooking != null) cooking.shutdown();
         if (profiles != null) profiles.saveAllNow();
+        if (ranking != null) ranking.shutdown();
         try {
             if (store != null) store.close();
         } catch (Exception e) {

@@ -16,9 +16,16 @@
 - 승급 의뢰는 `quests.yml` 에서 `job` 이 적힌 의뢰다. 레벨, 경험치, 값 같은 숫자는 아직 조정 중이다.
 - `TempJobs.java` 는 이것으로 바뀌어 없어졌다. 예전 저장 값(`jhrpg:temp_job*`, `jhrpg:job_*`)은 `Careers` 가 이어받는다.
 
+## 장터와 순위
+
+- 장터(`/장터`, `Bazaar.java`): 맡긴 물건과 판 값은 `players.db` 의 `bazaar`, `bazaar_mail` 에 있다. 물건은 가방에서 먼저 빼고 나중에 넣고, 골드와 DB 줄은 `ProfileStore.tx` 한 번으로 함께 바꾼다. 이 순서를 바꾸면 물건이 복사될 수 있다.
+- 순위(`/순위`, `Ranking.java`): 직업과 도감은 접속 중에만 읽을 수 있어 `players.db` 의 `ranking` 에 적어 둔다.
+- 직업 일일 의뢰는 `quests.yml` 에서 `job` 과 `daily` 가 함께 적힌 의뢰다. 직업을 바꿔도 그날 끝낸 기록은 지우지 않는다 (보상을 두 번 받지 못하게).
+- 수수료, 일일 의뢰 보상, 처치 골드(`gold-soft-*`)는 아직 조정 중이다.
+
 ## 브랜치
 
-- `draft`: 땅, 직업, 판매를 합친 것. 틀만 잡아 둔 상태이며 `source` 에 아직 합치지 않았다.
+- `draft`: 땅, 직업, 판매, 장터, 순위를 합친 것. 틀만 잡아 둔 상태이며 `source` 에 아직 합치지 않았다.
 - `ui-redesign`: 임시 직업을 뺀 것 (창 디자인, 메뉴, 땅)
 - `temp-jobs`: `source` 에 예전 임시 직업만 더한 것 (지금은 `draft` 의 `Careers.java` 로 바뀌었다)
-- `ui-pack`: `draft` 와 `ui-redesign` 에 맞는 리소스팩. 주소는 `server/server.properties.example` 에 있다.
+- `ui-pack`: `draft` 에 맞는 리소스팩 (이전 커밋은 `ui-redesign` 용). 주소는 `server/server.properties.example` 에 있다.

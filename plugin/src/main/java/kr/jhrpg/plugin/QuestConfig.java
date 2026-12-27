@@ -15,11 +15,13 @@ public record QuestConfig(Map<String, QuestDef> quests) {
     /** target 이 이것이면 종류를 가리지 않는다 */
     static final String ANY = "any";
 
-    /** job 이 있으면 그 직업의 승급 의뢰다. 마치면 승급한다 */
+    /** job 이 있으면 그 직업만 받는다. 반복하지 않는 것은 승급 의뢰이고, 마치면 승급한다. jobExp: 보상으로 주는 직업 경험치 */
     public record QuestDef(String id, String name, String desc, Type type, String target, int amount,
                            List<String> requires, int minLevel, int maxLevel, Repeat repeat, Rewards rewards,
-                           Careers.Career job, int jobLevel) {
+                           Careers.Career job, int jobLevel, int jobMaxLevel, int jobExp) {
         boolean repeats() { return repeat != Repeat.NONE; }
+
+        boolean promotes() { return job != null && !repeats(); }
     }
 
     public static QuestConfig load(FileConfiguration c, DungeonConfig dungeons, GearConfig gears, CookingConfig cooking) {
@@ -66,9 +68,10 @@ public record QuestConfig(Map<String, QuestDef> quests) {
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException(where + ".job 잘못됨 " + java.util.Arrays.toString(Careers.Career.values()));
             }
-            if (job != null && repeat != Repeat.NONE) throw new IllegalArgumentException(where + " 승급 의뢰는 반복할 수 없음");
+            if (job == null && q.isSet("rewards.job-exp")) throw new IllegalArgumentException(where + " rewards.job-exp 는 job 이 있는 의뢰에만 쓸 수 있음");
             quests.put(id, new QuestDef(id, q.getString("name", id), q.getString("desc", ""), type, target, amount,
-                    List.copyOf(q.getStringList("requires")), minLevel, maxLevel, repeat, rewards, job, q.getInt("job-level", 1)));
+                    List.copyOf(q.getStringList("requires")), minLevel, maxLevel, repeat, rewards, job, q.getInt("job-level", 1),
+                    q.getInt("job-max-level", Integer.MAX_VALUE), Math.max(0, q.getInt("rewards.job-exp"))));
         }
         for (var q : quests.values()) {
             for (var r : q.requires()) {

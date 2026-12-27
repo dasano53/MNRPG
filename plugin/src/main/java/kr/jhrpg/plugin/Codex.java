@@ -88,6 +88,9 @@ public final class Codex implements Listener, CommandExecutor {
         return n;
     }
 
+    /** 몬스터와 수확물을 합쳐 등록한 수 (순위) */
+    int registered(Player p) { return counts(p).size() + found(p).size(); }
+
     /** 완성한 항목 수만큼의 영구 보너스 */
     public Stats bonus(Player p) {
         var rules = cfg().codex();

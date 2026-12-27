@@ -36,6 +36,12 @@ commands:
   sell:
     description: 작물, 고기, 생선, 광물 팔기
     aliases: [판매, 팔기]
+  bazaar:
+    description: 장터 (플레이어끼리 물건 사고팔기)
+    aliases: [장터, 거래소]
+  ranking:
+    description: 레벨, 골드, 직업, 도감 순위
+    aliases: [순위, 랭킹]
   party:
     description: 파티 (만들기 / 초대 / 수락 / 나가기 / 채팅)
     usage: /파티 [초대 <이름> | 수락 | 나가기 | 채팅 <말>]
