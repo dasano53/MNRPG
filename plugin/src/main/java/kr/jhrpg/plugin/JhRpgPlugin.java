@@ -53,6 +53,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Careers.CareersConfig careersConfig;
     private Lands lands;
     private Ranking ranking;
+    private Titles titles;
+    private Backups backups;
 
     @Override
     public void onEnable() {
@@ -99,6 +101,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         atlas = new Atlas(this);
         lands = new Lands(this);
         ranking = new Ranking(this, store);
+        titles = new Titles(this);
+        backups = new Backups(this, store);
         var sidebar = new Sidebar(this);
 
         var pm = getServer().getPluginManager();
@@ -125,6 +129,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(ranking, this);
         getCommand("bazaar").setExecutor(bazaar);
         getCommand("ranking").setExecutor(ranking);
+        pm.registerEvents(titles, this);
+        getCommand("title").setExecutor(titles);
         getCommand("land").setExecutor(lands);
         getCommand("land").setTabCompleter(lands);
         pm.registerEvents(sidebar, this);
@@ -168,6 +174,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         lands.start();
         fields.start();
         armorModels.start();
+        titles.start();
+        backups.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> sidebar.run(), 5, Sidebar.PERIOD_TICKS);
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> profiles.saveAllAsync(), 5, 5, TimeUnit.MINUTES);
@@ -178,6 +186,7 @@ public final class JhRpgPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (backups != null) backups.shutdown();
         if (armorModels != null) armorModels.shutdown();
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
@@ -244,6 +253,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     Continent continent() { return continent; }
     Atlas atlas() { return atlas; }
     Lands lands() { return lands; }
+    Titles titles() { return titles; }
+    Backups backups() { return backups; }
     Fields fields() { return fields; }
     Progress progress() { return progress; }
     public Codex codex() { return codex; }

@@ -39,6 +39,10 @@ public final class ProfileStore implements AutoCloseable {
             st.execute("""
                     CREATE TABLE IF NOT EXISTS ranking (
                       uuid TEXT PRIMARY KEY, name TEXT NOT NULL, career TEXT NOT NULL, career_level INTEGER NOT NULL, codex INTEGER NOT NULL)""");
+            cols.clear();
+            var ranks = st.executeQuery("PRAGMA table_info(ranking)");
+            while (ranks.next()) cols.add(ranks.getString("name"));
+            if (!cols.contains("title")) st.execute("ALTER TABLE ranking ADD COLUMN title TEXT NOT NULL DEFAULT ''");
         }
     }
 
@@ -59,15 +63,24 @@ public final class ProfileStore implements AutoCloseable {
         }
     }
 
+    /** DB 를 통째로 새 파일에 떠 둔다 (백업). 아직 없는 파일이어야 한다 */
+    synchronized void copyTo(java.nio.file.Path file) throws SQLException {
+        try (var ps = conn.prepareStatement("VACUUM INTO ?")) {
+            ps.setString(1, file.toString());
+            ps.execute();
+        }
+    }
+
     void saveRanking(java.util.List<Ranking.Entry> entries) throws SQLException {
         tx(c -> {
-            try (var ps = c.prepareStatement("INSERT OR REPLACE INTO ranking(uuid, name, career, career_level, codex) VALUES(?,?,?,?,?)")) {
+            try (var ps = c.prepareStatement("INSERT OR REPLACE INTO ranking(uuid, name, career, career_level, codex, title) VALUES(?,?,?,?,?,?)")) {
                 for (var e : entries) {
                     ps.setString(1, e.id().toString());
                     ps.setString(2, e.name());
                     ps.setString(3, e.career());
                     ps.setInt(4, e.careerLevel());
                     ps.setInt(5, e.codex());
+                    ps.setString(6, e.title());
                     ps.executeUpdate();
                 }
             }
@@ -78,10 +91,10 @@ public final class ProfileStore implements AutoCloseable {
     synchronized java.util.List<Ranking.Row> ranking() throws SQLException {
         var out = new java.util.ArrayList<Ranking.Row>();
         try (var st = conn.createStatement(); var rs = st.executeQuery("""
-                SELECT p.uuid, r.name, p.level, p.exp, p.gold, r.career, r.career_level, r.codex
+                SELECT p.uuid, r.name, p.level, p.exp, p.gold, r.career, r.career_level, r.codex, r.title
                 FROM profiles p LEFT JOIN ranking r ON r.uuid = p.uuid""")) {
             while (rs.next()) out.add(new Ranking.Row(UUID.fromString(rs.getString(1)), rs.getString(2), rs.getInt(3), rs.getLong(4), rs.getLong(5),
-                    rs.getString(6), rs.getInt(7), rs.getInt(8)));
+                    rs.getString(6), rs.getInt(7), rs.getInt(8), Titles.Title.of(rs.getString(9))));
         }
         return out;
     }

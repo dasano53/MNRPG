@@ -28,10 +28,10 @@ import static kr.jhrpg.plugin.Weapons.line;
  */
 final class Ranking implements Listener, CommandExecutor {
     /** 순위표에 적어 두는 것 */
-    record Entry(UUID id, String name, String career, int careerLevel, int codex) {}
+    record Entry(UUID id, String name, String career, int careerLevel, int codex, String title) {}
 
-    /** name 은 순위표가 생긴 뒤로 접속하지 않았으면 null */
-    record Row(UUID id, String name, int level, long exp, long gold, String career, int careerLevel, int codex) {}
+    /** name 은 순위표가 생긴 뒤로 접속하지 않았으면 null, title 은 달고 있지 않으면 null */
+    record Row(UUID id, String name, int level, long exp, long gold, String career, int careerLevel, int codex, Titles.Title title) {}
 
     private enum Kind {
         LEVEL("레벨", Comparator.comparingInt(Row::level).thenComparingLong(Row::exp)),
@@ -81,8 +81,9 @@ final class Ranking implements Listener, CommandExecutor {
     private Entry entry(Player p) {
         var careers = plugin.careers();
         var career = careers.career(p);
+        var worn = plugin.titles().worn(p);
         return new Entry(p.getUniqueId(), p.getName(), career == null ? "" : careers.promoted(p) ? career.next : career.display,
-                career == null ? 0 : careers.level(p), plugin.codex().registered(p));
+                career == null ? 0 : careers.level(p), plugin.codex().registered(p), worn == null ? "" : worn.name());
     }
 
     private List<Entry> online() { return Bukkit.getOnlinePlayers().stream().map(this::entry).toList(); }
@@ -128,7 +129,7 @@ final class Ranking implements Listener, CommandExecutor {
         var rows = new ArrayList<Row>();
         for (var r : all) {
             var name = r.name != null ? r.name : Bukkit.getOfflinePlayer(r.id).getName();
-            if (name != null && kind.counts(r)) rows.add(new Row(r.id, name, r.level, r.exp, r.gold, r.career, r.careerLevel, r.codex));
+            if (name != null && kind.counts(r)) rows.add(new Row(r.id, name, r.level, r.exp, r.gold, r.career, r.careerLevel, r.codex, r.title));
         }
         rows.sort(kind.order.reversed().thenComparing(Row::name));
         var lines = new ArrayList<Component>();
@@ -138,6 +139,7 @@ final class Ranking implements Listener, CommandExecutor {
             boolean me = r.id.equals(p.getUniqueId());
             if (me) mine = i;
             if (i < TOP) lines.add(line((i + 1) + "위  ", i < MEDALS.length ? MEDALS[i] : NamedTextColor.GRAY)
+                    .append(r.title == null ? Component.empty() : r.title.tag())
                     .append(line(r.name, me ? NamedTextColor.GREEN : NamedTextColor.WHITE)).append(line("   " + kind.value(r), NamedTextColor.YELLOW)));
         }
         if (rows.isEmpty()) lines.add(line("아직 순위가 없습니다.", NamedTextColor.GRAY));
@@ -145,7 +147,8 @@ final class Ranking implements Listener, CommandExecutor {
         lines.add(mine < 0 ? line("내 순위 없음", NamedTextColor.GRAY)
                 : line("내 순위 " + (mine + 1) + "위  ·  " + kind.value(rows.get(mine)) + "  ·  모두 " + rows.size() + "명", NamedTextColor.GREEN));
         var buttons = new ArrayList<ActionButton>();
-        for (var k : Kind.values()) buttons.add(plugin.ui().button(k.display, k == kind ? NamedTextColor.GREEN : NamedTextColor.YELLOW, 76, pl -> open(pl, k)));
-        plugin.ui().show(p, Board.Art.RANKING, List.of(Ui.text(lines)), buttons, Kind.values().length, null);
+        for (var k : Kind.values()) buttons.add(plugin.ui().button(k.display, k == kind ? NamedTextColor.GREEN : NamedTextColor.YELLOW, 70, pl -> open(pl, k)));
+        buttons.add(plugin.ui().button("내 칭호", NamedTextColor.AQUA, 70, plugin.titles()::open));
+        plugin.ui().show(p, Board.Art.RANKING, List.of(Ui.text(lines)), buttons, buttons.size(), null);
     }
 }

@@ -172,7 +172,7 @@ final class Careers implements Listener {
             pdc.set(levelKey, PersistentDataType.INTEGER_ARRAY, legacy(p, s));
             pdc.remove(promotedKey);
             plugin.quests().forgetCareer(p);
-            showTitle(p);
+            showName(p);
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
         }
         open(p);
@@ -183,17 +183,19 @@ final class Careers implements Listener {
         var s = career(p);
         if (s == null || promoted(p) || level(p) < cfg().promoteLevel) return;
         p.getPersistentDataContainer().set(promotedKey, PersistentDataType.BOOLEAN, true);
-        showTitle(p);
+        showName(p);
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
         p.sendMessage(plugin.config().message("job-promoted", ph("title", title(s, true))));
     }
 
-    /** 채팅과 Tab 목록의 이름 앞에 칭호를 붙인다 */
-    private void showTitle(Player p) {
+    /** 채팅과 Tab 목록의 이름 앞에 직업과 칭호(Titles)를 붙인다 */
+    void showName(Player p) {
         var s = career(p);
-        if (s == null) return;
-        boolean up = promoted(p);
-        var name = Component.text("[" + title(s, up) + "] ", up ? NamedTextColor.GOLD : NamedTextColor.GRAY).append(Component.text(p.getName(), NamedTextColor.WHITE));
+        var worn = plugin.titles().worn(p);
+        var name = Component.empty();
+        if (s != null) name = name.append(Component.text("[" + title(s, promoted(p)) + "] ", promoted(p) ? NamedTextColor.GOLD : NamedTextColor.GRAY));
+        if (worn != null) name = name.append(worn.tag());
+        name = name.append(Component.text(p.getName(), NamedTextColor.WHITE));
         p.displayName(name);
         p.playerListName(name);
     }
@@ -202,7 +204,7 @@ final class Careers implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         var p = e.getPlayer();
         fromTrial(p);
-        showTitle(p);
+        showName(p);
         if (career(p) == null) p.getScheduler().runDelayed(plugin, t -> p.sendMessage(plugin.config().message("job-none")), null, 100L);
     }
 

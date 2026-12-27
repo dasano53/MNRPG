@@ -81,7 +81,7 @@ public final class Codex implements Listener, CommandExecutor {
         p.getPersistentDataContainer().set(key, PersistentDataType.STRING, sj.toString());
     }
 
-    private int completed(Player p) {
+    int completed(Player p) {
         var counts = counts(p);
         int n = 0;
         for (var mob : cfg().mobs().values()) if (counts.getOrDefault(mob.id(), 0) >= need(mob)) n++;
@@ -138,7 +138,7 @@ public final class Codex implements Listener, CommandExecutor {
     }
 
     /** 다 모은 갈래 수 */
-    private int groups(Player p) {
+    int groups(Player p) {
         var found = found(p);
         return (int) Arrays.stream(Market.Group.values()).filter(g -> complete(found, g)).count();
     }

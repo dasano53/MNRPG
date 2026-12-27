@@ -176,6 +176,9 @@ land:
   # 주인 말고 함께할 수 있는 사람 수
   max-members: 5
 
+# 자동 백업: 하루에 한 번, hour 시가 지나면 server/backups 에 저장하고 최근 keep 개만 남긴다 (/rpg backup 으로 바로 할 수도 있다)
+backup: {hour: 5, keep: 7}
+
 messages:
   level-up: "<gold><bold>레벨 업!</bold></gold> <yellow>Lv.<level></yellow> <gray>(전투 포인트 +1)</gray>"
   mastery-up: "<light_purple><bold>숙련도 상승!</bold></light_purple> <white><weapon></white> <yellow>Lv.<level></yellow>"
@@ -227,6 +230,7 @@ messages:
   sell-done: "<gold><price></gold><white> 에 판매:"
   sell-none: "<red>팔 물건이 없습니다."
   shop-full: "<red>인벤토리에 빈 칸이 없습니다."
+  title-new: "<gold>[칭호]</gold> <white><name></white> <gray>칭호를 얻었습니다! <yellow>/칭호</yellow> 에서 달 수 있습니다."
   codex-new: "<aqua>[도감]</aqua> <white><name></white> <gray>등록!"
   codex-goods: "<aqua>[수확물 도감]</aqua>"
   codex-group: "<gold>[수확물 도감]</gold> <white><name></white> <gray>· 모두 모아 영구 보너스가 올랐습니다."

@@ -40,7 +40,7 @@ public final class Menu implements Listener, CommandExecutor {
         MAP(6, 0, 3, 1, "지도", "대륙 지도를 보고 길 안내를 받는다", "map"),
         MINE(6, 1, 3, 1, "광산", "쇠울림 광산으로 이동한다", null),
         QUEST(0, 2, 3, 1, "의뢰", "의뢰를 받고 보상을 받는다", "quest"),
-        RANKING(0, 3, 3, 1, "순위", "레벨·골드·직업·도감 순위를 본다", "ranking"),
+        RANKING(0, 3, 3, 1, "순위", "레벨·골드·직업·도감 순위와 내 칭호를 본다", "ranking"),
         ENHANCE(3, 2, 3, 2, "강화", "손에 든 장비를 강화한다", "enhance"),
         SHOP(6, 2, 3, 1, "상점", "물건을 사고판다", "shop"),
         BAZAAR(6, 3, 3, 1, "장터", "다른 플레이어와 물건을 사고판다", "bazaar"),

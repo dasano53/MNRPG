@@ -42,6 +42,9 @@ commands:
   ranking:
     description: 레벨, 골드, 직업, 도감 순위
     aliases: [순위, 랭킹]
+  title:
+    description: 모은 칭호를 보고 이름 앞에 달기
+    aliases: [칭호]
   party:
     description: 파티 (만들기 / 초대 / 수락 / 나가기 / 채팅)
     usage: /파티 [초대 <이름> | 수락 | 나가기 | 채팅 <말>]

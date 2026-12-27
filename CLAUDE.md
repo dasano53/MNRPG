@@ -20,6 +20,9 @@
 
 - 장터(`/장터`, `Bazaar.java`): 맡긴 물건과 판 값은 `players.db` 의 `bazaar`, `bazaar_mail` 에 있다. 물건은 가방에서 먼저 빼고 나중에 넣고, 골드와 DB 줄은 `ProfileStore.tx` 한 번으로 함께 바꾼다. 이 순서를 바꾸면 물건이 복사될 수 있다.
 - 순위(`/순위`, `Ranking.java`): 직업과 도감은 접속 중에만 읽을 수 있어 `players.db` 의 `ranking` 에 적어 둔다.
+- 칭호(`/칭호`, `Titles.java`): 능력치 없이 이름만 꾸민다. 얻은 칭호는 enum 이름으로 플레이어 데이터에 저장하므로 그 이름을 바꾸지 않는다.
+- 자동 백업은 `Backups.java`. 되돌리는 방법은 README 에 있다.
+- 성장 속도는 `python tools/balance.py` 로 셈한다. 경험치나 골드 숫자를 고치면 다시 돌려 본다.
 - 직업 일일 의뢰는 `quests.yml` 에서 `job` 과 `daily` 가 함께 적힌 의뢰다. 직업을 바꿔도 그날 끝낸 기록은 지우지 않는다 (보상을 두 번 받지 못하게).
 - 수수료, 일일 의뢰 보상, 처치 골드(`gold-soft-*`)는 아직 조정 중이다.
 
