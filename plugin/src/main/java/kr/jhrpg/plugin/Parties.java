@@ -25,7 +25,7 @@ import java.util.*;
  * 파티 (/파티). 서버 메모리에만 있고, 나가거나 접속을 끊으면 빠진다.
  * - 파티원끼리는 서로 피해를 주지 않는다.
  * - 몬스터 처치 보상(경험치·골드)은 가까운 파티원과 나눈다 (Combat).
- * - 파티장이 던전에 들어가면 파티원이 함께 들어간다 (Dungeons).
+ * - 파티장이 던전에 들어가면 파티원에게 묻고, 준비한 사람이 함께 들어간다 (Dungeons).
  */
 public final class Parties implements Listener, TabExecutor {
     private static final long INVITE_MS = 60_000;

@@ -40,7 +40,7 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
 /**
  * 던전 진행: 입장 → 탐험(기믹 1) → 잡몹 → 시련의 길(기믹 2) → 보스 → 보상 상자 → 귀환. 길은 DungeonSite, 기믹은 DungeonTrials.
  * 던전마다 동시에 한 판(Run)만 돌고, 그 판은 시작한 사람(파티)만 쓴다.
- * 파티장이 시작하면 접속 중인 파티원이 함께 들어가고, 늦게 온 파티원은 진행 중인 판에 합류한다.
+ * 파티장이 시작하면 파티원에게 먼저 묻고(Call), 준비한 사람만 함께 들어간다. 나머지는 나중에 진행 중인 판에 합류할 수 있다.
  * 토벌(raid)은 파티와 상관없이 누구나 진행 중인 판에 합류하고, 사람이 많을수록 보스가 튼튼해진다.
  * 심연: 정해진 레벨부터 같은 던전을 단계(tier)마다 더 어렵게 연다. 기믹 없이 싸움터에서 시작하고, 앞 단계를 깬 사람만 다음 단계에 들어간다.
  * 심연 기록은 플레이어 데이터 jhrpg:abyss = "던전:깬 단계;…".
@@ -58,11 +58,32 @@ public final class Dungeons implements Listener, TabExecutor {
     private static final int PASS_MIN = 20, GATHER_SEC = 8;
     /** 숨은 상자가 다시 채워지는 시간(분). 들락거리며 상자만 여는 것을 막는다 */
     private static final int CHEST_MIN = 30;
+    /** 파티원에게 준비됐는지 묻고 기다리는 시간(초) */
+    private static final int CALL_SEC = 20;
+
+    /** 파티장이 던전을 누른 뒤 파티원의 답을 기다리는 중 */
+    private static final class Call {
+        final UUID leader;
+        final Parties.Party party;
+        final String id;
+        final int tier;
+        final Set<UUID> waiting = new HashSet<>(), ready = new LinkedHashSet<>();
+        int left = CALL_SEC;
+        ScheduledTask timer;
+
+        Call(UUID leader, Parties.Party party, String id, int tier) {
+            this.leader = leader;
+            this.party = party;
+            this.id = id;
+            this.tier = tier;
+        }
+    }
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey runKey, mobKey, abyssKey;
     private final Map<String, Run> runs = new HashMap<>();
     private final Map<UUID, Run> byPlayer = new HashMap<>();
+    private final Map<Parties.Party, Call> calls = new HashMap<>();
 
     private final Map<String, DungeonSite> sites = new java.util.concurrent.ConcurrentHashMap<>();
     /** 사람 → 던전 id → 보스 문 앞에서 시작할 수 있는 마감 시각 */
@@ -170,6 +191,8 @@ public final class Dungeons implements Listener, TabExecutor {
                 if (!byPlayer.containsKey(p.getUniqueId())) p.sendMessage(msg.message("dungeon-not-in"));
                 else leave(p, true);
             }
+            case "준비", "ready" -> answer(p, true);
+            case "안감", "skip" -> answer(p, false);
             default -> {
                 p.sendMessage(msg.message("dungeon-list-header"));
                 for (var d : cfg().dungeons().values()) {
@@ -182,7 +205,7 @@ public final class Dungeons implements Listener, TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length == 1) return List.of("입장", "퇴장");
+        if (args.length == 1) return List.of("입장", "퇴장", "준비", "안감");
         if (args.length == 2 && args[0].equals("입장")) return List.copyOf(cfg().dungeons().keySet());
         return List.of();
     }
@@ -211,7 +234,10 @@ public final class Dungeons implements Listener, TabExecutor {
     }
 
     /** tier: 심연 단계. 보통 던전은 0 */
-    public void enter(Player p, String id, int tier) {
+    public void enter(Player p, String id, int tier) { enter(p, id, tier, false); }
+
+    /** called: 파티원에게 이미 물었다 */
+    private void enter(Player p, String id, int tier, boolean called) {
         var msg = plugin.config();
         var def = cfg().dungeons().get(id);
         if (def != null && tier > 0) def = tier > cfg().abyss().tiers().size() ? null : cfg().abyss().dungeon(def, tier);
@@ -255,22 +281,90 @@ public final class Dungeons implements Listener, TabExecutor {
             p.sendMessage(msg.message("dungeon-party-leader"));
             return;
         }
+        if (leader && !called && call(p, party, def, tier)) return;
         run = new Run(def, tier, party);
         runs.put(id, run);
         long until = passes.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(run.passKey(), 0L);
         open(run, until > System.currentTimeMillis());
         join(run, p);
-        if (leader) for (var m : party.online()) {
-            if (m.equals(p)) continue;
-            String reason = byPlayer.containsKey(m.getUniqueId()) ? "다른 던전에 있음" : m.isDead() ? "쓰러져 있음" : barred(m, def, tier);
-            if (reason == null) join(run, m);
-            else for (var x : party.online()) x.sendMessage(msg.message("dungeon-party-skip", ph("name", m.getName()), ph("reason", reason)));
-        }
         if (def.raid()) {
             var call = msg.message("raid-open", ph("player", p.getName()), ph("name", def.name()))
                     .clickEvent(ClickEvent.runCommand("/던전 입장 " + def.id() + (tier > 0 ? " " + tier : "")));
             for (var x : Bukkit.getOnlinePlayers()) if (!byPlayer.containsKey(x.getUniqueId()) && barred(x, def, tier) == null) x.sendMessage(call);
         }
+    }
+
+    /** 함께 갈 수 있는 파티원에게 준비됐는지 묻는다. 물을 사람이 없으면 false (바로 들어간다) */
+    private boolean call(Player p, Parties.Party party, DungeonDef def, int tier) {
+        if (calls.containsKey(party)) {
+            p.sendMessage(Component.text("[파티] 이미 파티원의 답을 기다리고 있습니다.", NamedTextColor.YELLOW));
+            return true;
+        }
+        var call = new Call(p.getUniqueId(), party, def.id(), tier);
+        for (var m : party.online()) {
+            if (m.equals(p)) continue;
+            String reason = byPlayer.containsKey(m.getUniqueId()) ? "다른 던전에 있음" : m.isDead() ? "쓰러져 있음" : barred(m, def, tier);
+            if (reason == null) call.waiting.add(m.getUniqueId());
+            else tell(party, plugin.config().message("dungeon-party-skip", ph("name", m.getName()), ph("reason", reason)));
+        }
+        if (call.waiting.isEmpty()) return false;
+        calls.put(party, call);
+        p.sendMessage(Component.text("[파티] 파티원에게 준비됐는지 물었습니다. (" + CALL_SEC + "초)", NamedTextColor.YELLOW));
+        var yes = Component.text("[준비]", NamedTextColor.GREEN).clickEvent(ClickEvent.runCommand("/던전 준비"));
+        var no = Component.text("[이번엔 안 감]", NamedTextColor.RED).clickEvent(ClickEvent.runCommand("/던전 안감"));
+        for (var id : call.waiting) {
+            var m = Bukkit.getPlayer(id);
+            m.sendMessage(Component.text("[파티] " + p.getName() + " 님이 " + def.name() + "에 함께 가자고 합니다. ", NamedTextColor.YELLOW)
+                    .append(yes).append(Component.space()).append(no));
+            m.playSound(m.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.5f);
+            plugin.ui().confirm(m, Board.Art.DUNGEONS, List.of(Ui.text(
+                            Component.text(def.name(), NamedTextColor.GOLD),
+                            Component.text(p.getName() + " 님이 함께 가자고 합니다.", NamedTextColor.WHITE),
+                            Component.text(CALL_SEC + "초 안에 답해 주세요. 나중에 합류할 수도 있습니다.", NamedTextColor.GRAY))),
+                    Component.text("준비", NamedTextColor.GREEN), pl -> answer(pl, true),
+                    Component.text("이번엔 안 감", NamedTextColor.RED), pl -> answer(pl, false));
+        }
+        call.timer = Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> {
+            call.waiting.removeIf(id -> Bukkit.getPlayer(id) == null || !party.members.contains(id) || byPlayer.containsKey(id));
+            if (--call.left <= 0 || call.waiting.isEmpty()) depart(call);
+        }, 20L, 20L);
+        return true;
+    }
+
+    private void answer(Player p, boolean yes) {
+        var party = plugin.parties().of(p);
+        var call = calls.get(party);
+        if (call == null || !call.waiting.remove(p.getUniqueId())) {
+            var run = !yes || party == null ? null : runs.values().stream().filter(r -> r.party == party).findFirst().orElse(null);
+            if (run != null) enter(p, run.def.id(), run.tier); // 늦게 눌렀지만 파티는 이미 들어갔다
+            else p.sendMessage(Component.text("[파티] 지금은 답할 던전이 없습니다.", NamedTextColor.GRAY));
+            return;
+        }
+        if (yes) call.ready.add(p.getUniqueId());
+        tell(party, Component.text("[파티] " + p.getName() + (yes ? " 님이 준비했습니다." : " 님은 이번에 가지 않습니다.")
+                + (call.waiting.isEmpty() ? "" : " (남은 답 " + call.waiting.size() + ")"), yes ? NamedTextColor.GREEN : NamedTextColor.GRAY));
+        if (call.waiting.isEmpty()) depart(call);
+    }
+
+    /** 답을 다 받았거나 시간이 다 됐다: 파티장이 판을 열고 준비한 사람이 따라 들어간다 */
+    private void depart(Call call) {
+        call.timer.cancel();
+        calls.remove(call.party);
+        var p = Bukkit.getPlayer(call.leader);
+        if (p != null && !p.isDead() && call.party.isLeader(p) && call.party.members.contains(call.leader)) enter(p, call.id, call.tier, true);
+        var run = byPlayer.get(call.leader);
+        if (run == null || !run.def.id().equals(call.id)) {
+            tell(call.party, Component.text("[파티] 파티장이 들어가지 못해 출발하지 않았습니다.", NamedTextColor.RED));
+            return;
+        }
+        for (var id : call.ready) {
+            var m = Bukkit.getPlayer(id);
+            if (m != null && !m.isDead() && call.party.members.contains(id)) enter(m, call.id, run.tier, true);
+        }
+    }
+
+    private static void tell(Parties.Party party, Component text) {
+        for (var m : party.online()) m.sendMessage(text);
     }
 
     private boolean levelOk(Player p, DungeonDef def) {
