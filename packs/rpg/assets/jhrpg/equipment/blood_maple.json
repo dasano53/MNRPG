@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "jhrpg:blood"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "jhrpg:blood"
+      }
+    ],
+    "wings": [
+      {
+        "texture": "jhrpg:maple"
+      }
+    ]
+  }
+}

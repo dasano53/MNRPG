@@ -188,6 +188,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(mounts, this);
         getCommand("mount").setExecutor(mounts);
         getCommand("looks").setExecutor(looks);
+        getCommand("back").setExecutor(looks);
         pm.registerEvents(titles, this);
         getCommand("title").setExecutor(titles);
         getCommand("land").setExecutor(lands);

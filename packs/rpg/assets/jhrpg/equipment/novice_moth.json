@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "jhrpg:novice"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "jhrpg:novice"
+      }
+    ],
+    "wings": [
+      {
+        "texture": "jhrpg:moth"
+      }
+    ]
+  }
+}
