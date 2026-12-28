@@ -77,6 +77,7 @@
 ## 무기 권능 효과
 
 - 코드 `SkillFx.java`, 도형 `tools/gen_shapes.py`(→ `shapes.yml`). 사용자가 정한 규칙 두 가지: 도형 하나는 한 권능만 쓰고, 쓰는 사람의 눈앞은 가리지 않는다(허리 아래, 머리 위, 등 뒤에 그린다). 고친 뒤 `python tools/check_fx.py` 로 겹침을 확인한다.
+- 권능 연계(`config.yml` 의 `power-links`, `Skills.ready`·`finish`, 그림 `SkillFx.link`): 정해진 두 권능을 4초 안에 이어 쓰면 마무리가 하나 더 나간다. 무기마다 하나. 쓸 수 있는 칸은 테두리가 초록이 된다(글자는 띄우지 않는다). 세기는 두 권능 피해의 1/4 쯤이고 `balance.py` 가 확인한다. 연계의 id 는 저장하지 않는다. 숫자는 조정 중이다.
 - 후퇴 사격(`retreat_shot`)은 사용자가 마음에 들어 한 것이라 바꾸지 않는다.
 
 ## 브랜치

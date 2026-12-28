@@ -89,3 +89,10 @@ meteorite: { frames: 5, mode: HOLD, grow: 1 }
 accretion: { frames: 5, mode: HOLD, grow: 1 }
 sprite: { frames: 4, mode: LOOP, grow: 0 }
 spore: { frames: 5, mode: HOLD, grow: 1 }
+bell: { frames: 5, mode: HOLD, grow: 1 }
+anvil: { frames: 5, mode: HOLD, grow: 1 }
+web: { frames: 7, mode: HOLD, grow: 3 }
+anchor: { frames: 5, mode: HOLD, grow: 1 }
+annual: { frames: 7, mode: HOLD, grow: 3 }
+kite: { frames: 5, mode: HOLD, grow: 1 }
+hourglass: { frames: 5, mode: HOLD, grow: 1 }

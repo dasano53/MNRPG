@@ -215,6 +215,19 @@ powers:
     - { id: gravity_orb, name: 중력 구체, grade: EPIC, type: PULL, power: 6.0, range: 7, cooldown: 14, mana: 34, desc: 앞의 적 둘레를 한곳으로 끌어모아 터뜨린다 }
     - { id: spirit_orbs, name: 별의 정령, grade: LEGENDARY, type: SUMMON, power: 1.2, hits: 12, range: 11, duration: 12, cooldown: 30, mana: 55, desc: 별의 정령 셋이 12초 동안 가까운 적을 쏜다 }
 
+# 권능 연계: from 을 쓰고 window 초 안에 to 를 쓰면 마무리가 하나 더 나간다. 앞의 적 둘레 range 칸, 마나와 재사용은 없다
+# power 는 두 권능이 한 번에 주는 피해의 1/4 쯤 (tools/balance.py 가 확인한다). 그림은 SkillFx.java 의 link
+power-links:
+  window: 4
+  list:
+    - { id: dawn_bell, name: 새벽종, from: shield_charge, to: shield_bash, power: 0.9, range: 3.5 }
+    - { id: hot_anvil, name: 달군 모루, from: blazing_rush, to: ember_wave, power: 0.8, range: 3 }
+    - { id: spider_net, name: 거미 그물, from: shadow_step, to: knife_fan, power: 1.35, range: 3.5 }
+    - { id: anchor_fall, name: 닻내림, from: lunge, to: piercing_ray, power: 1.1, range: 3 }
+    - { id: tree_rings, name: 나이테, from: cleave, to: earth_split, power: 1.1, range: 3.5 }
+    - { id: kite_dive, name: 방패연, from: retreat_shot, to: piercing_shot, power: 1.1, range: 3 }
+    - { id: still_glass, name: 멈춘 모래시계, from: arcane_burst, to: frost_lance, power: 2.2, range: 3.5 }
+
 # 평지 월드의 개인 땅 (/땅). price: 20x20 땅 하나의 값(골드)
 land:
   price: 2000

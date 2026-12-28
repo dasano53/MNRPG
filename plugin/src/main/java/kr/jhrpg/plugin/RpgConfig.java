@@ -36,6 +36,7 @@ public record RpgConfig(
         Map<WeaponType, WeaponDef> weapons,
         Map<WeaponType, List<SkillDef>> skills,
         Map<String, SkillDef> skillById,
+        Links links,
         PartyRules party,
         Smithing smithing,
         LandRules land,
@@ -141,6 +142,22 @@ public record RpgConfig(
                            double power, double range, int hits, double cooldownSec, double mana,
                            double invulnSec, double durationSec, double health, String throwModel, String desc) {}
 
+    /** 권능 연계: from 다음에 to 를 쓰면 나가는 마무리 */
+    public record Link(String id, String name, SkillDef from, SkillDef to, double power, double range) {}
+
+    /** window: 이어 써야 하는 시간(ms), byTo: 나중에 쓰는 권능 id -> 연계 */
+    public record Links(long window, Map<String, Link> byTo) {
+        static Links load(FileConfiguration c, Map<String, SkillDef> skills) {
+            var out = new LinkedHashMap<String, Link>();
+            for (var m : c.getMapList("power-links.list")) {
+                SkillDef from = skills.get(str(m, "from")), to = skills.get(str(m, "to"));
+                if (from == null || to == null || from == to || from.weapon() != to.weapon() || out.put(to.id(), new Link(str(m, "id"), str(m, "name"), from, to, num(m, "power", 1), num(m, "range", 3))) != null)
+                    throw new IllegalArgumentException("config.yml: power-links 의 권능이 없거나 무기가 다르거나 겹침: " + m);
+            }
+            return new Links((long) (c.getDouble("power-links.window", 4) * 1000), Collections.unmodifiableMap(out));
+        }
+    }
+
     public static RpgConfig load(FileConfiguration c) {
         var s = c.getConfigurationSection("stats");
         var formula = new StatFormula(
@@ -213,7 +230,7 @@ public record RpgConfig(
                 nodes(c, "gear-node-effects", enhancement.nodes(), EnumSet.of(NodeEffect.HP, NodeEffect.DEFENSE, NodeEffect.ATTACK, NodeEffect.CRIT)),
                 nodes(c, "pickaxe-node-effects", enhancement.nodes(), EnumSet.of(NodeEffect.TOOL_SPEED, NodeEffect.LUCK, NodeEffect.STURDY)),
                 nodes(c, "rod-node-effects", enhancement.nodes(), EnumSet.of(NodeEffect.TOOL_SPEED, NodeEffect.LUCK, NodeEffect.STURDY)),
-                weapons, skills, Collections.unmodifiableMap(skillById),
+                weapons, skills, Collections.unmodifiableMap(skillById), Links.load(c, skillById),
                 new PartyRules(Math.max(2, c.getInt("party.max-size", 4)), Math.max(0, c.getDouble("party.share-range", 32)),
                         Math.max(0, c.getDouble("party.share-bonus", 0.1))),
                 Smithing.load(c),

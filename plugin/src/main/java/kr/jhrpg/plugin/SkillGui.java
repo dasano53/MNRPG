@@ -67,7 +67,8 @@ public final class SkillGui {
                         line("F / Shift+F / Q / Shift+Q 로 1~4번 칸 사용", NamedTextColor.WHITE),
                         line("해당 계열 무기를 주 손에 들었을 때만 쓸 수 있다.", NamedTextColor.GRAY),
                         line("검과 방패 외의 무기는 보조 손을 비워야 한다.", NamedTextColor.GRAY),
-                        line("희귀 이상 권능은 스킬 카드로 배운다.", NamedTextColor.GRAY))), null);
+                        line("희귀 이상 권능은 스킬 카드로 배운다.", NamedTextColor.GRAY),
+                        line("짝이 되는 권능을 이어 쓰면 연계가 나간다.", NamedTextColor.GREEN))), null);
 
         for (int i = 0; i < types.length; i++) {
             var type = types[i];
@@ -143,12 +144,18 @@ public final class SkillGui {
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
     }
 
-    private static List<Component> describe(SkillDef def) {
+    private List<Component> describe(SkillDef def) {
         var lines = new ArrayList<Component>();
         lines.add(line("[" + def.grade().displayName + "] " + def.name(), def.grade().color));
         lines.add(line(def.desc(), NamedTextColor.WHITE));
         lines.add(line(numbers(def), NamedTextColor.DARK_AQUA));
         if (def.invulnSec() > 0) lines.add(line(String.format("무적 %.1f초", def.invulnSec()), NamedTextColor.AQUA));
+        var links = plugin.config().links();
+        for (var l : links.byTo().values())
+            if (l.from() == def || l.to() == def) {
+                lines.add(line("연계 " + l.name() + " : 피해 " + Math.round(l.power() * 100) + "%", NamedTextColor.GREEN));
+                lines.add(line("  " + l.from().name() + " → " + l.to().name() + " (" + links.window() / 1000 + "초 안에)", NamedTextColor.GRAY));
+            }
         return lines;
     }
 

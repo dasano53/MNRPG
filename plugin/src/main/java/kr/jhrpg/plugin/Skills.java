@@ -56,6 +56,38 @@ public final class Skills implements Listener {
 
     public static final String[] KEY_LABELS = {"F", "⇧F", "Q", "⇧Q"};
 
+    // ── 연계 ──
+
+    private record Used(String id, long at) {}
+
+    /** 사람마다 마지막에 쓴 권능 */
+    private final java.util.Map<java.util.UUID, Used> last = new java.util.HashMap<>();
+    /** 두 번째 권능을 쓰고 마무리가 나타날 때까지, 나타나서 맞을 때까지의 틱 */
+    static final int LINK_WAIT = 6, LINK_FALL = 5;
+
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) { last.remove(e.getPlayer().getUniqueId()); }
+
+    /** 지금 skill 을 쓰면 이어지는 연계. 없으면 null */
+    RpgConfig.Link ready(Player p, SkillDef skill) {
+        var links = plugin.config().links();
+        var link = links.byTo().get(skill.id());
+        var used = last.get(p.getUniqueId());
+        return link != null && used != null && used.id.equals(link.from().id()) && System.currentTimeMillis() - used.at <= links.window() ? link : null;
+    }
+
+    /** 앞의 적에게 마무리. damage 는 power 를 곱하기 전의 피해 */
+    private void finish(Player p, RpgConfig.Link link, double damage) {
+        after(p, LINK_WAIT, () -> {
+            if (p.isDead()) return;
+            var at = aim(p);
+            fx.link(p, link, at);
+            after(p, LINK_FALL, () -> {
+                if (!p.isDead() && p.getWorld().equals(at.getWorld())) for (var e : enemiesNear(at, link.range())) hit(p, e, damage * link.power());
+            });
+        });
+    }
+
     // ── 입력 ──
 
     @EventHandler(ignoreCancelled = true)
@@ -172,6 +204,8 @@ public final class Skills implements Listener {
             return;
         }
         plugin.mounts().onSkill(p);
+        var link = ready(p, skill);
+        last.put(p.getUniqueId(), new Used(skill.id(), System.currentTimeMillis()));
         profile.setMana(profile.mana() - skill.mana());
         if (skill.health() > 0) p.setHealth(Math.max(1, p.getHealth() * (1 - skill.health())));
         var bonus = plugin.weapons().bonus(p.getInventory().getItemInMainHand());
@@ -180,7 +214,8 @@ public final class Skills implements Listener {
 
         double skillMul = cfg.formula().skillMultiplier(profile)
                 * (1 + bonus.skill());
-        double damage = plugin.weapons().damage(p) * plugin.combat().boost(p) * skill.power() * skillMul;
+        double base = plugin.weapons().damage(p) * plugin.combat().boost(p) * skillMul, damage = base * skill.power();
+        if (link != null) finish(p, link, base);
         int color = cfg.weapons().get(weapon).color();
         switch (skill.type()) {
             case DASH -> dash(p, skill, damage, color);

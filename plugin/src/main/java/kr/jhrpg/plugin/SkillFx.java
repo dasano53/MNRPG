@@ -285,6 +285,44 @@ final class SkillFx {
         return stay;
     }
 
+    /** 권능 연계의 마무리. Skills.LINK_FALL 틱 뒤에 맞는다 */
+    void link(Player p, RpgConfig.Link l, Location at) {
+        var d = ahead(p.getLocation());
+        int hit = Skills.LINK_FALL;
+        double r = l.range();
+        switch (l.id()) {
+            case "dawn_bell" -> {
+                of("bell", up(at, 5), GOLD).rot(Shapes.stand(d)).size(2.6).go(new Vector(0, -1.6, 0), hit).life(22).show();
+                sound(at, Sound.BLOCK_BELL_USE, 1.6, 0.6);
+            }
+            case "hot_anvil" -> {
+                drop("anvil", up(at, 0.85), 2.6, 2.6, 5, hit, 18, MAGMA, d, 0);
+                sound(at, Sound.BLOCK_ANVIL_LAND, 0.7, 0.7);
+            }
+            case "spider_net" -> {
+                of("web", up(at, 0.15), SHADE).rot(Shapes.flat(d)).size(1).grow(r * 2).over(hit).life(24).show();
+                sound(at, Sound.BLOCK_COBWEB_PLACE, 1.4, 0.7);
+            }
+            case "anchor_fall" -> {
+                drop("anchor", up(at, 1.2), 2.4, 3.2, 6, hit, 18, TIDE, d, 0);
+                sound(at, Sound.ITEM_TRIDENT_HIT_GROUND, 1.4, 0.6);
+            }
+            case "tree_rings" -> {
+                of("annual", up(at, 0.13), WOOD).rot(Shapes.flat(d)).size(0.8).grow(r * 2).over(hit).life(22).show();
+                sound(at, Sound.BLOCK_WOOD_BREAK, 1.6, 0.6);
+            }
+            case "kite_dive" -> {
+                of("kite", by(at, d, -4, 6.4), WIND).rot(Shapes.tilt(d.clone().multiply(4).setY(-5.4), 180)).size(2.2).go(d.clone().multiply(4).setY(-5.4), hit).life(16).show();
+                sound(at, Sound.ENTITY_PHANTOM_SWOOP, 1.2, 1.4);
+            }
+            case "still_glass" -> {
+                of("hourglass", up(at, 3.7), VIOLET).rot(Shapes.stand(d)).size(1.9).spin(180.0 / 20).life(20).show();
+                sound(at, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.6, 0.6);
+            }
+            default -> throw new IllegalArgumentException("그림이 없는 연계: " + l.id());
+        }
+    }
+
     /** RAIN 의 첫 발이 나갈 때까지의 틱 */
     static final int READY = 12;
 

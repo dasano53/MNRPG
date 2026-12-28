@@ -79,6 +79,15 @@ def main():
         start = [s for s in attack if s["grade"] == "COMMON"]
         best = sorted(attack, key=lambda s: -per_mana(conf, weapon, s))[:4]
         rows.append((weapon, basic(weapon, w), sustained(conf, weapon, start), sustained(conf, weapon, best)))
+    skill = {s["id"]: s for skills in conf["powers"].values() for s in skills}
+    print("\n연계 (두 권능이 한 번에 주는 피해의 25% 안팎)")
+    for l in conf["power-links"]["list"]:
+        pair = [skill[l["from"]], skill[l["to"]]]
+        share = l["power"] / sum(s["power"] * hits(s) for s in pair)
+        off = abs(share - 0.25) > 0.04
+        print(f"  {l['id']:13} {share:.0%}" + ("  <<<" if off else ""))
+        if off:
+            bad.append(l["id"])
     print("\n무기          평타  처음(일반만)  다 모은 뒤(좋은 것 넷)")
     for weapon, b, first, last in rows:
         print(f"  {weapon:11} {b:5.1f}   {b + first:6.1f}       {b + last:6.1f}")

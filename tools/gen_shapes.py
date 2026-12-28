@@ -29,7 +29,8 @@ BREAK = 4
 # 어두움·중간·밝음의 불투명도. 화면을 크게 덮는 그림은 뒤의 적이 보여야 한다
 SOLID, GLASS = (255, 255, 255), (70, 115, 190)
 VEIL = set("""fist shield wall buckler gust wheel spiral guillotine cloud accretion sunflare ink beast puff spore scope frost comet tornado firecol holy
-arcane lotus ring burst crack drum hole meteorite reprisal cone brand arc crossed slab flame""".split())
+arcane lotus ring burst crack drum hole meteorite reprisal cone brand arc crossed slab flame
+web annual""".split())
 SHAPES = {}
 
 
@@ -1035,6 +1036,86 @@ def spore(n, t):
     m = disc(n, -0.2, 0.1, 0.42) | disc(n, 0.28, -0.1, 0.36) | disc(n, 0.05, -0.42, 0.26)
     dots = [bevel(disc(n, cx, cy, s)) for cx, cy, s in ((-0.75, 0.55, 0.12), (0.7, 0.55, 0.14), (0.8, -0.6, 0.1), (-0.65, -0.65, 0.13), (0.15, 0.8, 0.1))]
     return over(bevel(m, 3), tone(disc(n, 0.3, -0.05, 0.1), 3), tone(disc(n, -0.05, -0.1, 0.07), 1), *dots)
+
+
+# ── 권능 연계의 마무리 ──
+@shape("hold", 48, 1)
+def bell(n, t):
+    """종: 넓은 아랫단과 추, 띠 두 줄"""
+    body = poly(n, [(-0.2, 0.72), (0.2, 0.72), (0.42, 0.5), (0.5, -0.2), (0.78, -0.55), (-0.78, -0.55), (-0.5, -0.2), (-0.42, 0.5)])
+    x, y, r, a = grid(n)
+    bands = body & ((np.abs(y - 0.32) < 0.05) | (np.abs(y + 0.18) < 0.05))
+    loop = disc(n, 0, 0.8, 0.17) & ~disc(n, 0, 0.8, 0.08)
+    return over(tone(loop, 2), bevel(disc(n, 0, -0.66, 0.17)), bevel(body, 3), tone(bands, 1), tone(poly(n, [(-0.32, 0.45), (-0.22, 0.45), (-0.3, -0.45), (-0.45, -0.45)]) & ~bands, 3))
+
+
+@shape("hold", 48, 1)
+def anvil(n, t):
+    """모루: 뿔이 난 윗면과 벌어진 발"""
+    top = poly(n, [(-0.95, 0.5), (0.7, 0.5), (0.7, 0.12), (-0.35, 0.12), (-0.55, 0.3)])
+    waist = poly(n, [(-0.25, 0.14), (0.5, 0.14), (0.3, -0.35), (-0.05, -0.35)])
+    foot = poly(n, [(-0.3, -0.3), (0.55, -0.3), (0.78, -0.65), (-0.53, -0.65)])
+    return over(bevel(waist, 2), bevel(foot, 2), bevel(top, 2), tone(poly(n, [(-0.5, 0.46), (0.62, 0.46), (0.62, 0.38), (-0.4, 0.38)]), 3))
+
+
+@shape("hold", 64, 3)
+def web(n, t):
+    """거미줄: 여덟 가닥과 안으로 휜 가로줄"""
+    out = np.zeros((n, n), bool)
+    for i in range(8):
+        a, b = math.radians(45 * i), math.radians(45 * i + 45)
+        out |= line(n, [(0, 0), (0.97 * t * math.sin(a), 0.97 * t * math.cos(a))], 0.045)
+        for k in (0.25, 0.48, 0.71, 0.93):
+            if k > t:
+                continue
+            m = (a + b) / 2
+            out |= line(n, [(k * math.sin(a), k * math.cos(a)), (0.78 * k * math.sin(m), 0.78 * k * math.cos(m)), (k * math.sin(b), k * math.cos(b))], 0.04)
+    x, y, r, a = grid(n)
+    return over(tone(out, 2), tone(out & (r < 0.45), 3), tone(disc(n, 0, 0, 0.07), 1))
+
+
+@shape("hold", 48, 1)
+def anchor(n, t):
+    """닻: 고리와 가로대, 양쪽으로 휜 갈고리"""
+    x, y, r, a = grid(n)
+    q = np.hypot(x, y + 0.2)
+    hook = (q < 0.76) & (q > 0.56) & (y < -0.3)
+    tips = poly(n, *[[(s * 0.95, -0.36), (s * 0.45, -0.36), (s * 0.74, -0.02)] for s in (-1, 1)])
+    stem = poly(n, [(-0.1, 0.6), (0.1, 0.6), (0.1, -0.85), (-0.1, -0.85)], [(-0.42, 0.42), (0.42, 0.42), (0.42, 0.26), (-0.42, 0.26)])
+    loop = disc(n, 0, 0.76, 0.21) & ~disc(n, 0, 0.76, 0.1)
+    return over(tone(loop, 3), bevel(hook | tips | stem))
+
+
+@shape("hold", 64, 3)
+def annual(n, t):
+    """나이테: 비뚤비뚤한 껍질 안의 겹겹 고리와 갈라진 금"""
+    x, y, r, a = grid(n)
+    q = np.hypot(x - 0.08, y - 0.05) * (1 + 0.05 * np.sin(np.radians(a * 5)) + 0.03 * np.cos(np.radians(a * 9))) / t
+    rings = (q * 6.5) % 1 < 0.34
+    split = poly(n, [(0.08, 0.05), (0.95, 0.45), (0.85, 0.62)])
+    out = np.where(q > 0.93, 0, np.where(q > 0.8, 1, np.where(rings, 2, 0)))
+    return np.where(split & (q < 0.93), 0, np.where((q < 0.1), 3, out))
+
+
+@shape("hold", 48, 1)
+def kite(n, t):
+    """방패연: 네모난 종이에 둥근 구멍, 살 다섯과 꼬리 셋"""
+    paper = poly(n, [(-0.6, 0.95), (0.6, 0.95), (0.6, -0.5), (-0.6, -0.5)])
+    ribs = line(n, [(-0.6, 0.95), (0.6, -0.5)], 0.05) | line(n, [(0.6, 0.95), (-0.6, -0.5)], 0.05) | line(n, [(0, 0.95), (0, -0.5)], 0.05)
+    tails = line(n, [(-0.45, -0.5), (-0.55, -0.75), (-0.4, -0.97)], 0.09) | line(n, [(0, -0.5), (0.1, -0.75), (-0.05, -0.97)], 0.09) | line(n, [(0.45, -0.5), (0.35, -0.75), (0.5, -0.97)], 0.09)
+    brow = paper & poly(n, [(-0.6, 0.95), (0.6, 0.95), (0.6, 0.72), (-0.6, 0.72)])
+    out = over(tone(tails, 3), bevel(paper, 2), tone(ribs & paper, 1), tone(brow, 3))
+    return np.where(disc(n, 0, 0.22, 0.24), 0, out)
+
+
+@shape("hold", 48, 1)
+def hourglass(n, t):
+    """모래시계: 두 유리와 받침, 떨어지다 멈춘 모래"""
+    glass = poly(n, [(-0.5, 0.75), (0.5, 0.75), (0.06, 0), (-0.06, 0)], [(-0.5, -0.75), (0.5, -0.75), (0.06, 0), (-0.06, 0)])
+    inner = poly(n, [(-0.36, 0.7), (0.36, 0.7), (0.02, 0.08), (-0.02, 0.08)], [(-0.36, -0.7), (0.36, -0.7), (0.02, -0.08), (-0.02, -0.08)])
+    sand = poly(n, [(-0.22, 0.42), (0.22, 0.42), (0.02, 0.05), (-0.02, 0.05)], [(-0.34, -0.7), (0.34, -0.7), (0, -0.32)])
+    caps = poly(n, [(-0.66, 0.95), (0.66, 0.95), (0.66, 0.74), (-0.66, 0.74)], [(-0.66, -0.95), (0.66, -0.95), (0.66, -0.74), (-0.66, -0.74)])
+    return over(np.where(inner, 0, tone(glass, 2)), tone(sand, 3), bevel(caps, 1))
 
 
 # ── 내보내기 ──
