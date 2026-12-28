@@ -30,6 +30,8 @@ COOK_TOP, COOK_BODY = 0xE005, 0xE006
 BAZAAR_TOP, BAZAAR_BODY = 0xE007, 0xE008
 GIFT_TOP, GIFT_BODY = 0xE00D, 0xE00E
 LOOK_TOP, LOOK_BODY, LOOK_PARTY, LOOK_GIFT = 0xE00F, 0xE004, 0xE02B, 0xE02D
+LOOK_TRADE = 0xE067
+TRADE_TOP, TRADE_BODY, TRADE_OK, TRADE_READY = 0xE02E, 0xE02F, 0xE064, 0xE066
 CRAFT_TOP, CRAFT_BODY = 0xE009, 0xE00A
 CRAFT_PICK, CRAFT_READY, CRAFT_BASE, CRAFT_PART, CRAFT_VIEW, CRAFT_MAKE = 0xE020, 0xE022, 0xE024, 0xE026, 0xE028, 0xE029
 MAP_TOP, MAP_BODY, MAP_LEFT, MAP_RIGHT = 0xE040, 0xE041, 0xE042, 0xE043
@@ -273,6 +275,33 @@ def look():
         w.slot(8, row, bright=True)
     w.bag()
     return w
+
+
+def trade():
+    """거래: 왼쪽에 내 칸 4x3, 오른쪽에 상대 칸 4x3, 그 아래 얼굴과 금액, 맨 아래에 골드 단추와 확인"""
+    w = Window(6, "거래", "swap", "party")
+    w.close()
+    for row in (1, 2, 3):
+        for col in (0, 1, 2, 3, 5, 6, 7, 8):
+            w.slot(col, row, bright=True)
+    for y, flip in ((54, 1), (66, -1)):                              # 오가는 화살표
+        shape(w.img, [w.at(88 + flip * x, y + dy) for x, dy in ((-7, -1), (1, -1), (1, -5), (8, 0), (1, 5), (1, 1), (-7, 1))], w.light, w.mid, w.dark)
+    for col, x in ((0, 25), (8, 97)):
+        w.slot(col, 4)
+        w.paste(frame(54, 14, c4(mix(w.panel, (0, 0, 0), 0.5)), GOLD_D, GOLD), x, 91)
+    for col in range(4):
+        w.slot(col, 5, bright=True)
+    w.bag()
+    return w
+
+
+def ready():
+    """확인한 사람의 칸을 두르는 초록 테 (76x58)"""
+    img = Image.new("RGBA", (76, 58), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i, c in enumerate((rgb("#2c6a30"), rgb("#8cf07a"), rgb("#2c6a30", 170))):
+        d.rectangle([i, i, 75 - i, 57 - i], outline=c)
+    return img
 
 
 NONE = {   # 빈 장비 칸의 그림자
@@ -845,9 +874,18 @@ def main():
     top, body = look().pieces()
     glyph("look_top", top, chr(LOOK_TOP), HEAD_Y)
     glyph("look_body", body, chr(LOOK_BODY), CUT)
-    glyph("look_party", big_button("파티 초대", 90, ((38, 74, 112, 255), rgb("#8cc4f0"), rgb("#e8f6ff"))), chr(LOOK_PARTY), 108)
-    glyph("look_party_off", big_button("파티 초대", 90, ((44, 36, 38, 255), (84, 70, 70, 255), (134, 120, 118, 255))), chr(LOOK_PARTY + 1), 108)
-    glyph("look_gift", big_button("선물", 72, ((150, 98, 30, 255), GOLD, rgb("#fff2d0"))), chr(LOOK_GIFT), 108)
+    glyph("look_party", big_button("파티", 54, ((38, 74, 112, 255), rgb("#8cc4f0"), rgb("#e8f6ff"))), chr(LOOK_PARTY), 108)
+    glyph("look_party_off", big_button("파티", 54, ((44, 36, 38, 255), (84, 70, 70, 255), (134, 120, 118, 255))), chr(LOOK_PARTY + 1), 108)
+    glyph("look_gift", big_button("선물", 54, ((150, 98, 30, 255), GOLD, rgb("#fff2d0"))), chr(LOOK_GIFT), 108)
+    green_btn, off_btn = ((38, 96, 48, 255), rgb("#8fe07a"), rgb("#eaffe0")), ((44, 36, 38, 255), (84, 70, 70, 255), (134, 120, 118, 255))
+    glyph("look_trade", big_button("거래", 54, green_btn), chr(LOOK_TRADE), 108)
+    glyph("look_trade_off", big_button("거래", 54, off_btn), chr(LOOK_TRADE + 1), 108)
+    top, body = trade().pieces()
+    glyph("trade_top", top, chr(TRADE_TOP), HEAD_Y)
+    glyph("trade_body", body, chr(TRADE_BODY), CUT)
+    glyph("trade_ok", big_button("확인", 72, green_btn), chr(TRADE_OK), 108)
+    glyph("trade_cancel", big_button("취소", 72, ((150, 98, 30, 255), GOLD, rgb("#fff2d0"))), chr(TRADE_OK + 1), 108)
+    glyph("trade_ready", ready(), chr(TRADE_READY), 33)
     for kind in NONE:
         item(f"gui/none_{kind}", none_icon(kind))
     # 얼굴: 마크의 머리 모형을 크게. 칸 밖으로 나가도 잘리지 않게 한다

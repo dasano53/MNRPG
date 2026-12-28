@@ -43,6 +43,10 @@ commands:
     description: 선물함 열기, 접속하지 않은 사람에게도 선물 보내기
     usage: /선물 [받을 사람]
     aliases: [선물함, 선물]
+  trade:
+    description: 가까이 있는 사람과 물건과 골드 맞바꾸기
+    usage: /거래 <이름>
+    aliases: [거래, 교환]
   look:
     description: 다른 사람의 장비와 기록 보기, 파티 초대와 선물 (웅크리고 우클릭해도 열린다)
     usage: /살펴보기 [이름]

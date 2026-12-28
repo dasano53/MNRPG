@@ -36,8 +36,10 @@ final class ChestUi implements Listener {
     static final int COOK_TOP = 0xE005, COOK_BODY = 0xE006;
     static final int BAZAAR_TOP = 0xE007, BAZAAR_BODY = 0xE008;
     static final int GIFT_TOP = 0xE00D, GIFT_BODY = 0xE00E;
-    /** 모험가 창(Look). PARTY 는 + 0 켜짐 1 꺼짐 */
-    static final int LOOK_TOP = 0xE00F, LOOK_BODY = 0xE004, LOOK_PARTY = 0xE02B, LOOK_GIFT = 0xE02D;
+    /** 모험가 창(Look). PARTY, TRADE 는 + 0 켜짐 1 꺼짐 */
+    static final int LOOK_TOP = 0xE00F, LOOK_BODY = 0xE004, LOOK_PARTY = 0xE02B, LOOK_GIFT = 0xE02D, LOOK_TRADE = 0xE067;
+    /** 거래. OK 는 + (0 확인, 1 취소), READY 는 확인한 사람의 칸을 두르는 테 */
+    static final int TRADE_TOP = 0xE02E, TRADE_BODY = 0xE02F, TRADE_OK = 0xE064, TRADE_READY = 0xE066;
     /** 최종 장비 제작. PICK·READY 는 + 줄(0 무기, 1 방어구·장신구), BASE·PART 는 + 0 있음 1 모자람, MAKE 는 + 0 켜짐 1 꺼짐 */
     static final int CRAFT_TOP = 0xE009, CRAFT_BODY = 0xE00A;
     static final int CRAFT_PICK = 0xE020, CRAFT_READY = 0xE022, CRAFT_BASE = 0xE024, CRAFT_PART = 0xE026, CRAFT_VIEW = 0xE028, CRAFT_MAKE = 0xE029;
@@ -118,10 +120,13 @@ final class ChestUi implements Listener {
         }
     }
 
+    interface Tap { void tap(Player p, boolean bag, int slot, boolean right); }
+
     /** 창 하나. 내용이 바뀌면 새로 만들어 다시 연다. */
     static final class Page implements InventoryHolder {
         private final Inventory inv;
         private final Map<Integer, Consumer<Player>> actions = new HashMap<>();
+        private Tap tap;
 
         Page(int rows, Art art) {
             inv = Bukkit.createInventory(this, rows * 9, art.out.build());
@@ -139,6 +144,12 @@ final class ChestUi implements Listener {
         Page exit(int row, Player p, Menu menu) {
             return menu.inside(p) ? set(0, row, icon("gui/prev", List.of(Weapons.line("메뉴로 돌아가기", NamedTextColor.YELLOW), Weapons.line("Esc: 닫기", NamedTextColor.GRAY))), menu::open)
                     : set(0, row, blank(List.of(Weapons.line("닫기", NamedTextColor.RED))), Player::closeInventory);
+        }
+
+        /** 할 일이 정해지지 않은 칸과 자기 가방을 눌렀을 때 */
+        Page tap(Tap tap) {
+            this.tap = tap;
+            return this;
         }
 
         void open(Player p) { p.openInventory(inv); }
@@ -173,8 +184,11 @@ final class ChestUi implements Listener {
     public void onClick(InventoryClickEvent e) {
         if (!(e.getView().getTopInventory().getHolder(false) instanceof Page page)) return;
         e.setCancelled(true);
-        if (e.getClickedInventory() != page.inv || (e.getClick() != ClickType.LEFT && e.getClick() != ClickType.RIGHT)) return;
-        var action = page.actions.get(e.getSlot());
+        if (e.getClickedInventory() == null || (e.getClick() != ClickType.LEFT && e.getClick() != ClickType.RIGHT)) return;
+        boolean bag = e.getClickedInventory() != page.inv, right = e.getClick() == ClickType.RIGHT;
+        int slot = e.getSlot();
+        var set = bag ? null : page.actions.get(slot);
+        Consumer<Player> action = set != null || page.tap == null ? set : p -> page.tap.tap(p, bag, slot, right);
         if (action == null || !(e.getWhoClicked() instanceof Player p)) return;
         // 클릭 처리 중에는 창을 열고 닫을 수 없어 다음 틱에 한다. 그새 창이 바뀌었으면 무시한다.
         p.getScheduler().run(plugin, t -> {

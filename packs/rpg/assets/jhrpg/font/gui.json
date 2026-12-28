@@ -272,6 +272,69 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/look_trade.png",
+      "ascent": -95,
+      "height": 17,
+      "chars": [
+        "\ue067"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/look_trade_off.png",
+      "ascent": -95,
+      "height": 17,
+      "chars": [
+        "\ue068"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/trade_top.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue02e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/trade_body.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue02f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/trade_ok.png",
+      "ascent": -95,
+      "height": 17,
+      "chars": [
+        "\ue064"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/trade_cancel.png",
+      "ascent": -95,
+      "height": 17,
+      "chars": [
+        "\ue065"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/trade_ready.png",
+      "ascent": -20,
+      "height": 58,
+      "chars": [
+        "\ue066"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/craft_top.png",
       "ascent": 67,
       "height": 88,

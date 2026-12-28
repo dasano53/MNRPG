@@ -29,12 +29,12 @@ import java.util.function.Consumer;
 import static kr.jhrpg.plugin.Weapons.line;
 
 /**
- * 모험가 창: 웅크린 채 다른 사람을 우클릭하거나 /살펴보기 <이름>. 그 사람의 장비와 직업, 칭호, 기록을 보고 파티 초대와 선물을 한다.
+ * 모험가 창: 웅크린 채 다른 사람을 우클릭하거나 /살펴보기 <이름>. 그 사람의 장비와 직업, 칭호, 기록을 보고 파티 초대, 거래, 선물을 한다.
  * 창에 놓는 것은 모두 연 때의 사본이다. 던전 안에서는 싸우다 잘못 열리지 않게 우클릭으로 열지 않는다.
  */
 final class Look implements Listener, CommandExecutor {
     /** 장비 두 줄의 열과 첫 행. 배경 그림(tools/gen_gui.py 의 look)과 같아야 한다 */
-    private static final int LEFT = 5, RIGHT = 6, TOP = 1, NOTES = 8, BUTTONS = 5, PARTY_COLS = 5;
+    private static final int LEFT = 5, RIGHT = 6, TOP = 1, NOTES = 8, BUTTONS = 5, THIRD = 3;
     private static final Slot[] ARMOR = {Slot.HEAD, Slot.CHEST, Slot.LEGS, Slot.FEET}, JEWELS = {Slot.RING, Slot.NECKLACE, Slot.EARRING};
 
     private final JhRpgPlugin plugin;
@@ -64,9 +64,10 @@ final class Look implements Listener, CommandExecutor {
         if (profile == null || plugin.profiles().get(p) == null) return;
         boolean other = !p.equals(target);
         var refused = other ? plugin.parties().cannotInvite(p, target) : null;
+        var far = other ? plugin.trades().cannot(p, target) : null;
         var level = String.valueOf(profile.level());
         var art = new ChestUi.Art(ChestUi.LOOK_TOP, ChestUi.LOOK_BODY).number(53, level, TextColor.color(0xFFE9A8));
-        if (other) art.put(7, refused == null ? ChestUi.LOOK_PARTY : ChestUi.LOOK_PARTY + 1, 90).put(7 + PARTY_COLS * 18, ChestUi.LOOK_GIFT, 72);
+        if (other) art.put(7, refused == null ? ChestUi.LOOK_PARTY : ChestUi.LOOK_PARTY + 1, 54).put(7 + THIRD * 18, far == null ? ChestUi.LOOK_TRADE : ChestUi.LOOK_TRADE + 1, 54).put(7 + THIRD * 36, ChestUi.LOOK_GIFT, 54);
         var ui = new ChestUi.Page(6, art).exit(0, p, plugin.menu()).set(2, 2, face(target, profile.level()), null);
 
         ui.set(LEFT, TOP, weapon(target), null);
@@ -79,14 +80,21 @@ final class Look implements Listener, CommandExecutor {
         if (other) {
             var id = target.getUniqueId();
             var name = target.getName();
-            button(ui, 0, PARTY_COLS, List.of(line("파티 초대", refused == null ? NamedTextColor.GREEN : NamedTextColor.GRAY),
+            button(ui, 0, THIRD, List.of(line("파티 초대", refused == null ? NamedTextColor.GREEN : NamedTextColor.GRAY),
                     line(refused == null ? name + " 님을 내 파티로 부릅니다" : refused, NamedTextColor.GRAY)), pl -> {
                 var t = Bukkit.getPlayer(id);
                 pl.closeInventory();
                 if (t == null) fail(pl, name + " 님이 접속을 끊었습니다.");
                 else plugin.parties().invite(pl, t);
             });
-            button(ui, PARTY_COLS, 9, List.of(line("선물 보내기", NamedTextColor.GOLD), line("손에 든 물건이나 골드를 싸서 보냅니다", NamedTextColor.GRAY)),
+            button(ui, THIRD, THIRD * 2, List.of(line("거래하기", far == null ? NamedTextColor.GREEN : NamedTextColor.GRAY),
+                    line(far == null ? "물건과 골드를 바로 맞바꿉니다" : far, NamedTextColor.GRAY)), pl -> {
+                var t = Bukkit.getPlayer(id);
+                pl.closeInventory();
+                if (t == null) fail(pl, name + " 님이 접속을 끊었습니다.");
+                else plugin.trades().ask(pl, t);
+            });
+            button(ui, THIRD * 2, 9, List.of(line("선물 보내기", NamedTextColor.GOLD), line("손에 든 물건이나 골드를 싸서 보냅니다", NamedTextColor.GRAY)),
                     pl -> plugin.gifts().form(pl, name));
         }
         p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 0.7f, 1.2f);
