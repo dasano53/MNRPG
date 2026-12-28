@@ -334,6 +334,7 @@ public final class Combat implements Listener {
             plugin.sprites().play(killer.getLocation().add(0, killer.getHeight() + 0.9, 0), "xp-bar-level-up", 2.2, 1, null);
             killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
             plugin.profiles().applyAttributes(killer);
+            plugin.mounts().onLevel(killer, profile.level() - gained, profile.level());
         }
         if (!wasCapped && profile.level() >= cap) {
             killer.sendMessage(cfg.message("level-capped", ph("cap", cap)));

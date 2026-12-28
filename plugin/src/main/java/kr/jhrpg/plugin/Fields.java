@@ -115,6 +115,7 @@ final class Fields implements Listener {
             if (!f.world().equals(p.getWorld().getName()) || dist(e.getTo(), f) > f.radius() || dist(e.getFrom(), f) <= f.radius() || plugin.story().fieldOpen(p, f.id())) continue;
             e.setCancelled(true);
             blocked(p, f);
+            plugin.mounts().off(p); // 말 위에서는 밀려나지 않는다
             var out = p.getLocation().toVector().subtract(new Vector(f.x() + 0.5, p.getY(), f.z() + 0.5)).setY(0).normalize();
             p.setVelocity(out.multiply(0.7).setY(0.25));
             return;

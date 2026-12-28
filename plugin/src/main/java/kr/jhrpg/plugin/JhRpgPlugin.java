@@ -68,6 +68,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Lands lands;
     private Ranking ranking;
     private Records records;
+    private Mounts mounts;
+    private java.util.Map<String, Mounts.Mount> mountList;
     private Titles titles;
     private Backups backups;
 
@@ -128,6 +130,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         lands = new Lands(this);
         ranking = new Ranking(this, store);
         records = new Records(this);
+        mounts = new Mounts(this);
         titles = new Titles(this);
         backups = new Backups(this, store);
         var sidebar = new Sidebar(this);
@@ -169,6 +172,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("bazaar").setExecutor(bazaar);
         getCommand("ranking").setExecutor(ranking);
         getCommand("record").setExecutor(records);
+        pm.registerEvents(mounts, this);
+        getCommand("mount").setExecutor(mounts);
         pm.registerEvents(titles, this);
         getCommand("title").setExecutor(titles);
         getCommand("land").setExecutor(lands);
@@ -235,6 +240,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (backups != null) backups.shutdown();
+        if (mounts != null) mounts.shutdown();
         if (armorModels != null) armorModels.shutdown();
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
@@ -262,6 +268,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         reloadConfig(); // 방금 채운 항목은 다시 읽어야 '적힌 값'이 된다 (안 그러면 getInt(키, 기본) 이 기본만 돌려준다)
         var rpgConfig = RpgConfig.load(getConfig());
         var medals = Archery.Medal.load(getConfig());
+        var mountList = Mounts.Mount.load(getConfig());
         var gearConfig = GearConfig.load(loadYaml("gear.yml"));
         var relicsConfig = Relics.RelicsConfig.load(loadYaml("gear.yml"), gearConfig);
         var dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig);
@@ -280,6 +287,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         this.gearConfig = gearConfig;
         this.relicsConfig = relicsConfig;
         this.medals = medals;
+        this.mountList = mountList;
         this.dungeonConfig = dungeonConfig;
         this.questConfig = questConfig;
         this.townConfig = townConfig;
@@ -322,6 +330,10 @@ public final class JhRpgPlugin extends JavaPlugin {
     Titles titles() { return titles; }
 
     Records records() { return records; }
+
+    Mounts mounts() { return mounts; }
+
+    java.util.Map<String, Mounts.Mount> mountList() { return mountList; }
     Backups backups() { return backups; }
     Fields fields() { return fields; }
 

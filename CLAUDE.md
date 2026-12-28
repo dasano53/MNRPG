@@ -28,6 +28,7 @@
 - 창 제목에 새 글자를 쓰면 `tools/gen_board.py` 의 `HEX` 에 그 글자를 더해야 하고, `continent.yml` 에 새 `kind` 를 더하면 `tools/gen_gui.py` 의 `place` 에 지도 표식을 그린다. 고친 뒤 `gen_gui.py` 를 돌려 본다.
 - 순위(`/순위`, `Ranking.java`): 직업과 도감은 접속 중에만 읽을 수 있어 `players.db` 의 `ranking` 에 적어 둔다.
 - 공략 기록(`/공략기록`, `Records.java`): 첫 공략과 가장 빠른 공략을 `progress.yml` 의 `record` 에 적는다(`Progress.onRecord`). 시간은 보스가 움직이기 시작해 쓰러질 때까지(`Boss.seconds`)라 길을 걸은 시간은 들어가지 않는다. 기록을 지우려면 서버를 끄고 그 줄을 지운다.
+- 탈것(`/탈것`, `Mounts.java`, `config.yml` 의 `mounts`): 게임의 말에 `tools/gen_mounts.py` 의 그림을 말 갑옷으로 입힌 것이다(모델이 아니라서 탄 사람에게도 늦게 따라오지 않는다). 대륙에서만 부르고, 싸우면 내린다. 산 말은 id 로 저장하므로 id 를 바꾸지 않는다. 새 권능이나 공격 방법을 만들면 `mounts().onSkill` 을 거치는지 확인한다. 값과 빠르기는 조정 중이다.
 - 칭호(`/칭호`, `Titles.java`): 능력치 없이 이름만 꾸민다. 얻은 칭호는 enum 이름으로 플레이어 데이터에 저장하므로 그 이름을 바꾸지 않는다.
 - 자동 백업은 `Backups.java`. 되돌리는 방법은 README 에 있다.
 - 성장 속도는 `python tools/growth.py` 로, 무기와 권능의 세기는 `python tools/balance.py` 로 셈한다. 경험치나 골드 숫자를 고치면 다시 돌려 본다.

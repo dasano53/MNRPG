@@ -171,6 +171,7 @@ public final class Skills implements Listener {
             p.sendActionBar(cfg.message("skill-no-target"));
             return;
         }
+        plugin.mounts().onSkill(p);
         profile.setMana(profile.mana() - skill.mana());
         if (skill.health() > 0) p.setHealth(Math.max(1, p.getHealth() * (1 - skill.health())));
         var bonus = plugin.weapons().bonus(p.getInventory().getItemInMainHand());
