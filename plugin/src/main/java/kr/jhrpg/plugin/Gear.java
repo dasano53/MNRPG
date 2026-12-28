@@ -37,13 +37,14 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
     private static final List<Slot> ACCESSORY_SLOTS = List.of(Slot.RING, Slot.NECKLACE, Slot.EARRING);
 
     private final JhRpgPlugin plugin;
-    private final NamespacedKey gearKey, accKey, backKey;
+    private final NamespacedKey gearKey, accKey, backKey, headKey;
 
     public Gear(JhRpgPlugin plugin) {
         this.plugin = plugin;
         this.gearKey = new NamespacedKey(plugin, "gear");
         this.accKey = new NamespacedKey(plugin, "accessories");
         this.backKey = new NamespacedKey(plugin, "back");
+        this.headKey = new NamespacedKey(plugin, "head");
     }
 
     private GearConfig cfg() { return plugin.gearConfig(); }
@@ -58,20 +59,27 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         return item;
     }
 
-    /** 등 꾸밈(Looks.java)을 걸칠 수 있는 갑옷인지 */
-    boolean hasBack(ItemStack item) { return of(item) instanceof GearDef d && d.slot() == Slot.CHEST && d.look() != null; }
-
-    /** 갑옷에 걸친 등 꾸밈. 없거나 목록에서 없어졌으면 null */
-    Looks.Style back(ItemStack item) {
-        var id = item.getPersistentDataContainer().get(backKey, PersistentDataType.STRING);
-        return id != null && plugin.lookList().get(id) instanceof Looks.Style s && s.back() ? s : null;
+    /** 이 장비에 할 수 있는 꾸밈(Looks.java): 갑옷은 등, 투구는 머리. 나머지는 null */
+    Looks.Part decoPart(ItemStack item) {
+        return !(of(item) instanceof GearDef d) || d.look() == null ? null : d.slot() == Slot.CHEST ? Looks.Part.BACK : d.slot() == Slot.HEAD ? Looks.Part.HEAD : null;
     }
 
-    /** @param id null 이면 벗긴다 */
-    void back(ItemStack item, String id) {
+    private NamespacedKey decoKey(Looks.Part part) { return part == Looks.Part.HEAD ? headKey : backKey; }
+
+    /** 갑옷이나 투구에 한 꾸밈. 없거나 목록에서 없어졌으면 null */
+    Looks.Style deco(ItemStack item) {
+        var part = decoPart(item);
+        var id = part == null ? null : item.getPersistentDataContainer().get(decoKey(part), PersistentDataType.STRING);
+        return id != null && plugin.lookList().get(id) instanceof Looks.Style s && s.part() == part ? s : null;
+    }
+
+    /** @param item decoPart 가 있는 장비
+     *  @param id null 이면 벗긴다 */
+    void deco(ItemStack item, String id) {
+        var key = decoKey(decoPart(item));
         item.editPersistentDataContainer(pdc -> {
-            if (id == null) pdc.remove(backKey);
-            else pdc.set(backKey, PersistentDataType.STRING, id);
+            if (id == null) pdc.remove(key);
+            else pdc.set(key, PersistentDataType.STRING, id);
         });
         refresh(item);
     }
@@ -85,13 +93,14 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().build());
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay()
                 .addHiddenComponents(DataComponentTypes.UNBREAKABLE, DataComponentTypes.ATTRIBUTE_MODIFIERS).build());
-        var back = hasBack(item) ? back(item) : null;
+        var deco = deco(item);
+        var suffix = deco == null ? "" : "_" + deco.id();
         if (def.slot().accessory()) item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:accessory/" + def.id()));
         else if (def.look() != null) {
-            item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:armor/" + def.id()));
+            item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:armor/" + def.id() + (def.slot() == Slot.HEAD ? suffix : "")));
             var worn = Equippable.equippable(def.material().getEquipmentSlot());
             // 투구는 입은 그림을 정하지 않아야 아이템 모델(입체 투구)이 머리에 그대로 보인다
-            if (def.slot() != Slot.HEAD) worn.assetId(Key.key("jhrpg:" + def.look() + (back == null ? "" : "_" + back.id())));
+            if (def.slot() != Slot.HEAD) worn.assetId(Key.key("jhrpg:" + def.look() + suffix));
             item.setData(DataComponentTypes.EQUIPPABLE, worn.build());
         }
         item.editMeta(meta -> meta.setUnbreakable(true));
@@ -103,7 +112,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             meta.displayName(name.decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
             var lore = new ArrayList<Component>();
             lore.add(Weapons.line(def.slot().displayName + (def.slot().accessory() ? " · 장신구 (/장신구)" : " · 방어구") + (def.level() > 1 ? " · Lv." + def.level() + " 부터" : ""), Weapons.LABEL));
-            if (back != null) lore.add(Weapons.line("등 꾸밈  " + back.name(), back.color()));
+            if (deco != null) lore.add(Weapons.line(deco.part().title + "  " + deco.name(), deco.color()));
             lore.add(Weapons.DIVIDER);
             var s = itemStats(item, def);
             if (s.hp() != 0) lore.add(Weapons.stat("golden_apple", Weapons.line("최대 체력 +" + Weapons.num(s.hp()), NamedTextColor.WHITE)));

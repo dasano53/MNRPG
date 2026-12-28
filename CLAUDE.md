@@ -36,6 +36,7 @@
 - 탈것(`/탈것`, `Mounts.java`, `config.yml` 의 `mounts`): 게임의 말에 `tools/gen_mounts.py` 의 그림을 말 갑옷으로 입힌 것이다(모델이 아니라서 탄 사람에게도 늦게 따라오지 않는다). 대륙에서만 부르고, 싸우면 내린다. 산 말은 id 로 저장하므로 id 를 바꾸지 않는다. 새 권능이나 공격 방법을 만들면 `mounts().onSkill` 을 거치는지 확인한다. 값과 빠르기는 조정 중이다.
 - 무기 겉모습(`/겉모습`, `Looks.java`, `config.yml` 의 `weapon-looks`, 그림 `tools/gen_weapons3d.py` 의 `LOOKS`): 능력치 없이 모델만 바꾼다. 산 것은 사람에게, 입힌 것은 무기에 id 로 저장하므로 id 를 바꾸지 않는다. 무기의 모델 이름을 정하는 곳은 `Weapons.redraw` 하나다. 승급하면 옛 등급의 모습은 벗겨지고 산 모습은 남는다. 새 무기 종류를 만들면 겉모습 두 벌도 그린다. 값은 조정 중이다.
 - 등 꾸밈(`/등꾸밈`, `Looks.java`, `config.yml` 의 `back-looks`, 그림 `tools/gen_backs.py`): 능력치 없이 갑옷에 게임의 겉날개 겹을 더해 그린다(따라다니는 물건이 없다). 산 것은 겉모습과 같은 목록(`jhrpg:looks`)에, 걸친 것은 갑옷(`jhrpg:back`)에 id 로 저장하므로 id 를 바꾸지 않는다. 갑옷 세트나 꾸밈을 더하면 `gen_backs.py` 를 다시 돌려 둘을 합친 `equipment/<세트>_<꾸밈>.json` 을 만든다. 값은 조정 중이다.
+- 머리 꾸밈(`/머리꾸밈`, `Looks.java`, `config.yml` 의 `head-looks`, 그림 `tools/gen_heads.py`): 능력치 없이 머리에 쓴 투구 대신 보인다(가방에서는 투구 그림 그대로). 투구에 `jhrpg:head` 로 id 를 저장하므로 id 를 바꾸지 않는다. 투구나 꾸밈을 더하면 `gen_heads.py` 를 다시 돌려 `items/armor/<투구>_<꾸밈>.json` 을 만든다. 꾸미는 곳(무기, 등, 머리)의 구분은 `Looks.Part` 하나로 한다. 값은 조정 중이다.
 - 칭호(`/칭호`, `Titles.java`): 능력치 없이 이름만 꾸민다. 얻은 칭호는 enum 이름으로 플레이어 데이터에 저장하므로 그 이름을 바꾸지 않는다.
 - 자동 백업은 `Backups.java`. 되돌리는 방법은 README 에 있다.
 - 성장 속도는 `python tools/growth.py` 로, 무기와 권능의 세기는 `python tools/balance.py` 로 셈한다. 경험치나 골드 숫자를 고치면 다시 돌려 본다.
