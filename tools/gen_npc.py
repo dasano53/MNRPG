@@ -329,6 +329,14 @@ def people():
            ["BAAhhAAB", "AAAhhAAA", "ABAhhABA", "AABhhBAA", "AAABBAAA", "AAABBAAA", "AABAABAA", "NNNNNNNN", "CCCCCCCC", "CCcCCcCC", "CCCccCCC", "cCCCCCCc"],
            ["BAAB", "AAAA", "AaaA", "AAAA", "AAAA", "AaaA", "AAAA", "NNNN", "CCCC", "CccC", "CCCC", "cCCc"], "AAAAAAssssss", "BAA..aB.....", "CCCCCCCsssss", "CCc...cc....")
 
+    # ── 바람 활터 ──
+    # 활터지기 한결: 바람빛 띠를 두른 흰 활옷, 한쪽 팔의 가죽 토시
+    person("hangyeol", skin("fair", "auburn", e=("teal", .6), A=("white", .82), a=("white", .52), T=("teal", .56), t2=("teal", .3), R=("red", .54), G=("gold", .64), L=("leather", .5), l=("leather", .24), N=("navy", .44), n2=("navy", .22)), "short",
+           ["hhHhhhHh", "hhhhHhhh", "TTTTTTTT", "hsshhssh", "swessews", "sSsnnsSs", "sssssdss", "ssmmmsss"],
+           ["TAAssAAT", "LTAAsATA", "ALTAATAA", "AALTTAAa", "aAALTAAA", "AAATLAAa", "aATAALAA", "RRRGGRRR", "ATAAAATA", "ATaAAaTA", "ATAAAATA", "TTTttTTT".replace("t", "T")],
+           ["TAAAAAAT", "ATAAAALA", "AATAALAA", "AAATLAAA", "AAALTAAA", "AALAATAA", "ALAAAATA", "RRRRRRRR", "ATAAAATA", "ATaAAaTA", "ATAAAATA", "TTTTTTTT"],
+           ["TAAT", "AAAA", "AaaA", "AAAA", "AAAA", "AaaA", "AAAA", "RRRR", "ATTA", "AaaA", "AAAA", "TTTT"], "AAAAAALLLLss", "TA..aTLlL...", "NNNNNNNNllll", "AAT.....LL..")
+
 
 # ── 소품 ──
 SCALE = 1.6                                                      # 머리에 쓴 아이템은 모델 1.6칸이 스킨 1칸
@@ -504,6 +512,13 @@ def props():
     for x, t in ((-3.2, .34), (0, .44), (3.2, .36)): p.box(x, 19.1, 4.8, .4, 1.8, .4, "straw", .5).box(x, 16.6, 4.8, 2.2, 3.8, 2, "red", t).box(x, 14.4, 4.8, 1, 1.2, 1, "cream", .8)
     p = new("eoksae_hand", hand=True, tilt=40); p.box(0, -.6, 0, 1.4, 5.4, 1.4, "leather", .4).box(0, 2.6, 0, 1.8, .9, 2.4, "gold", .5).box(0, 7.4, -.8, .9, 9, 4.4, "steel", .5).box(0, 7.4, -3.3, .5, 9, .9, "steel", .85).box(0, 12.4, .2, .9, 1.4, 2.4, "steel", .6).box(0, -3.8, 0, 1.8, 1.2, 1.8, "cream", .7)
     # 그물 깁는 여울: 물새 깃을 꽂은 두건, 어깨에 걸친 그물, 낚싯대
+    # 활터지기: 깃 꽂은 머리띠와 등의 화살통, 활
+    p = new("hangyeol_head"); p.box(0, 30, 0, 8.8, 1.1, 8.8, "teal", .5).box(4.7, 32.4, 1.2, .5, 5.4, 1.6, "white", .8, ("x", -22.5)).box(4.7, 31.8, 2.8, .5, 4, 1.4, "red", .6, ("x", -45)).box(0, 29.8, 4.8, 1.8, 1.8, .8, "gold", .6)
+    p.box(1.6, 19.2, 4, 3.6, 9.6, 3, "leather", .45).box(1.6, 23.6, 4, 4, 1.1, 3.4, "gold", .55).box(1.6, 15, 4, 4, 1, 3.4, "leather", .3)
+    for ax, az in ((.6, 3.4), (2.4, 3.6), (1.4, 4.8)): p.box(ax, 26, az, .5, 5, .5, "wood", .6).box(ax, 28, az, 1.4, 2, .4, "white" if ax > 1 else "red", .7)
+    p = new("hangyeol_hand", hand=True, tilt=70); p.box(0, 0, 0, 1.4, 4, 1.4, "leather", .45)
+    for e in (-1, 1): p.box(0, e * 4.4, -.5, 1.1, 5.4, 1.1, "wood", .5).box(0, e * 8.6, .6, 1, 4, 1, "wood", .62).box(0, e * 11, 1.9, .9, 2, .9, "gold", .6)
+    p.box(0, 0, 2.2, .25, 22, .25, "cream", .85)
     p = new("yeoul_head"); p.box(0, 32.2, 0, 8.9, 1, 8.9, "teal", .5).box(0, 30.8, 0, 8.8, 1.2, 8.8, "teal", .36).box(4.8, 34.4, 1, .5, 5.4, 1.6, "white", .8, ("x", -22.5)).box(4.8, 33.6, 2.6, .5, 4.4, 1.4, "blue", .7, ("x", -45)).box(4.8, 31.2, 0, .8, 1.8, 1.8, "gem", .7, glow=5)
     p.box(0, 27.2, 4.8, 3, 9, 1.4, "green", .5).box(0, 22.2, 4.9, 2.4, 1, 1.8, "gem", .6)
     for i in range(5): p.box(-5.4 + i * 2.7, 23.6 - i * 1.7, -2.7, .5, 5.4, .5, "cream", .6, ("z", 45)).box(-5.4 + i * 2.7, 23.6 - i * 1.7, -2.8, .5, 5.4, .5, "cream", .45, ("z", -45))
@@ -567,7 +582,7 @@ def render(role, props, yaw, size=(300, 480), zoom=9.4):
 
 
 ROLES = ("shop", "enhance", "dungeon", "skill", "quest", "accessory", "wild", "ferry")
-PEOPLE = ("gaon", "onsae", "dodam", "iden", "harin", "noeul", "raon", "nuri", "moru", "irang", "eoksae", "yeoul")
+PEOPLE = ("gaon", "onsae", "dodam", "iden", "harin", "noeul", "raon", "nuri", "moru", "irang", "eoksae", "yeoul", "hangyeol")
 
 
 def portrait(role):

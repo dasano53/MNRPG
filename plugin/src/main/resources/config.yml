@@ -221,6 +221,13 @@ land:
   # 주인 말고 함께할 수 있는 사람 수
   max-members: 5
 
+# 바람 활터 (Archery.java). 낮은 메달부터. gold: 그날 가장 좋은 메달까지만 받는다 (하루 합계)
+archery:
+  medals:
+    - {name: 나무 과녁, color: "#d8a878", score: 80, gold: 200}
+    - {name: 은 과녁, color: "#d5dee8", score: 170, gold: 500}
+    - {name: 금 과녁, color: "#ffd75e", score: 280, gold: 1000}
+
 # 자동 백업: 하루에 한 번, hour 시가 지나면 server/backups 에 저장하고 최근 keep 개만 남긴다 (/rpg backup 으로 바로 할 수도 있다)
 backup: {hour: 5, keep: 7}
 

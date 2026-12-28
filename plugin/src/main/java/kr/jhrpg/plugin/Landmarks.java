@@ -70,6 +70,7 @@ final class Landmarks {
         land.sites = new Wilds(land, l.c, l).build();
         for (var p : land.places.values()) if (p.kind().equals("bones")) l.bones(p);
         for (var p : land.places.values()) if (p.kind().equals("altar")) l.altar(p);
+        for (var p : land.places.values()) if (p.kind().equals("range")) l.range(p);
         l.c.connect();
         return l.c;
     }
@@ -1050,6 +1051,48 @@ final class Landmarks {
             for (int i = -1; i < tall; i++) for (int e = 0; e < 2; e++) for (int g = 0; g < 2; g++) if (i < tall - 1 || e + g < 2 && rnd(px + e, i, pz + g) < 0.7) set(px + e, y + i, pz + g, i == tall / 2 ? look[5] : look[4]);
             if (n % 3 == 0) set(px, y + tall, pz, look[6]);
         }
+    }
+
+    /** 바람 활터: 서쪽 마루에서 동쪽의 과녁 세 줄을 쏜다. 자리의 숫자는 Archery 와 맞춘다 */
+    private void range(Place p) {
+        int x = p.x(), z = p.z(), y = p.y() + 1;
+        Wilds.flatten(land, c, x, z, p.flat(), 4, p.y());
+        // 과녁 마당: 줄마다 결이 다른 흙
+        for (int a = -13; a <= 19; a++) for (int b = -9; b <= 9; b++) {
+            double r = rnd(x + a, 11, z + b);
+            set(x + a, y - 1, z + b, a % 5 == 0 && r < 0.7 ? "dirt_path" : r < 0.16 ? "coarse_dirt" : r < 0.24 ? "moss_block" : "grass_block");
+        }
+        // 둘째, 셋째 줄의 턱
+        for (int b = -8; b <= 8; b++) for (int a = 6; a <= 19; a++) {
+            boolean edge = a == 6 || a == 16;
+            set(x + a, y, z + b, edge ? "stripped_spruce_log[axis=z]" : "grass_block");
+            if (a >= 16) set(x + a, y + 1, z + b, edge ? "stripped_spruce_log[axis=z]" : "grass_block");
+        }
+        // 화살을 받는 짚더미 벽
+        for (int b = -9; b <= 9; b++) for (int i = 0; i < 6; i++) {
+            boolean post = Math.abs(b) % 4 == 1;
+            set(x + 20, y + i, z + b, post ? "spruce_log" : "hay_block[axis=x]");
+            if (i == 5) set(x + 20, y + 6, z + b, "spruce_slab[type=bottom]");
+        }
+        // 옆 울타리와 깃대. 깃발은 Archery 가 단다
+        for (int a = -13; a <= 19; a++) for (int e : new int[]{-1, 1}) set(x + a, y, z + e * 9, a % 4 == 0 ? "spruce_log" : "spruce_fence");
+        for (int e : new int[]{-1, 1}) {
+            for (int i = 1; i <= 5; i++) set(x - 4, y + i, z + e * 9, "spruce_fence");
+            for (int a : new int[]{4, 12}) set(x + a, y + 1, z + e * 9, "lantern[hanging=false]");
+        }
+        // 마루: 앞에는 낮은 난간, 뒤는 트여 있다
+        for (int a = -21; a <= -14; a++) for (int b = -8; b <= 8; b++) set(x + a, y - 1, z + b, a == -14 || a == -21 || Math.abs(b) == 8 ? "stripped_spruce_log[axis=" + (Math.abs(b) == 8 ? "x" : "z") + "]" : "spruce_planks");
+        for (int b = -8; b <= 8; b++) set(x - 13, y, z + b, "spruce_fence");
+        for (int a : new int[]{-21, -14}) for (int b : new int[]{-8, 0, 8}) {
+            if (a == -14 && b == 0) continue; // 쏘는 앞은 기둥을 세우지 않는다
+            for (int i = 0; i < 5; i++) set(x + a, y + i, z + b, "stripped_spruce_log[axis=y]");
+        }
+        for (int b = -9; b <= 9; b++) for (int a = -23; a <= -12; a++) { // 가운데가 높은 맞배지붕
+            int rise = Math.min(a + 23, -12 - a) / 2;
+            set(x + a, y + 5 + rise, z + b, Math.abs(b) == 9 ? "dark_oak_planks" : (a + 23) % 2 == 0 ^ a > -18 ? "dark_oak_slab[type=bottom]" : "dark_oak_slab[type=top]");
+        }
+        for (int b : new int[]{-5, 5}) set(x - 18, y + 6, z + b, "lantern[hanging=true]");
+        for (int b : new int[]{-7, 7}) set(x - 20, y, z + b, b < 0 ? "hay_block[axis=y]" : "fletching_table");
     }
 
     /** 서쪽을 보고 엎드린 용의 뼈 속에 들어선 마을. 벌린 입이 들머리이고, 등뼈 위로 다리가 지난다 */

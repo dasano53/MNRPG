@@ -61,6 +61,7 @@ final class Atlas implements CommandExecutor {
                 case "mine" -> "광산";
                 case "lighthouse", "shrine", "bones" -> "명소";
                 case "altar" -> "필드 보스 제단";
+                case "range" -> "놀이터";
                 default -> "던전 입구";
             };
             var dungeon = plugin.dungeonConfig().dungeons().values().stream().filter(d -> d.name().equals(q.name())).findFirst().orElse(null);

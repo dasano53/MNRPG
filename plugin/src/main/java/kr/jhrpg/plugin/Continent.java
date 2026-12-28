@@ -60,7 +60,7 @@ final class Continent extends ChunkGenerator implements Listener {
 
     record Place(String id, String name, String kind, int level, int x, int y, int z, int flat, int radius) {
         /** 지도를 그린 뒤에 늘어 플러그인이 터를 고르는 곳. 볼거리(Wilds)가 자리를 옮기지 않게 맨 나중에 그린다 */
-        boolean late() { return kind.equals("bones") || kind.equals("altar"); }
+        boolean late() { return kind.equals("bones") || kind.equals("altar") || kind.equals("range"); }
     }
 
     private static final Zone[] ZONES = Zone.values();

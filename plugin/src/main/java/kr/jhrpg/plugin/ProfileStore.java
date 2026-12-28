@@ -44,6 +44,7 @@ public final class ProfileStore implements AutoCloseable {
             while (ranks.next()) cols.add(ranks.getString("name"));
             if (!cols.contains("title")) st.execute("ALTER TABLE ranking ADD COLUMN title TEXT NOT NULL DEFAULT ''");
             if (!cols.contains("abyss")) st.execute("ALTER TABLE ranking ADD COLUMN abyss INTEGER NOT NULL DEFAULT 0");
+            if (!cols.contains("archery")) st.execute("ALTER TABLE ranking ADD COLUMN archery INTEGER NOT NULL DEFAULT 0");
         }
     }
 
@@ -74,7 +75,7 @@ public final class ProfileStore implements AutoCloseable {
 
     void saveRanking(java.util.List<Ranking.Entry> entries) throws SQLException {
         tx(c -> {
-            try (var ps = c.prepareStatement("INSERT OR REPLACE INTO ranking(uuid, name, career, career_level, codex, title, abyss) VALUES(?,?,?,?,?,?,?)")) {
+            try (var ps = c.prepareStatement("INSERT OR REPLACE INTO ranking(uuid, name, career, career_level, codex, title, abyss, archery) VALUES(?,?,?,?,?,?,?,?)")) {
                 for (var e : entries) {
                     ps.setString(1, e.id().toString());
                     ps.setString(2, e.name());
@@ -83,6 +84,7 @@ public final class ProfileStore implements AutoCloseable {
                     ps.setInt(5, e.codex());
                     ps.setString(6, e.title());
                     ps.setInt(7, e.abyss());
+                    ps.setInt(8, e.range());
                     ps.executeUpdate();
                 }
             }
@@ -93,10 +95,10 @@ public final class ProfileStore implements AutoCloseable {
     synchronized java.util.List<Ranking.Row> ranking() throws SQLException {
         var out = new java.util.ArrayList<Ranking.Row>();
         try (var st = conn.createStatement(); var rs = st.executeQuery("""
-                SELECT p.uuid, r.name, p.level, p.exp, p.gold, r.career, r.career_level, r.codex, r.title, r.abyss
+                SELECT p.uuid, r.name, p.level, p.exp, p.gold, r.career, r.career_level, r.codex, r.title, r.abyss, r.archery
                 FROM profiles p LEFT JOIN ranking r ON r.uuid = p.uuid""")) {
             while (rs.next()) out.add(new Ranking.Row(UUID.fromString(rs.getString(1)), rs.getString(2), rs.getInt(3), rs.getLong(4), rs.getLong(5),
-                    rs.getString(6), rs.getInt(7), rs.getInt(8), Titles.Title.of(rs.getString(9)), rs.getInt(10)));
+                    rs.getString(6), rs.getInt(7), rs.getInt(8), Titles.Title.of(rs.getString(9)), rs.getInt(10), rs.getInt(11)));
         }
         return out;
     }

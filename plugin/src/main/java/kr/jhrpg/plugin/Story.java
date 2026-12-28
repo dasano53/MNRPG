@@ -234,7 +234,7 @@ final class Story implements Listener, CommandExecutor {
 
     /** 만나는 차례면 이야기를 들려주고 다음으로 잇는다. 아니면 지금까지의 진행에 맞는 말을 한다 */
     void talk(Player p, Person who) {
-        if (who == null || plugin.profiles().get(p) == null || plugin.masters().talk(p, who)) return;
+        if (who == null || plugin.profiles().get(p) == null || plugin.masters().talk(p, who) || plugin.archery().talk(p, who)) return;
         if (who.equals(meeting(p))) {
             page(p, who, current(p).meet(), 0, END, pl -> { if (who.equals(meeting(pl))) plugin.quests().progress(pl, Type.MEET, who.id(), 1); });
             return;

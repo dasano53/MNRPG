@@ -41,6 +41,12 @@
 - 이름난 무기(`Relics.java`, `gear.yml` 의 `relics`, 모델은 `gen_weapons3d.py` 의 `RELICS`): 대검 산울림(고리가 모일 때 당기기), 단검 그믐(밤에 그림자 쫓기), 창 이슬길(세 가지 못에 적셔 오기). 보통 무기에 이름, 모습, 버릇(`strike`)만 더한 것이라 강화·승급·제작은 그대로 이어진다. id 는 저장 값이라 바꾸지 않는다. 있는 곳은 소문으로만 알리고 지도나 길 안내에 넣지 않는다. 자리는 이야기가 가야 열리는 사냥터 밖이어야 한다(들어가면 밀려난다).
 - 확률과 보상 숫자는 아직 조정 중이다.
 
+## 바람 활터
+
+- 코드 `Archery.java`, 메달과 골드 `config.yml` 의 `archery`, 자리 `continent.yml` 의 `wind_range`(건물은 `Landmarks.range`), 활터지기 `quests.yml` 의 `hangyeol`. 과녁과 깃발 그림은 `tools/gen_range.py` 이고 고리 크기는 `Archery.INNER`, `MIDDLE` 과 같아야 한다.
+- 빌린 활과 화살에는 `jhrpg:range_tool` 표시가 있고, 끝나거나 나가거나 다시 들어올 때 모두 거둔다. 물건을 옮기는 새 기능(장터 같은 것)은 `Archery.borrowed` 를 막아야 한다.
+- 골드는 그날 가장 좋은 메달까지만 준다(`jhrpg:range_paid`). 점수와 골드는 조정 중이다.
+
 ## 강화와 세공 (멋공알과 같은 방식, 사용자가 정함)
 
 - 강화(`/강화`, `EnhanceGui.java`, `config.yml` 의 `enhancement`): 골드만 든다. 기회 20번, 옵션 셋, 옵션마다 8단계, 5강부터 파괴(보호권이 막음), 초기화 버튼. 무기의 공격력은 고정치로 적고 평타에만 붙는다. 이미 가장 빠른 무기(단검)와 활은 공격 속도 대신 `fast-node`(`Weapons.nodes`).

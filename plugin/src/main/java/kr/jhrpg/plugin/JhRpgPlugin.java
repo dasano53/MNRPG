@@ -33,6 +33,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Treasures treasures;
     private Relics relics;
     private Relics.RelicsConfig relicsConfig;
+    private Archery archery;
+    private java.util.List<Archery.Medal> medals;
     private Town town;
     private Codex codex;
     private Jobs jobs;
@@ -114,6 +116,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         book = new Book(this);
         treasures = new Treasures(this);
         relics = new Relics(this);
+        archery = new Archery(this);
         town = new Town(this);
         fields = new Fields(this);
         fieldBosses = new FieldBosses(this);
@@ -148,6 +151,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(book, this);
         pm.registerEvents(treasures, this);
         pm.registerEvents(relics, this);
+        pm.registerEvents(archery, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
         pm.registerEvents(lands, this);
@@ -201,6 +205,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         continent.start();
         treasures.start();
         relics.start();
+        archery.start();
         lands.start();
         fields.start();
         fieldBosses.start();
@@ -226,6 +231,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         if (fieldBosses != null) fieldBosses.shutdown();
         if (treasures != null) treasures.shutdown();
         if (relics != null) relics.shutdown();
+        if (archery != null) archery.shutdown();
         if (continent != null) continent.shutdown();
         if (cooking != null) cooking.shutdown();
         if (profiles != null) profiles.saveAllNow();
@@ -245,6 +251,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         saveConfig();
         reloadConfig(); // 방금 채운 항목은 다시 읽어야 '적힌 값'이 된다 (안 그러면 getInt(키, 기본) 이 기본만 돌려준다)
         var rpgConfig = RpgConfig.load(getConfig());
+        var medals = Archery.Medal.load(getConfig());
         var gearConfig = GearConfig.load(loadYaml("gear.yml"));
         var relicsConfig = Relics.RelicsConfig.load(loadYaml("gear.yml"), gearConfig);
         var dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig);
@@ -262,6 +269,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         this.config = rpgConfig;
         this.gearConfig = gearConfig;
         this.relicsConfig = relicsConfig;
+        this.medals = medals;
         this.dungeonConfig = dungeonConfig;
         this.questConfig = questConfig;
         this.townConfig = townConfig;
@@ -293,6 +301,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     Book book() { return book; }
     Treasures treasures() { return treasures; }
     Relics relics() { return relics; }
+    Archery archery() { return archery; }
+    java.util.List<Archery.Medal> medals() { return medals; }
     Relics.RelicsConfig relicsConfig() { return relicsConfig; }
     public Town town() { return town; }
     Continent continent() { return continent; }

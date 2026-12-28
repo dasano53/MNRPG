@@ -424,6 +424,10 @@ final class Bazaar implements Listener, CommandExecutor {
             fail(p, "팔 물건을 손에 들고 다시 눌러 주세요.");
             return;
         }
+        if (plugin.archery().borrowed(held)) {
+            fail(p, "빌린 물건은 팔 수 없습니다.");
+            return;
+        }
         var shown = held.clone();
         var count = DialogInput.text("count", Component.text("개수 (가진 것 " + shown.getAmount() + "개)")).initial(String.valueOf(shown.getAmount())).maxLength(3).build();
         var price = DialogInput.text("price", Component.text("모두 합친 값 (골드)")).maxLength(12).build();

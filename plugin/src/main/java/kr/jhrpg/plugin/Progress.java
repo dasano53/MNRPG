@@ -18,6 +18,7 @@ import static net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unpa
  * 서버 전체의 진행도. config.yml 의 level-cap-raids 에 적힌 토벌을 누군가 처음 깨면 모두의 레벨 상한이 오른다.
  * 깬 기록은 progress.yml 에 남는다: cleared.<던전 id> = {date, players}
  * 숨은 스승의 비기와 이름난 무기를 처음 얻은 사람도 적는다: secret.<직업>, relic.<무기> = {date, player}
+ * 바람 활터의 최고 기록: range = {date, player, score}
  */
 final class Progress {
     private final JhRpgPlugin plugin;
@@ -60,6 +61,19 @@ final class Progress {
 
     void onRelic(Player p, Relics.Relic r) {
         first(p, "relic." + r.kind().id, "이름난 무기", "「" + r.name() + "」의 첫 주인이 되었습니다!");
+    }
+
+    /** 바람 활터의 서버 최고 기록 (이름, 점수). 없으면 null */
+    Map.Entry<String, Integer> range() { return data.contains("range") ? Map.entry(data.getString("range.player", ""), data.getInt("range.score")) : null; }
+
+    void onRange(Player p, int score) {
+        var top = range();
+        if (score <= (top == null ? 0 : top.getValue())) return;
+        data.set("range.date", LocalDate.now().toString());
+        data.set("range.player", p.getName());
+        data.set("range.score", score);
+        save();
+        plugin.getServer().broadcast(Weapons.line("[바람 활터] ", NamedTextColor.LIGHT_PURPLE).append(Weapons.line(p.getName() + " 님이 " + score + "점으로 최고 기록을 세웠습니다!", NamedTextColor.WHITE)));
     }
 
     private void first(Player p, String path, String tag, String text) {
