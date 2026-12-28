@@ -283,7 +283,8 @@ final class Gifts implements Listener, CommandExecutor {
         return min < 1 ? "방금" : min < 60 ? min + "분 전" : min < 1440 ? min / 60 + "시간 전" : min / 1440 + "일 전";
     }
 
-    private void form(Player p, String name) {
+    /** 선물을 싸는 창. name 은 받을 사람 칸에 미리 적어 둘 이름 */
+    void form(Player p, String name) {
         var hand = p.getInventory().getItemInMainHand();
         if (plugin.archery().borrowed(hand)) {
             fail(p, "빌린 물건은 보낼 수 없습니다.");

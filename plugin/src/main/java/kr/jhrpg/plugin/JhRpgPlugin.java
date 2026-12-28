@@ -160,6 +160,9 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(bazaar, this);
         pm.registerEvents(gifts, this);
         getCommand("gift").setExecutor(gifts);
+        var look = new Look(this);
+        pm.registerEvents(look, this);
+        getCommand("look").setExecutor(look);
         pm.registerEvents(ranking, this);
         getCommand("bazaar").setExecutor(bazaar);
         getCommand("ranking").setExecutor(ranking);

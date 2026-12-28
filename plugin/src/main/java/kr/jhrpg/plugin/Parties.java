@@ -138,24 +138,22 @@ public final class Parties implements Listener, TabExecutor {
         say(p, "파티를 만들었습니다. /파티 초대 <이름> 으로 초대하세요.", NamedTextColor.GREEN);
     }
 
-    private void invite(Player p, Player target) {
+    /** 초대할 수 없는 까닭. 초대할 수 있으면 null */
+    String cannotInvite(Player p, Player target) {
         var party = of(p);
-        if (party == null) { // 파티가 없으면 바로 만들어 준다
-            create(p);
-            party = of(p);
-        }
-        if (!party.isLeader(p)) {
-            say(p, "파티장만 초대할 수 있습니다.", NamedTextColor.RED);
+        if (party != null && !party.isLeader(p)) return "파티장만 초대할 수 있습니다.";
+        if (target.equals(p) || of(target) != null) return target.getName() + " 님은 이미 파티에 있습니다.";
+        return party != null && full(party) ? "파티가 가득 찼습니다. (최대 " + plugin.config().party().maxSize() + "명)" : null;
+    }
+
+    void invite(Player p, Player target) {
+        var why = cannotInvite(p, target);
+        if (why != null) {
+            say(p, why, NamedTextColor.RED);
             return;
         }
-        if (target.equals(p) || of(target) != null) {
-            say(p, target.getName() + " 님은 이미 파티에 있습니다.", NamedTextColor.RED);
-            return;
-        }
-        if (party.members.size() >= plugin.config().party().maxSize()) {
-            say(p, "파티가 가득 찼습니다. (최대 " + plugin.config().party().maxSize() + "명)", NamedTextColor.RED);
-            return;
-        }
+        if (of(p) == null) create(p); // 파티가 없으면 바로 만들어 준다
+        var party = of(p);
         invites.put(target.getUniqueId(), new Invite(party, System.currentTimeMillis() + INVITE_MS));
         say(p, target.getName() + " 님을 초대했습니다.", NamedTextColor.GREEN);
         say(target, p.getName() + " 님이 파티에 초대했습니다. /파티 수락 또는 /파티 거절 (60초)", NamedTextColor.YELLOW);
@@ -375,6 +373,7 @@ public final class Parties implements Listener, TabExecutor {
         if (party == null) {
             lines.add(Component.text("파티가 없습니다.", NamedTextColor.GRAY));
             lines.add(Component.text("파티를 만들거나 다른 사람을 초대하면 던전에 함께 들어가고 처치 보상을 나눕니다.", NamedTextColor.GRAY));
+            lines.add(Component.text("웅크린 채 다른 사람을 우클릭하면 장비를 보고 바로 초대할 수 있습니다.", NamedTextColor.GRAY));
             buttons.add(plugin.ui().button("파티 만들기", NamedTextColor.GREEN, 150, pl -> { create(pl); info(pl); }));
             buttons.add(plugin.ui().button("초대하기", NamedTextColor.YELLOW, 150, this::inviteForm));
             buttons.add(findButton());

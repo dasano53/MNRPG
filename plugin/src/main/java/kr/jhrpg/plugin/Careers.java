@@ -152,6 +152,8 @@ final class Careers implements Listener {
     }
 
     /** "농부", 승급하면 "농부 출신 요리사" */
+    String title(Player p) { return title(career(p), promoted(p)); }
+
     private static String title(Career s, boolean promoted) { return promoted ? s.display + " 출신 " + s.next : s.display; }
 
     void addExp(Player p, int exp) {

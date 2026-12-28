@@ -525,6 +525,25 @@ def notice(size=46):
     return img
 
 
+def compass(size=46):
+    """뚜껑을 연 놋쇠 나침반"""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([18, 0, 27, 8], outline=INK, width=4)
+    d.ellipse([19, 1, 26, 7], outline=GOLD, width=2)
+    for r, c in ((19, INK), (18, GOLD_D), (17, GOLD), (14, INK), (13, (236, 226, 196, 255))):
+        d.ellipse([22 - r, 26 - r, 23 + r, 26 + r], fill=c)
+    d.arc([5, 9, 40, 43], 200, 300, fill=GOLD_L, width=2)
+    for a in range(0, 360, 45):                                      # 방위 눈금
+        k, r = math.radians(a), 11
+        x, y = 22.5 + math.cos(k) * r, 26 + math.sin(k) * r
+        d.point([(round(x), round(y))] if a % 90 else [(round(x), round(y)), (round(x - math.cos(k)), round(y - math.sin(k)))], fill=(120, 92, 60, 255))
+    shape(img, [(30, 16), (25, 28), (20, 24)], (255, 150, 130, 255), (214, 66, 58, 255), (130, 30, 34, 255))
+    shape(img, [(15, 36), (25, 28), (20, 24)], STEEL_L, STEEL, STEEL_D)
+    d.ellipse([21, 24, 24, 27], fill=GOLD_L, outline=INK)
+    return img
+
+
 def podium(size=46):
     """1·2·3 등 시상대와 금·은·동 메달"""
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -551,6 +570,7 @@ def podium(size=46):
 
 # 이름: (메달 안의 그림, 메달 바탕색)
 SYMBOLS = {
+    "compass": (compass, (40, 66, 58)),
     "scroll": (lambda: art("I_Scroll"), (74, 56, 36)), "lock": (lambda: art("I_Key03"), (44, 52, 66)), "laurel": (lambda: art("Ac_Medal01"), (50, 62, 38)),
     "swords": (lambda: pair("W_Sword006"), (86, 38, 32)), "gate": (lambda: outline(bright(art("w_yale_cave", 42), 1.25)), (70, 46, 34)), "star": (lambda: art("S_Holy05"), (84, 66, 30)),
     "anvil": (lambda: stack(48, (on_black("w_anvil"), 0, 8), (art("W_Mace003", flip=True), 2, -9)), (108, 46, 24)),

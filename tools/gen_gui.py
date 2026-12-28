@@ -29,6 +29,7 @@ SHOP_TOP, SHOP_BODY, TAB, ALTAR = 0xE000, 0xE001, 0xE002, 0xE003
 COOK_TOP, COOK_BODY = 0xE005, 0xE006
 BAZAAR_TOP, BAZAAR_BODY = 0xE007, 0xE008
 GIFT_TOP, GIFT_BODY = 0xE00D, 0xE00E
+LOOK_TOP, LOOK_BODY, LOOK_PARTY, LOOK_GIFT = 0xE00F, 0xE004, 0xE02B, 0xE02D
 CRAFT_TOP, CRAFT_BODY = 0xE009, 0xE00A
 CRAFT_PICK, CRAFT_READY, CRAFT_BASE, CRAFT_PART, CRAFT_VIEW, CRAFT_MAKE = 0xE020, 0xE022, 0xE024, 0xE026, 0xE028, 0xE029
 MAP_TOP, MAP_BODY, MAP_LEFT, MAP_RIGHT = 0xE040, 0xE041, 0xE042, 0xE043
@@ -236,6 +237,68 @@ def craft():
         w.slot(col, 4, bright=True)
     w.bag()
     return w
+
+
+def look():
+    """모험가 창: 왼쪽에 해 질 녘 언덕에 선 얼굴과 레벨 패, 가운데에 장비 두 줄, 오른쪽에 직업·칭호·기록"""
+    w = Window(6, "모험가", "compass", "job")
+    w.close()
+    x0, y0, size = 25, 35, 54
+    w.paste(frame(size, size, c4(w.header), w.mid, w.light), x0, y0)
+    top, low = (58, 52, 104), (250, 168, 104)
+    for y in range(3, size - 3):
+        k = min(1, (y - 3) / 34)
+        w.rect(x0 + 3, y0 + y, x0 + size - 4, y0 + y, c4(mix(top, low, k)))
+    for x, y in ((9, 8), (17, 13), (40, 7), (46, 15), (30, 6), (12, 19)):  # 이른 별
+        w.rect(x0 + x, y0 + y, x0 + x, y0 + y, (255, 244, 214, 255))
+    w.d.ellipse([w.at(x0 + 36, y0 + 22), w.at(x0 + 46, y0 + 32)], fill=(255, 226, 150, 255))
+    for color, base, wave in (((132, 92, 122, 255), 31, ((9, 5), (4, 3))), ((78, 74, 92, 255), 38, ((13, 4), (5, 2))), ((44, 62, 56, 255), 45, ((17, 3), (7, 1)))):
+        for x in range(3, size - 3):
+            h = base + sum(math.sin((x + base * 3) / a) * b for a, b in wave)
+            w.rect(x0 + x, round(y0 + h), x0 + x, y0 + size - 4, color)
+    for bx, by, bh in ((8, 27, 9), (13, 24, 12), (17, 28, 8)):             # 멀리 보이는 성
+        w.rect(x0 + bx, y0 + by, x0 + bx + 3, y0 + by + bh, (62, 50, 78, 255))
+        w.rect(x0 + bx + 1, y0 + by + 3, x0 + bx + 1, y0 + by + 4, (255, 214, 120, 255))
+    # 레벨 패
+    w.paste(frame(size, 14, c4(mix(w.panel, (0, 0, 0), 0.5)), GOLD_D, GOLD), x0, 91)
+    for i, rows in enumerate((("100", "100", "100", "100", "100", "100", "111"), ("10001", "10001", "10001", "01010", "01010", "01010", "00100"))):
+        for j, bits in enumerate(rows):
+            for n, bit in enumerate(bits):
+                if bit == "1":
+                    w.rect(x0 + 11 + i * 4 + n, 94 + j, x0 + 11 + i * 4 + n, 94 + j, GOLD_L)
+    for row in range(1, 5):
+        for col in (5, 6):
+            w.slot(col, row, bright=True)
+    for row in range(1, 4):
+        w.slot(8, row, bright=True)
+    w.bag()
+    return w
+
+
+NONE = {   # 빈 장비 칸의 그림자
+    "weapon": [[(12, 1), (14, 1), (14, 3), (7, 10), (5, 8)], [(3, 8), (7, 12), (6, 13), (2, 9)], [(4, 11), (4, 12), (2, 14), (1, 13)]],
+    "head": [[(3, 12), (3, 5), (5, 3), (10, 3), (12, 5), (12, 12), (10, 12), (10, 8), (5, 8), (5, 12)]],
+    "chest": [[(1, 3), (5, 2), (6, 4), (9, 4), (10, 2), (14, 3), (14, 7), (11, 7), (11, 13), (4, 13), (4, 7), (1, 7)]],
+    "legs": [[(4, 2), (11, 2), (12, 14), (9, 14), (8, 6), (7, 6), (6, 14), (3, 14)]],
+    "feet": [[(2, 4), (5, 4), (5, 9), (7, 10), (7, 12), (2, 12)], [(9, 4), (12, 4), (12, 9), (14, 10), (14, 12), (9, 12)]],
+    "ring": [], "necklace": [[(8, 9), (10, 11), (8, 14), (7, 14), (5, 11), (7, 9)]], "earring": [[(8, 7), (11, 10), (8, 14), (7, 14), (4, 10), (7, 7)]],
+}
+
+
+def none_icon(kind):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    fill = (74, 96, 90, 255)
+    for pts in NONE[kind]:
+        d.polygon(pts, fill=fill)
+    if kind == "ring":
+        d.ellipse([3, 5, 12, 14], outline=fill, width=2)
+        d.polygon([(6, 1), (9, 1), (10, 3), (8, 5), (7, 5), (5, 3)], fill=fill)
+    elif kind == "necklace":
+        d.arc([2, -4, 13, 10], 0, 180, fill=fill, width=1)
+    elif kind == "earring":
+        d.arc([6, 1, 10, 6], 160, 90, fill=fill, width=1)
+    return img
 
 
 def big_button(text, width, style):
@@ -779,6 +842,18 @@ def main():
     top, body = shop("선물함", "parcel", "win").pieces()
     glyph("gift_top", top, chr(GIFT_TOP), HEAD_Y)
     glyph("gift_body", body, chr(GIFT_BODY), CUT)
+    top, body = look().pieces()
+    glyph("look_top", top, chr(LOOK_TOP), HEAD_Y)
+    glyph("look_body", body, chr(LOOK_BODY), CUT)
+    glyph("look_party", big_button("파티 초대", 90, ((38, 74, 112, 255), rgb("#8cc4f0"), rgb("#e8f6ff"))), chr(LOOK_PARTY), 108)
+    glyph("look_party_off", big_button("파티 초대", 90, ((44, 36, 38, 255), (84, 70, 70, 255), (134, 120, 118, 255))), chr(LOOK_PARTY + 1), 108)
+    glyph("look_gift", big_button("선물", 72, ((150, 98, 30, 255), GOLD, rgb("#fff2d0"))), chr(LOOK_GIFT), 108)
+    for kind in NONE:
+        item(f"gui/none_{kind}", none_icon(kind))
+    # 얼굴: 마크의 머리 모형을 크게. 칸 밖으로 나가도 잘리지 않게 한다
+    write_json(J / "models/item/gui/face.json", {"display": {"gui": {"rotation": [18, 32, 0], "translation": [0, 8, 0], "scale": [2.5, 2.5, 2.5]}}})
+    write_json(J / "items/gui/face.json", {"oversized_in_gui": True, "model": {"type": "minecraft:special", "base": "jhrpg:item/gui/face", "model": {"type": "minecraft:player_head"},
+                                           "transformation": {"left_rotation": [1.0, 0.0, 0.0, 0.0], "right_rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0], "translation": [0.5, 0.0, 0.5]}}})
     for n in range(len(WRAPS)):
         item(f"gui/parcel_{n}", parcel(32, n))
     craft_w = craft()

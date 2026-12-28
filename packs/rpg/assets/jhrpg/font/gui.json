@@ -227,6 +227,51 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/look_top.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue00f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/look_body.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/look_party.png",
+      "ascent": -95,
+      "height": 17,
+      "chars": [
+        "\ue02b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/look_party_off.png",
+      "ascent": -95,
+      "height": 17,
+      "chars": [
+        "\ue02c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/look_gift.png",
+      "ascent": -95,
+      "height": 17,
+      "chars": [
+        "\ue02d"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/craft_top.png",
       "ascent": 67,
       "height": 88,
