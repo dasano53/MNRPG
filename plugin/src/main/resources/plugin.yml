@@ -60,6 +60,9 @@ commands:
   record:
     description: 던전과 심연의 첫 공략과 가장 빠른 공략
     aliases: [공략기록, 기록]
+  bigfish:
+    description: 물마다 사는 월척과 서버에서 가장 긴 기록
+    aliases: [월척]
   mount:
     description: 말을 사고 불러 타기 (말방울 우클릭과 같음)
     usage: /탈것 [타기]

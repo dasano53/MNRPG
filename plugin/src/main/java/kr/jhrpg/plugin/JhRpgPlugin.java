@@ -69,6 +69,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Lands lands;
     private Ranking ranking;
     private Records records;
+    private Angling angling;
     private Mounts mounts;
     private java.util.Map<String, Mounts.Mount> mountList;
     private Titles titles;
@@ -132,6 +133,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         lands = new Lands(this);
         ranking = new Ranking(this, store);
         records = new Records(this);
+        angling = new Angling(this);
         mounts = new Mounts(this);
         titles = new Titles(this);
         backups = new Backups(this, store);
@@ -176,6 +178,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("bazaar").setExecutor(bazaar);
         getCommand("ranking").setExecutor(ranking);
         getCommand("record").setExecutor(records);
+        getCommand("bigfish").setExecutor(angling);
         pm.registerEvents(mounts, this);
         getCommand("mount").setExecutor(mounts);
         pm.registerEvents(titles, this);
@@ -338,6 +341,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     Titles titles() { return titles; }
 
     Records records() { return records; }
+
+    Angling angling() { return angling; }
 
     Mounts mounts() { return mounts; }
 

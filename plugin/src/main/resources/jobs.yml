@@ -37,3 +37,17 @@ fishing:
   stone: 0.30
   # 장비 보호권을 낚을 확률
   scroll: 0.01
+
+# 월척 (Angling.java, /월척): 물고기를 낚을 때 가끔 함께 걸리는 큰 놈. 바로 골드로 팔린다
+#   chance: 물고기 하나마다의 확률. 직업 레벨과 낚싯대의 행운만큼 오른다
+#   waters: x, z, r 은 이름난 물의 가운데와 반지름. sea(그 밖의 바다)와 fresh(못과 우물, 대륙이 아닌 곳의 물)는 꼭 있어야 한다
+#   min, max: 길이(cm). 큰 놈일수록 드물다. price: 평균 값(골드). 가장 작으면 0.6배, 가장 크면 1.8배
+#   물의 id 는 기록과 그림(tools/gen_fish.py)의 이름이라 바꾸지 않는다
+big-fish:
+  chance: 0.03
+  waters:
+    blossom: {name: 벚꽃섬 둘레, x: 440, z: 220, r: 190, day: {name: 꽃비늘돔, min: 30, max: 80, price: 180}, night: {name: 달무리잉어, min: 40, max: 110, price: 220}}
+    ember: {name: 화산 앞바다, x: 800, z: -330, r: 330, day: {name: 잿등우럭, min: 35, max: 90, price: 220}, night: {name: 불씨아귀, min: 50, max: 140, price: 280}}
+    rime: {name: 서리 바다, x: -460, z: -420, r: 330, day: {name: 서리송어, min: 40, max: 100, price: 200}, night: {name: 별눈대구, min: 60, max: 150, price: 260}}
+    sea: {name: 먼바다, day: {name: 은물결삼치, min: 50, max: 130, price: 160}, night: {name: 등불갈치, min: 80, max: 210, price: 200}}
+    fresh: {name: 민물, day: {name: 이끼메기, min: 40, max: 120, price: 140}, night: {name: 그믐장어, min: 50, max: 160, price: 180}}
