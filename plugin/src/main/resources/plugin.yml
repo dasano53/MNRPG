@@ -67,6 +67,10 @@ commands:
     description: 말을 사고 불러 타기 (말방울 우클릭과 같음)
     usage: /탈것 [타기]
     aliases: [탈것, 말]
+  looks:
+    description: 손에 든 무기의 겉모습 바꾸기
+    usage: /겉모습
+    aliases: [겉모습]
   title:
     description: 모은 칭호를 보고 이름 앞에 달기
     aliases: [칭호]

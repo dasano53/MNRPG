@@ -36,7 +36,7 @@ public final class Weapons {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey typeKey;
-    private final NamespacedKey enhKey, tierKey, coreKey, awakenKey, speedKey, relicKey;
+    private final NamespacedKey enhKey, tierKey, coreKey, awakenKey, speedKey, relicKey, lookKey;
 
     public Weapons(JhRpgPlugin plugin) {
         this.plugin = plugin;
@@ -47,6 +47,7 @@ public final class Weapons {
         this.awakenKey = new NamespacedKey(plugin, "awaken");
         this.speedKey = new NamespacedKey(plugin, "speed");
         this.relicKey = new NamespacedKey(plugin, "relic");
+        this.lookKey = new NamespacedKey(plugin, "look");
     }
 
     /** 가장 낮은 등급의 무기 */
@@ -80,6 +81,41 @@ public final class Weapons {
     private String name(ItemStack item, Tier tier) {
         var relic = relic(item);
         return relic == null ? tier.weaponName(of(item)) : tier.name() + " 「" + plugin.relicsConfig().all().get(relic).name() + "」";
+    }
+
+    // ── 겉모습 (Looks.java) ──
+
+    /** 입힌 겉모습: 지나온 등급이나 weapon-looks 의 id. 원래 모습이거나 목록에서 없어졌으면 null */
+    String look(ItemStack item) {
+        var id = item.getPersistentDataContainer().get(lookKey, PersistentDataType.STRING);
+        return id != null && (plugin.lookList().containsKey(id) || plugin.gearConfig().tier(id) != null) ? id : null;
+    }
+
+    /** @param id null 이면 원래 모습 */
+    void look(ItemStack item, String id) {
+        item.editPersistentDataContainer(pdc -> {
+            if (id == null) pdc.remove(lookKey);
+            else pdc.set(lookKey, PersistentDataType.STRING, id);
+        });
+        redraw(item, enhancement(item));
+    }
+
+    /** 원래 모습 말고 고를 수 있는 등급. 이름난 무기는 지금 등급의 모습도 고른다 */
+    List<Tier> pastTiers(ItemStack item) {
+        var tiers = plugin.gearConfig().tiers();
+        return tiers.subList(0, tiers.indexOf(tier(item)) + (relic(item) == null ? 0 : 1));
+    }
+
+    /** 무기 모델 이름 뒤에 붙는 말. 첫 등급은 붙이지 않는다 */
+    private String suffix(String id) { return id.equals(plugin.gearConfig().tiers().getFirst().id()) ? "" : "_" + id; }
+
+    /** 겉모습을 입은 화면 표시용 그림 */
+    @SuppressWarnings("UnstableApiUsage")
+    ItemStack icon(WeaponType type, String look) {
+        var item = icon(type);
+        var model = plugin.config().weapons().get(type).model();
+        if (model != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(model + suffix(look)));
+        return item;
     }
 
     /** 화면 표시용 무기 그림 (실제 무기 아님) */
@@ -164,9 +200,13 @@ public final class Weapons {
         return true;
     }
 
-    /** 강화 수치는 그대로 두고 등급만 바꾼다 */
+    /** 강화 수치는 그대로 두고 등급만 바꾼다. 옛 등급의 겉모습은 벗겨 새 모습을 보여 주고, 산 겉모습은 그대로 둔다 */
     private void promote(ItemStack item, Tier tier) {
-        item.editPersistentDataContainer(pdc -> pdc.set(tierKey, PersistentDataType.STRING, tier.id()));
+        boolean old = look(item) != null && !plugin.lookList().containsKey(look(item));
+        item.editPersistentDataContainer(pdc -> {
+            pdc.set(tierKey, PersistentDataType.STRING, tier.id());
+            if (old) pdc.remove(lookKey);
+        });
         refund(item);
     }
 
@@ -369,10 +409,10 @@ public final class Weapons {
         var tier = tier(item);
         var relic = relic(item) == null ? null : plugin.relicsConfig().all().get(relic(item));
         int awakened = awakened(item);
-        boolean first = tier.equals(plugin.gearConfig().tiers().getFirst());
+        var look = look(item);
         if (item.getType() != def.material()) item.setType(def.material()); // 설정의 재질이 바뀌면 가지고 있던 무기도 따라간다
         item.editPersistentDataContainer(pdc -> pdc.set(tierKey, PersistentDataType.STRING, tier.id()));
-        if (def.model() != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(def.model() + (relic != null ? "_" + relic.kind().id : first ? "" : "_" + tier.id())));
+        if (def.model() != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(def.model() + (look != null ? suffix(look) : relic != null ? "_" + relic.kind().id : suffix(tier.id()))));
         // 바닐라 '공격 피해/공격 속도/부서지지 않음' 설명은 실제 RPG 수치와 달라서 숨긴다
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay()
                 .addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS, DataComponentTypes.UNBREAKABLE, DataComponentTypes.ENCHANTMENTS).build());
@@ -394,6 +434,7 @@ public final class Weapons {
             var lore = new ArrayList<Component>();
             lore.add(line("무기" + (tier.level() > 1 ? " · Lv." + tier.level() + " 부터 제 힘을 냄" : ""), LABEL));
             if (relic != null) lore.add(line(relic.lore(), relic.color()));
+            if (look != null) lore.add(plugin.lookList().get(look) instanceof Looks.Style s ? line("겉모습  " + s.name(), s.color()) : line("겉모습  " + plugin.gearConfig().tier(look).weaponName(type), NamedTextColor.GRAY));
             lore.add(DIVIDER);
             lore.add(stat("iron_sword", line(String.format("공격력 %.1f", def.damage() * power(tier, awakened)), NamedTextColor.WHITE)));
             if (def.speed() > 0) lore.add(line("초당 " + num(speed(item, enh)) + "번 휘두름", NamedTextColor.GRAY));

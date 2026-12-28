@@ -71,6 +71,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Records records;
     private Angling angling;
     private Mounts mounts;
+    private Looks looks;
+    private java.util.Map<String, Looks.Style> lookList;
     private java.util.Map<String, Mounts.Mount> mountList;
     private Titles titles;
     private Backups backups;
@@ -135,6 +137,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         records = new Records(this);
         angling = new Angling(this);
         mounts = new Mounts(this);
+        looks = new Looks(this);
         titles = new Titles(this);
         backups = new Backups(this, store);
         var sidebar = new Sidebar(this);
@@ -181,6 +184,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("bigfish").setExecutor(angling);
         pm.registerEvents(mounts, this);
         getCommand("mount").setExecutor(mounts);
+        getCommand("looks").setExecutor(looks);
         pm.registerEvents(titles, this);
         getCommand("title").setExecutor(titles);
         getCommand("land").setExecutor(lands);
@@ -279,6 +283,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         var medals = Archery.Medal.load(getConfig());
         var mountList = Mounts.Mount.load(getConfig());
         var gearConfig = GearConfig.load(loadYaml("gear.yml"));
+        var lookList = Looks.Style.load(getConfig(), gearConfig);
         var relicsConfig = Relics.RelicsConfig.load(loadYaml("gear.yml"), gearConfig);
         var dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig);
         for (var id : rpgConfig.capRaids().keySet()) {
@@ -297,6 +302,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         this.relicsConfig = relicsConfig;
         this.medals = medals;
         this.mountList = mountList;
+        this.lookList = lookList;
         this.dungeonConfig = dungeonConfig;
         this.questConfig = questConfig;
         this.townConfig = townConfig;
@@ -345,6 +351,10 @@ public final class JhRpgPlugin extends JavaPlugin {
     Angling angling() { return angling; }
 
     Mounts mounts() { return mounts; }
+
+    Looks looks() { return looks; }
+
+    java.util.Map<String, Looks.Style> lookList() { return lookList; }
 
     java.util.Map<String, Mounts.Mount> mountList() { return mountList; }
     Backups backups() { return backups; }

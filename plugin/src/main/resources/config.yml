@@ -241,6 +241,11 @@ mounts:
   - {id: rime, name: 서릿갈기, color: "#a8dcf6", level: 25, price: 25000, speed: 0.24, jump: 0.70, text: "눈보라 속에서도 길을 잃지 않는 흰 말"}
   - {id: night, name: 별그늘, color: "#c79aff", level: 40, price: 80000, speed: 0.28, jump: 0.78, text: "털에 밤하늘이 비치는 검은 말"}
 
+# 골드로 사는 무기 겉모습 (/겉모습, Looks.java). 능력치는 그대로. 그림은 tools/gen_weapons3d.py 의 LOOKS. id 는 저장하므로 바꾸지 않는다
+weapon-looks:
+  - {id: petal, name: 꽃비, color: "#ff9cc4", level: 15, price: 20000, text: "봄마다 벚나무가 떨군 가지와 꽃잎으로 엮은 모습"}
+  - {id: star, name: 별무리, color: "#a9a4ff", level: 30, price: 60000, text: "맑은 밤, 별자리를 옮겨 새긴 모습"}
+
 # 바람 활터 (Archery.java). 낮은 메달부터. gold: 그날 가장 좋은 메달까지만 받는다 (하루 합계)
 archery:
   medals:

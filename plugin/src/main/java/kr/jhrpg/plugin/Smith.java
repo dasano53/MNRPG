@@ -202,6 +202,7 @@ public final class Smith implements Listener, CommandExecutor {
         buttons.add(plugin.ui().button(line("분해", stones > 0 ? NamedTextColor.RED : NamedTextColor.GRAY), List.of(
                 stones > 0 ? line("장비를 부수고 전설 세공석 " + stones + "개를 얻습니다.", NamedTextColor.WHITE)
                         : line("견습 등급 장비는 분해해도 나오는 것이 없습니다.", NamedTextColor.GRAY)), 134, this::askSalvage));
+        if (plugin.weapons().of(item) != null) buttons.add(plugin.ui().button(line("겉모습", NamedTextColor.WHITE), List.of(line("힘은 그대로 두고 무기의 모습만 바꿉니다.", NamedTextColor.WHITE)), 134, plugin.looks()::open));
         buttons.add(commissionButton());
         plugin.ui().show(p, Board.Art.FORGE_ITEM, item, List.of(Ui.text(info)), List.of(), buttons, 2, plugin.enhanceGui()::open);
     }

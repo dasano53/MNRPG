@@ -1,4 +1,4 @@
-"""정현공책RPG 3D 무기: 7종 × 5등급과 이름난 무기 셋. 등급마다 모양과 색이 다르다. 결과는 packs/rpg 의 weapon/<종류>[_<등급>]
+"""정현공책RPG 3D 무기: 7종 × 5등급과 이름난 무기 셋, 골드로 사는 겉모습 두 벌. 등급마다 모양과 색이 다르다. 결과는 packs/rpg 의 weapon/<종류>[_<등급>]
 
 사용법 (MNSEVER 폴더에서):  python tools/gen_weapons3d.py [종류 ...]
 미리보기: build/weapons3d.png (줄 = 무기, 칸 = 등급마다 정면·비스듬히), build/weapons3d_hold.png (손에 든 모습)
@@ -17,6 +17,7 @@ N, PX, TEX, FRAMES = 44, 0.8, 64, 8                      # 그림 한 변(칸), 
 R2 = math.sqrt(2)
 TIERS = ["novice", "ash", "frost", "lord", "blood"]               # gear.yml 의 weapon-tiers. 첫 등급은 이름에 등급을 붙이지 않는다
 RELICS = {"greatsword": "echo", "dagger": "gloom", "spear": "dew"}    # 이름난 무기(Relics.java). 등급이 올라도 모습이 그대로다
+LOOKS = ["petal", "star"]                                 # 골드로 사는 겉모습(Looks.java, config.yml 의 weapon-looks)
 
 # 색상표: 어두움 → 밝음
 STEEL = [(74, 92, 122), (118, 142, 168), (166, 190, 206), (214, 230, 234), (252, 255, 250)]
@@ -42,6 +43,9 @@ AMETHYST = [(46, 22, 88), (88, 38, 152), (146, 70, 222), (206, 146, 255), (246, 
 CRAG = [(52, 58, 66), (84, 94, 100), (124, 136, 138), (170, 180, 176), (214, 220, 208)]
 MOON = [(120, 128, 176), (186, 196, 232), (236, 240, 255), (255, 255, 255)]
 DEW = [(24, 104, 92), (56, 168, 132), (128, 224, 176), (206, 252, 220), (255, 255, 255)]
+PETAL = [(168, 58, 108), (230, 112, 156), (252, 164, 196), (255, 208, 224), (255, 246, 250)]
+BARK = [(58, 34, 44), (98, 60, 66), (146, 98, 94), (196, 150, 134)]
+DUSK = [(16, 16, 50), (32, 32, 92), (60, 58, 150), (112, 106, 214), (188, 186, 255)]
 TEAL = [(16, 92, 116), (30, 178, 180), (120, 244, 220), (240, 255, 250)]
 
 
@@ -194,6 +198,141 @@ def grip(a, tier, u0, u1, r=1.5):
     elif tier == "blood": rod(a, u0, u1, r, VOID, BLOOD, 5); gem(a, u0, 0, 1.2, BLOOD, VOID, r + 0.8)
     elif tier == "frost": rod(a, u0, u1, r, NAVY, SILVER, 6); shard(a, u0 + 2, 0, 180, 5, 2.2, ICE, r + 0.6)
     else: rod(a, u0, u1, r, NIGHT, GOLD, 5); gem(a, u0, 0, 1.4, TEAL, GOLD, r + 0.9)
+
+
+# ── 골드로 사는 겉모습: 꽃비(petal), 별무리(star) ──
+
+def blossom(a, u, v, r, h, turn=0):
+    """다섯 잎 꽃"""
+    d, g = np.hypot(a.u - u, a.v - v), np.degrees(np.arctan2(a.v - v, a.u - u)) - turn
+    k = (g + 36) % 72 - 36                               # 잎 가운데에서 벗어난 각도
+    edge = r * (0.62 + 0.4 * np.cos(np.radians(k * 2.3))) - 0.5 * (np.abs(k) < 6)
+    a.paint(d <= edge + 0.25, PETAL, 0.3 + 0.62 * d / r - 0.25 * (np.abs(k) > 27), h)
+    a.paint(d <= max(0.8, r * 0.27), SUN, 0.75, h + 0.4)
+
+
+def sparkle(a, u, v, r, h):
+    """네 갈래 별. 화면에서 가로세로로 뻗는다"""
+    x, y = np.abs(a.u - u + a.v - v) / R2, np.abs(a.u - u - a.v + v) / R2
+    m = np.sqrt(x) + np.sqrt(y) <= math.sqrt(r + 0.3)
+    a.paint(m, SUN, 1 - 0.75 * np.hypot(x, y) / r, h, True)
+
+
+def stars(a, pts, link=True):
+    """날 위의 별자리"""
+    if link: line(a, pts, DUSK, 0.95, 0.45)
+    for u, v in pts: a.paint(np.hypot(a.u - u, a.v - v) < 0.95, SUN, 0.95, 2.1, True)
+
+
+def petal(a, kind):
+    if kind in ("sword", "greatsword", "dagger"):
+        rod(a, 4, 15, 1.7 if kind == "greatsword" else 1.5, BARK, PETAL, 5)
+        ball(a, 3.6, 0, 2.1, BARK, 2.2)
+    if kind == "sword":                                  # 꽃잎이 물든 가는 날
+        curve = lambda t: (17 + 43 * t, 3.4 * math.sin(t * 2.2) - 2.8 * t)
+        plate(a, sweep(curve, lambda t: 2.7 + 0.5 * math.sin(t * 3) - 2.9 * t ** 6), PETAL, 1.2, (0.95, 0.3), 0.25)
+        line(a, [curve(t) for t in np.linspace(0.05, 0.72, 10)], BARK, 0.45, 0.55, None, False)
+        for t, g in ((0.3, 40), (0.52, -40)): line(a, [curve(t), (curve(t)[0] + 3.4, curve(t)[1] + (1.7 if g > 0 else -1.7))], BARK, 0.45, 0.5, None, False)
+        both(lambda s: shard(a, 16, 1.5 * s, 66 * s, 8, 2, LEAF, 1.6))
+        blossom(a, 16.4, 0, 4.4, 2.7)
+        bits(a, PETAL, (56, 6, 2, 0.5), (47, -8, 1, 0.7), (39, 8, 2, 0.8), (30, -7, 1, 0.5))
+    elif kind == "greatsword":                           # 끝이 갈라진 커다란 꽃잎 한 장
+        plate(a, [(20, -3.6), (28, -5.6), (42, -8), (53, -7.4), (60, -3.4), (55.5, 0), (60, 3.4), (53, 7.4), (42, 8), (28, 5.6), (20, 3.6)], PETAL, 1.5, (0.95, 0.35), 0.25)
+        line(a, [(21, 0), (50, 0)], PETAL, 0.12, 0.7, None, False)
+        both(lambda s: (line(a, [(27, 0), (39, 4.4 * s)], PETAL, 0.2, 0.55, None, False), line(a, [(36, 0), (49, 4.6 * s)], PETAL, 0.2, 0.55, None, False)))
+        both(lambda s: (shard(a, 18, 2 * s, 58 * s, 11, 2.8, LEAF, 2), blossom(a, 19.4, 6.4 * s, 3, 2.6, 30 * s)))
+        blossom(a, 18.6, 0, 5, 3.2)
+        bits(a, PETAL, (57, 10, 2, 0.6), (50, -12, 2, 0.8), (38, 12, 1, 0.5), (32, -10, 2, 0.6))
+    elif kind == "dagger":                               # 떨어지는 꽃잎 모양 외날
+        curve = lambda t: (17 + 28 * t, 5.4 * math.sin(t * 2.5) - 5 * t ** 2)
+        plate(a, sweep(curve, lambda t: 2 + 3 * math.sin(t * 2.3) - 4 * t ** 4), PETAL, 1.3, (0.95, 0.3), 0.25)
+        line(a, [curve(t) for t in np.linspace(0.05, 0.7, 10)], PETAL, 0.15, 0.55, None, False)
+        shard(a, 15.5, -1, -72, 7, 1.9, LEAF, 1.6)
+        blossom(a, 15.8, 0, 3.8, 2.5)
+        bits(a, PETAL, (43, 7, 1, 0.6), (35, -6, 2, 0.8), (27, 9, 1, 0.5))
+    elif kind == "spear":                                # 막 벌어지는 꽃봉오리
+        horn(a, lambda t: (2 + 42 * t, 0.8 * math.sin(t * 9)), 1.5, 1.2, BARK, 1.4, (0.3, 0.75))
+        rod(a, 20, 28, 1.7, BARK, PETAL, 3.4)
+        both(lambda s: plate(a, [(44, 0), (47, 5 * s), (52, 5.6 * s), (57, 3 * s), (52, 1.4 * s)], PETAL, 1, (0.2, 0.6), 0.3))
+        plate(a, sym((44, 1.6), (50, 3.2), (55, 2.4), (62, 0)), PETAL, 1.5, (0.95, 0.5), 0.2)
+        both(lambda s: shard(a, 43, 0.6 * s, 48 * s, 8, 1.8, LEAF, 1.7))
+        ball(a, 43.4, 0, 2.2, LEAF, 2.3)
+        shard(a, 34, 1, 40, 6, 1.6, LEAF, 1.1); blossom(a, 14, 0, 2.6, 2)
+        bits(a, PETAL, (58, 8, 2, 0.6), (50, -10, 1, 0.8), (38, -7, 2, 0.5))
+    elif kind == "axe":                                  # 세 장이 부채처럼 펼친 꽃잎 날
+        rod(a, 3, 47, 1.5, BARK); rod(a, 5, 15, 1.7, BARK, PETAL, 5); ball(a, 3.4, 0, 2, BARK, 2.1)
+        for g, n in ((-52, 13), (-128, 13), (-90, 14.5)):
+            c, k = math.cos(math.radians(g)), math.sin(math.radians(g))
+            leaf = lambda p, q: (41 + p * c - q * k, p * k + q * c)
+            plate(a, [leaf(0, -1), leaf(n * 0.55, -4.6), leaf(n * 0.95, -3), leaf(n * 0.86, 0), leaf(n * 0.95, 3), leaf(n * 0.55, 4.6), leaf(0, 1)], PETAL, 1.4 + 0.3 * (g == -90), (1, 0.35), 0.2, axis="v")
+            line(a, [leaf(3, 0), leaf(n * 0.7, 0)], PETAL, 0.15, 0.5, None, False)
+        shard(a, 42.5, 1, 62, 8, 2.2, LEAF, 1.6); shard(a, 39.5, 1, 118, 7, 2, LEAF, 1.6)
+        blossom(a, 41, 0, 3.8, 2.9)
+        bits(a, PETAL, (55, -5, 1, 0.8), (29, -13, 2, 0.6), (50, 8, 2, 0.5))
+    elif kind == "staff":                                # 꽃송이를 매단 굽은 가지
+        horn(a, lambda t: (2 + 38 * t, 0.8 * math.sin(t * 9)), 1.6, 1.4, BARK, 1.5, (0.3, 0.7))
+        rod(a, 20, 28, 1.7, BARK, PETAL, 3.4)
+        horn(a, lambda t: (40 + 17 * math.sin(t * 2.1), 8 * math.sin(t * 3.3) - 7 * t ** 2), 1.9, 0.9, BARK, 1.7, (0.35, 0.8))
+        horn(a, lambda t: (39 + 7 * t, -8 * t ** 0.8), 1.4, 0.8, BARK, 1.4, (0.35, 0.8))
+        shard(a, 37, 1, 55, 7, 1.8, LEAF, 1.2); shard(a, 52, 6, 30, 6, 1.7, LEAF, 1.2)
+        blossom(a, 47, 0, 5.6, 3); blossom(a, 55, 5, 3.4, 2.4, 25); blossom(a, 46.4, -8.6, 3.2, 2.3, 50); blossom(a, 54, -6, 2.6, 2, 10)
+        bits(a, PETAL, (40, 8, 2, 0.6), (36, -8, 1, 0.8), (59, -2, 1, 0.6))
+
+
+def star(a, kind):
+    if kind in ("sword", "greatsword", "dagger"):
+        rod(a, 4, 15, 1.7 if kind == "greatsword" else 1.5, DUSK, MOON, 5)
+        ball(a, 3.6, 0, 2, SUN, 2.2)
+    if kind == "sword":                                  # 별자리를 새긴 곧은 밤빛 날
+        plate(a, sym((17, 2.4), (30, 3), (50, 3.2), (55, 2.4), (61, 0)), DUSK, 1.2, (0.12, 0.62), 0.4)
+        stars(a, [(22, 0.8), (29, -1), (35, 1), (43, -0.6), (50, 0.8)])
+        both(lambda s: horn(a, lambda t: (16 + 3 * t ** 2, s * (1 + 6.6 * t)), 1.7, 0.9, SUN, 1.9, (0.35, 0.85)))
+        sparkle(a, 16.6, 0, 5, 2.7)
+        bits(a, SUN, (57, 5, 1, 1), (46, -8, 1, 0.8), (37, 8, 1, 0.9), (29, -8, 1, 0.7), lit=True)
+    elif kind == "greatsword":                           # 큰 별이 뜬 넓은 밤하늘
+        plate(a, [(20, -4.6), (34, -6), (51, -7), (61, 0), (51, 7), (34, 6), (20, 4.6)], DUSK, 1.5, (0.08, 0.6), 0.42)
+        stars(a, [(23, 2), (28, -2.4), (33.5, 1.8)]); stars(a, [(47, -3.6), (52, -1), (50.4, 3.4)])
+        sparkle(a, 41, 0, 7, 2.3)
+        both(lambda s: horn(a, lambda t: (18 + 4 * t ** 2, s * (1.6 + 8.4 * t)), 2.4, 1.2, SUN, 2.3, (0.3, 0.85)))
+        ball(a, 18.4, 0, 2.9, MOON, 3, True)
+        bits(a, SUN, (57, 8, 1, 1), (47, -11, 2, 0.8), (36, 10, 1, 0.9), (28, -9, 1, 0.7), lit=True)
+    elif kind == "dagger":                               # 꼬리를 끄는 별똥별
+        curve = lambda t: (17 + 28 * t, 5 * math.sin(t * 2.3) - 4.4 * t ** 2)
+        plate(a, sweep(curve, lambda t: 2.5 + 1.6 * math.sin(t * 2.6) - 3.6 * t ** 4), DUSK, 1.3, (0.15, 0.7), 0.4)
+        line(a, [curve(t) for t in np.linspace(0.04, 0.6, 12)], SUN, 0.6, 0.5)
+        sparkle(a, *curve(0.62), 3.2, 2)
+        sparkle(a, 15.8, 0, 4.4, 2.5)
+        bits(a, SUN, (44, 6, 1, 1), (36, -6, 1, 0.8), (27, 9, 1, 0.7), lit=True)
+    elif kind == "spear":                                # 창끝에 걸린 샛별
+        rod(a, 2, 46, 1.3, DUSK); rod(a, 20, 28, 1.5, DUSK, MOON, 3.4)
+        for u in (10, 18.6, 29.4): band(a, u, 2, SUN, 2)
+        ball(a, 3.4, 0, 1.9, SUN, 1.9)
+        plate(a, sym((43, 1.6), (49, 4.4), (53, 3.4), (62, 0)), DUSK, 1.3, (0.15, 0.7), 0.4)
+        line(a, [(50, 0), (58, 0)], SUN, 0.8, 0.5)
+        both(lambda s: horn(a, lambda t: (42 + 7 * t ** 1.6, s * (1 + 7.4 * math.sin(t * 1.5))), 1.7, 0.8, SUN, 1.8, (0.35, 0.85)))
+        sparkle(a, 47.6, 0, 4.6, 2.5)
+        bits(a, SUN, (59, 5, 1, 1), (53, -9, 1, 0.8), (38, 6, 1, 0.7), lit=True)
+    elif kind == "axe":                                  # 별을 품은 초승달 날
+        rod(a, 3, 47, 1.5, DUSK); rod(a, 5, 15, 1.7, DUSK, MOON, 5); ball(a, 3.4, 0, 2, SUN, 2.1)
+        d, g = np.hypot(a.u - 41, a.v + 4), np.hypot(a.u - 41, a.v - 1.4)
+        a.paint((d <= 12.4) & (g >= 9) & (a.v < 0), DUSK, 0.2 + 0.05 * (d - 2), np.where(d > 11.2, 0.6, 1.4))
+        a.paint((d <= 12.4) & (g >= 9) & (g < 10.2) & (a.v < 0), SUN, 0.6, 1.7, True)
+        a.paint((np.abs(a.u - 41) < 1.3) & (a.v < 0) & (g < 9.6), SUN, 0.4, 1.5)
+        sparkle(a, 41, -5.4, 3.6, 2.2)
+        stars(a, [(33.4, -10.4), (38, -13.4), (44, -13.4), (48.6, -10.4)])
+        plate(a, [(44, 1), (43, 5), (41, 7.4), (39, 5), (38, 1)], DUSK, 2, (0.3, 0.7), 0.3, axis="v")
+        band(a, 47, 2.2, SUN, 2.2, 2); band(a, 35, 2.2, SUN, 2.2, 1.6); ball(a, 41, 0, 2.2, MOON, 2.8, True)
+        bits(a, SUN, (56, -6, 1, 1), (27, -12, 1, 0.8), (47, 8, 1, 0.7), lit=True)
+    elif kind == "staff":                                # 고리를 두른 작은 별
+        rod(a, 2, 38, 1.3, DUSK); rod(a, 20, 28, 1.5, DUSK, MOON, 3.4)
+        for u in (10, 18.6, 29.4): band(a, u, 2, SUN, 2)
+        ball(a, 3.4, 0, 1.9, SUN, 1.9)
+        both(lambda s: horn(a, lambda t: (36 + 9 * t, s * (1 + 7.6 * math.sin(t * 1.9))), 1.7, 0.8, SUN, 1.9, (0.35, 0.85)))
+        ball(a, 48, 0, 5, DUSK, 4, True)
+        for u, v, n in ((50, -2, 1.1), (46, 1.6, 0.9), (49.6, 2.4, 0.7)): a.paint(np.hypot(a.u - u, a.v - v) < n, SUN, 0.95, 4.2, True)
+        coil(a, lambda q: (48 + 3.2 * math.cos(2 * math.pi * q), 0, (0, 1), 9), SUN, 1, 0, (0.45, 0.9), 500)
+        sparkle(a, 58, 0, 3, 1.4)
+        bits(a, SUN, (55, 9, 1, 1), (42, -11, 1, 0.8), (55, -9, 1, 0.7), lit=True)
 
 
 # ── 검 ──
@@ -517,11 +656,11 @@ def staff(a, tier):
 BOW_U, BOW_V = 30, -7                                    # 줌통 자리
 
 def bow(a, tier, pull=0):
-    half, bend = {"novice": 21, "ash": 22, "frost": 23, "lord": 24, "blood": 25}[tier] - pull * 0.9, 8 + pull * 0.8
+    half, bend = {"novice": 21, "ash": 22, "frost": 23, "lord": 24, "blood": 25, "petal": 23, "star": 23}[tier] - pull * 0.9, 8 + pull * 0.8
     limb = lambda t, s: (BOW_U + s * half * t, BOW_V + bend * t ** 1.8 - 3.2 * max(0, t - 0.8) / 0.2)
     tip = limb(0.86, 1)[1] + 0.6
     nock = tip + (0, 5, 9, 13)[pull]
-    string, t = {"novice": (STEEL, 0.75), "ash": (HOT, 0.7), "frost": (ICE, 0.8), "lord": (GOLD, 0.8), "blood": (AMETHYST, 0.75)}[tier]
+    string, t = {"novice": (STEEL, 0.75), "ash": (HOT, 0.7), "frost": (ICE, 0.8), "lord": (GOLD, 0.8), "blood": (AMETHYST, 0.75), "petal": (PETAL, 0.9), "star": (SUN, 0.8)}[tier]
     for s in (-1, 1):                                    # 시위
         if tier == "blood":                              # 시위 대신 서로 꼬인 두 가닥의 기운
             du, dv = s * half * 0.86, tip - nock
@@ -536,9 +675,9 @@ def bow(a, tier, pull=0):
             a.paint(m, string, t, 0.25, tier != "novice")
     if pull:                                             # 화살: 축을 v 방향으로 긋는다
         m = (np.abs(a.u - BOW_U) <= 0.75) & (a.v <= nock) & (a.v >= nock - 23)
-        a.paint(m, WOOD if tier == "novice" else SOOT if tier == "ash" else NAVY if tier == "frost" else VOID if tier == "blood" else NIGHT, 0.6, 0.6)
-        both(lambda s: shard(a, BOW_U, nock - 0.5, -90 + s * 28, 5, 1.2, {"novice": RED, "ash": BONE, "frost": SILVER, "lord": GOLD, "blood": AMETHYST}[tier], 0.5))
-        shard(a, BOW_U, nock - 21, -90, 6, 2, {"novice": STEEL, "ash": HOT, "frost": ICE, "lord": FIRE, "blood": BLOOD}[tier], 0.9)
+        a.paint(m, WOOD if tier == "novice" else SOOT if tier == "ash" else NAVY if tier == "frost" else VOID if tier == "blood" else BARK if tier == "petal" else DUSK if tier == "star" else NIGHT, 0.6, 0.6)
+        both(lambda s: shard(a, BOW_U, nock - 0.5, -90 + s * 28, 5, 1.2, {"novice": RED, "ash": BONE, "frost": SILVER, "lord": GOLD, "blood": AMETHYST, "petal": LEAF, "star": MOON}[tier], 0.5))
+        shard(a, BOW_U, nock - 21, -90, 6, 2, {"novice": STEEL, "ash": HOT, "frost": ICE, "lord": FIRE, "blood": BLOOD, "petal": PETAL, "star": SUN}[tier], 0.9)
     for s in (-1, 1):
         L = lambda t: limb(t, s)
         if tier == "novice":
@@ -557,18 +696,28 @@ def bow(a, tier, pull=0):
             horn(a, L, 1.5, 0.9, AMETHYST, 2.1, (0.35, 0.8), True)
             horn(a, lambda t: (BOW_U + s * (3 + 8 * t), BOW_V - 2.6 - 4.4 * math.sin(t * 2.2)), 2, 0.9, HOT, 1.5, (0.35, 0.85), True)
             horn(a, lambda t: (L(0.88)[0] + s * 4 * t, L(0.88)[1] - 5 * t ** 1.4), 1.7, 0.8, VOID, 1.7, (0.5, 0.95))
+        elif tier == "petal":                            # 꽃 핀 벚나무 가지
+            horn(a, L, 2, 1, BARK, 1.7, (0.35, 0.8))
+            for t, g, n in ((0.3, -120, 4.5), (0.62, -60, 5)): shard(a, *L(t), g if s > 0 else 180 - g, n, 1.6, LEAF, 1)
+            blossom(a, *L(0.48), 3.6, 2.2, 20 * s); blossom(a, *L(0.84), 2.8, 2, 50 * s)
+        elif tier == "star":                             # 밤하늘을 휘어 만든 활채, 별을 이은 줄
+            horn(a, lambda t: (L(t)[0], L(t)[1] - 1.9 * (1 - t ** 3)), 3, 1.2, DUSK, 1.5, (0.2, 0.75))
+            horn(a, L, 0.8, 0.6, SUN, 2.1, (0.5, 0.8), True)
+            sparkle(a, *L(0.5), 3.4, 2.3); sparkle(a, *L(0.92), 2.8, 1.8)
         else:
             horn(a, lambda t: (L(t)[0], L(t)[1] - 2 * (1 - t ** 3)), 2.8, 1.1, FIRE, 1.4, (0.15, 0.75))
             horn(a, L, 1.8, 1.1, GOLD, 2, (0.45, 0.8))
             for t in (0.34, 0.62): gem(a, *L(t), 0.9, TEAL, GOLD, 2.4)
             horn(a, lambda t: (L(0.9)[0] + s * 3 * t, L(0.9)[1] - 6 * t), 1.6, 0.8, GOLD, 1.6)
     m = (np.abs(a.u - BOW_U) <= 4) & (np.abs(a.v - BOW_V) <= 1.8)
-    ramp, wrap = {"novice": (WOOD, RED), "ash": (SOOT, BONE), "frost": (NAVY, SILVER), "lord": (NIGHT, GOLD), "blood": (VOID, AMETHYST)}[tier]
+    ramp, wrap = {"novice": (WOOD, RED), "ash": (SOOT, BONE), "frost": (NAVY, SILVER), "lord": (NIGHT, GOLD), "blood": (VOID, AMETHYST), "petal": (BARK, PETAL), "star": (DUSK, MOON)}[tier]
     a.paint(m, ramp, 0.5 - 0.2 * (a.v - BOW_V), 1.8)
     a.paint(m & (a.u % 3.2 < 1.3), wrap, 0.6 - 0.15 * (a.v - BOW_V), 2)
-    if tier != "novice": gem(a, BOW_U, BOW_V, 1.6, {"ash": EYE, "frost": SUN, "lord": TEAL, "blood": BLOOD}[tier], {"ash": BONE, "frost": SILVER, "lord": GOLD, "blood": VOID}[tier], 2.6)
+    if tier == "petal": blossom(a, BOW_U, BOW_V, 3.4, 2.6)
+    elif tier == "star": sparkle(a, BOW_U, BOW_V, 4, 2.6)
+    elif tier != "novice": gem(a, BOW_U, BOW_V, 1.6, {"ash": EYE, "frost": SUN, "lord": TEAL, "blood": BLOOD}[tier], {"ash": BONE, "frost": SILVER, "lord": GOLD, "blood": VOID}[tier], 2.6)
     if tier != "novice" and not pull:
-        bits(a, {"ash": HOT, "frost": ICE, "lord": FIRE, "blood": AMETHYST}[tier], (36, -17, 1, 0.8), (22, -17, 2, 0.6), (46, -12, 1, 0.9), (12, -11, 1, 0.8), lit=True)
+        bits(a, {"ash": HOT, "frost": ICE, "lord": FIRE, "blood": AMETHYST, "petal": PETAL, "star": SUN}[tier], (36, -17, 1, 0.8), (22, -17, 2, 0.6), (46, -12, 1, 0.9), (12, -11, 1, 0.8), lit=True)
 
 
 # ── 모델로 ──
@@ -660,7 +809,8 @@ def make(job):
     kind, tier, pull = job
     name = kind + ("" if tier == TIERS[0] else f"_{tier}") + (f"_pulling_{pull - 1}" if pull else "")
     a, rest = Art(), Art()
-    KINDS[kind][0](a, tier, *([pull] if pull else []))
+    if tier in LOOKS and kind != "bow": {"petal": petal, "star": star}[tier](a, kind)
+    else: KINDS[kind][0](a, tier, *([pull] if pull else []))
     if pull: KINDS[kind][0](rest, tier)                  # 당기는 동안 흔들리지 않게 가운데는 안 당긴 활에 맞춘다
     ys, xs = np.nonzero((rest if pull else a).h)
     lo, hi = np.array([xs.min(), ys.min()]), np.array([xs.max(), ys.max()]) + 1
@@ -703,10 +853,10 @@ def write(path, data):
 
 def main():
     kinds = sys.argv[1:] or list(KINDS)
-    tiers = lambda k: TIERS + [RELICS[k]] * (k in RELICS)
+    tiers = lambda k: TIERS + LOOKS + [r for q, r in RELICS.items() if q == k]
     jobs = [(k, t, p) for k in kinds for t in tiers(k) for p in (range(4) if k == "bow" else (0,))]
     with ProcessPoolExecutor(6) as ex: done = {j: rest for j, *rest in ex.map(make, jobs)}
-    sheet, hold = (Image.new("RGB", ((len(TIERS) + 1) * w, len(kinds) * 400)) for w in (760, 420))
+    sheet, hold = (Image.new("RGB", ((len(TIERS) + len(LOOKS) + 1) * w, len(kinds) * 400)) for w in (760, 420))
     for y, k in enumerate(kinds):
         for x, t in enumerate(tiers(k)):
             for n, v in enumerate(done[k, t, 0][0]): sheet.paste(v, (x * 760 + n * 400, y * 400))

@@ -32,6 +32,7 @@
 - 공략 기록(`/공략기록`, `Records.java`): 첫 공략과 가장 빠른 공략을 `progress.yml` 의 `record` 에 적는다(`Progress.onRecord`). 시간은 보스가 움직이기 시작해 쓰러질 때까지(`Boss.seconds`)라 길을 걸은 시간은 들어가지 않는다. 기록을 지우려면 서버를 끄고 그 줄을 지운다.
 - 월척(`/월척`, `Angling.java`, `jobs.yml` 의 `big-fish`, 그림 `tools/gen_fish.py`): 물고기를 낚다 가끔 걸리는 큰 놈. 도감이 아니라 기록이라 모으는 보상은 두지 않는다. 가장 긴 기록은 `progress.yml` 의 `fish` 에 물의 id 로 적으므로 id 를 바꾸지 않는다. 확률과 값은 조정 중이다.
 - 탈것(`/탈것`, `Mounts.java`, `config.yml` 의 `mounts`): 게임의 말에 `tools/gen_mounts.py` 의 그림을 말 갑옷으로 입힌 것이다(모델이 아니라서 탄 사람에게도 늦게 따라오지 않는다). 대륙에서만 부르고, 싸우면 내린다. 산 말은 id 로 저장하므로 id 를 바꾸지 않는다. 새 권능이나 공격 방법을 만들면 `mounts().onSkill` 을 거치는지 확인한다. 값과 빠르기는 조정 중이다.
+- 무기 겉모습(`/겉모습`, `Looks.java`, `config.yml` 의 `weapon-looks`, 그림 `tools/gen_weapons3d.py` 의 `LOOKS`): 능력치 없이 모델만 바꾼다. 산 것은 사람에게, 입힌 것은 무기에 id 로 저장하므로 id 를 바꾸지 않는다. 무기의 모델 이름을 정하는 곳은 `Weapons.redraw` 하나다. 승급하면 옛 등급의 모습은 벗겨지고 산 모습은 남는다. 새 무기 종류를 만들면 겉모습 두 벌도 그린다. 값은 조정 중이다.
 - 칭호(`/칭호`, `Titles.java`): 능력치 없이 이름만 꾸민다. 얻은 칭호는 enum 이름으로 플레이어 데이터에 저장하므로 그 이름을 바꾸지 않는다.
 - 자동 백업은 `Backups.java`. 되돌리는 방법은 README 에 있다.
 - 성장 속도는 `python tools/growth.py` 로, 무기와 권능의 세기는 `python tools/balance.py` 로 셈한다. 경험치나 골드 숫자를 고치면 다시 돌려 본다.
