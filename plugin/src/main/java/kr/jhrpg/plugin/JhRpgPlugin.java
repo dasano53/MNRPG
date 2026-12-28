@@ -50,6 +50,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Fields fields;
     private Runaway runaway;
     private Loot loot;
+    private Honors honors;
     private FieldBosses fieldBosses;
     private Effects effects;
     private Sprites sprites;
@@ -133,6 +134,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         fields = new Fields(this);
         runaway = new Runaway(this);
         loot = new Loot(this);
+        honors = new Honors(this);
         loot.start();
         fieldBosses = new FieldBosses(this);
         continent = new Continent(this);
@@ -240,6 +242,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         treasures.start();
         relics.start();
         archery.start();
+        honors.start();
         lands.start();
         fields.start();
         fieldBosses.start();
@@ -267,6 +270,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         if (fields != null) fields.shutdown();
         if (runaway != null) runaway.shutdown();
         if (loot != null) loot.shutdown();
+        if (honors != null) honors.shutdown();
         if (fieldBosses != null) fieldBosses.shutdown();
         if (treasures != null) treasures.shutdown();
         if (relics != null) relics.shutdown();
@@ -371,6 +375,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     Fields fields() { return fields; }
     Runaway runaway() { return runaway; }
     Loot loot() { return loot; }
+    Honors honors() { return honors; }
 
     FieldBosses fieldBosses() { return fieldBosses; }
     Progress progress() { return progress; }

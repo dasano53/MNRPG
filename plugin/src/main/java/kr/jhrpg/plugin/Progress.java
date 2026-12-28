@@ -20,7 +20,7 @@ import static net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unpa
  * 숨은 스승의 비기와 이름난 무기를 처음 얻은 사람도 적는다: secret.<직업>, relic.<무기> = {date, player}
  * 바람 활터의 최고 기록: range = {date, player, score}
  * 월척의 가장 긴 기록: fish.<물고기 id> = {date, player, size(mm)}
- * 던전 공략 기록: record.<던전 id>.<심연 단계, 보통은 0>.first 와 best = {date, players, sec}
+ * 던전 공략 기록: record.<던전 id>.<심연 단계, 보통은 0>.first 와 best = {date, players, sec}. 보통의 first 에는 동상(Honors)의 모습 looks 도 적는다
  */
 final class Progress {
     private final JhRpgPlugin plugin;
@@ -114,10 +114,18 @@ final class Progress {
         }
         if (best == null) put(def.id(), tier, "first", now);
         put(def.id(), tier, "best", now);
+        boolean statue = best == null && tier == 0;
+        if (statue) data.set("record." + def.id() + ".0.first.looks", party.stream().limit(Honors.MAX).map(p -> Honors.Look.of(p).write()).toList());
         save();
         plugin.getServer().broadcast(tag.append(Weapons.line(Records.names(now) + " 님이 " + def.name() + (best == null ? "의 첫 공략 기록을 남겼습니다! " : "의 가장 빠른 기록을 세웠습니다! "), NamedTextColor.WHITE))
                 .append(Weapons.line((best == null ? "" : Records.time(best.sec()) + " → ") + Records.time(sec), NamedTextColor.YELLOW)));
+        if (!statue) return;
+        plugin.honors().refresh(def.id());
+        plugin.getServer().broadcast(Weapons.line("[기림길] ", NamedTextColor.LIGHT_PURPLE).append(Weapons.line("수도 광장의 회랑에 이들의 동상이 세워졌습니다.", NamedTextColor.WHITE)));
     }
+
+    /** 보통 난이도를 처음 공략한 사람들의 그때 모습. 없으면 빈 목록 */
+    List<Honors.Look> looks(String dungeon) { return data.getMapList("record." + dungeon + ".0.first.looks").stream().map(Honors.Look::read).toList(); }
 
     private void put(String dungeon, int tier, String kind, Record r) {
         var path = "record." + dungeon + "." + tier + "." + kind;
