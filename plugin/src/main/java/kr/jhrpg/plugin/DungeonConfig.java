@@ -160,7 +160,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public record FieldSpawn(String mob, int weight) {}
 
     /** 사냥터: 본 월드의 원형 구역. 플레이어가 근처에 있으면 max-mobs 까지 respawn 초마다 한 마리씩 채운다. */
-    public record FieldDef(String id, String name, String world, int x, int z, int radius, int level,
+    public record FieldDef(String id, String name, String intro, String world, int x, int z, int radius, int level,
                            int maxMobs, double respawnSec, List<FieldSpawn> spawns, List<Drop> drops) {
         public int totalWeight() { return spawns.stream().mapToInt(FieldSpawn::weight).sum(); }
     }
@@ -259,7 +259,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                 spawns.add(new FieldSpawn(mob, pair.size() > 1 ? Integer.parseInt(pair.get(1).toString()) : 1));
             }
             if (spawns.isEmpty()) throw new IllegalArgumentException(where + ".spawns 가 비어 있음");
-            fields.put(id, new FieldDef(id, f.getString("name", id), f.getString("world", "world"),
+            fields.put(id, new FieldDef(id, f.getString("name", id), f.getString("intro"), f.getString("world", "world"),
                     f.getInt("x"), f.getInt("z"), (int) positive(f, "radius", 24, where), f.getInt("level", 1),
                     (int) positive(f, "max-mobs", 8, where), positive(f, "respawn", 4, where),
                     List.copyOf(spawns), drops(f.getMapList("drops"), where + ".drops", gears)));

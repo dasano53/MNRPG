@@ -160,6 +160,7 @@ final class Story implements Listener, CommandExecutor {
                 if (chapter.steps().getLast().equals(q.id())) say(p, chapter.outro());
                 else { // 장의 마지막은 던전이라 클리어 글이 뜬다
                     var next = current(p);
+                    plugin.continent().hush(p, 4);
                     p.showTitle(Title.title(Component.text("✔ " + q.name(), NamedTextColor.GREEN), Component.text("다음  ", NAME).append(Component.text(next.name(), NamedTextColor.WHITE)),
                             Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1800), Duration.ofMillis(400))));
                 }
@@ -170,6 +171,7 @@ final class Story implements Listener, CommandExecutor {
 
     private void announce(Player p, Chapter c) {
         p.getPersistentDataContainer().set(toldKey, PersistentDataType.INTEGER, c.no());
+        plugin.continent().hush(p, 6);
         p.showTitle(Title.title(Component.text("제" + c.no() + "장", NAME), Component.text(c.name(), NamedTextColor.WHITE)));
         p.playSound(p.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.8f, 0.8f);
         if (c.no() > 1) p.sendMessage(tag().append(line("새 지역이 열렸습니다  ", NamedTextColor.GREEN)).append(line(fields(c), NamedTextColor.WHITE)));

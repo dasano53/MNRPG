@@ -398,9 +398,11 @@ dungeons:
 # 사냥터: 본 월드의 원형 구역. 근처에 플레이어가 있으면 respawn 초마다 한 마리씩 max-mobs 까지 채운다.
 # spawns 는 [몬스터 id, 가중치]. level 은 권장 레벨(입장 알림에 표시). 경험치·골드는 몬스터 체력에 비례.
 # drops 는 처치할 때마다 굴린다 (던전 drops 와 같은 형식)
+# intro 는 처음 들어선 사람에게 이름 아래 크게 보여 주는 한 줄. 사냥터 id 는 가 본 기록이라 바꾸지 않는다
 fields:
   wind_hill:
     name: 바람언덕
+    intro: 망자도 길을 잃는 바람의 언덕
     world: jh_land
     x: -110
     z: 10
@@ -418,6 +420,7 @@ fields:
       - {item: gear, id: copper_ring, chance: 0.01}
   pine_plateau:
     name: 솔바람 고원
+    intro: 솔잎 사이로 화살이 날아든다
     world: jh_land
     x: 130
     z: -260
@@ -437,6 +440,7 @@ fields:
       - {item: gear, id: glass_earring, chance: 0.01}
   rime_valley:
     name: 서릿발 골짜기
+    intro: 종소리가 얼어붙은 골짜기
     world: jh_land
     x: -540
     z: -320
@@ -456,6 +460,7 @@ fields:
       - {item: gear, id: frost_earring, chance: 0.008}
   red_canyon:
     name: 붉은 협곡
+    intro: 강이 떠나고 붉은 벽만 남았다
     world: jh_land
     x: -830
     z: 370
@@ -474,6 +479,7 @@ fields:
       - {item: gear, id: frost_pendant, chance: 0.008}
   cinder_waste:
     name: 재의 들판
+    intro: 재가 눈처럼 쌓이는 들판
     world: jh_land
     x: 560
     z: -250
@@ -493,6 +499,7 @@ fields:
 
   moss_path:
     name: 이끼 숲길
+    intro: 하룻밤에 한 뼘씩 자라는 숲
     world: jh_land
     x: 414
     z: 384
@@ -511,6 +518,7 @@ fields:
       - {item: gear, id: frost_earring, chance: 0.01}
   petal_grove:
     name: 꽃비 숲
+    intro: 꽃비가 그치면 도깨비가 웃는다
     world: jh_land
     x: 385
     z: 190
@@ -529,6 +537,7 @@ fields:
       - {item: gear, id: lord_ring, chance: 0.004}
   moon_hill:
     name: 달그림자 언덕
+    intro: 달빛이 닿으면 돌등이 눈을 뜬다
     world: jh_land
     x: 515
     z: 255
@@ -547,6 +556,7 @@ fields:
       - {item: gear, id: lord_earring, chance: 0.005}
   lighthouse_shore:
     name: 등대섬 물가
+    intro: 물이 빠지면 돌아온 선원들이 걷는다
     world: jh_land
     x: 624
     z: 74
@@ -565,6 +575,7 @@ fields:
       - {item: gear, id: lord_ring, chance: 0.005}
   conch_isle:
     name: 소라고둥 섬
+    intro: 귀를 대면 먼바다가 들린다
     world: jh_land
     x: 888
     z: 82
@@ -585,6 +596,7 @@ fields:
 
   dry_river:
     name: 마른 강바닥
+    intro: 물 대신 모래가 흐르는 강
     world: jh_land
     x: -748
     z: 508
@@ -604,6 +616,7 @@ fields:
       - {item: gear, id: lord_ring, chance: 0.006}
   serpent_pass:
     name: 뱀허리 골짜기
+    intro: 뱀이 지나간 자리가 길이 되었다
     world: jh_land
     x: -915
     z: 300
@@ -625,6 +638,7 @@ fields:
 
   drake_cliff:
     name: 새끼용 벼랑
+    intro: 날개 그림자가 해를 가리는 절벽
     world: jh_land
     x: 589
     z: -460
@@ -644,6 +658,7 @@ fields:
       - {item: skill_card, grade: LEGENDARY, chance: 0.014}
   obsidian_field:
     name: 흑요석 벌판
+    intro: 용의 숨이 식어 땅이 된 곳
     world: jh_land
     x: 584
     z: -326

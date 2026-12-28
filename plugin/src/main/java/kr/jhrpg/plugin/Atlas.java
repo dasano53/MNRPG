@@ -21,8 +21,8 @@ import static kr.jhrpg.plugin.Weapons.line;
  * 길만 알려 주고 옮겨 주지는 않는다. 그림의 자리는 tools/gen_gui.py 의 land() 와 같다.
  */
 final class Atlas implements CommandExecutor {
-    /** 지도에 나오는 곳. near 안에 들어서면 도착이다. lock: 아직 갈 수 없는 까닭 (갈 수 있으면 null) */
-    record Spot(String id, String name, String kind, int level, int x, int z, int near, String lock) {
+    /** 지도에 나오는 곳. intro: 가 본 뒤에 보여 주는 한 줄 (없으면 null). near 안에 들어서면 도착이다. lock: 아직 갈 수 없는 까닭 (갈 수 있으면 null) */
+    record Spot(String id, String name, String intro, String kind, int level, int x, int z, int near, String lock) {
         /** 아직 갈 수 없는 곳. 지도에서 고를 수 없다 */
         boolean locked() { return lock != null; }
     }
@@ -67,22 +67,22 @@ final class Atlas implements CommandExecutor {
             var dungeon = plugin.dungeonConfig().dungeons().values().stream().filter(d -> d.name().equals(q.name())).findFirst().orElse(null);
             if (dungeon != null && !story.gateOpen(p, dungeon.id())) { // 찾기 전에는 이름을 숨긴다
                 boolean seeking = story.seeking(p, dungeon.id());
-                out.add(new Spot(q.id(), seeking ? TRACE : "???", seeking ? "이야기에서 찾는 곳" : "아직 알려지지 않은 곳", 0, q.x(), q.z(), 0, seeking ? null : "이야기를 따라가면 찾을 수 있습니다"));
+                out.add(new Spot(q.id(), seeking ? TRACE : "???", null, seeking ? "이야기에서 찾는 곳" : "아직 알려지지 않은 곳", 0, q.x(), q.z(), 0, seeking ? null : "이야기를 따라가면 찾을 수 있습니다"));
                 continue;
             }
             var boss = plugin.dungeonConfig().fieldBosses().bosses().get(q.id());
-            out.add(new Spot(q.id(), q.name(), kind, boss == null ? q.level() : boss.level(), q.x(), q.z(), Math.min(30, q.radius()), null));
+            out.add(new Spot(q.id(), q.name(), q.intro(), kind, boss == null ? q.level() : boss.level(), q.x(), q.z(), Math.min(30, q.radius()), null));
         }
         for (var f : plugin.dungeonConfig().fields().values()) {
             if (!f.world().equals(Continent.WORLD)) continue;
             var lock = story.fieldOpen(p, f.id()) ? null : "이야기 제" + story.chapterOfField(f.id()).no() + "장에서 열립니다";
-            out.add(new Spot("field:" + f.id(), f.name(), "사냥터", f.level(), f.x(), f.z(), f.radius(), lock));
+            out.add(new Spot("field:" + f.id(), f.name(), f.intro(), "사냥터", f.level(), f.x(), f.z(), f.radius(), lock));
         }
         var arming = story.current(p);
         var shop = arming != null && arming.type() == QuestConfig.Type.ARM ? plugin.town().stand(Town.Role.SHOP) : null;
-        if (shop != null && shop.getWorld().getName().equals(Continent.WORLD)) out.add(new Spot("npc:shop", "상인 미르", "무기를 주는 상인", 0, shop.getBlockX(), shop.getBlockZ(), 4, null));
+        if (shop != null && shop.getWorld().getName().equals(Continent.WORLD)) out.add(new Spot("npc:shop", "상인 미르", null, "무기를 주는 상인", 0, shop.getBlockX(), shop.getBlockZ(), 4, null));
         var who = story.meeting(p);
-        if (who != null) out.add(new Spot("person:" + who.id(), who.name(), "이야기 인물", 0, who.x(), who.z(), 4, null));
+        if (who != null) out.add(new Spot("person:" + who.id(), who.name(), null, "이야기 인물", 0, who.x(), who.z(), 4, null));
         return out;
     }
 
@@ -129,7 +129,7 @@ final class Atlas implements CommandExecutor {
         return at < open.size() ? open.get(at) : null;
     }
 
-    private static List<Component> describe(Player p, int level, List<Spot> here, Spot goal) {
+    private List<Component> describe(Player p, int level, List<Spot> here, Spot goal) {
         var out = new ArrayList<Component>();
         for (var s : here) {
             if (!out.isEmpty()) out.add(Component.empty());
@@ -141,6 +141,7 @@ final class Atlas implements CommandExecutor {
                 out.add(line(s.lock, NamedTextColor.RED));
                 continue;
             }
+            if (s.intro != null) out.add(plugin.continent().visited(p, s.id) ? line(s.intro, TextColor.color(0xD8CDB4)) : line("아직 가 보지 않은 곳", NamedTextColor.DARK_GRAY));
             if (p.getWorld().getName().equals(Continent.WORLD)) out.add(line(WINDS[turn(p, s.x, s.z, 0)] + "쪽으로 " + distance(p, s) + "m", NamedTextColor.WHITE));
         }
         long open = here.stream().filter(s -> !s.locked()).count();

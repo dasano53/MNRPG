@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
@@ -35,6 +36,7 @@ import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.*;
 
 /**
@@ -58,7 +60,8 @@ final class Continent extends ChunkGenerator implements Listener {
         Zone(Biome biome) { this.biome = biome; }
     }
 
-    record Place(String id, String name, String kind, int level, int x, int y, int z, int flat, int radius) {
+    /** intro: 처음 들어선 사람에게 보여 주는 한 줄. 던전 입구와 사냥터 자리에는 없다 (null) */
+    record Place(String id, String name, String intro, String kind, int level, int x, int y, int z, int flat, int radius) {
         /** 지도를 그린 뒤에 늘어 플러그인이 터를 고르는 곳. 볼거리(Wilds)가 자리를 옮기지 않게 맨 나중에 그린다 */
         boolean late() { return kind.equals("bones") || kind.equals("altar") || kind.equals("range"); }
     }
@@ -86,11 +89,14 @@ final class Continent extends ChunkGenerator implements Listener {
     private final Map<UUID, Wilds.Site> found = new HashMap<>();
     /** 캔 자리 → 원래 블록 */
     private final Map<Location, BlockData> regrow = new HashMap<>();
-    private final NamespacedKey minedKey;
+    private final NamespacedKey minedKey, visitedKey;
+    /** 다른 큰 글자가 떠 있어 도착 글을 미루는 때까지 */
+    private final Map<UUID, Long> hush = new HashMap<>();
 
     Continent(JhRpgPlugin plugin) {
         this.plugin = plugin;
         minedKey = new NamespacedKey(plugin, "mined");
+        visitedKey = new NamespacedKey(plugin, "visited");
         try (var png = plugin.getResource("continent.png"); var yml = plugin.getResource("continent.yml")) {
             var img = ImageIO.read(png);
             w = img.getWidth();
@@ -100,7 +106,7 @@ final class Continent extends ChunkGenerator implements Listener {
             var ps = c.getConfigurationSection("places");
             for (var id : ps.getKeys(false)) {
                 var p = ps.getConfigurationSection(id);
-                places.put(id, new Place(id, p.getString("name"), p.getString("kind"), p.getInt("level"), p.getInt("x"), p.getInt("y"), p.getInt("z"), p.getInt("flat"), p.getInt("radius")));
+                places.put(id, new Place(id, p.getString("name"), p.getString("intro"), p.getString("kind"), p.getInt("level"), p.getInt("x"), p.getInt("y"), p.getInt("z"), p.getInt("flat"), p.getInt("radius")));
             }
             var fs = c.getConfigurationSection("ferries");
             for (var id : fs.getKeys(false)) {
@@ -319,6 +325,7 @@ final class Continent extends ChunkGenerator implements Listener {
             if (here == null && p.getWorld().getName().equals(WORLD)) for (var s : sites) {
                 if (Math.hypot(p.getX() - s.x(), p.getZ() - s.z()) <= s.r() + 4 && Math.abs(p.getY() - s.y()) < 24) site = s;
             }
+            greet(p, here == null ? null : places.get(here));
             var was = site == null ? found.remove(p.getUniqueId()) : found.put(p.getUniqueId(), site);
             if (site != null && !site.equals(was)) plugin.hud().notice(p, Component.text(site.name(), TextColor.color(0xD8E8B8)), 2);
             if (Objects.equals(here, here == null ? at.remove(p.getUniqueId()) : at.put(p.getUniqueId(), here)) || here == null) continue;
@@ -333,6 +340,43 @@ final class Continent extends ChunkGenerator implements Listener {
             plugin.hud().notice(p, text, 3);
         }
     }
+
+    // ── 처음 온 곳 ──
+
+    /** 가 본 적 있는 곳인지. 지명은 그 id, 사냥터는 field:id (Atlas.Spot 의 id 와 같다) */
+    boolean visited(Player p, String id) { return (" " + visits(p) + " ").contains(" " + id + " "); }
+
+    private String visits(Player p) { return p.getPersistentDataContainer().getOrDefault(visitedKey, PersistentDataType.STRING, ""); }
+
+    /** 큰 글자를 띄웠으니 그동안 도착 글을 미룬다 */
+    void hush(Player p, int seconds) { hush.merge(p.getUniqueId(), System.currentTimeMillis() + seconds * 1000L, Math::max); }
+
+    /** 처음 들어선 곳의 이름과 한 줄을 크게 보여 준다. 미뤄지면 그곳을 떠나기 전까지 다시 본다 */
+    private void greet(Player p, Place q) {
+        if (!p.getWorld().getName().equals(WORLD) || p.isDead() || plugin.profiles().get(p) == null || System.currentTimeMillis() < hush.getOrDefault(p.getUniqueId(), 0L)) return;
+        String id = null, name = null, intro = null;
+        if (q != null && q.intro != null) {
+            id = q.id;
+            name = q.name;
+            intro = q.intro;
+        }
+        if (id == null || visited(p, id)) for (var f : plugin.dungeonConfig().fields().values()) {
+            if (f.intro() == null || visited(p, "field:" + f.id()) || !f.world().equals(WORLD) || Math.hypot(p.getX() - f.x(), p.getZ() - f.z()) > f.radius() || !plugin.story().fieldOpen(p, f.id())) continue;
+            id = "field:" + f.id();
+            name = f.name();
+            intro = f.intro();
+        }
+        if (id == null || visited(p, id)) return;
+        p.getPersistentDataContainer().set(visitedKey, PersistentDataType.STRING, (visits(p) + " " + id).trim());
+        p.showTitle(Title.title(Component.text(name, TextColor.color(0xFFF1C9), TextDecoration.BOLD), Component.text(intro, TextColor.color(0xD8CDB4)),
+                Title.Times.times(Duration.ofMillis(700), Duration.ofMillis(2600), Duration.ofMillis(900))));
+        p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f, 0.7f);
+        hush(p, 5);
+    }
+
+    /** 들어오자마자 뜨는 글은 화면이 열리기 전에 지나가므로 잠시 기다린다 */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) { hush(e.getPlayer(), 8); }
 
     // ── 땅 ──
 
@@ -883,5 +927,6 @@ final class Continent extends ChunkGenerator implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         at.remove(e.getPlayer().getUniqueId());
         found.remove(e.getPlayer().getUniqueId());
+        hush.remove(e.getPlayer().getUniqueId());
     }
 }
