@@ -8,7 +8,7 @@ import java.util.*;
 
 /** dungeons.yml(던전·사냥터·몬스터)을 읽은 불변 스냅샷. 잘못된 값은 로드할 때 바로 알려준다. */
 public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldDef> fields, Map<String, MobDef> mobs, CodexRules codex, Abyss abyss, FieldBosses fieldBosses,
-                            List<Drop> firstClear) {
+                            List<Drop> firstClear, Rift rift) {
 
     /** 도감: 일반 몬스터 kills 마리 / 보스 bossKills 번 처치로 완성, 완성 항목마다 hp·attack 보너스 */
     public record CodexRules(int kills, int bossKills, double hp, double attack) {}
@@ -33,6 +33,26 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public record FieldBosses(int every, int notice, int limit, Map<String, FieldBoss> bosses) {}
 
     public record FieldBoss(String place, String mob, int level, Rewards rewards) {}
+
+    /**
+     * 틈: 보스를 잡으면 chance 로 열리고, 손을 대면 다른 던전 보스의 그림자가 건너온다.
+     * 그림자의 체력은 이 던전 보스의 hp 배이고 limit 초 뒤에 돌아간다. 이기면 던전 보상의 share 배와 drops 를 받는다
+     */
+    public record Rift(double chance, double hp, double share, int limit, List<Drop> drops) {
+        Rewards rewards(DungeonDef def) {
+            var part = def.rewards().times(share);
+            var all = new ArrayList<>(part.drops());
+            all.addAll(drops);
+            return new Rewards(part.gold(), part.exp(), List.copyOf(all));
+        }
+
+        /** host 만큼의 세기와 공격 간격으로 싸우는 other 의 그림자. id 는 host 의 것이라 잡템과 의뢰는 그 던전의 보스로 친다 */
+        MobDef shadow(MobDef host, MobDef other) {
+            var same = new Tier(0, 0, 0, 0, host.boss().intervalSec() / other.boss().intervalSec(), 0, 0.25, false, "", null);
+            return new MobDef(host.id(), "그림자 " + other.name().substring(other.name().lastIndexOf(' ') + 1), other.type(), host.hp() * hp, host.damage(), other.speed(), other.scale(), other.model(),
+                    other.slashColor(), other.boss().harder(same, host.damage() / other.damage()), other.drops());
+        }
+    }
 
     public record MobDef(String id, String name, EntityType type, double hp, double damage, double speed,
                          double scale, String model, int slashColor, BossDef boss, List<Drop> drops) {
@@ -245,7 +265,14 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                 c.getDouble("codex.bonus.hp", 1), c.getDouble("codex.bonus.attack", 0.005));
         return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(fields),
                 Collections.unmodifiableMap(mobs), cx, abyss(section(c, "abyss"), gears), fieldBosses(section(c, "field-bosses"), mobs, gears),
-                drops(c.getMapList("first-clear"), "dungeons.yml: first-clear", gears));
+                drops(c.getMapList("first-clear"), "dungeons.yml: first-clear", gears), rift(section(c, "rift"), gears));
+    }
+
+    private static Rift rift(ConfigurationSection r, GearConfig gears) {
+        var where = "dungeons.yml: rift";
+        double chance = r.getDouble("chance");
+        if (chance < 0 || chance > 1) throw new IllegalArgumentException(where + ".chance 는 0~1");
+        return new Rift(chance, positive(r, "hp", 0.3, where), positive(r, "share", 0.5, where), (int) positive(r, "limit", 150, where), drops(r.getMapList("drops"), where + ".drops", gears));
     }
 
     private static Voice voice(ConfigurationSection v, String where) {

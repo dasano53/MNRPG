@@ -70,6 +70,7 @@
 
 - 심연(던전 난이도 단계): `dungeons.yml` 의 `abyss`, 코드는 `DungeonConfig.Abyss` 와 `Dungeons.java`. 던전마다 어디까지 깼는지를 플레이어 데이터(`jhrpg:abyss`)와 `ranking` 의 `abyss` 열에 적는다.
 - 목숨(`Dungeons.LIVES`): 보스전에서만 세 번. 다 쓴 사람은 관전하고, 모두 다 쓰면 판이 끝난다. 나갔다 와도 줄어든 채로 남는다. 필드 보스에는 없다.
+- 틈(`Rift.java`, `dungeons.yml` 의 `rift`, 그림 `tools/gen_rift.py`): 보스를 잡으면 가끔 열리고, 손을 대면 토벌이 아닌 다른 던전 보스의 그림자가 이 던전 보스의 세기와 공격 간격으로 건너온다(`DungeonConfig.Rift.shadow`). 목숨 하나이고 져도 던전 보상은 그대로다. 공략 기록과 심연 기록에는 들어가지 않는다. 그림자의 몬스터 id 는 그 던전 보스의 것이라, 새 던전을 만들면 저절로 후보가 된다. 확률과 보상은 조정 중이다.
 - 옛이야기(`Tale.java`, `dungeons.yml` 의 `tale`): 던전 길에서 세 줄이 들리고, 보스가 체력 35% 에서 하나를 물어 맞는 색의 등불로 가게 한다(`BossMoves.riddle`). 색은 판마다 바뀐다. 심연과 보스 문 앞 재시작은 길을 걷지 않으므로 들어올 때 채팅으로 모두 들려준다. 필드 보스는 묻지 않는다.
 - 던전의 목소리(`dungeons.yml` 의 `voice`): 들어올 때 이름과 한마디, 첫 무리의 외침(첫 몬스터가 말한다), 보스 문 앞, 보스의 마지막 말. 화면 가운데 한 줄이라 `이름: 말` 이 `Board.width` 로 205 를 넘지 않게 짧게 쓴다.
 - 필드 보스: `dungeons.yml` 의 `field-bosses`, 코드 `FieldBosses.java`. 제단은 `continent.yml` 의 `kind: altar` 이고, 이미 만들어진 월드에도 켤 때 한 번 세운다. 보상은 깎은 체력에 따라 나눈다.

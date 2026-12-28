@@ -37,6 +37,8 @@ public class FxModels {
         void play(String animation);
         /** 긴 동작을 도중에 끝낸다 */
         default void stop(String animation) {}
+        /** 모델 전체에 색을 입힌다 (0xRRGGBB) */
+        default void tint(int color) {}
         /** 모델을 벗긴다 (다른 모델로 갈아입힐 때) */
         default void close() {}
     }
@@ -113,6 +115,11 @@ public class FxModels {
                 @Override
                 public void stop(String anim) {
                     tracker.stopAnimation(anim);
+                }
+
+                @Override
+                public void tint(int color) {
+                    tracker.update(kr.toxicity.model.api.tracker.TrackerUpdateAction.tint(color));
                 }
 
                 @Override

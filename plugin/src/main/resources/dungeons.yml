@@ -48,6 +48,20 @@ first-clear:
   - {item: core, id: refine_stone, amount: 10}
   - {item: skill_card, grade: LEGENDARY}
 
+# 틈: 보스를 잡으면 chance 로 보스방에 열린다. 손을 대면 다른 던전 보스의 그림자가 이 던전 보스의 세기로 건너온다.
+# hp: 이 던전 보스 체력의 배율, limit: 그림자가 머무는 초, share: 이기면 더 받는 던전 보상의 배율, drops: 거기에 더하는 것 (한 사람마다)
+rift:
+  chance: 0.12
+  hp: 0.3
+  limit: 150
+  share: 0.5
+  drops:
+    - {item: core, id: refine_stone, chance: 0.5}
+    - {item: core, id: myth_stone, chance: 0.15}
+    - {item: core, id: engrave_stone, chance: 0.15}
+    - {item: core, id: inherit_stone, chance: 0.08}
+    - {item: skill_card, grade: LEGENDARY, chance: 0.12}
+
 # 필드 보스: every 분마다(정각 기준) 접속한 사람의 레벨에 맞는 하나가 제단에 나타난다. notice 분 전에 알리고, limit 분 안에 잡지 못하면 떠난다.
 # 보상은 평균만큼 깎은 사람이 적힌 만큼 받고, 기여도에 따라 0.4~2배가 된다. 열쇠는 continent.yml 의 제단 id.
 field-bosses:
