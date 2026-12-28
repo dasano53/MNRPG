@@ -76,7 +76,7 @@ final class Careers implements Listener {
     record Jackpot(double chance, int goods, int stones, long gold, int gems, double scroll) {}
 
     record CareersConfig(int promoteLevel, double extraPerLevel, int harvestExp, int livestockExp, int smithLevels, int cookLevels, int originLevels,
-                         double originExtra, Map<Career, Set<Material>> ingredients, Map<Career, Jackpot> jackpots) {
+                         double originExtra, Map<Career, Set<Material>> ingredients, Map<Career, Jackpot> jackpots, Tools.JobTools tools) {
         static CareersConfig load(FileConfiguration c) {
             var ingredients = new EnumMap<Career, Set<Material>>(Career.class);
             var jackpots = new EnumMap<Career, Jackpot>(Career.class);
@@ -93,7 +93,7 @@ final class Careers implements Listener {
             }
             return new CareersConfig(Math.max(1, c.getInt("promote-level", 10)), c.getDouble("extra-per-level", 0.01),
                     Math.max(0, c.getInt("harvest-exp", 1)), Math.max(0, c.getInt("livestock-exp", 8)),
-                    c.getInt("smith-levels", 5), c.getInt("cook-levels", 2), c.getInt("origin-levels", 5), c.getDouble("origin-extra", 0.25), ingredients, jackpots);
+                    c.getInt("smith-levels", 5), c.getInt("cook-levels", 2), c.getInt("origin-levels", 5), c.getDouble("origin-extra", 0.25), ingredients, jackpots, Tools.JobTools.load(c));
         }
     }
 
@@ -171,6 +171,7 @@ final class Careers implements Listener {
         boolean up = promoted(p);
         plugin.hud().notice(p, plugin.config().message("job-levelup", ph("job", up ? s.next : s.display), ph("level", level)), 3);
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f);
+        plugin.tools().tell(p, s, d[0], level);
         if (!up && level >= cfg().promoteLevel) p.sendMessage(plugin.config().message("job-promotable", ph("job", s.next)));
     }
 
@@ -273,7 +274,10 @@ final class Careers implements Listener {
 
     private boolean working(Player p, Career s) { return career(p) == s && p.getGameMode() != GameMode.CREATIVE; }
 
-    private boolean lucky(Player p) { return ThreadLocalRandom.current().nextDouble() < cfg().extraPerLevel * level(p); }
+    private boolean lucky(Player p) { return ThreadLocalRandom.current().nextDouble() < extra(p); }
+
+    /** 하나 더 나올 확률: 직업 레벨과 손에 든 직업 도구 */
+    private double extra(Player p) { return cfg().extraPerLevel * level(p) + plugin.tools().extra(p); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
@@ -320,7 +324,7 @@ final class Careers implements Listener {
     private void jackpot(Player p, ItemStack goods) {
         var s = career(p);
         var j = cfg().jackpots.get(s);
-        if (ThreadLocalRandom.current().nextDouble() < j.chance) jackpot(p, s, j, goods);
+        if (ThreadLocalRandom.current().nextDouble() < j.chance * plugin.tools().jackpot(p)) jackpot(p, s, j, goods);
     }
 
     void jackpot(Player p, Career s, Jackpot j, ItemStack goods) {
@@ -363,8 +367,8 @@ final class Careers implements Listener {
         int level = level(p);
         var lines = new ArrayList<Component>();
         lines.add(line(title(s, up) + "  Lv." + level, up ? NamedTextColor.GOLD : NamedTextColor.YELLOW).append(line("  " + progress(p), NamedTextColor.GRAY)));
-        lines.add(line(s.work + " · 덤이 나올 확률 " + Weapons.num(cfg().extraPerLevel * level * 100) + "%", NamedTextColor.WHITE));
-        lines.add(line("대박 " + s.jackpot.replace("!", "") + "  " + Weapons.num(cfg().jackpots.get(s).chance * 100) + "%", NamedTextColor.GOLD));
+        lines.add(line(s.work + " · 덤이 나올 확률 " + Weapons.num(extra(p) * 100) + "%", NamedTextColor.WHITE));
+        lines.add(line("대박 " + s.jackpot.replace("!", "") + "  " + Weapons.num(cfg().jackpots.get(s).chance * plugin.tools().jackpot(p) * 100) + "%", NamedTextColor.GOLD));
         lines.add(line(s.goods.display + "을 " + Weapons.num(plugin.marketConfig().jobBonus() * 100) + "% 비싸게 판다", NamedTextColor.WHITE));
         for (var job : s.jobs) {
             int skill = plugin.jobs().skill(p, job);
@@ -389,6 +393,7 @@ final class Careers implements Listener {
                 }
             }));
         }
+        buttons.add(plugin.ui().button("내 도구", NamedTextColor.YELLOW, 150, plugin.tools()::open));
         if (s.jobs.contains(Job.COOKING)) buttons.add(plugin.ui().button("요리 창 열기", NamedTextColor.YELLOW, 150, plugin.cooking()::open));
         if (s == Career.FISHER) buttons.add(plugin.ui().button("월척 기록", NamedTextColor.YELLOW, 150, plugin.angling()::open));
         if (s.jobs.contains(Job.SMITH)) buttons.add(plugin.ui().button("대장간 열기", NamedTextColor.YELLOW, 150, plugin.smith()::open));

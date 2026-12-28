@@ -32,6 +32,31 @@ jackpot:
   BUTCHER: {chance: 0.04, goods: 6, stones: 1}
   FISHER: {chance: 0.04, gold: 150, stones: 2, gems: 1, scroll: 0.1}
 
+# 직업 도구 (Tools.java, /직업 → 내 도구): 자기 일을 할 때 손에 들면 덤과 대박이 는다. 낮은 단계부터 차례로 다듬어 올린다
+#   grades: 단계마다 level(필요한 직업 레벨), gold(장만하거나 다듬는 값), extra(덤이 나올 확률에 더함), jackpot(대박 확률의 배율), repair(닳은 것을 손질하는 값)
+#   그 아래는 직업마다 단계 순서대로 이름과 재료. 그림은 tools/gen_tools.py
+tools:
+  grades:
+    - {level: 5, gold: 1500, extra: 0.05, jackpot: 1.2, repair: 100}
+    - {level: 12, gold: 8000, extra: 0.10, jackpot: 1.5, repair: 300}
+    - {level: 22, gold: 30000, extra: 0.18, jackpot: 2, repair: 800}
+  MINER:
+    - {name: 돌결 곡괭이, needs: {COAL: 32, RAW_COPPER: 32}}
+    - {name: 붉은맥 곡괭이, needs: {RAW_IRON: 48, REDSTONE: 64}}
+    - {name: 별광맥 곡괭이, needs: {RAW_GOLD: 32, DIAMOND: 12}}
+  FARMER:
+    - {name: 이슬 낫, needs: {WHEAT: 48}}
+    - {name: 보름 낫, needs: {CARROT: 64, POTATO: 64}}
+    - {name: 황금들 낫, needs: {WHEAT: 192, BEETROOT: 64}}
+  BUTCHER:
+    - {name: 참나무 손질칼, needs: {BEEF: 16}}
+    - {name: 흑철 손질칼, needs: {PORKCHOP: 32, MUTTON: 16}}
+    - {name: 초승달 손질칼, needs: {BEEF: 48, CHICKEN: 48}}
+  FISHER:
+    - {name: 대나무 낚싯대, needs: {COD: 12}}
+    - {name: 물총새 낚싯대, needs: {COD: 24, SALMON: 12}}
+    - {name: 은하수 낚싯대, needs: {SALMON: 32, PUFFERFISH: 6}}
+
 # 숨은 스승 (Masters.java): 자기 직업에서 승급한 사람에게만 수수께끼를 내고, 답을 다 가져오면 비기를 가르친다
 #   person: quests.yml 의 story.people 에 적은 사람 (자리와, 자격이 없을 때·다 배운 뒤의 말도 거기에 있다)
 #   rumor: 승급한 사람의 /직업 창에 보이는 소문    asks: 차례로 내는 수수께끼. want 는 바닐라 아이템, 재료 id, 음식 id 가운데 하나

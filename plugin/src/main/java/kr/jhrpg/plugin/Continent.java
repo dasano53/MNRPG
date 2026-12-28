@@ -20,6 +20,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.*;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.player.*;
@@ -891,6 +892,10 @@ final class Continent extends ChunkGenerator implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onEmpty(PlayerBucketEmptyEvent e) { guard(e.getPlayer(), e); }
+
+    /** 도끼로 껍질을 벗기거나 괭이와 삽으로 땅을 바꾸는 것 */
+    @EventHandler(ignoreCancelled = true)
+    public void onChange(EntityChangeBlockEvent e) { if (e.getEntity() instanceof Player p) guard(p, e); }
 
     private static void guard(Player p, org.bukkit.event.Cancellable e) {
         if (here(p.getWorld()) && !p.hasPermission("jhrpg.admin")) e.setCancelled(true);
