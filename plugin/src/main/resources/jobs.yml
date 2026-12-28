@@ -1,16 +1,15 @@
-# 직업 레벨과 채광·낚시 — 강화석을 모으는 길. 광부·농부·도부·어부와 승급은 careers.yml
-# 강화 1회에 드는 강화석 수는 config.yml 의 enhancement.stone-cost 로 정한다.
+# 직업 레벨과 채광·낚시 — 일반 세공석을 모으는 길. 광부·농부·도부·어부와 승급은 careers.yml
 
 # 직업 레벨 상한과, 다음 레벨까지 필요한 경험치 = exp-per-level * 현재 레벨
 level-cap: 30
 exp-per-level: 40
-# 직업 레벨 1당 강화석·보호권 확률이 이만큼(비율) 오른다. 0.04 = Lv.11 에서 기본 확률의 1.4배
+# 직업 레벨 1당 일반 세공석·보호권 확률이 이만큼(비율) 오른다. 0.04 = Lv.11 에서 기본 확률의 1.4배
 chance-per-level: 0.04
 
 mining:
-  # 광석을 캘 때 세공석이 나올 확률 = 이 값 * 그 광석의 stone (귀한 광석일수록 잘 나온다)
+  # 광석을 캘 때 전설 세공석이 나올 확률 = 이 값 * 그 광석의 stone (귀한 광석일수록 잘 나온다)
   refine-stone: 0.05
-  # 광석 블록: exp(직업 경험치), stone(강화석 나올 확률), amount(나올 때 개수)
+  # 광석 블록: exp(직업 경험치), stone(일반 세공석 나올 확률), amount(나올 때 개수)
   ores:
     COAL_ORE: {exp: 2, stone: 0.15}
     DEEPSLATE_COAL_ORE: {exp: 2, stone: 0.15}

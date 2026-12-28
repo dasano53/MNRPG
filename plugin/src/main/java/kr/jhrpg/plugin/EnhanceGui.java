@@ -74,13 +74,7 @@ public final class EnhanceGui {
     }
 
     private boolean enhanceable(ItemStack item) {
-        return plugin.weapons().of(item) != null || plugin.gear().of(item) != null;
-    }
-
-    /** 무기는 무기 노드, 방어구·장신구는 장비 노드 */
-    private List<RpgConfig.NodeDef> effects(ItemStack item) {
-        var cfg = plugin.config();
-        return item != null && plugin.gear().of(item) != null ? cfg.gearNodeEffects() : cfg.nodeEffects();
+        return !plugin.weapons().nodes(item).isEmpty();
     }
 
     // ── 창 ──
@@ -91,16 +85,15 @@ public final class EnhanceGui {
         var item = p.getInventory().getItemInMainHand();
         if (!enhanceable(item)) {
             plugin.ui().show(p, Board.Art.FORGE, List.of(Ui.text(
-                    line("강화할 무기·방어구·장신구를 주 손에 들고 다시 열어 주세요.", NamedTextColor.WHITE),
-                    line("강화석은 채광·낚시(/직업), 보호권은 상점에서 얻을 수 있습니다.", NamedTextColor.GRAY))), craftButton(), 1, null);
+                    line("강화할 무기·방어구·장신구·곡괭이·낚싯대를 주 손에 들고 다시 열어 주세요.", NamedTextColor.WHITE),
+                    line("강화에는 골드만 듭니다. 보호권은 상점에서 살 수 있습니다.", NamedTextColor.GRAY))), craftButton(), 1, null);
             return;
         }
         var enh = plugin.weapons().enhancement(item);
         var profile = plugin.profiles().get(p);
         long gold = profile == null ? 0 : profile.gold();
-        int stones = plugin.jobs().countStones(p);
         int scrolls = countScrolls(p);
-        var defs = effects(item);
+        var defs = plugin.weapons().nodes(item);
         int nodes = Math.min(defs.size(), rules.nodes());
 
         var info = new ArrayList<Component>();
@@ -110,7 +103,7 @@ public final class EnhanceGui {
                     .append(line(Weapons.stars(level, rules.maxLevel()), NamedTextColor.YELLOW)));
         }
         info.add(line("기회 " + enh.attemptsLeft() + "/" + rules.attempts(), enh.attemptsLeft() > 0 ? NamedTextColor.GREEN : NamedTextColor.RED)
-                .append(line("  ·  " + gold + "G  ·  강화석 " + stones + "  ·  보호권 " + scrolls, NamedTextColor.WHITE)));
+                .append(line("  ·  " + gold + "G  ·  보호권 " + scrolls, NamedTextColor.WHITE)));
         var skill = plugin.smith().bonusLine(p);
         if (skill != null) info.add(skill);
         var body = List.of(Ui.text(info));
@@ -141,10 +134,46 @@ public final class EnhanceGui {
                     promoteTip(p, up), 134, this::promote));
         }
         if (up != null) buttons.addAll(craftButton());
-        buttons.add(plugin.ui().button(line("세공·각인·의뢰", NamedTextColor.AQUA), List.of(
+        buttons.add(plugin.ui().button(line("초기화", NamedTextColor.RED), List.of(
+                line("강화를 모두 0 으로, 기회를 " + rules.attempts() + "번으로 되돌립니다.", NamedTextColor.WHITE),
+                line("비용 " + cfg.enhanceResetCost() + "G", gold >= cfg.enhanceResetCost() ? NamedTextColor.GOLD : NamedTextColor.RED)), 134, this::askReset));
+        if (plugin.tools().nodes(item).isEmpty()) buttons.add(plugin.ui().button(line("세공·각인·의뢰", NamedTextColor.AQUA), List.of(
                 line("장비에 무작위 옵션을 붙이거나 분해합니다.", NamedTextColor.WHITE),
                 line("대장장이에게 도움을 부탁할 수도 있습니다.", NamedTextColor.GRAY)), 134, plugin.smith()::open));
         plugin.ui().show(p, Board.Art.FORGE_ITEM, item, body, inputs, buttons, nodes, null);
+    }
+
+    // ── 초기화 ──
+
+    private void askReset(Player p) {
+        var item = p.getInventory().getItemInMainHand().asOne();
+        long cost = plugin.config().enhanceResetCost();
+        var profile = plugin.profiles().get(p);
+        String why = !enhanceable(item) ? "강화할 장비를 주 손에 들어 주세요." : plugin.weapons().enhancement(item).attemptsLeft() == plugin.config().enhancement().attempts() ? "아직 강화하지 않은 장비입니다."
+                : profile == null || profile.gold() < cost ? "골드가 부족합니다. (필요 " + cost + "G)" : null;
+        if (why != null) {
+            p.sendMessage(line(why, NamedTextColor.RED));
+            sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
+            open(p);
+            return;
+        }
+        plugin.ui().confirm(p, Board.Art.FORGE, List.of(Ui.text(Component.empty().append(item.effectiveName()).append(line(" 의 강화를 처음으로 되돌립니다.", NamedTextColor.WHITE)),
+                line("지금까지 올린 단계가 모두 사라집니다! 비용 " + cost + "G", NamedTextColor.RED))), line("초기화", NamedTextColor.RED), pl -> reset(pl, item), line("그만두기", NamedTextColor.WHITE), this::open);
+    }
+
+    /** shown: 물어볼 때 손에 들고 있던 장비 */
+    private void reset(Player p, ItemStack shown) {
+        var profile = plugin.profiles().get(p);
+        if (!p.getInventory().getItemInMainHand().isSimilar(shown)) {
+            p.sendMessage(line("손에 든 장비가 바뀌어 초기화하지 않았습니다.", NamedTextColor.RED));
+            return;
+        }
+        if (profile == null || !Weapons.single(p) || !profile.spendGold(plugin.config().enhanceResetCost())) return;
+        var held = p.getInventory().getItemInMainHand();
+        plugin.weapons().setEnhancement(held, new Enhancement(plugin.config().enhancement()));
+        p.getInventory().setItemInMainHand(held);
+        sound(p, Sound.BLOCK_GRINDSTONE_USE, 0.8f);
+        open(p);
     }
 
     /** 최종 무기 제작 창으로 가는 버튼 (제작 등급이 있을 때만) */
@@ -199,25 +228,23 @@ public final class EnhanceGui {
     private List<Component> tip(Player p, ItemStack item, int node, boolean scroll) {
         var cfg = plugin.config();
         var rules = plugin.smith().rules(p);
-        var def = effects(item).get(node);
+        var def = plugin.weapons().nodes(item).get(node);
         int level = plugin.weapons().enhancement(item).node(node);
         var profile = plugin.profiles().get(p);
         var tip = new ArrayList<Component>();
-        tip.add(line("현재 " + Weapons.effectText(def.effect(), def.perLevel() * level), NamedTextColor.WHITE));
+        tip.add(line("현재 " + plugin.weapons().nodeText(item, def, level), NamedTextColor.WHITE));
         if (level >= rules.maxLevel()) {
             tip.add(line("최대 단계입니다.", NamedTextColor.GOLD));
             return tip;
         }
-        tip.add(line("다음 " + Weapons.effectText(def.effect(), def.perLevel() * (level + 1)), NamedTextColor.GRAY));
+        tip.add(line("다음 " + plugin.weapons().nodeText(item, def, level + 1), NamedTextColor.GRAY));
         tip.add(line(String.format("성공 확률 %.0f%%", rules.successAt(level) * 100), NamedTextColor.GREEN));
-        tip.add(line("실패하면 기회와 재료만 사라집니다.", NamedTextColor.GRAY));
+        tip.add(line("실패하면 기회와 골드만 사라집니다.", NamedTextColor.GRAY));
         if (level >= rules.destroyFrom()) tip.add(line(scroll ? "보호권으로 파괴를 막을 수 있음"
                 : String.format("실패 시 파괴 확률 %.0f%% — 보호권 없음!", rules.destroyChance() * 100),
                 scroll ? NamedTextColor.AQUA : NamedTextColor.RED));
         long cost = cfg.enhanceCost(level);
         tip.add(line("비용 " + cost + "G", profile != null && profile.gold() >= cost ? NamedTextColor.GOLD : NamedTextColor.RED));
-        int need = cfg.stoneCost(level);
-        if (need > 0) tip.add(line("강화석 " + need + "개", plugin.jobs().countStones(p) >= need ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.RED));
         return tip;
     }
 
@@ -231,9 +258,9 @@ public final class EnhanceGui {
         }
         var cfg = plugin.config();
         var rules = plugin.smith().rules(p);
-        var def = effects(before).get(node);
+        var def = plugin.weapons().nodes(before).get(node);
         int old = plugin.weapons().enhancement(before).node(node);
-        var name = before.getItemMeta().displayName();
+        var name = before.effectiveName();
         if (result == Enhancement.Result.DESTROYED) {
             plugin.ui().show(p, Board.Art.FORGE_BREAK, List.of(Ui.text(
                     Component.empty().append(name).append(line(" 이(가) 부서졌습니다.", NamedTextColor.RED)),
@@ -248,8 +275,8 @@ public final class EnhanceGui {
                 ok ? line(def.name() + " +" + old + " ▶ +" + level, NamedTextColor.GOLD)
                         : line(def.name() + " +" + level + " 유지", NamedTextColor.GRAY),
                 line(Weapons.stars(level, rules.maxLevel()), NamedTextColor.YELLOW),
-                ok ? line(Weapons.effectText(def.effect(), def.perLevel() * old) + " ▶ " + Weapons.effectText(def.effect(), def.perLevel() * level), NamedTextColor.GREEN)
-                        : line("재료와 기회만 사라졌습니다.", NamedTextColor.GRAY),
+                ok ? line(plugin.weapons().nodeText(item, def, old) + " ▶ " + plugin.weapons().nodeText(item, def, level), NamedTextColor.GREEN)
+                        : line("골드와 기회만 사라졌습니다.", NamedTextColor.GRAY),
                 line("남은 기회 " + enh.attemptsLeft() + "/" + rules.attempts(), enh.attemptsLeft() > 0 ? NamedTextColor.WHITE : NamedTextColor.RED)));
         var buttons = new ArrayList<ActionButton>();
         if (level < rules.maxLevel() && enh.attemptsLeft() > 0) {
@@ -262,7 +289,7 @@ public final class EnhanceGui {
         plugin.ui().show(p, ok ? Board.Art.FORGE_SUCCESS : Board.Art.FORGE_FAIL, item, body, List.of(), buttons, buttons.size(), null);
     }
 
-    /** 재료를 쓰고 강화한다. 조건이 모자라 시도하지 못했으면 null. */
+    /** 골드를 쓰고 강화한다. 조건이 모자라 시도하지 못했으면 null. */
     private Enhancement.Result attempt(Player p, int node, boolean wantScroll) {
         var cfg = plugin.config();
         var rules = plugin.smith().rules(p);
@@ -281,15 +308,9 @@ public final class EnhanceGui {
             return null;
         }
         long cost = cfg.enhanceCost(level);
-        int stones = cfg.stoneCost(level);
         var profile = plugin.profiles().get(p);
         if (profile == null || profile.gold() < cost) {
             p.sendMessage(cfg.message("enhance-no-gold", ph("cost", cost)));
-            sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
-            return null;
-        }
-        if (!plugin.jobs().takeStones(p, stones)) {
-            p.sendMessage(cfg.message("enhance-no-stone", ph("count", stones)));
             sound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f);
             return null;
         }
@@ -299,7 +320,7 @@ public final class EnhanceGui {
         var result = enh.attempt(node, useScroll, rules, ThreadLocalRandom.current());
         plugin.smith().worked(p, 4 + 2 * level);
         plugin.quests().progress(p, QuestConfig.Type.ENHANCE, null, 1);
-        var nodeName = effects(item).get(node).name();
+        var nodeName = plugin.weapons().nodes(item).get(node).name();
         switch (result) {
             case SUCCESS -> {
                 plugin.weapons().setEnhancement(item, enh);

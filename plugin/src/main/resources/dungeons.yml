@@ -17,27 +17,27 @@ abyss:
   tiers:
     1:
       {hp: 60000, damage: 28, mob-hp: 900, mob-damage: 28, text: "보스와 부하가 모두 Lv.50 의 힘을 냅니다", gold: 15000, drops: [
-        {item: core, id: inherit_stone, chance: 0.15},
+        {item: core, id: inherit_stone, chance: 0.15}, {item: core, id: myth_stone, chance: 0.3},
         {item: core, id: dragon_heart, amount: 1}, {item: core, id: refine_stone, amount: 5}, {item: core, id: lord, amount: 8}, {item: core, id: engrave_stone, chance: 0.4},
         {item: core, id: frost_crown, chance: 0.4}, {item: core, id: ember_heart, chance: 0.4}, {item: core, id: stone_heart, chance: 0.4}, {item: protect_scroll, amount: 6}, {item: skill_card, grade: LEGENDARY, chance: 0.3}]}
     2:
       {hp: 70000, damage: 32, mob-hp: 1024, mob-damage: 32, interval: 0.8, text: "보스가 더 자주 공격합니다", gold: 18000, drops: [
-        {item: core, id: inherit_stone, chance: 0.2},
+        {item: core, id: inherit_stone, chance: 0.2}, {item: core, id: myth_stone, chance: 0.4},
         {item: core, id: dragon_heart, amount: 1}, {item: core, id: dragon_heart, chance: 0.4}, {item: core, id: refine_stone, amount: 6}, {item: core, id: lord, amount: 9}, {item: core, id: engrave_stone, chance: 0.6},
         {item: core, id: frost_crown, chance: 0.5}, {item: core, id: ember_heart, chance: 0.5}, {item: core, id: stone_heart, chance: 0.5}, {item: protect_scroll, amount: 7}, {item: skill_card, grade: LEGENDARY, chance: 0.4}]}
     3:
       {hp: 82000, damage: 36, mob-hp: 1024, mob-damage: 37, interval: 0.8, extra: 1, text: "공격이 한 번씩 더 이어지고 숨을 자리는 줄어듭니다", gold: 22000, drops: [
-        {item: core, id: inherit_stone, chance: 0.3},
+        {item: core, id: inherit_stone, chance: 0.3}, {item: core, id: myth_stone, chance: 0.6},
         {item: core, id: dragon_heart, amount: 2}, {item: core, id: refine_stone, amount: 7}, {item: core, id: lord, amount: 10}, {item: core, id: engrave_stone, amount: 1},
         {item: core, id: frost_crown, chance: 0.7}, {item: core, id: ember_heart, chance: 0.7}, {item: core, id: stone_heart, chance: 0.7}, {item: protect_scroll, amount: 8}, {item: skill_card, grade: LEGENDARY, chance: 0.6}]}
     4:
       {hp: 95000, damage: 41, mob-hp: 1024, mob-damage: 42, interval: 0.8, extra: 1, enrage: 0.5, text: "체력이 절반만 남아도 광폭화합니다", gold: 26000, drops: [
-        {item: core, id: inherit_stone, chance: 0.4},
+        {item: core, id: inherit_stone, chance: 0.4}, {item: core, id: myth_stone, chance: 0.8},
         {item: core, id: dragon_heart, amount: 2}, {item: core, id: dragon_heart, chance: 0.5}, {item: core, id: refine_stone, amount: 8}, {item: core, id: lord, amount: 12}, {item: core, id: engrave_stone, amount: 1},
         {item: core, id: frost_crown}, {item: core, id: ember_heart}, {item: core, id: stone_heart}, {item: protect_scroll, amount: 9}, {item: skill_card, grade: LEGENDARY, chance: 0.8}]}
     5:
       {hp: 110000, damage: 46, mob-hp: 1024, mob-damage: 48, interval: 0.8, extra: 1, enrage: 0.5, changed: true, text: "처음부터 본모습을 드러냅니다", gold: 32000, drops: [
-        {item: core, id: inherit_stone, chance: 0.6},
+        {item: core, id: inherit_stone, chance: 0.6}, {item: core, id: myth_stone, chance: 1},
         {item: core, id: dragon_heart, amount: 3}, {item: core, id: refine_stone, amount: 10}, {item: core, id: lord, amount: 15}, {item: core, id: engrave_stone, amount: 2},
         {item: core, id: frost_crown}, {item: core, id: ember_heart}, {item: core, id: stone_heart}, {item: protect_scroll, amount: 10}, {item: skill_card, grade: LEGENDARY}]}
 
@@ -57,17 +57,17 @@ field-bosses:
   bosses:
     boar_altar:
       {mob: boar_king, level: 12, gold: 2000, exp: 1500, drops: [
-        {item: core, id: inherit_stone, chance: 0.04},
+        {item: core, id: inherit_stone, chance: 0.04}, {item: core, id: myth_stone, chance: 0.08},
         {item: core, id: frost, amount: 2}, {item: core, id: refine_stone, amount: 2}, {item: core, id: frost_crown, chance: 0.3}, {item: protect_scroll, amount: 3},
         {item: skill_card, grade: EPIC, chance: 0.35}, {item: skill_card, grade: LEGENDARY, chance: 0.05}]}
     elder_altar:
       {mob: elder_tree, level: 28, gold: 8000, exp: 9000, drops: [
-        {item: core, id: inherit_stone, chance: 0.08},
+        {item: core, id: inherit_stone, chance: 0.08}, {item: core, id: myth_stone, chance: 0.16},
         {item: core, id: lord, amount: 4}, {item: core, id: refine_stone, amount: 4}, {item: core, id: engrave_stone, chance: 0.4}, {item: core, id: ember_heart, chance: 0.3}, {item: core, id: stone_heart, chance: 0.3},
         {item: protect_scroll, amount: 4}, {item: skill_card, grade: EPIC, chance: 0.6}, {item: skill_card, grade: LEGENDARY, chance: 0.12}]}
     beetle_altar:
       {mob: iron_beetle, level: 42, gold: 16000, exp: 20000, drops: [
-        {item: core, id: inherit_stone, chance: 0.15},
+        {item: core, id: inherit_stone, chance: 0.15}, {item: core, id: myth_stone, chance: 0.3},
         {item: core, id: dragon_heart, chance: 0.6}, {item: core, id: lord, amount: 6}, {item: core, id: refine_stone, amount: 6}, {item: core, id: engrave_stone, chance: 0.7},
         {item: protect_scroll, amount: 6}, {item: skill_card, grade: LEGENDARY, chance: 0.3}]}
 
@@ -219,6 +219,7 @@ dungeons:
         - {item: core, id: refine_stone, amount: 2, chance: 1}
         - {item: core, id: engrave_stone, amount: 1, chance: 0.2}
         - {item: core, id: inherit_stone, chance: 0.12}
+        - {item: core, id: myth_stone, chance: 0.24}
         # 무기 승급 정수
         - {item: core, id: lord, amount: 3, chance: 1}
         - {item: core, id: stone_heart, chance: 0.4}   # 최종 무기 제작 재료
@@ -251,6 +252,7 @@ dungeons:
         - {item: core, id: refine_stone, amount: 3, chance: 1}
         - {item: core, id: engrave_stone, amount: 1, chance: 0.35}
         - {item: core, id: inherit_stone, chance: 0.15}
+        - {item: core, id: myth_stone, chance: 0.3}
         - {item: core, id: lord, amount: 6, chance: 1}
         - {item: core, id: frost_crown, chance: 0.35}
         - {item: core, id: ember_heart, chance: 0.35}
@@ -284,6 +286,7 @@ dungeons:
         - {item: core, id: refine_stone, amount: 3, chance: 1}
         - {item: core, id: engrave_stone, amount: 1, chance: 0.25}
         - {item: core, id: inherit_stone, chance: 0.18}
+        - {item: core, id: myth_stone, chance: 0.36}
         - {item: core, id: lord, amount: 6, chance: 1}
         - {item: core, id: frost_crown, chance: 0.4}
         - {item: core, id: ember_heart, chance: 0.4}
@@ -317,6 +320,7 @@ dungeons:
         - {item: core, id: refine_stone, amount: 5, chance: 1}
         - {item: core, id: engrave_stone, amount: 1, chance: 0.6}
         - {item: core, id: inherit_stone, chance: 0.25}
+        - {item: core, id: myth_stone, chance: 0.5}
         - {item: core, id: lord, amount: 8, chance: 1}
         - {item: core, id: frost_crown, chance: 0.5}
         - {item: core, id: ember_heart, chance: 0.5}

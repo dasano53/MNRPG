@@ -1,9 +1,9 @@
 package kr.jhrpg.plugin;
 
-import kr.jhrpg.plugin.RpgConfig.Grade;
 import kr.jhrpg.plugin.RpgConfig.NodeEffect;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -33,10 +33,28 @@ final class Rolls {
         }
     }
 
-    record Roll(NodeEffect effect, double quality) {
-        Grade grade() {
-            return quality >= 0.92 ? Grade.LEGENDARY : quality >= 0.7 ? Grade.EPIC : quality >= 0.4 ? Grade.RARE : Grade.COMMON;
+    /** 세공석의 등급. 붙는 옵션의 품질은 from ~ to 사이다. part: gear.yml 의 materials (일반은 Jobs.stone) */
+    enum Stone {
+        COMMON("일반", null, NamedTextColor.WHITE, 0, 0.4), LEGEND("전설", "refine_stone", NamedTextColor.GOLD, 0.4, 0.8), MYTH("신화", "myth_stone", TextColor.color(0xFF74A0), 0.8, 1);
+
+        final String display, part;
+        final TextColor color;
+        final double from, to;
+
+        Stone(String display, String part, TextColor color, double from, double to) {
+            this.display = display;
+            this.part = part;
+            this.color = color;
+            this.from = from;
+            this.to = to;
         }
+
+        /** 한 등급 위, 신화면 null */
+        Stone next() { return this == MYTH ? null : values()[ordinal() + 1]; }
+    }
+
+    record Roll(NodeEffect effect, double quality) {
+        Stone grade() { return quality >= Stone.MYTH.from ? Stone.MYTH : quality >= Stone.LEGEND.from ? Stone.LEGEND : Stone.COMMON; }
     }
 
     private final JhRpgPlugin plugin;
@@ -61,7 +79,7 @@ final class Rolls {
 
     List<Roll> get(ItemStack item, Kind kind) {
         var raw = item.getPersistentDataContainer().get(keys[kind.ordinal()], PersistentDataType.STRING);
-        if (raw == null) return List.of();
+        if (raw == null || raw.isEmpty()) return List.of();
         var out = new ArrayList<Roll>();
         for (var part : raw.split(";")) {
             var kv = part.split(":");
@@ -70,16 +88,32 @@ final class Rolls {
         return out;
     }
 
-    /** 옵션을 모두 새로 정한다. luck 0~1: 클수록 좋은 품질이 잘 나온다 */
-    void reroll(ItemStack item, Kind kind, double luck, RandomGenerator random) {
+    boolean full(ItemStack item) { return get(item, Kind.REFINE).size() >= Math.min(rules(Kind.REFINE).lines(), pool(Kind.REFINE, item).size()); }
+
+    /** 세공: 아직 없는 효과 한 줄을 더한다. luck 0~1: 클수록 그 등급 안에서 좋은 품질이 잘 나온다 */
+    void refine(ItemStack item, Stone stone, double luck, RandomGenerator random) {
+        var rolls = new ArrayList<>(get(item, Kind.REFINE));
+        rolls.addAll(draw(item, Kind.REFINE, 1, rolls, luck, stone.from, stone.to, random));
         int times = times(item);
-        if (kind == Kind.REFINE) item.editPersistentDataContainer(pdc -> pdc.set(timesKey, PersistentDataType.INTEGER, times + 1));
-        write(item, kind, draw(item, kind, luck, 0, random));
+        item.editPersistentDataContainer(pdc -> pdc.set(timesKey, PersistentDataType.INTEGER, times + 1));
+        write(item, Kind.REFINE, rolls);
     }
+
+    /** 가장 최근에 붙은 세공 옵션을 지운다 */
+    void undo(ItemStack item) {
+        var rolls = get(item, Kind.REFINE);
+        if (!rolls.isEmpty()) write(item, Kind.REFINE, rolls.subList(0, rolls.size() - 1));
+    }
+
+    /** 각인: 옵션을 모두 새로 정한다 */
+    void engrave(ItemStack item, double luck, RandomGenerator random) { write(item, Kind.ENGRAVE, draw(item, Kind.ENGRAVE, rules(Kind.ENGRAVE).lines(), List.of(), luck, 0, 1, random)); }
+
+    /** 대장장이가 제작한 장비에 붙는 세공 줄 수 */
+    private static final int BLESS_LINES = 2;
 
     /** 대장장이가 제작한 장비의 세공: 품질이 floor 이상이고 다음 세공 값은 오르지 않는다. 이미 붙은 세공이 더 좋으면 그대로 두고 false */
     boolean bless(ItemStack item, double luck, double floor, RandomGenerator random) {
-        var rolls = draw(item, Kind.REFINE, luck, floor, random);
+        var rolls = draw(item, Kind.REFINE, BLESS_LINES, List.of(), luck, floor, 1, random);
         if (quality(get(item, Kind.REFINE)) >= quality(rolls)) return false;
         write(item, Kind.REFINE, rolls);
         return true;
@@ -87,13 +121,14 @@ final class Rolls {
 
     private static double quality(List<Roll> rolls) { return rolls.stream().mapToDouble(Roll::quality).sum(); }
 
-    /** 같은 효과는 겹치지 않는다 */
-    private List<Roll> draw(ItemStack item, Kind kind, double luck, double floor, RandomGenerator random) {
+    /** 새 옵션 lines 줄. 이미 있는 것(have)과 같은 효과는 겹치지 않는다 */
+    private List<Roll> draw(ItemStack item, Kind kind, int lines, List<Roll> have, double luck, double from, double to, RandomGenerator random) {
         var effects = new ArrayList<>(pool(kind, item).keySet());
+        have.forEach(r -> effects.remove(r.effect()));
         Collections.shuffle(effects, random);
         var out = new ArrayList<Roll>();
-        for (var e : effects.subList(0, Math.min(effects.size(), rules(kind).lines())))
-            out.add(new Roll(e, floor + (1 - floor) * Math.pow(random.nextDouble(), 2 - Math.clamp(luck, 0, 1))));
+        for (var e : effects.subList(0, Math.min(effects.size(), lines)))
+            out.add(new Roll(e, from + (to - from) * Math.pow(random.nextDouble(), 2 - Math.clamp(luck, 0, 1))));
         return out;
     }
 
@@ -145,16 +180,16 @@ final class Rolls {
         var out = new ArrayList<Component>();
         for (var roll : get(item, kind)) {
             var g = roll.grade();
-            out.add(line(kind.display + "  ", Weapons.LABEL).append(line("◆ " + g.displayName + "  ", g.color))
+            out.add(line(kind.display + "  ", Weapons.LABEL).append(line("[" + g.display + "] ", g.color))
                     .append(line(Weapons.effectText(roll.effect(), value(item, kind, roll)), NamedTextColor.WHITE)));
         }
         return out;
     }
 
-    /** 나올 수 있는 옵션과 값의 범위 */
-    List<Component> poolLines(ItemStack item, Kind kind) {
+    /** 품질 from ~ to 에서 나올 수 있는 옵션과 값의 범위 */
+    List<Component> poolLines(ItemStack item, Kind kind, double from, double to) {
         var out = new ArrayList<Component>();
-        pool(kind, item).forEach((e, r) -> out.add(line(Weapons.effectText(e, r[0]) + " ~ " + Weapons.effectText(e, r[1]).replaceAll("^\\D+", ""), NamedTextColor.GRAY)));
+        pool(kind, item).forEach((e, r) -> out.add(line(Weapons.effectText(e, r[0] + (r[1] - r[0]) * from) + " ~ " + Weapons.effectText(e, r[0] + (r[1] - r[0]) * to).replaceAll("^\\D+", ""), NamedTextColor.GRAY)));
         return out;
     }
 }

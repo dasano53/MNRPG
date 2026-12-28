@@ -35,9 +35,17 @@
 
 ## 숨은 보물, 대박, 계승, 세트
 
-- 숨은 보물(`Treasures.java`, `continent.yml` 의 `treasure`): 크리스탈 9개(셋마다 대시 한 번)와 황금 큐브 40개. 얻은 기록은 목록의 차례가 곧 비트(`jhrpg:found_crystal`, `jhrpg:found_cube`)라서 순서를 바꾸거나 지우지 말고 뒤에만 더한다.
+- 숨은 보물(`Treasures.java`, `continent.yml` 의 `treasure`): 크리스탈 9개(셋마다 대시 한 번). 황금 큐브는 사용자가 빼 달라고 해서 없앴다. 얻은 기록은 목록의 차례가 곧 비트(`jhrpg:found_crystal`)라서 순서를 바꾸거나 지우지 말고 뒤에만 더한다.
 - 직업 대박(`Careers.jackpot`, `careers.yml`), 장비 계승(`Smith.inherit`, 재료 `inherit_stone`, 각인은 옮기지 않는다), 방어구 세트(`gear.yml` 의 `sets`), 첫 토벌 보상(`dungeons.yml` 의 `first-clear`).
 - 확률과 보상 숫자는 아직 조정 중이다.
+
+## 강화와 세공 (멋공알과 같은 방식, 사용자가 정함)
+
+- 강화(`/강화`, `EnhanceGui.java`, `config.yml` 의 `enhancement`): 골드만 든다. 기회 20번, 옵션 셋, 옵션마다 8단계, 5강부터 파괴(보호권이 막음), 초기화 버튼. 무기의 공격력은 고정치로 적고 평타에만 붙는다. 이미 가장 빠른 무기(단검)와 활은 공격 속도 대신 `fast-node`(`Weapons.nodes`).
+- 도구 강화(`Tools.java`): 곡괭이와 낚싯대. 바닐라 도구에 그대로 붙는다.
+- 세공(`Smith.refine`, `Rolls.Stone`): 한 번에 한 줄, 3줄까지. 세공석 등급이 옵션 품질의 범위이고 같은 등급 3개는 한 등급 위. 지우기는 최근 것부터. 일반 세공석은 예전의 강화석이라 저장 값과 설정 이름이 `enhance_stone` 이고, 전설은 `refine_stone`, 신화는 `myth_stone` 이다.
+- 각인: 대장장이(승급한 광부)만. 본인은 망치질을 먼저 하고, 맡긴 사람은 좋은 망치질(6개 중 4개)로 도움받는 동안 할 수 있다.
+- 상점은 포션과 음식을 팔지 않는다. 회복은 요리로 한다.
 
 ## 심연과 필드 보스
 

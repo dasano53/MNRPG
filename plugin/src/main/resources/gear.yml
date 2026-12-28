@@ -73,7 +73,8 @@ materials:
   ember_heart: {name: 바르칸의 불심장, from: "잿불 왕좌의 보스, 천년목 도르벨, 심연", color: "#ff6a3c"}
   stone_heart: {name: 오르둔의 심핵, from: "거상 토벌, 천년목 도르벨, 심연", color: "#8fe07a"}
   dragon_heart: {name: 화산룡의 심장, from: "화산룡의 둥지 토벌, 흑요석 벌판, 흑철 뿔벌레 카르둔, 심연", use: 대장간(/대장간)에서 혈월 무기를 각성할 때 쓰는 재료., color: "#ff5a3c"}
-  refine_stone: {name: 세공석, from: "장비 분해, 채광, 던전, 필드 보스", use: 대장간(/대장간)에서 장비를 세공할 때 쓰는 돌., color: "#8ff0d0"}
+  refine_stone: {name: 전설 세공석, from: "장비 분해, 채광, 던전, 필드 보스", use: 대장간(/대장간)에서 장비를 세공할 때 쓰는 돌., color: "#8ff0d0"}
+  myth_stone: {name: 신화 세공석, from: "토벌, 심연, 필드 보스", use: 대장간(/대장간)에서 가장 좋은 옵션을 붙이는 돌., color: "#ff74a0"}
   inherit_stone: {name: 계승의 돌, from: "토벌, 심연, 필드 보스, 토벌 첫 클리어", use: 대장장이의 손을 빌려 강화와 세공을 다른 장비로 옮길 때 쓰는 돌., color: "#e0a8ff"}
   engrave_stone: {name: 각인석, from: "토벌, 달그림자 사당, 필드 보스, 심연", use: 끝까지 강화한 장비에 각인할 때 쓰는 돌., color: "#ffd76a"}
   herb_ember: {name: 불씨꽃잎, from: 들판의 양귀비 우클릭, use: "요리(/요리)할 때 음식에 넣는 약초.", color: "#ff7a5c"}
@@ -148,7 +149,7 @@ accessory-costs:
   lord:  {cost: {lord: 4}, gold: 4000}
   blood: {cost: {lord: 10, frost_crown: 1, ember_heart: 1, stone_heart: 1}, gold: 15000}
 
-# 상점 (/상점). 위에서부터 차례로 칸에 놓인다.
+# 상점 (/상점). 위에서부터 차례로 칸에 놓인다. 회복하는 음식은 팔지 않는다 (요리사가 만든다)
 # item: protect_scroll | skill_card:<등급> | gear:<장비 id> | weapon:<무기 종류> | <바닐라 아이템 이름>
 shop:
   - {item: weapon:SWORD, price: 0}
@@ -161,8 +162,6 @@ shop:
   - {item: protect_scroll, price: 800}
   - {item: enhance_stone, price: 150}
   - {item: skill_card:RARE, price: 3000}
-  - {item: golden_apple, price: 150}
-  - {item: cooked_beef, amount: 8, price: 60}
   - {item: gear:novice_helm, price: 200}
   - {item: gear:novice_vest, price: 320}
   - {item: gear:novice_pants, price: 260}

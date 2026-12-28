@@ -86,8 +86,8 @@ quests:
         - {item: protect_scroll, chance: 1}
   # ── 안내: 강해지는 방법을 하나씩 알려 준다 ──
   guide_mine:
-    name: "[안내] 강화석을 찾아서"
-    desc: 상인 미르에게서 곡괭이를 사서 쇠울림 광산의 광석을 캐세요. 캘 때 가끔 장비를 강화하는 강화석이 나옵니다.
+    name: "[안내] 세공석을 찾아서"
+    desc: 상인 미르에게서 곡괭이를 사서 쇠울림 광산의 광석을 캐세요. 캘 때 가끔 장비에 옵션을 붙이는 세공석이 나옵니다.
     type: mine
     amount: 15
     requires: [first_hunt]
@@ -98,7 +98,7 @@ quests:
         - {item: protect_scroll, amount: 1, chance: 1}
   guide_enhance:
     name: "[안내] 첫 강화"
-    desc: 무기를 손에 들고 /강화 를 여세요. 옵션 하나를 끝까지(+8) 올리면 나중에 각인도 할 수 있습니다.
+    desc: 무기를 손에 들고 /강화 를 여세요. 골드만 듭니다. 곡괭이와 낚싯대도 강화할 수 있습니다. 옵션 하나를 끝까지(+8) 올리면 나중에 각인도 할 수 있습니다.
     type: enhance
     amount: 3
     requires: [guide_mine]
@@ -109,7 +109,7 @@ quests:
         - {item: core, id: refine_stone, amount: 2, chance: 1}
   guide_refine:
     name: "[안내] 무작위의 돌"
-    desc: 장비를 들고 /대장간 에서 세공하면 무작위 옵션 두 줄이 붙습니다. 세공석은 안 쓰는 장비를 분해해도 나옵니다.
+    desc: 장비를 들고 /대장간 에서 세공하면 무작위 옵션이 한 줄씩, 세 줄까지 붙습니다. 귀한 세공석일수록 좋은 옵션이 나옵니다.
     type: refine
     amount: 1
     requires: [guide_enhance]

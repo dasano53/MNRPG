@@ -33,6 +33,8 @@ CORES = {
     "stone_heart": {"W": (226, 255, 190), "Y": (140, 146, 136), "O": (82, 90, 84), "G": (120, 214, 90), "g": (36, 128, 72), "K": (22, 30, 26)},
     "inherit_stone": {"W": (252, 240, 255), "Y": (242, 201, 76), "O": (176, 128, 40), "G": (214, 140, 255), "g": (122, 60, 190), "K": (32, 18, 48)},
     "refine_stone": {"W": (244, 255, 250), "G": (143, 240, 208), "g": (48, 150, 140), "K": (16, 34, 40)},
+    "common_stone": {"W": (250, 246, 255), "G": (206, 188, 228), "g": (128, 104, 160), "K": (34, 26, 46)},
+    "myth_stone": {"W": (255, 240, 246), "G": (255, 116, 160), "g": (176, 34, 92), "K": (44, 10, 28)},
     "engrave_stone": {"W": (255, 250, 214), "Y": (96, 84, 104), "O": (58, 48, 70), "G": (255, 215, 106), "g": (206, 128, 34), "K": (20, 16, 28)},
     "herb_ember": {"W": (255, 196, 150), "G": (255, 110, 78), "g": (190, 44, 44), "Y": (110, 176, 84), "O": (58, 112, 58), "K": (40, 16, 20)},
     "herb_sun": {"W": (255, 246, 178), "G": (255, 212, 66), "g": (218, 146, 30), "Y": (120, 184, 84), "O": (62, 116, 56), "K": (44, 28, 14)},
@@ -155,6 +157,8 @@ SHAPES = {
     "herb_dew": ("...GG.GG..", "..GGGGGGg.", ".GG.GG.gg.", ".GGGWWGGg.", "..GGWWGg..", ".GGGggGgg.", "..gg.Ygg..", "....Y.OO..", ".YY.YOO...", "..YYYO....", "....O....."),
     "herb_star": ("....GG....", "...GGGg...", "GGGGWWGGgg", ".GGWWWWgg.", "..GGWWgg..", ".GGGGgggg.", ".Gg.YY.gg.", "....Y.OO..", ".YY.YOO...", "..YYYO....", "....O....."),
     "refine_stone": ("....WW....", "...WWGG...", "..WWGGGg..", ".WWGGGGgg.", "WWGGGGGGgg", "gGGGGGGggg", ".gGGGGggg.", "..gGGggg..", "...gggg...", "....gg...."),
+    "common_stone": ("..........", "....WG....", "...WGGg...", "..WGGGgg..", ".WGGGGGgg.", ".gGGGGggg.", "..gGGggg..", "...gGgg...", "....gg...."),
+    "myth_stone": ("....WW....", "...WWGG...", ".W.WGGg.W.", "WGWWGGGgGg", "WGGWGGggGg", "gGGGWWGGgg", ".gGGWWGgg.", "..gGGGgg..", "g..gGgg..g", ".g..gg..g."),
     "inherit_stone": ("....YY....", "..YYWGYY..", ".YWWGGGgY.", ".YWGOGGgY.", "YWGOOOGGgY", "YGGGOGOggY", ".YGGOOOgY.", ".YGggOggY.", "..YYggYY..", "....YY...."),
     "engrave_stone": ("..YYYYYYO.", ".YYYYYYYOO", "YYYGGGYYOO", "YYGYWYGYOO", "YYYYWYYYOO", "YYGWWWGYOO", "YYYYWYYYOO", "YYYGWgYYOO", "YYYYgYYOOO", ".YYYYYOOO.", "..OOOOOO.."),
     "frost_crown": ("W.....W.....W", "Y..W..W..W..Y", "YY.Y..Y..Y.YO", "YYYYYYYYYYYOO", "YGgYYYGYYYGgO", "YggYYGWgYYggO", "YYYYYYgYYYYOO", "OOOOOOOOOOOOO", ".YYYYYYYYYYO."),
@@ -195,19 +199,7 @@ def write_json(path, data):
 
 
 def treasures():
-    """숨은 보물의 입체 모델: 별빛 크리스탈과 황금 큐브 (Treasures.java)"""
-    def paint(name, base, light, dark, mark):
-        img = Image.new("RGBA", (N, N))
-        for y in range(N):
-            for x in range(N):
-                edge = x in (0, N - 1) or y in (0, N - 1)
-                c = light if edge or mark(x, y) else dark if (x * 3 + y * 5) % 11 < 3 else base
-                img.putpixel((x, y), c + (255,))
-        path = PACK / f"textures/item/treasure/{name}.png"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        img.save(path)
-        return img
-
+    """숨은 보물의 입체 모델: 별빛 크리스탈 (Treasures.java)"""
     def box(a, b, turn=None):
         size = [b[i] - a[i] for i in range(3)]
         e = {"from": a, "to": b, "faces": {f: {"uv": [0, 0, 16, 16], "texture": "#t"} for f in ("north", "south", "east", "west", "up", "down")}}
@@ -229,18 +221,13 @@ def treasures():
         return img
 
     (PACK / "textures/item/treasure").mkdir(parents=True, exist_ok=True)
-    out = [facets(), paint("cube", (255, 200, 60), (255, 240, 160), (214, 142, 34), lambda x, y: abs(x - 7.5) + abs(y - 7.5) < 4)]
-    shapes = {
-        # 마름모로 세운 판을 엇갈려 겹친 결정. 얇은 판이 끝을 뾰족하게, 두꺼운 판이 가운데를 굵게 한다. 세로로 늘리는 것은 display
-        "crystal": [box([8 - a if k == "z" else 8 - t, 8 - a, 8 - t if k == "z" else 8 - a], [8 + a if k == "z" else 8 + t, 8 + a, 8 + t if k == "z" else 8 + a], (k, 45))
-                    for k in "zx" for a, t in ((3.6, 0.7), (3, 1.7), (2.4, 2.4))],
-        "cube": [box([4, 4, 4], [12, 12, 12])] + [box([x, y, z], [x + 2.4, y + 2.4, z + 2.4]) for x in (3.4, 10.2) for y in (3.4, 10.2) for z in (3.4, 10.2)],
-    }
-    for name, elements in shapes.items():
-        write_json(PACK / f"models/item/treasure/{name}.json", {"textures": {"t": f"jhrpg:item/treasure/{name}", "particle": f"jhrpg:item/treasure/{name}"},
-                   "elements": elements, "display": {"gui": {"rotation": [25, 40, 0], "scale": [0.95, 1.4 if name == "crystal" else 0.95, 0.95]},
-                                                     "fixed": {"scale": [1, 1.6 if name == "crystal" else 1, 1]}}})
-        write_json(PACK / f"items/treasure/{name}.json", {"model": {"type": "minecraft:model", "model": f"jhrpg:item/treasure/{name}"}})
+    out = [facets()]
+    # 마름모로 세운 판을 엇갈려 겹친 결정. 얇은 판이 끝을 뾰족하게, 두꺼운 판이 가운데를 굵게 한다. 세로로 늘리는 것은 display
+    elements = [box([8 - a if k == "z" else 8 - t, 8 - a, 8 - t if k == "z" else 8 - a], [8 + a if k == "z" else 8 + t, 8 + a, 8 + t if k == "z" else 8 + a], (k, 45))
+                for k in "zx" for a, t in ((3.6, 0.7), (3, 1.7), (2.4, 2.4))]
+    write_json(PACK / "models/item/treasure/crystal.json", {"textures": {"t": "jhrpg:item/treasure/crystal", "particle": "jhrpg:item/treasure/crystal"}, "elements": elements,
+               "display": {"gui": {"rotation": [25, 40, 0], "scale": [0.95, 1.4, 0.95]}, "fixed": {"scale": [1, 1.6, 1]}}})
+    write_json(PACK / "items/treasure/crystal.json", {"model": {"type": "minecraft:model", "model": "jhrpg:item/treasure/crystal"}})
     return out
 
 

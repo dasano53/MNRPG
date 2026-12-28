@@ -153,7 +153,7 @@ public final class Codex implements Listener, CommandExecutor {
         if (!(e.getEntity() instanceof Player p)) return;
         var item = e.getItem().getItemStack();
         var good = plugin.marketConfig().goods().stream().filter(o -> o.item() == item.getType()).findFirst().orElse(null);
-        if (good == null || !item.isSimilar(ItemStack.of(item.getType()))) return; // 강화석처럼 꾸민 아이템은 뺀다
+        if (good == null || !item.isSimilar(ItemStack.of(item.getType()))) return; // 세공석처럼 꾸민 아이템은 뺀다
         var found = found(p);
         if (!found.add(good.item().name())) return;
         p.getPersistentDataContainer().set(goodsKey, PersistentDataType.STRING, String.join(";", found));

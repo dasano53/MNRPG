@@ -289,13 +289,14 @@ public final class Weapons {
         item.editPersistentDataContainer(pdc -> pdc.set(enhKey, PersistentDataType.INTEGER_ARRAY, data));
         redraw(item, enh);
         plugin.gear().refresh(item); // 방어구·장신구면 그쪽 설명을 다시 그린다
+        plugin.tools().redraw(item, enh);
     }
 
     public Bonus bonus(ItemStack item) {
         if (of(item) == null) return Bonus.NONE;
         var enh = enhancement(item);
         double attack = 0, crit = 0, skill = 0;
-        var effects = plugin.config().nodeEffects();
+        var effects = nodes(item);
         for (int i = 0; i < effects.size(); i++) {
             double v = effects.get(i).perLevel() * enh.node(i);
             switch (effects.get(i).effect()) {
@@ -307,6 +308,31 @@ public final class Weapons {
         var rolls = plugin.rolls();
         return new Bonus(attack + rolls.sum(item, NodeEffect.ATTACK), crit + rolls.sum(item, NodeEffect.CRIT),
                 skill + rolls.sum(item, NodeEffect.SKILL), rolls.sum(item, NodeEffect.COOLDOWN));
+    }
+
+    /** 이 장비의 강화 노드. 이미 가장 빠른 무기와 활은 공격 속도 대신 다른 노드를 쓴다. 강화할 수 없으면 빈 목록 */
+    List<RpgConfig.NodeDef> nodes(ItemStack item) {
+        var cfg = plugin.config();
+        var type = of(item);
+        if (type == null) return plugin.gear().of(item) != null ? cfg.gearNodeEffects() : plugin.tools().nodes(item);
+        double speed = cfg.weapons().get(type).speed();
+        if (speed > 0 && speed < cfg.maxSpeed()) return cfg.nodeEffects();
+        return cfg.nodeEffects().stream().map(n -> n.effect() == NodeEffect.SPEED ? cfg.fastNode() : n).toList();
+    }
+
+    /** 강화까지 더한 초당 휘두르는 횟수 */
+    private double speed(ItemStack item, Enhancement enh) {
+        double base = plugin.config().weapons().get(of(item)).speed(), add = 0;
+        var effects = nodes(item);
+        for (int i = 0; i < effects.size(); i++) if (effects.get(i).effect() == NodeEffect.SPEED) add += effects.get(i).perLevel() * enh.node(i);
+        return add == 0 ? base : Math.min(plugin.config().maxSpeed(), base * (1 + add));
+    }
+
+    /** 노드가 level 일 때의 효과. 무기의 공격력은 더해지는 고정치로 적는다 */
+    String nodeText(ItemStack item, RpgConfig.NodeDef def, int level) {
+        double v = def.perLevel() * level;
+        return of(item) != null && def.effect() == NodeEffect.ATTACK ? "평타 공격력 +" + num(plugin.config().weapons().get(of(item)).damage() * power(item) * v)
+                : effectText(def.effect(), v);
     }
 
     public static int total(Enhancement enh) {
@@ -340,7 +366,7 @@ public final class Weapons {
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));
             if (def.speed() > 0) { // 초당 휘두르는 횟수. 맨손이 4 라서 그만큼 뺀다
                 meta.removeAttributeModifier(Attribute.ATTACK_SPEED);
-                meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(speedKey, def.speed() - 4,
+                meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(speedKey, speed(item, enh) - 4,
                         AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
             }
 
@@ -348,9 +374,9 @@ public final class Weapons {
             lore.add(line("무기" + (tier.level() > 1 ? " · Lv." + tier.level() + " 부터 제 힘을 냄" : ""), LABEL));
             lore.add(DIVIDER);
             lore.add(stat("iron_sword", line(String.format("공격력 %.1f", def.damage() * power(tier, awakened)), NamedTextColor.WHITE)));
-            if (def.speed() > 0) lore.add(line("초당 " + num(def.speed()) + "번 휘두름", NamedTextColor.GRAY));
+            if (def.speed() > 0) lore.add(line("초당 " + num(speed(item, enh)) + "번 휘두름", NamedTextColor.GRAY));
             if (awakened > 0) lore.add(line("각성 " + awakened + "단계  공격력 +" + num(plugin.gearConfig().awakening().power() * awakened * 100) + "%", TextColor.color(0xFFC44A)));
-            lore.addAll(enhanceLines(item, enh, cfg.nodeEffects()));
+            lore.addAll(enhanceLines(item, enh));
             lore.add(DIVIDER);
             lore.add(line("권능  F · ⇧F · Q · ⇧Q   (장착: /스킬)", LABEL));
             meta.lore(lore);
@@ -369,7 +395,8 @@ public final class Weapons {
     }
 
     /** 구분선 + 강화 노드 + 남은 기회 + 세공·각인 */
-    List<Component> enhanceLines(ItemStack item, Enhancement enh, List<RpgConfig.NodeDef> effects) {
+    List<Component> enhanceLines(ItemStack item, Enhancement enh) {
+        var effects = nodes(item);
         var rules = plugin.config().enhancement();
         var out = new ArrayList<Component>();
         out.add(DIVIDER);
@@ -379,7 +406,7 @@ public final class Weapons {
             var row = line(e.name() + "  ", level > 0 ? NamedTextColor.GOLD : NamedTextColor.GRAY)
                     .append(line("★".repeat(level), NamedTextColor.YELLOW))
                     .append(line("☆".repeat(Math.max(0, rules.maxLevel() - level)), NamedTextColor.DARK_GRAY));
-            out.add(level > 0 ? row.append(line("  " + effectText(e.effect(), e.perLevel() * level), NamedTextColor.WHITE)) : row);
+            out.add(level > 0 ? row.append(line("  " + nodeText(item, e, level), NamedTextColor.WHITE)) : row);
         }
         out.add(line("강화 기회  ", LABEL).append(line(enh.attemptsLeft() + "/" + rules.attempts(),
                 enh.attemptsLeft() > 0 ? NamedTextColor.WHITE : NamedTextColor.RED)));
@@ -387,11 +414,20 @@ public final class Weapons {
         return out;
     }
 
-    /** 가지고 있던 장비의 이름·설명을 지금 형식으로 다시 그린다 (접속할 때) */
+    /** 가지고 있던 장비와 재료의 이름·설명을 지금 형식으로 다시 그린다 (접속할 때) */
     void refreshInventory(Player p) {
-        for (var item : p.getInventory()) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) {
+            var item = inv.getItem(i);
+            if (item == null) continue;
             if (of(item) != null) redraw(item, enhancement(item));
-            else if (item != null) plugin.gear().refresh(item);
+            else if (plugin.gear().of(item) != null) plugin.gear().refresh(item);
+            else if (plugin.jobs().isStone(item)) inv.setItem(i, plugin.jobs().stone(item.getAmount()));
+            else {
+                var id = item.getPersistentDataContainer().get(coreKey, PersistentDataType.STRING);
+                var part = id == null ? null : plugin.gearConfig().parts().get(id);
+                if (part != null) inv.setItem(i, part(part, item.getAmount()));
+            }
         }
         giveArrow(p);
     }
@@ -418,6 +454,10 @@ public final class Weapons {
             case HP -> "체력 +" + num(value);
             case DEFENSE -> "피해 -" + num(value * 100) + "%";
             case COOLDOWN -> "권능 대기 -" + num(value * 100) + "%";
+            case SPEED -> "공격 속도 +" + num(value * 100) + "%";
+            case TOOL_SPEED -> "빠르기 +" + num(value * 100) + "%";
+            case LUCK -> "세공석·보호권 확률 +" + num(value * 100) + "%";
+            case STURDY -> "내구도가 안 줄 확률 " + num(value * 100) + "%";
         };
     }
 

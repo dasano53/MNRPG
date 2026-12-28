@@ -30,10 +30,10 @@ import java.util.concurrent.ThreadLocalRandom;
 import static kr.jhrpg.plugin.RpgConfig.ph;
 
 /**
- * 생활하는 일: 채광·낚시로 경험치와 강화석을 얻는다. 요리는 Cooking, 대장일은 Smith 가 맡는다.
+ * 생활하는 일: 채광·낚시로 경험치와 일반 세공석을 얻는다. 요리는 Cooking, 대장일은 Smith 가 맡는다.
  * - 누가 어떤 직업이고 몇 레벨인지는 Careers 가 안다. 자기 직업의 일이 아니면 1레벨로 친다.
- * - 직업 레벨이 오를수록 강화석·보호권이 나올 확률이 오른다.
- * - 강화석은 강화기에서 골드와 함께 쓴다 (EnhanceGui).
+ * - 직업 레벨이 오를수록 일반 세공석·보호권이 나올 확률이 오른다.
+ * - 일반 세공석은 대장간에서 세공할 때 쓴다 (Smith). 예전 이름이 강화석이라 저장 값과 상점 이름은 enhance_stone 이다.
  */
 public final class Jobs implements Listener, CommandExecutor {
     public enum Job {
@@ -89,32 +89,32 @@ public final class Jobs implements Listener, CommandExecutor {
 
     private JobsConfig cfg() { return plugin.jobsConfig(); }
 
-    // ── 강화석 ──
+    // ── 일반 세공석 ──
 
     @SuppressWarnings("UnstableApiUsage")
     public ItemStack stone(int amount) {
         var item = ItemStack.of(Material.AMETHYST_SHARD, amount);
-        item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        item.setData(DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key("jhrpg:core/common_stone"));
         item.editPersistentDataContainer(pdc -> pdc.set(stoneKey, PersistentDataType.BOOLEAN, true));
         item.editMeta(meta -> {
-            meta.displayName(Component.text("강화석", NamedTextColor.LIGHT_PURPLE).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
-            meta.lore(Weapons.lines(NamedTextColor.GRAY, "강화기에서 골드와 함께 쓰는 재료.", "채광·낚시로 얻는다 (/직업)."));
+            meta.displayName(Component.text("일반 세공석", NamedTextColor.WHITE).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+            meta.lore(Weapons.lines(NamedTextColor.GRAY, "대장간(/대장간)에서 장비를 세공할 때 쓰는 돌.", "얻는 곳: 채광, 낚시"));
         });
         return item;
     }
 
-    private boolean isStone(ItemStack item) {
+    boolean isStone(ItemStack item) {
         return item != null && !item.isEmpty() && item.getPersistentDataContainer().has(stoneKey);
     }
 
-    /** 인벤토리의 강화석 수 */
+    /** 인벤토리의 일반 세공석 수 */
     public int countStones(Player p) {
         int n = 0;
         for (var item : p.getInventory().getStorageContents()) if (isStone(item)) n += item.getAmount();
         return n;
     }
 
-    /** 강화석 n개를 인벤토리에서 꺼낸다. 모자라면 아무것도 꺼내지 않고 false. */
+    /** 일반 세공석 n개를 인벤토리에서 꺼낸다. 모자라면 아무것도 꺼내지 않고 false. */
     public boolean takeStones(Player p, int n) {
         if (countStones(p) < n) return false;
         var inv = p.getInventory();
@@ -151,10 +151,10 @@ public final class Jobs implements Listener, CommandExecutor {
 
     void addExp(Player p, Job job, int exp) { if (plugin.careers().owns(p, job)) plugin.careers().addExp(p, exp); }
 
-    /** extra: 함께 나온 귀한 것 (없으면 null), extraMessage: 그때의 알림 */
-    private void reward(Player p, Job job, double stoneChance, int amount, ItemStack extra, String extraMessage) {
+    /** luck: 도구 강화의 행운 배율, extra: 함께 나온 귀한 것 (없으면 null), extraMessage: 그때의 알림 */
+    private void reward(Player p, Job job, double luck, double stoneChance, int amount, ItemStack extra, String extraMessage) {
         var rnd = ThreadLocalRandom.current();
-        double mul = multiplier(skill(p, job));
+        double mul = multiplier(skill(p, job)) * luck;
         if (rnd.nextDouble() < stoneChance * mul) {
             give(p, stone(amount));
             p.sendActionBar(plugin.config().message("job-stone", ph("count", amount)));
@@ -181,9 +181,10 @@ public final class Jobs implements Listener, CommandExecutor {
         // 섬세한 손길로 캔 광석은 다시 놓고 캘 수 있으니 보상하지 않는다
         if (p.getInventory().getItemInMainHand().containsEnchantment(Enchantment.SILK_TOUCH)) return;
         addExp(p, Job.MINING, ore.exp());
-        // 세공석은 강화석이 잘 나오는 귀한 광석일수록 잘 나온다
-        boolean gem = ThreadLocalRandom.current().nextDouble() < cfg().refineStone() * ore.stone() * multiplier(skill(p, Job.MINING));
-        reward(p, Job.MINING, ore.stone(), ore.amount(),
+        double luck = 1 + plugin.tools().sum(p.getInventory().getItemInMainHand(), RpgConfig.NodeEffect.LUCK);
+        // 전설 세공석은 일반 세공석이 잘 나오는 귀한 광석일수록 잘 나온다
+        boolean gem = ThreadLocalRandom.current().nextDouble() < cfg().refineStone() * ore.stone() * multiplier(skill(p, Job.MINING)) * luck;
+        reward(p, Job.MINING, luck, ore.stone(), ore.amount(),
                 gem ? plugin.weapons().part(plugin.gearConfig().parts().get(Rolls.Kind.REFINE.stone), 1) : null, "job-gem");
         plugin.quests().progress(p, QuestConfig.Type.MINE, null, 1);
     }
@@ -194,8 +195,9 @@ public final class Jobs implements Listener, CommandExecutor {
         var p = e.getPlayer();
         var c = cfg();
         addExp(p, Job.FISHING, c.fishExp());
-        boolean scroll = ThreadLocalRandom.current().nextDouble() < c.fishScroll() * multiplier(skill(p, Job.FISHING));
-        reward(p, Job.FISHING, c.fishStone(), 1, scroll ? plugin.enhanceGui().protectScroll(1) : null, "job-scroll");
+        double luck = 1 + plugin.tools().sum(Tools.rod(p), RpgConfig.NodeEffect.LUCK);
+        boolean scroll = ThreadLocalRandom.current().nextDouble() < c.fishScroll() * multiplier(skill(p, Job.FISHING)) * luck;
+        reward(p, Job.FISHING, luck, c.fishStone(), 1, scroll ? plugin.enhanceGui().protectScroll(1) : null, "job-scroll");
         plugin.quests().progress(p, QuestConfig.Type.FISH, null, 1);
     }
 

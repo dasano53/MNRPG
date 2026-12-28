@@ -18,6 +18,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Craft craft;
     private Rolls rolls;
     private Smith smith;
+    private Tools tools;
     private Menu menu;
     private Showcase showcase;
     private SkillGui skillGui;
@@ -91,6 +92,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         craft = new Craft(this);
         rolls = new Rolls(this);
         smith = new Smith(this);
+        tools = new Tools(this);
         skillGui = new SkillGui(this);
         dungeons = new Dungeons(this);
         gear = new Gear(this);
@@ -128,6 +130,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);
         pm.registerEvents(jobs, this);
+        pm.registerEvents(tools, this);
         pm.registerEvents(careers, this);
         pm.registerEvents(cooking, this);
         pm.registerEvents(new Herbs(this), this);
@@ -311,6 +314,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public EnhanceGui enhanceGui() { return enhanceGui; }
     public Craft craft() { return craft; }
     Rolls rolls() { return rolls; }
+    Tools tools() { return tools; }
     Smith smith() { return smith; }
     Menu menu() { return menu; }
     Showcase showcase() { return showcase; }

@@ -48,9 +48,11 @@ import static kr.jhrpg.plugin.Weapons.line;
 public final class Smith implements Listener, CommandExecutor {
     /** 숫자 하나에 주는 시간(틱). 첫 숫자는 준비 시간을 더 준다 */
     private static final int KEYS = 6, KEY_TICKS = 32, READY_TICKS = 60;
+    /** 각인에 성공하려면 맞혀야 하는 숫자의 수, 한 등급 위로 세공할 때 넣는 세공석의 수 */
+    private static final int GOOD = 4, BUNDLE = 3;
 
-    /** 맡긴 사람이 받고 있는 도움. level: 대장장이 레벨, power: 망치질 배율 */
-    private record Help(UUID smith, int level, double power, long until) {}
+    /** 맡긴 사람이 받고 있는 도움. level: 대장장이 레벨, power: 망치질 배율, good: 각인을 할 만한 망치질이었나 */
+    private record Help(UUID smith, int level, double power, boolean good, long until) {}
 
     private static final class Session {
         final UUID customer;
@@ -158,7 +160,7 @@ public final class Smith implements Listener, CommandExecutor {
 
     private boolean workable(ItemStack item) { return plugin.weapons().of(item) != null || plugin.gear().of(item) != null; }
 
-    /** 분해하면 나오는 세공석 수. 분해할 수 없는 장비면 0 */
+    /** 분해하면 나오는 전설 세공석 수. 분해할 수 없는 장비면 0 */
     private int salvage(ItemStack item) {
         var gear = plugin.gear().of(item);
         var tier = plugin.weapons().of(item) != null ? plugin.weapons().tier(item) : gear == null ? null : gear.tier();
@@ -184,12 +186,11 @@ public final class Smith implements Listener, CommandExecutor {
         }
         var bonus = bonusLine(p);
         if (bonus != null) info.add(bonus);
-        for (var kind : Kind.values()) {
-            boolean can = blocked(p, item, kind) == null;
-            boolean first = plugin.rolls().get(item, kind).isEmpty();
-            buttons.add(plugin.ui().button(line(kind.display + (first ? " 하기" : " 다시 하기"), can ? NamedTextColor.YELLOW : NamedTextColor.GRAY),
-                    tip(p, item, kind), 134, pl -> roll(pl, kind)));
-        }
+        int lines = plugin.rolls().get(item, Kind.REFINE).size();
+        buttons.add(plugin.ui().button(line("세공  " + lines + "/" + plugin.rolls().rules(Kind.REFINE).lines(), NamedTextColor.YELLOW), List.of(
+                line("세공석으로 옵션을 한 줄씩 붙입니다.", NamedTextColor.WHITE), line("누르면 세공 창을 엽니다.", NamedTextColor.GRAY)), 134, this::openRefine));
+        buttons.add(plugin.ui().button(line("각인" + (plugin.rolls().get(item, Kind.ENGRAVE).isEmpty() ? " 하기" : " 다시 하기"),
+                engraveBlocked(p, item) == null ? NamedTextColor.YELLOW : NamedTextColor.GRAY), engraveTip(p, item), 134, this::engrave));
         if (plugin.weapons().of(item) != null && plugin.weapons().tier(item).craft() && plugin.gearConfig().awakening().max() > 0) {
             var cost = plugin.weapons().awakenCost(item);
             boolean can = cost != null && plugin.weapons().missing(p, cost) == null;
@@ -199,7 +200,7 @@ public final class Smith implements Listener, CommandExecutor {
         buttons.add(plugin.ui().button(line("계승", inheritBlocked(p) == null ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.GRAY), inheritTip(p), 134, this::openInherit));
         int stones = salvage(item);
         buttons.add(plugin.ui().button(line("분해", stones > 0 ? NamedTextColor.RED : NamedTextColor.GRAY), List.of(
-                stones > 0 ? line("장비를 부수고 세공석 " + stones + "개를 얻습니다.", NamedTextColor.WHITE)
+                stones > 0 ? line("장비를 부수고 전설 세공석 " + stones + "개를 얻습니다.", NamedTextColor.WHITE)
                         : line("견습 등급 장비는 분해해도 나오는 것이 없습니다.", NamedTextColor.GRAY)), 134, this::askSalvage));
         buttons.add(commissionButton());
         plugin.ui().show(p, Board.Art.FORGE_ITEM, item, List.of(Ui.text(info)), List.of(), buttons, 2, plugin.enhanceGui()::open);
@@ -211,37 +212,10 @@ public final class Smith implements Listener, CommandExecutor {
                 line("장비는 내 손에 그대로 있습니다.", NamedTextColor.GRAY)), 134, this::openCommission);
     }
 
-    /** 세공·각인을 할 수 없는 까닭, 할 수 있으면 null */
-    private String blocked(Player p, ItemStack item, Kind kind) {
-        if (kind == Kind.ENGRAVE && !engravable(item)) return "강화 옵션 하나를 끝까지(+" + plugin.config().enhancement().maxLevel() + ") 올린 장비에만 각인할 수 있습니다.";
-        if (plugin.weapons().countParts(p, kind.stone) < 1) return stoneName(kind) + "이(가) 없습니다.";
-        long gold = plugin.rolls().gold(item, kind);
-        var profile = plugin.profiles().get(p);
-        return profile == null || profile.gold() < gold ? "골드가 부족합니다. (필요 " + gold + "G)" : null;
-    }
-
     private boolean engravable(ItemStack item) {
         int max = plugin.config().enhancement().maxLevel();
         for (int n : plugin.weapons().enhancement(item).nodes()) if (n >= max) return true;
         return false;
-    }
-
-    private String stoneName(Kind kind) { return plugin.gearConfig().parts().get(kind.stone).name(); }
-
-    private List<Component> tip(Player p, ItemStack item, Kind kind) {
-        var tip = new ArrayList<Component>();
-        tip.add(line("옵션 " + plugin.rolls().rules(kind).lines() + "줄이 무작위로 붙습니다.", NamedTextColor.WHITE));
-        tip.addAll(plugin.rolls().poolLines(item, kind));
-        if (!plugin.rolls().get(item, kind).isEmpty()) tip.add(line("지금 붙은 " + kind.display + "은(는) 사라집니다.", NamedTextColor.RED));
-        var part = plugin.gearConfig().parts().get(kind.stone);
-        int have = plugin.weapons().countParts(p, kind.stone);
-        tip.add(line(part.name() + " " + have + "/1  (" + part.from() + ")", have > 0 ? TextColor.color(part.color()) : NamedTextColor.RED));
-        long gold = plugin.rolls().gold(item, kind);
-        var profile = plugin.profiles().get(p);
-        tip.add(line("비용 " + gold + "G", profile != null && profile.gold() >= gold ? NamedTextColor.GOLD : NamedTextColor.RED));
-        if (kind == Kind.REFINE) tip.add(line("같은 장비를 거듭 세공할수록 비싸집니다.", NamedTextColor.GRAY));
-        if (kind == Kind.ENGRAVE && !engravable(item)) tip.add(line(blocked(p, item, kind), NamedTextColor.RED));
-        return tip;
     }
 
     private void fail(Player p, String why) {
@@ -249,36 +223,171 @@ public final class Smith implements Listener, CommandExecutor {
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 0.5f);
     }
 
-    /** 누른 순간 손에 든 장비로 다시 확인하고 옵션을 새로 붙인다 */
-    private void roll(Player p, Kind kind) {
+    private boolean rich(Player p, long gold) {
+        var profile = plugin.profiles().get(p);
+        return profile != null && profile.gold() >= gold;
+    }
+
+    /** 옵션이 붙었을 때의 소리와 그림 */
+    private void celebrate(Player p, ItemStack item, Kind kind) {
+        boolean great = plugin.rolls().get(item, kind).getLast().grade() == Rolls.Stone.MYTH;
+        p.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.8f, 1.2f);
+        p.playSound(p.getLocation(), great ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.9f, 1.2f);
+        plugin.sprites().play(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", great ? 2 : 1.2, 1, null);
+    }
+
+    // ── 세공 ──
+
+    private int stones(Player p, Rolls.Stone s) { return s.part == null ? plugin.jobs().countStones(p) : plugin.weapons().countParts(p, s.part); }
+
+    /** 이 세공을 할 수 없는 까닭, 할 수 있으면 null */
+    private String refineBlocked(Player p, ItemStack item, Rolls.Stone stone, int amount) {
+        if (plugin.rolls().full(item)) return "옵션이 가득 찼습니다. 최근 옵션을 지우면 다시 붙일 수 있습니다.";
+        if (stones(p, stone) < amount) return stone.display + " 세공석이 부족합니다. (" + stones(p, stone) + "/" + amount + ")";
+        long gold = plugin.rolls().gold(item, Kind.REFINE);
+        return rich(p, gold) ? null : "골드가 부족합니다. (필요 " + gold + "G)";
+    }
+
+    private void openRefine(Player p) {
+        var item = p.getInventory().getItemInMainHand();
+        if (!workable(item)) {
+            open(p);
+            return;
+        }
+        var have = plugin.rolls().lines(item, Kind.REFINE);
+        var info = new ArrayList<Component>(have);
+        for (int i = have.size(); i < plugin.rolls().rules(Kind.REFINE).lines(); i++) info.add(line("세공  (빈 줄)", NamedTextColor.DARK_GRAY));
+        var row = Component.empty();
+        for (var s : Rolls.Stone.values()) row = row.append(line(s.display + " " + stones(p, s) + "   ", s.color));
+        info.add(row.append(line("값 " + plugin.rolls().gold(item, Kind.REFINE) + "G", NamedTextColor.WHITE)));
+        var buttons = new ArrayList<ActionButton>();
+        for (var s : Rolls.Stone.values()) {
+            buttons.add(refineButton(p, item, s, 1));
+            if (s.next() != null) buttons.add(refineButton(p, item, s, BUNDLE));
+        }
+        buttons.add(plugin.ui().button(line("최근 옵션 지우기", have.isEmpty() ? NamedTextColor.GRAY : NamedTextColor.RED), List.of(
+                line("가장 최근에 붙은 옵션부터 한 줄씩 지웁니다.", NamedTextColor.WHITE), line("쓴 세공석과 골드는 돌아오지 않습니다.", NamedTextColor.GRAY)), 134, this::askUndo));
+        plugin.ui().show(p, Board.Art.FORGE_ITEM, item, List.of(Ui.text(info)), List.of(), buttons, 2, this::open);
+    }
+
+    private ActionButton refineButton(Player p, ItemStack item, Rolls.Stone stone, int amount) {
+        var made = amount == BUNDLE ? stone.next() : stone;
+        var why = refineBlocked(p, item, stone, amount);
+        var tip = new ArrayList<Component>();
+        tip.add(line(made.display + " 등급 옵션 한 줄이 붙습니다.", made.color));
+        tip.addAll(plugin.rolls().poolLines(item, Kind.REFINE, made.from, made.to));
+        tip.add(line("대장장이 솜씨가 좋을수록 높은 값이 잘 나옵니다.", NamedTextColor.GRAY));
+        tip.add(line("같은 장비를 거듭 세공할수록 비싸집니다.", NamedTextColor.GRAY));
+        if (why != null) tip.add(line(why, NamedTextColor.RED));
+        return plugin.ui().button(line(stone.display + " " + amount + "개" + (amount == BUNDLE ? " ▶ " + made.display : ""), why == null ? made.color : NamedTextColor.GRAY),
+                tip, 134, pl -> refine(pl, stone, amount));
+    }
+
+    /** 누른 순간 손에 든 장비로 다시 확인하고 옵션 한 줄을 붙인다 */
+    private void refine(Player p, Rolls.Stone stone, int amount) {
         var held = p.getInventory().getItemInMainHand();
         if (!workable(held)) {
             open(p);
             return;
         }
-        var why = blocked(p, held, kind);
+        var why = refineBlocked(p, held, stone, amount);
         if (why != null) {
             fail(p, why);
-            open(p);
+            openRefine(p);
             return;
         }
         if (!Weapons.single(p)) return;
         var item = p.getInventory().getItemInMainHand();
-        long gold = plugin.rolls().gold(item, kind);
-        plugin.weapons().takeParts(p, Map.of(kind.stone, 1));
-        plugin.profiles().get(p).spendGold(gold);
-        plugin.rolls().reroll(item, kind, luck(p), ThreadLocalRandom.current());
+        plugin.profiles().get(p).spendGold(plugin.rolls().gold(item, Kind.REFINE));
+        if (stone.part == null) plugin.jobs().takeStones(p, amount);
+        else plugin.weapons().takeParts(p, Map.of(stone.part, amount));
+        plugin.rolls().refine(item, amount == BUNDLE ? stone.next() : stone, luck(p), ThreadLocalRandom.current());
         p.getInventory().setItemInMainHand(item);
-        worked(p, kind == Kind.REFINE ? 10 : 50);
-        if (kind == Kind.REFINE) plugin.quests().progress(p, QuestConfig.Type.REFINE, null, 1);
-        boolean great = plugin.rolls().get(item, kind).stream().anyMatch(r -> r.grade() == RpgConfig.Grade.LEGENDARY);
-        p.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.8f, 1.2f);
-        p.playSound(p.getLocation(), great ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.9f, 1.2f);
-        plugin.sprites().play(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", great ? 2 : 1.2, 1, null);
-        var again = blocked(p, item, kind);
-        plugin.ui().show(p, Board.Art.FORGE_SUCCESS, item, List.of(Ui.text(plugin.rolls().lines(item, kind))), List.of(), List.of(
-                plugin.ui().button(line(kind.display + " 다시 하기", again == null ? NamedTextColor.YELLOW : NamedTextColor.GRAY), tip(p, item, kind), 150, pl -> roll(pl, kind)),
-                plugin.ui().button("대장간으로", NamedTextColor.WHITE, 150, this::open)), 2, null);
+        worked(p, 10);
+        plugin.quests().progress(p, QuestConfig.Type.REFINE, null, 1);
+        celebrate(p, item, Kind.REFINE);
+        openRefine(p);
+    }
+
+    private void askUndo(Player p) {
+        var item = p.getInventory().getItemInMainHand().asOne();
+        var have = workable(item) ? plugin.rolls().lines(item, Kind.REFINE) : List.<Component>of();
+        if (have.isEmpty()) {
+            openRefine(p);
+            return;
+        }
+        plugin.ui().confirm(p, Board.Art.FORGE, List.of(Ui.text(have.getLast(), line("이 옵션을 지웁니다. 되돌릴 수 없습니다.", NamedTextColor.RED))), line("지우기", NamedTextColor.RED), pl -> undo(pl, item), line("그만두기", NamedTextColor.WHITE), this::openRefine);
+    }
+
+    /** shown: 물어볼 때 손에 들고 있던 장비 */
+    private void undo(Player p, ItemStack shown) {
+        if (!p.getInventory().getItemInMainHand().isSimilar(shown)) {
+            fail(p, "손에 든 장비가 바뀌어 지우지 않았습니다.");
+            return;
+        }
+        if (!Weapons.single(p)) return;
+        var held = p.getInventory().getItemInMainHand();
+        plugin.rolls().undo(held);
+        p.getInventory().setItemInMainHand(held);
+        p.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.8f, 0.8f);
+        openRefine(p);
+    }
+
+    // ── 각인: 대장장이만 하고, 망치질(숫자 키)에 성공해야 새겨진다 ──
+
+    private String engraveBlocked(Player p, ItemStack item) {
+        if (!engravable(item)) return "강화 옵션 하나를 끝까지(+" + plugin.config().enhancement().maxLevel() + ") 올린 장비에만 각인할 수 있습니다.";
+        if (master(p) == null) return "대장장이(승급한 광부)이거나 대장장이의 도움을 받는 동안에만 할 수 있습니다.";
+        if (master(p) != p && !help(p).good) return "망치질이 서툴러 각인할 수 없습니다. 대장장이에게 다시 부탁하세요.";
+        if (plugin.weapons().countParts(p, Kind.ENGRAVE.stone) < 1) return plugin.gearConfig().parts().get(Kind.ENGRAVE.stone).name() + "이 없습니다.";
+        long gold = plugin.rolls().gold(item, Kind.ENGRAVE);
+        return rich(p, gold) ? null : "골드가 부족합니다. (필요 " + gold + "G)";
+    }
+
+    private List<Component> engraveTip(Player p, ItemStack item) {
+        var tip = new ArrayList<Component>();
+        tip.add(line("강한 옵션 한 줄을 새깁니다.", NamedTextColor.WHITE));
+        tip.addAll(plugin.rolls().poolLines(item, Kind.ENGRAVE, 0, 1));
+        if (!plugin.rolls().get(item, Kind.ENGRAVE).isEmpty()) tip.add(line("지금 붙은 각인은 사라집니다.", NamedTextColor.RED));
+        var part = plugin.gearConfig().parts().get(Kind.ENGRAVE.stone);
+        int have = plugin.weapons().countParts(p, part.id());
+        tip.add(line(part.name() + " " + have + "/1  (" + part.from() + ")", have > 0 ? TextColor.color(part.color()) : NamedTextColor.RED));
+        long gold = plugin.rolls().gold(item, Kind.ENGRAVE);
+        tip.add(line("비용 " + gold + "G", rich(p, gold) ? NamedTextColor.GOLD : NamedTextColor.RED));
+        tip.add(line("대장장이가 숫자 키 " + KEYS + "개 중 " + GOOD + "개를 맞혀야 새겨집니다. 실패하면 골드만 잃습니다.", NamedTextColor.GRAY));
+        var why = engraveBlocked(p, item);
+        if (why != null) tip.add(line(why, NamedTextColor.RED));
+        return tip;
+    }
+
+    /** 대장장이 본인이면 망치질부터 하고, 도움을 받는 사람은 대장장이가 이미 두드렸으니 바로 새긴다 */
+    private void engrave(Player p) {
+        var item = p.getInventory().getItemInMainHand();
+        var why = workable(item) ? engraveBlocked(p, item) : "각인할 장비를 주 손에 들어 주세요.";
+        if (why != null) {
+            fail(p, why);
+            open(p);
+        } else if (master(p) != p) carve(p);
+        else if (!sessions.containsKey(p.getUniqueId())) hammer(p, p.getUniqueId(), 0);
+    }
+
+    /** 망치질이 끝난 뒤 손에 든 장비로 다시 확인하고 새긴다 */
+    private void carve(Player p) {
+        var why = workable(p.getInventory().getItemInMainHand()) ? engraveBlocked(p, p.getInventory().getItemInMainHand()) : "각인할 장비를 주 손에 들어 주세요.";
+        if (why != null) {
+            fail(p, why);
+            return;
+        }
+        if (!Weapons.single(p)) return;
+        var item = p.getInventory().getItemInMainHand();
+        plugin.weapons().takeParts(p, Map.of(Kind.ENGRAVE.stone, 1));
+        plugin.profiles().get(p).spendGold(plugin.rolls().gold(item, Kind.ENGRAVE));
+        plugin.rolls().engrave(item, luck(p), ThreadLocalRandom.current());
+        p.getInventory().setItemInMainHand(item);
+        worked(p, 50);
+        celebrate(p, item, Kind.ENGRAVE);
+        plugin.ui().show(p, Board.Art.FORGE_SUCCESS, item, List.of(Ui.text(plugin.rolls().lines(item, Kind.ENGRAVE))), List.of(), List.of(
+                plugin.ui().button("대장간으로", NamedTextColor.WHITE, 150, this::open)), 1, null);
     }
 
     // ── 각성 ──
@@ -426,7 +535,7 @@ public final class Smith implements Listener, CommandExecutor {
         }
         var body = new ArrayList<Component>();
         body.add(Component.empty().append(item.getItemMeta().displayName()).append(line(" 을(를) 부숩니다.", NamedTextColor.WHITE)));
-        body.add(line("세공석 " + stones + "개를 얻습니다. 되돌릴 수 없습니다.", NamedTextColor.GRAY));
+        body.add(line("전설 세공석 " + stones + "개를 얻습니다. 되돌릴 수 없습니다.", NamedTextColor.GRAY));
         if (plugin.weapons().awakened(item) > 0) body.add(line("각성한 무기입니다! 심장은 돌아오지 않습니다.", NamedTextColor.RED));
         if (Weapons.total(plugin.weapons().enhancement(item)) > 0 || !plugin.rolls().get(item, Kind.REFINE).isEmpty())
             body.add(line("강화하거나 세공한 장비입니다!", NamedTextColor.RED));
@@ -444,7 +553,7 @@ public final class Smith implements Listener, CommandExecutor {
         p.getInventory().setItemInMainHand(held.getAmount() > 1 ? held.asQuantity(held.getAmount() - 1) : null);
         Jobs.give(p, plugin.weapons().part(plugin.gearConfig().parts().get(Kind.REFINE.stone), stones));
         worked(p, 5 * stones);
-        p.sendMessage(line("분해해서 세공석 " + stones + "개를 얻었습니다.", NamedTextColor.GREEN));
+        p.sendMessage(line("분해해서 전설 세공석 " + stones + "개를 얻었습니다.", NamedTextColor.GREEN));
         p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_DESTROY, 0.6f, 1.2f);
         p.getWorld().spawnParticle(Particle.CRIT, p.getLocation().add(0, 1, 0), 20, 0.4, 0.4, 0.4, 0.1);
     }
@@ -509,11 +618,16 @@ public final class Smith implements Listener, CommandExecutor {
             return;
         }
         if (smith.isDead() || sessions.containsKey(smith.getUniqueId())) return;
+        customer.sendMessage(line("[대장간] " + smith.getName() + " 님이 망치질을 시작합니다.", NamedTextColor.GOLD));
+        hammer(smith, customerId, fee);
+    }
+
+    /** 망치질을 시작한다. 맡긴 사람이 자기 자신이면 각인이다 */
+    private void hammer(Player smith, UUID customerId, long fee) {
         var s = new Session(customerId, fee, Hammering.of(KEYS, smith.getInventory().getHeldItemSlot() + 1, ThreadLocalRandom.current()));
         sessions.put(smith.getUniqueId(), s);
         smith.closeInventory();
         plugin.hud().notice(smith, line("화면에 나오는 숫자 키를 차례로 누르세요", NamedTextColor.YELLOW), 5);
-        customer.sendMessage(line("[대장간] " + smith.getName() + " 님이 망치질을 시작합니다.", NamedTextColor.GOLD));
         s.task = smith.getScheduler().runAtFixedRate(plugin, t -> {
             if (s.left-- <= 0) strike(smith, s, 0);
             else if (s.left % 4 == 0) draw(smith, s);
@@ -545,6 +659,15 @@ public final class Smith implements Listener, CommandExecutor {
 
     private void finish(Player smith, Session s) {
         stop(smith);
+        if (s.customer.equals(smith.getUniqueId())) {
+            smith.clearTitle();
+            if (s.hits() >= GOOD) carve(smith);
+            else {
+                plugin.profiles().get(smith).spendGold(plugin.rolls().rules(Kind.ENGRAVE).gold());
+                fail(smith, "망치질이 빗나가 각인에 실패했습니다. (" + s.hits() + "/" + KEYS + ", 골드만 잃었습니다)");
+            }
+            return;
+        }
         var customer = plugin.getServer().getPlayer(s.customer);
         if (customer == null || !near(smith, customer)) {
             fail(smith, "맡긴 사람이 떠나 의뢰가 취소됐습니다.");
@@ -560,9 +683,9 @@ public final class Smith implements Listener, CommandExecutor {
         to.addGold(s.fee);
         int hits = s.hits();
         double power = s.hammering.power(hits);
-        helps.put(s.customer, new Help(smith.getUniqueId(), plugin.jobs().skill(smith, Job.SMITH), power, System.currentTimeMillis() + cfg().helpSeconds() * 1000L));
+        helps.put(s.customer, new Help(smith.getUniqueId(), plugin.jobs().skill(smith, Job.SMITH), power, hits >= GOOD, System.currentTimeMillis() + cfg().helpSeconds() * 1000L));
         plugin.jobs().addExp(smith, Job.SMITH, 5 + hits * 2);
-        var word = hits == KEYS ? "완벽한 망치질!" : hits >= 4 ? "좋은 망치질" : "서툰 망치질";
+        var word = hits == KEYS ? "완벽한 망치질!" : hits >= GOOD ? "좋은 망치질" : "서툰 망치질";
         smith.showTitle(Title.title(Component.empty(), line(word + "  (" + hits + "/" + KEYS + ")", hits == KEYS ? NamedTextColor.GOLD : NamedTextColor.WHITE),
                 Title.Times.times(Duration.ZERO, Duration.ofMillis(1500), Duration.ofMillis(300))));
         if (s.fee > 0) smith.sendMessage(line("[대장간] 수고비 " + s.fee + "G 를 받았습니다.", NamedTextColor.GOLD));

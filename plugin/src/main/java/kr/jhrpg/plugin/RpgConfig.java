@@ -26,9 +26,13 @@ public record RpgConfig(
         StatFormula formula, long statResetCost, int lifePointLevels, Mastery mastery,
         Enhancement.Rules enhancement,
         long enhanceCostBase,
-        int[] stoneCost,
+        long enhanceResetCost,
+        double maxSpeed,
         List<NodeDef> nodeEffects,
+        NodeDef fastNode,
         List<NodeDef> gearNodeEffects,
+        List<NodeDef> pickaxeNodeEffects,
+        List<NodeDef> rodNodeEffects,
         Map<WeaponType, WeaponDef> weapons,
         Map<WeaponType, List<SkillDef>> skills,
         Map<String, SkillDef> skillById,
@@ -68,8 +72,8 @@ public record RpgConfig(
     /** color: 스킬 이펙트 색 (0xRRGGBB) */
     public record WeaponDef(Material material, double damage, double speed, String model, int color) {}
 
-    /** 무기 노드: ATTACK/CRIT/SKILL, 방어구·장신구 노드: HP(최대 체력 +)/DEFENSE(받는 피해 -)/ATTACK/CRIT */
-    public enum NodeEffect { ATTACK, CRIT, SKILL, HP, DEFENSE, /** 권능 재사용 대기 감소. 세공·각인에만 쓴다 */ COOLDOWN }
+    /** 무기 노드: ATTACK/SPEED/CRIT/SKILL, 도구 노드: TOOL_SPEED/LUCK/STURDY, 방어구·장신구 노드: HP(최대 체력 +)/DEFENSE(받는 피해 -)/ATTACK/CRIT */
+    public enum NodeEffect { ATTACK, CRIT, SKILL, HP, DEFENSE, /** 권능 재사용 대기 감소. 세공·각인에만 쓴다 */ COOLDOWN, SPEED, TOOL_SPEED, LUCK, STURDY }
 
     /** 세공·각인 하나의 규칙. weapon/gear: 옵션마다 {가장 낮은 값, 가장 높은 값} */
     public record RollRules(int lines, long gold, double goldStep, long goldMax, Map<NodeEffect, double[]> weapon, Map<NodeEffect, double[]> gear) {
@@ -116,11 +120,6 @@ public record RpgConfig(
         return enhanceCostBase * (level + 1);
     }
 
-    /** 노드 i 를 현재 레벨에서 1회 시도할 때 드는 강화석 */
-    public int stoneCost(int level) {
-        return stoneCost.length == 0 ? 0 : stoneCost[Math.min(level, stoneCost.length - 1)];
-    }
-
     public enum SkillType { DASH, SLAM, FLURRY, VOLLEY, RAIN, HEAL, LEAP, GUARD, JUDGMENT, FISSURE, SWORDFALL, BOLT, FIELD,
         COUNTER, BARRIER, SUMMON, BUFF, EXECUTE, BARRAGE, VENOM, BLINK, BOOMERANG, PULL, CHAIN, TRAP }
 
@@ -155,23 +154,8 @@ public record RpgConfig(
         var enhancement = new Enhancement.Rules(e.getInt("attempts"), e.getInt("nodes"), e.getInt("max-level"),
                 e.getInt("destroy-from"), chances, e.getDouble("destroy-chance"));
         if (chances.length == 0) throw new IllegalArgumentException("config.yml: enhancement.success-chance 비어 있음");
-        var nodeEffects = new ArrayList<NodeDef>();
-        for (var m : c.getMapList("enhancement.node-effects")) {
-            nodeEffects.add(new NodeDef(str(m, "name"), NodeEffect.valueOf(str(m, "effect")), num(m, "per-level", 0)));
-        }
-        if (nodeEffects.size() != enhancement.nodes())
-            throw new IllegalArgumentException("config.yml: enhancement.node-effects 개수(" + nodeEffects.size()
-                    + ")가 nodes(" + enhancement.nodes() + ")와 다름");
-        var gearNodeEffects = new ArrayList<NodeDef>();
-        for (var m : c.getMapList("enhancement.gear-node-effects")) {
-            var def = new NodeDef(str(m, "name"), NodeEffect.valueOf(str(m, "effect")), num(m, "per-level", 0));
-            if (def.effect() == NodeEffect.SKILL)
-                throw new IllegalArgumentException("config.yml: enhancement.gear-node-effects 에는 SKILL 을 쓸 수 없음");
-            gearNodeEffects.add(def);
-        }
-        if (gearNodeEffects.size() != enhancement.nodes())
-            throw new IllegalArgumentException("config.yml: enhancement.gear-node-effects 개수(" + gearNodeEffects.size()
-                    + ")가 nodes(" + enhancement.nodes() + ")와 다름");
+        var fast = e.getConfigurationSection("fast-node");
+        if (fast == null) throw new IllegalArgumentException("config.yml: enhancement.fast-node 없음");
 
         var weapons = new EnumMap<WeaponType, WeaponDef>(WeaponType.class);
         var skills = new EnumMap<WeaponType, List<SkillDef>>(WeaponType.class);
@@ -224,8 +208,11 @@ public record RpgConfig(
                 new Mastery(new Leveling(c.getDouble("mastery.base", 300), c.getDouble("mastery.exponent", 1.5)),
                         Math.max(0, c.getInt("mastery.max-level", 20)), c.getDouble("mastery.damage-per-level", 0.01)),
                 enhancement, e.getLong("cost-base", 50),
-                e.getIntegerList("stone-cost").stream().mapToInt(Integer::intValue).map(v -> Math.max(0, v)).toArray(),
-                List.copyOf(nodeEffects), List.copyOf(gearNodeEffects),
+                Math.max(0, e.getLong("reset-cost", 2000)), e.getDouble("max-speed", 2.2),
+                nodes(c, "node-effects", enhancement.nodes(), EnumSet.of(NodeEffect.ATTACK, NodeEffect.SPEED, NodeEffect.CRIT, NodeEffect.SKILL)), node(fast.getValues(false)),
+                nodes(c, "gear-node-effects", enhancement.nodes(), EnumSet.of(NodeEffect.HP, NodeEffect.DEFENSE, NodeEffect.ATTACK, NodeEffect.CRIT)),
+                nodes(c, "pickaxe-node-effects", enhancement.nodes(), EnumSet.of(NodeEffect.TOOL_SPEED, NodeEffect.LUCK, NodeEffect.STURDY)),
+                nodes(c, "rod-node-effects", enhancement.nodes(), EnumSet.of(NodeEffect.TOOL_SPEED, NodeEffect.LUCK, NodeEffect.STURDY)),
                 weapons, skills, Collections.unmodifiableMap(skillById),
                 new PartyRules(Math.max(2, c.getInt("party.max-size", 4)), Math.max(0, c.getDouble("party.share-range", 32)),
                         Math.max(0, c.getDouble("party.share-bonus", 0.1))),
@@ -233,6 +220,15 @@ public record RpgConfig(
                 LandRules.load(c),
                 BazaarRules.load(c),
                 messages);
+    }
+
+    private static NodeDef node(Map<?, ?> m) { return new NodeDef(str(m, "name"), NodeEffect.valueOf(str(m, "effect")), num(m, "per-level", 0)); }
+
+    private static List<NodeDef> nodes(FileConfiguration c, String key, int count, EnumSet<NodeEffect> allowed) {
+        var out = c.getMapList("enhancement." + key).stream().map(RpgConfig::node).toList();
+        if (out.size() != count) throw new IllegalArgumentException("config.yml: enhancement." + key + " 개수(" + out.size() + ")가 nodes(" + count + ")와 다름");
+        for (var n : out) if (!allowed.contains(n.effect())) throw new IllegalArgumentException("config.yml: enhancement." + key + " 에 쓸 수 없는 효과: " + n.effect());
+        return out;
     }
 
     public Component message(String key, TagResolver... placeholders) {

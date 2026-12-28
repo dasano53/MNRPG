@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "jhrpg:item/treasure/cube"
+    "model": "jhrpg:item/core/myth_stone"
   }
 }

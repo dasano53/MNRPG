@@ -75,7 +75,6 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             item.setData(DataComponentTypes.EQUIPPABLE, worn.build());
         }
         item.editMeta(meta -> meta.setUnbreakable(true));
-        var cfg = plugin.config();
         var enh = plugin.weapons().enhancement(item);
         int total = Weapons.total(enh);
         item.editMeta(meta -> {
@@ -92,7 +91,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             if (s.crit() != 0) lore.add(Weapons.stat("nether_star", Weapons.line("치명타 확률 +" + Weapons.num(s.crit() * 100) + "%", NamedTextColor.WHITE)));
             if (!def.slot().accessory() && def.tier() != null) sets(def.tier().id()).forEach((n, bonus) ->
                     lore.add(Weapons.line(def.tier().name() + " 세트 " + n + "벌  ", Weapons.LABEL).append(oneLine(statLines(bonus)))));
-            lore.addAll(plugin.weapons().enhanceLines(item, enh, cfg.gearNodeEffects()));
+            lore.addAll(plugin.weapons().enhanceLines(item, enh));
             meta.lore(lore);
         });
     }

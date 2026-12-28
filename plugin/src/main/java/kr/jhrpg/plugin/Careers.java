@@ -72,7 +72,7 @@ final class Careers implements Listener {
     }
 
     /** ingredients: 직업마다 자기 재료로 치는 것 (광부는 없음) */
-    /** 드물게 터지는 대박. goods: 캐거나 거둔 물건을 몇 개 더, stones: 강화석, gems: 세공석, scroll: 장비 보호권이 나올 확률 */
+    /** 드물게 터지는 대박. goods: 캐거나 거둔 물건을 몇 개 더, stones: 일반 세공석, gems: 전설 세공석, scroll: 장비 보호권이 나올 확률 */
     record Jackpot(double chance, int goods, int stones, long gold, int gems, double scroll) {}
 
     record CareersConfig(int promoteLevel, double extraPerLevel, int harvestExp, int livestockExp, int smithLevels, int cookLevels, int originLevels,
@@ -334,11 +334,11 @@ final class Careers implements Listener {
         }
         if (j.stones > 0) {
             Jobs.give(p, plugin.jobs().stone(j.stones));
-            got.add("강화석 " + j.stones + "개");
+            got.add("일반 세공석 " + j.stones + "개");
         }
         if (j.gems > 0) {
             Jobs.give(p, plugin.weapons().part(plugin.gearConfig().parts().get(Rolls.Kind.REFINE.stone), j.gems));
-            got.add("세공석 " + j.gems + "개");
+            got.add("전설 세공석 " + j.gems + "개");
         }
         if (ThreadLocalRandom.current().nextDouble() < j.scroll) {
             Jobs.give(p, plugin.enhanceGui().protectScroll(1));
@@ -368,13 +368,13 @@ final class Careers implements Listener {
         for (var job : s.jobs) {
             int skill = plugin.jobs().skill(p, job);
             if (job == Job.SMITH) lines.add(line("강화 성공률 +" + Weapons.num(plugin.config().smithing().successPerLevel() * (skill - 1) * 100) + "%p", NamedTextColor.LIGHT_PURPLE));
-            else if (job != Job.COOKING) lines.add(line(String.format("강화석 확률 x%.2f", plugin.jobs().multiplier(skill)), NamedTextColor.LIGHT_PURPLE));
+            else if (job != Job.COOKING) lines.add(line(String.format("일반 세공석 확률 x%.2f", plugin.jobs().multiplier(skill)), NamedTextColor.LIGHT_PURPLE));
         }
         lines.add(up ? line(s.next + "의 이점: " + s.strength, NamedTextColor.GREEN)
                 : line("Lv." + cfg().promoteLevel + " 에 " + s.next + " 승급 · 이점: " + s.strength, NamedTextColor.GRAY));
         var body = new ArrayList<DialogBody>();
         body.add(Ui.item(ItemStack.of(s.icon), lines));
-        body.add(Ui.item(plugin.jobs().stone(1), List.of(line("보유 강화석 " + plugin.jobs().countStones(p) + "개", NamedTextColor.LIGHT_PURPLE))));
+        body.add(Ui.item(plugin.jobs().stone(1), List.of(line("보유 일반 세공석 " + plugin.jobs().countStones(p) + "개", NamedTextColor.LIGHT_PURPLE))));
         var buttons = new ArrayList<ActionButton>();
         if (!up && level >= cfg().promoteLevel) {
             var quest = plugin.quests().promotion(s);

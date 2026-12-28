@@ -45,30 +45,43 @@ enhancement:
   attempts: 20
   nodes: 3
   max-level: 8
-  destroy-from: 6
+  # 이 단계부터 실패하면 destroy-chance 로 부서진다 (보호권이 막는다)
+  destroy-from: 5
   # 노드 레벨 0,1,2,... 에서 다음 단계 성공 확률
   success-chance: [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]
   destroy-chance: 0.1
-  # 1회 시도 비용 = cost-base * (그 노드의 현재 레벨 + 1) 골드
-  cost-base: 50
-  # 1회 시도에 드는 강화석 (노드 레벨 0,1,2,... 마다). 강화석은 채광·낚시로 얻는다 (jobs.yml)
-  stone-cost: [1, 1, 1, 2, 2, 2, 3, 3]
-  # 노드 순서대로의 효과. effect: ATTACK(평타 공격력 %) / CRIT(치명 확률 %p) / SKILL(스킬 위력 %)
+  # 강화에는 골드만 든다. 1회 시도 비용 = cost-base * (그 노드의 현재 레벨 + 1)
+  cost-base: 80
+  # 초기화: 모든 노드를 0 으로, 기회를 attempts 로 되돌리는 값
+  reset-cost: 2000
+  # 초당 휘두르는 횟수의 상한. 이보다 빠른 무기(단검)와 활은 공격 속도 노드 대신 fast-node 를 쓴다
+  max-speed: 2.2
+  # 노드 순서대로의 효과. effect: ATTACK(그 무기 기본 공격력의 비율만큼 평타 공격력 고정치 +) / SPEED(공격 속도 %) / CRIT(치명 확률 %p) / SKILL(스킬 위력 %)
   node-effects:
-    - { name: 예리함, effect: ATTACK, per-level: 0.05 }
-    - { name: 정밀, effect: CRIT, per-level: 0.02 }
+    - { name: 공격력, effect: ATTACK, per-level: 0.05 }
+    - { name: 공격 속도, effect: SPEED, per-level: 0.03 }
     - { name: 공명, effect: SKILL, per-level: 0.05 }
+  fast-node: { name: 정밀, effect: CRIT, per-level: 0.02 }
   # 방어구·장신구 노드. effect: HP(최대 체력 +) / DEFENSE(받는 피해 -) / ATTACK / CRIT
   gear-node-effects:
     - { name: 활력, effect: HP, per-level: 2 }
     - { name: 견고, effect: DEFENSE, per-level: 0.01 }
     - { name: 집중, effect: CRIT, per-level: 0.01 }
+  # 도구 노드. effect: TOOL_SPEED(캐는 속도 +, 낚싯대는 입질을 기다리는 시간 -) / LUCK(세공석·보호권이 나올 확률의 배율 +) / STURDY(내구도가 줄지 않을 확률)
+  pickaxe-node-effects:
+    - { name: 채광 속도, effect: TOOL_SPEED, per-level: 0.1 }
+    - { name: 행운, effect: LUCK, per-level: 0.06 }
+    - { name: 단단함, effect: STURDY, per-level: 0.08 }
+  rod-node-effects:
+    - { name: 입질 속도, effect: TOOL_SPEED, per-level: 0.06 }
+    - { name: 행운, effect: LUCK, per-level: 0.06 }
+    - { name: 단단함, effect: STURDY, per-level: 0.08 }
 
-# 대장간 (/대장간): 세공·각인·분해·의뢰. 드는 재료는 gear.yml 의 materials 에 있는 refine_stone, engrave_stone 1개씩
+# 대장간 (/대장간): 세공·각인·분해·의뢰. 세공석은 일반(채광·낚시), 전설(refine_stone), 신화(myth_stone) 세 등급이고, 각인에는 engrave_stone 1개가 든다
 smithing:
-  # 세공: 옵션 lines 줄이 무작위로 붙는다. 같은 장비를 다시 세공할 때마다 골드가 gold-step 배로 오른다 (gold-max 까지)
-  refine: { lines: 2, gold: 300, gold-step: 1.2, gold-max: 4000 }
-  # 각인: 강화 노드 하나가 최대 단계인 장비에만
+  # 세공: 한 번에 무작위 옵션 한 줄, 많아야 lines 줄. 세공석 등급이 옵션의 품질을 정하고, 같은 등급 3개를 넣으면 한 등급 위가 된다 (Rolls.Stone). 같은 장비를 다시 세공할 때마다 골드가 gold-step 배로 오른다 (gold-max 까지)
+  refine: { lines: 3, gold: 300, gold-step: 1.2, gold-max: 4000 }
+  # 각인: 강화 노드 하나가 최대 단계인 장비에만. 대장장이만 할 수 있고 망치질에 성공해야 한다 (실패하면 골드만 잃는다)
   engrave: { lines: 1, gold: 8000 }
   # 옵션마다 [가장 낮은 값, 가장 높은 값]. 무기: ATTACK CRIT SKILL COOLDOWN(권능 재사용 대기 감소) / 방어구·장신구: HP DEFENSE ATTACK CRIT
   refine-weapon: { ATTACK: [0.02, 0.1], CRIT: [0.01, 0.05], SKILL: [0.02, 0.1] }
@@ -227,7 +240,6 @@ messages:
   enhance-destroyed: "<dark_red><bold>장비가 파괴되었습니다.</bold></dark_red>"
   enhance-protected: "<aqua>보호권이 파괴를 막았습니다.</aqua>"
   enhance-no-gold: "<red>골드가 부족합니다. (필요 <cost>G)</red>"
-  enhance-no-stone: "<red>강화석이 부족합니다. (필요 <count>개, /직업)</red>"
   enhance-no-weapon: "<red>강화할 장비를 강화기에 넣어 주세요.</red>"
   skill-learned: "<gold>권능 습득!</gold> <white><skill></white> <gray>(/스킬 에서 장착)</gray>"
   skill-known: "<gray>이미 알고 있는 권능입니다.</gray>"
@@ -269,9 +281,9 @@ messages:
   codex-goods: "<aqua>[수확물 도감]</aqua>"
   codex-group: "<gold>[수확물 도감]</gold> <white><name></white> <gray>· 모두 모아 영구 보너스가 올랐습니다."
   codex-complete: "<gold>[도감 완성]</gold> <white><name></white> <gray>· 완성 <count>개, 영구 보너스가 올랐습니다."
-  job-stone: "<light_purple>강화석 +<count></light_purple>"
+  job-stone: "<light_purple>일반 세공석 +<count></light_purple>"
   job-scroll: "<aqua>[낚시]</aqua> <white>장비 보호권</white><gray>을 낚았습니다!"
-  job-gem: "<aqua>[채광]</aqua> <white>세공석</white><gray>을 캐냈습니다!"
+  job-gem: "<aqua>[채광]</aqua> <white>전설 세공석</white><gray>을 캐냈습니다!"
   job-promotable: "<gold>[직업]</gold> <white><job></white> <gray>승급 의뢰를 받을 수 있습니다. <yellow>/직업"
   job-promoted: "<gold>[승급]</gold> <white><title></white> <gray>칭호를 얻었습니다!"
   job-none: "<gold>[직업]</gold> <gray>아직 직업이 없습니다. <yellow>/직업</yellow> 에서 광부, 농부, 도부, 어부 중 하나를 고르세요."

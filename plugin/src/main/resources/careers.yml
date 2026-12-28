@@ -25,7 +25,7 @@ ingredients:
   FISHER: [COD, SALMON, KELP, DRIED_KELP, TROPICAL_FISH, PUFFERFISH]
 
 # 자기 일을 하다 드물게 터지는 대박 (Careers.jackpot)
-#   chance: 하나 캐거나 거두거나 잡거나 낚을 때마다의 확률, goods: 그 물건을 몇 개 더, stones: 강화석, gems: 세공석, scroll: 장비 보호권이 함께 나올 확률
+#   chance: 하나 캐거나 거두거나 잡거나 낚을 때마다의 확률, goods: 그 물건을 몇 개 더, stones: 일반 세공석, gems: 전설 세공석, scroll: 장비 보호권이 함께 나올 확률
 jackpot:
   MINER: {chance: 0.01, goods: 6, stones: 2}
   FARMER: {chance: 0.01, goods: 8, stones: 1}
