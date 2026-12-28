@@ -74,6 +74,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Records records;
     private Angling angling;
     private Mounts mounts;
+    private Rest rest;
     private Looks looks;
     private java.util.Map<String, Looks.Style> lookList;
     private java.util.Map<String, Mounts.Mount> mountList;
@@ -144,6 +145,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         records = new Records(this);
         angling = new Angling(this);
         mounts = new Mounts(this);
+        rest = new Rest(this);
         looks = new Looks(this);
         titles = new Titles(this);
         backups = new Backups(this, store);
@@ -192,6 +194,9 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("record").setExecutor(records);
         getCommand("bigfish").setExecutor(angling);
         pm.registerEvents(mounts, this);
+        pm.registerEvents(rest, this);
+        getCommand("sit").setExecutor(rest);
+        rest.start();
         getCommand("mount").setExecutor(mounts);
         getCommand("looks").setExecutor(looks);
         getCommand("back").setExecutor(looks);
@@ -265,6 +270,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (backups != null) backups.shutdown();
+        if (rest != null) rest.shutdown();
         if (mounts != null) mounts.shutdown();
         if (armorModels != null) armorModels.shutdown();
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
@@ -366,6 +372,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     Angling angling() { return angling; }
 
     Mounts mounts() { return mounts; }
+
+    Rest rest() { return rest; }
 
     Looks looks() { return looks; }
 

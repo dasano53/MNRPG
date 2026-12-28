@@ -67,6 +67,10 @@ commands:
     description: 말을 사고 불러 타기 (말방울 우클릭과 같음)
     usage: /탈것 [타기]
     aliases: [탈것, 말]
+  sit:
+    description: 앉아서 쉬기 (다시 쓰거나 웅크리면 일어나기)
+    usage: /앉기
+    aliases: [앉기]
   looks:
     description: 손에 든 무기의 겉모습 바꾸기
     usage: /겉모습
