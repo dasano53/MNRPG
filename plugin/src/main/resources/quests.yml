@@ -27,12 +27,19 @@
 #      rewards 에 job-exp 를 적으면 직업 경험치도 준다
 # rewards: 던전 보상과 같은 형식 (gold, exp, drops)
 quests:
+  first_weapon:
+    name: 첫 무기 고르기
+    desc: 수도 광장의 상인 미르를 우클릭해 마음에 드는 견습 무기를 공짜로 받으세요.
+    talk:
+      - "먼저 무기부터 골라야겠어요. 광장의 상인 미르가 견습 무기를 공짜로 나눠 주고 있어요."
+      - "바닥의 하얀 점을 따라가면 미르가 나와요. 다음에 할 일은 언제든 모험 일지에서 볼 수 있어요!"
+    type: arm
   first_hunt:
     name: 첫 사냥
-    desc: 상인 미르에게서 견습 무기를 공짜로 받고, 바람언덕에서 떠도는 망자를 처치하세요.
+    desc: 수도 동쪽 바람언덕에서 떠도는 망자를 처치하세요. 받은 무기를 손에 들고 왼쪽 클릭으로 공격합니다.
     talk:
-      - "마을 밖 언덕에서 죽은 사람들이 걸어 다녀요. 상인 미르에게 견습 무기를 공짜로 받아 가세요."
-      - "바람언덕은 수도 동쪽 길을 따라가면 나옵니다. 화살표를 보고 가세요!"
+      - "좋은 무기네요! 마을 밖 언덕에서 죽은 사람들이 걸어 다녀요. 그들부터 막아 주세요."
+      - "바람언덕은 수도 동쪽 길을 따라가면 나옵니다. 하얀 점을 따라가세요!"
     type: kill
     target: wandering_corpse
     amount: 5
@@ -67,7 +74,7 @@ quests:
         - {item: gear, id: novice_boots, chance: 1}
   grow_up:
     name: 성장의 증명
-    desc: 레벨 5를 달성하세요.
+    desc: 레벨 5를 만드세요. 바람언덕에서 계속 사냥하고, 모험 일지 맨 아랫줄의 배우기 의뢰를 함께 하면 빠릅니다.
     talk:
       - "*거미줄 사이에서 식은 재가 한 줌 떨어진다."
       - "재가 남쪽에서 날아오고 있어요. 조금 더 강해진 다음에 따라가 봐요."
@@ -197,7 +204,7 @@ quests:
         - {item: core, id: ash, amount: 2, chance: 1}
   grow_ten:
     name: 서리를 견딜 힘
-    desc: 레벨 10 을 달성하세요.
+    desc: 레벨 10 을 만드세요. 솔바람 고원에서 계속 사냥하고, 의뢰 게시판(/의뢰)의 일일 의뢰와 잿빛 회랑을 다시 돌면 빠릅니다.
     talk:
       - "서리는 북서쪽 골짜기에서 온 거예요. 거긴 지금 실력으로는 위험해요. 몸을 더 단련하고 가요."
     type: level
@@ -1118,7 +1125,7 @@ story:
     - name: 재가 내리는 언덕
       fields: [wind_hill]
       dungeon: ash_hall
-      steps: [first_hunt, meet_gaon, thorn_cleanup, grow_up, find_ash, ash_hall]
+      steps: [first_weapon, first_hunt, meet_gaon, thorn_cleanup, grow_up, find_ash, ash_hall]
       intro:
         - "*몇 달 전부터 맑은 날에도 하늘에서 재가 내린다. 재가 닿은 곳에서는 죽은 것들이 일어났다."
         - "어서 와요! 저는 의뢰 게시판을 맡은 보람이에요. 일손이 정말 급했거든요."

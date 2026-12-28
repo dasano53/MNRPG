@@ -38,6 +38,11 @@ final class ChestUi implements Listener {
     /** 최종 장비 제작. PICK·READY 는 + 줄(0 무기, 1 방어구·장신구), BASE·PART 는 + 0 있음 1 모자람, MAKE 는 + 0 켜짐 1 꺼짐 */
     static final int CRAFT_TOP = 0xE009, CRAFT_BODY = 0xE00A;
     static final int CRAFT_PICK = 0xE020, CRAFT_READY = 0xE022, CRAFT_BASE = 0xE024, CRAFT_PART = 0xE026, CRAFT_VIEW = 0xE028, CRAFT_MAKE = 0xE029;
+    /**
+     * 모험 일지. NODE 는 + 줄 * 3 + (0 끝냄, 1 지금, 2 아직), LINK 는 + 줄 * 2 + (0 아직, 1 지남), DOWN 은 + (0 아직, 1 지남),
+     * ARROW 는 + (0 첫 줄 오른쪽, 1 둘째 줄 왼쪽, 2 아래), LEAD 는 + (0 켜짐, 1 꺼짐)
+     */
+    static final int BOOK_TOP = 0xE00B, BOOK_BODY = 0xE00C, BOOK_TAB = 0xE050, BOOK_NODE = 0xE051, BOOK_LINK = 0xE057, BOOK_DOWN = 0xE05B, BOOK_ARROW = 0xE05D, BOOK_LEAD = 0xE060, BOOK_READ = 0xE062;
     /** 대륙 지도. PIN_* + (지도 위 y / 2) */
     static final int MAP_TOP = 0xE040, MAP_BODY = 0xE041, MAP_LEFT = 0xE042, MAP_RIGHT = 0xE043;
     static final int PIN_YOU = 0xE100, PIN_PARTY = 0xE140, PIN_GOAL = 0xE180, PIN_W = 11;

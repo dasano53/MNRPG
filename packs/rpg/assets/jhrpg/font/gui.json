@@ -326,6 +326,195 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/book_top.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue00b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_body.png",
+      "ascent": -21,
+      "height": 196,
+      "chars": [
+        "\ue00c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_tab.png",
+      "ascent": -3,
+      "height": 20,
+      "chars": [
+        "\ue050"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_node_0.png",
+      "ascent": -21,
+      "height": 20,
+      "chars": [
+        "\ue051"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_node_1.png",
+      "ascent": -21,
+      "height": 20,
+      "chars": [
+        "\ue052"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_node_2.png",
+      "ascent": -21,
+      "height": 20,
+      "chars": [
+        "\ue053"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_link_0.png",
+      "ascent": -27,
+      "height": 8,
+      "chars": [
+        "\ue057"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_link_1.png",
+      "ascent": -27,
+      "height": 8,
+      "chars": [
+        "\ue058"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_arrow_0.png",
+      "ascent": -24,
+      "height": 14,
+      "chars": [
+        "\ue05d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_node_0.png",
+      "ascent": -57,
+      "height": 20,
+      "chars": [
+        "\ue054"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_node_1.png",
+      "ascent": -57,
+      "height": 20,
+      "chars": [
+        "\ue055"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_node_2.png",
+      "ascent": -57,
+      "height": 20,
+      "chars": [
+        "\ue056"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_link_0.png",
+      "ascent": -63,
+      "height": 8,
+      "chars": [
+        "\ue059"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_link_1.png",
+      "ascent": -63,
+      "height": 8,
+      "chars": [
+        "\ue05a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_arrow_1.png",
+      "ascent": -60,
+      "height": 14,
+      "chars": [
+        "\ue05e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_down_0.png",
+      "ascent": -43,
+      "height": 14,
+      "chars": [
+        "\ue05b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_down_1.png",
+      "ascent": -43,
+      "height": 14,
+      "chars": [
+        "\ue05c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_arrow_2.png",
+      "ascent": -43,
+      "height": 14,
+      "chars": [
+        "\ue05f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_lead.png",
+      "ascent": -77,
+      "height": 17,
+      "chars": [
+        "\ue060"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_lead_off.png",
+      "ascent": -77,
+      "height": 17,
+      "chars": [
+        "\ue061"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/book_read.png",
+      "ascent": -77,
+      "height": 17,
+      "chars": [
+        "\ue062"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/map_top.png",
       "ascent": 67,
       "height": 88,

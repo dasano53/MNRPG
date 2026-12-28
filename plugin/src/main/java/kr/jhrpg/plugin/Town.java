@@ -81,6 +81,7 @@ public final class Town implements Listener {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey npcKey;
+    private final Map<Role, Location> stands = new EnumMap<>(Role.class);
 
     public Town(JhRpgPlugin plugin) {
         this.plugin = plugin;
@@ -281,6 +282,7 @@ public final class Town implements Listener {
 
     /** stands: 역할마다 건물 앞 자리. 없는 역할은 광장에 둘러 세운다 */
     private void spawnNpcs(World w, TownConfig c, Map<Role, Location> stands) {
+        this.stands.clear();
         var center = new Location(w, c.x() + 0.5, c.y(), c.z() + 0.5);
         for (var e : w.getNearbyEntities(center, c.radius() + Village.REACH, 10, c.radius() + Village.REACH)) {
             if (e.getPersistentDataContainer().has(npcKey)) e.remove();
@@ -353,6 +355,15 @@ public final class Town implements Listener {
         }
     }
 
+    /** 그 일을 맡은 사람이 서 있는 자리. 아직 한 번도 불러오지 않았으면 null */
+    Location stand(Role role) {
+        return stands.computeIfAbsent(role, r -> {
+            var w = Bukkit.getWorld(cfg().world());
+            return w == null ? null : w.getEntitiesByClass(Mannequin.class).stream().filter(m -> r.name().equals(m.getPersistentDataContainer().get(npcKey, PersistentDataType.STRING)))
+                    .map(Entity::getLocation).findFirst().orElse(null);
+        });
+    }
+
     /** 관리자가 크리에이티브로 때려도 쓰러지지 않는다 */
     @EventHandler(ignoreCancelled = true)
     public void onHurt(EntityDamageEvent e) { if (e.getEntity().getPersistentDataContainer().has(npcKey)) e.setCancelled(true); }
@@ -396,8 +407,8 @@ public final class Town implements Listener {
         for (var d : plugin.dungeonConfig().dungeons().values()) {
             if (only != null && only != d) continue;
             if (!plugin.story().gateOpen(p, d.id())) {
-                buttons.add(plugin.ui().button("???", NamedTextColor.DARK_GRAY, 200, plugin.story()::open));
-                if (abyss) buttons.add(plugin.ui().button("???", NamedTextColor.DARK_GRAY, 90, plugin.story()::open));
+                buttons.add(plugin.ui().button("???", NamedTextColor.DARK_GRAY, 200, plugin.book()::open));
+                if (abyss) buttons.add(plugin.ui().button("???", NamedTextColor.DARK_GRAY, 90, plugin.book()::open));
                 continue;
             }
             boolean ok = level >= d.minLevel();

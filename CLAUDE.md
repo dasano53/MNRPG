@@ -27,6 +27,12 @@
 - 직업 일일 의뢰는 `quests.yml` 에서 `job` 과 `daily` 가 함께 적힌 의뢰다. 직업을 바꿔도 그날 끝낸 기록은 지우지 않는다 (보상을 두 번 받지 못하게).
 - 수수료, 일일 의뢰 보상, 처치 골드(`gold-soft-*`)는 아직 조정 중이다.
 
+## 모험 일지와 길 안내
+
+- 모험 일지(`/일지`, `Book.java`): 이야기를 장마다 길로 보여 주는 창. 한 장은 8단계까지, 장은 8개까지(책갈피 칸). 그림은 `tools/gen_gui.py` 의 `book()` 이고 글자 코드는 `ChestUi.BOOK_*` 와 같아야 한다. 아랫줄은 id 가 `guide_` 로 시작하는 의뢰 7개까지.
+- 이야기의 진행은 가장 멀리 끝낸 단계로 정한다(`QuestConfig.storyStep`). 앞이나 중간에 단계를 끼워도 이미 지난 사람은 그대로지만, 있던 단계의 id 는 바꾸지 않는다.
+- 바닥의 점선(`Trail.java`): `continent.yml` 의 길과 뱃길로 잇는다. 실제 길은 지도를 그릴 때 휘어지므로 `bend` 가 길 한가운데로 맞춘다.
+
 ## 심연과 필드 보스
 
 - 심연(던전 난이도 단계): `dungeons.yml` 의 `abyss`, 코드는 `DungeonConfig.Abyss` 와 `Dungeons.java`. 던전마다 어디까지 깼는지를 플레이어 데이터(`jhrpg:abyss`)와 `ranking` 의 `abyss` 열에 적는다.

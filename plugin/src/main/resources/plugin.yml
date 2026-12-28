@@ -71,8 +71,8 @@ commands:
     description: 의뢰 게시판 열기
     aliases: [의뢰, 퀘스트]
   story:
-    description: 이야기 보기
-    aliases: [이야기, 스토리]
+    description: 모험 일지 (이야기 진행)
+    aliases: [이야기, 스토리, 일지, 모험일지, 퀘스트북]
   accessory:
     description: 장신구 창 열기
     aliases: [장신구]

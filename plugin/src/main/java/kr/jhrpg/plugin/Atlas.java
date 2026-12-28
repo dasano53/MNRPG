@@ -35,6 +35,8 @@ final class Atlas implements CommandExecutor {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey goalKey;
+    private Trail trail;
+    private boolean phase;
 
     Atlas(JhRpgPlugin plugin) {
         this.plugin = plugin;
@@ -75,6 +77,9 @@ final class Atlas implements CommandExecutor {
             var lock = story.fieldOpen(p, f.id()) ? null : "이야기 제" + story.chapterOfField(f.id()).no() + "장에서 열립니다";
             out.add(new Spot("field:" + f.id(), f.name(), "사냥터", f.level(), f.x(), f.z(), f.radius(), lock));
         }
+        var arming = story.current(p);
+        var shop = arming != null && arming.type() == QuestConfig.Type.ARM ? plugin.town().stand(Town.Role.SHOP) : null;
+        if (shop != null && shop.getWorld().getName().equals(Continent.WORLD)) out.add(new Spot("npc:shop", "상인 미르", "무기를 주는 상인", 0, shop.getBlockX(), shop.getBlockZ(), 4, null));
         var who = story.meeting(p);
         if (who != null) out.add(new Spot("person:" + who.id(), who.name(), "이야기 인물", 0, who.x(), who.z(), 4, null));
         return out;
@@ -135,7 +140,7 @@ final class Atlas implements CommandExecutor {
                 out.add(line(s.lock, NamedTextColor.RED));
                 continue;
             }
-            if (p.getWorld().getName().equals(Continent.WORLD)) out.add(line(WINDS[turn(p, s, 0)] + "쪽으로 " + distance(p, s) + "m", NamedTextColor.WHITE));
+            if (p.getWorld().getName().equals(Continent.WORLD)) out.add(line(WINDS[turn(p, s.x, s.z, 0)] + "쪽으로 " + distance(p, s) + "m", NamedTextColor.WHITE));
         }
         long open = here.stream().filter(s -> !s.locked()).count();
         if (open == 0) return out;
@@ -155,8 +160,10 @@ final class Atlas implements CommandExecutor {
 
     /** 의뢰를 하러 갈 곳: 그 몬스터가 가장 많이 나오는 사냥터, 던전 입구(대륙에 입구가 없으면 수도의 던전 안내인), 광산. 정해진 곳이 없으면 null */
     Spot spotFor(Player p, QuestConfig.QuestDef q) {
-        if (q.target().equals(QuestConfig.ANY) && q.type() != QuestConfig.Type.MINE) return null;
+        if (q.target().equals(QuestConfig.ANY) && (q.type() == QuestConfig.Type.KILL || q.type() == QuestConfig.Type.DUNGEON)) return null;
         return switch (q.type()) {
+            case ARM -> spots(p).stream().filter(s -> s.id.equals("npc:shop")).findFirst().orElse(null);
+            case LEVEL -> ground(p);
             case MINE -> spots(p).stream().filter(s -> s.kind.equals("광산")).findFirst().orElse(null);
             case KILL -> plugin.dungeonConfig().fields().values().stream().filter(f -> share(f, q.target()) > 0)
                     .max(Comparator.comparingDouble(f -> share(f, q.target())))
@@ -170,6 +177,13 @@ final class Atlas implements CommandExecutor {
         };
     }
 
+    /** 지금 레벨로 사냥하기 좋은, 열린 사냥터 */
+    private Spot ground(Player p) {
+        int level = plugin.profiles().get(p).level();
+        var open = spots(p).stream().filter(s -> s.id.startsWith("field:") && !s.locked()).toList();
+        return open.stream().filter(s -> s.level <= level + 1).max(Comparator.comparingInt(Spot::level)).orElse(open.stream().min(Comparator.comparingInt(Spot::level)).orElse(null));
+    }
+
     private static double share(DungeonConfig.FieldDef f, String mob) {
         return f.spawns().stream().filter(s -> s.mob().equals(mob)).mapToInt(DungeonConfig.FieldSpawn::weight).sum() / (double) f.totalWeight();
     }
@@ -178,8 +192,11 @@ final class Atlas implements CommandExecutor {
 
     void lead(Player p, Spot s) {
         p.getPersistentDataContainer().set(goalKey, PersistentDataType.STRING, s.id);
-        p.sendMessage(line("길 안내: ", NamedTextColor.GRAY).append(line(s.name, NamedTextColor.WHITE)).append(line("  오른쪽 정보창의 화살표를 따라가세요 (/지도)", NamedTextColor.GRAY)));
+        p.sendMessage(line("길 안내: ", NamedTextColor.GRAY).append(line(s.name, NamedTextColor.WHITE)).append(line("  바닥의 하얀 점을 따라가세요 (끄기: /지도)", NamedTextColor.GRAY)));
     }
+
+    /** 안내 중이거나 이미 그곳에 와 있는지 */
+    boolean leading(Player p, Spot s) { return goal(p) != null || distance(p, s) <= 12; }
 
     void stop(Player p) { p.getPersistentDataContainer().remove(goalKey); }
 
@@ -188,7 +205,10 @@ final class Atlas implements CommandExecutor {
         return id == null ? null : spots(p).stream().filter(s -> s.id.equals(id) && !s.locked()).findFirst().orElse(null);
     }
 
-    /** 정보창에 넣을 "↗ 솔바람 고원 230m". 안내 중이 아니면 null. 도착했으면 알리고 끝낸다 */
+    /** 점선이 흐르도록 정보창을 그릴 때마다 한 번 */
+    void pulse() { phase = !phase; }
+
+    /** 바닥에 점선을 그리고, 정보창에 넣을 "↗ 솔바람 고원 230m". 안내 중이 아니면 null. 도착했으면 알리고 끝낸다 */
     Component guide(Player p) {
         var s = goal(p);
         if (s == null) return null;
@@ -200,15 +220,18 @@ final class Atlas implements CommandExecutor {
             p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.7f, 1.4f);
             return null;
         }
-        return Component.text(ARROWS[turn(p, s, p.getYaw())] + " ", NamedTextColor.YELLOW)
+        if (trail == null) trail = new Trail(plugin.continent());
+        var ahead = trail.show(p, s.x, s.z, phase);
+        if (ahead.ferry()) return Component.text("⚓ 뱃사공에게 말 걸기  ", NamedTextColor.YELLOW).append(Component.text(s.name, NamedTextColor.WHITE));
+        return Component.text(ARROWS[turn(p, ahead.x(), ahead.z(), p.getYaw())] + " ", NamedTextColor.YELLOW)
                 .append(Component.text(s.name + " ", NamedTextColor.WHITE)).append(Component.text(far + "m", NamedTextColor.AQUA));
     }
 
     private static int distance(Player p, Spot s) { return (int) Math.hypot(s.x - p.getX(), s.z - p.getZ()); }
 
-    /** yaw 쪽을 앞으로 볼 때 s 가 있는 여덟 방향 (0 = 앞, 시계 방향). 마크의 yaw 0 은 남쪽이다 */
-    private static int turn(Player p, Spot s, float yaw) {
-        double to = Math.toDegrees(Math.atan2(-(s.x - p.getX()), s.z - p.getZ()));
+    /** yaw 쪽을 앞으로 볼 때 (x, z) 가 있는 여덟 방향 (0 = 앞, 시계 방향). 마크의 yaw 0 은 남쪽이다 */
+    private static int turn(Player p, double x, double z, float yaw) {
+        double to = Math.toDegrees(Math.atan2(-(x - p.getX()), z - p.getZ()));
         return Math.floorMod(Math.round((float) (to - yaw) / 45), 8);
     }
 }

@@ -88,6 +88,7 @@ public final class Quests implements Listener, CommandExecutor {
     }
 
     private int progressOf(Player p, QuestDef q, Map<String, Integer> active) {
+        if (q.type() == Type.ARM) return Arrays.stream(p.getInventory().getStorageContents()).anyMatch(i -> plugin.weapons().of(i) != null) ? 1 : 0;
         return q.type() == Type.LEVEL ? Math.min(q.amount(), level(p)) : active.getOrDefault(q.id(), 0);
     }
 
@@ -159,6 +160,8 @@ public final class Quests implements Listener, CommandExecutor {
         if (level(p) < q.minLevel()) return new Tracked("Lv." + q.minLevel() + " 부터 이어짐", level(p), q.minLevel());
         return new Tracked(q.name(), progressOf(p, q, active(p)), q.amount());
     }
+
+    int now(Player p, QuestDef q) { return Math.min(q.amount(), progressOf(p, q, active(p))); }
 
     /** 게시판에서 받은 의뢰. 보상을 받을 수 있는 의뢰가 먼저 */
     List<Tracked> tracked(Player p) {
@@ -255,7 +258,7 @@ public final class Quests implements Listener, CommandExecutor {
             case HIDDEN -> "barrier";
             case AVAILABLE -> q.repeats() ? "clock_00" : "writable_book";
             case ACTIVE -> switch (q.type()) {
-                case KILL -> "iron_sword";
+                case KILL, ARM -> "iron_sword";
                 case LEVEL -> "experience_bottle";
                 case DUNGEON, FIND -> "trial_key";
                 case MEET -> "writable_book";
@@ -295,10 +298,25 @@ public final class Quests implements Listener, CommandExecutor {
         return Weapons.line("목표 " + target(q), NamedTextColor.GRAY);
     }
 
-    private String target(QuestDef q) {
+    /** 진행 숫자 앞에 적는 짧은 목표 */
+    String goalName(QuestDef q) {
         return switch (q.type()) {
-            case KILL -> q.amount() + "마리 처치";
-            case DUNGEON -> q.amount() + "회 클리어";
+            case KILL -> prey(q) + " 처치";
+            case DUNGEON -> dungeonName(q) + " 클리어";
+            case LEVEL -> "레벨 올리기";
+            default -> target(q);
+        };
+    }
+
+    private String prey(QuestDef q) { return q.target().equals(QuestConfig.ANY) ? "몬스터" : plugin.dungeonConfig().mobs().get(q.target()).name(); }
+
+    private String dungeonName(QuestDef q) { return q.target().equals(QuestConfig.ANY) ? "던전" : plugin.dungeonConfig().dungeons().get(q.target()).name(); }
+
+    String target(QuestDef q) {
+        return switch (q.type()) {
+            case ARM -> "상인 미르에게 무기 받기";
+            case KILL -> prey(q) + " " + q.amount() + "마리 처치";
+            case DUNGEON -> dungeonName(q) + " " + q.amount() + "회 클리어";
             case FIND -> "던전 입구 찾기";
             case MEET -> plugin.questConfig().people().get(q.target()).name() + " 만나기";
             case LEVEL -> "Lv." + q.amount() + " 달성";
@@ -355,7 +373,7 @@ public final class Quests implements Listener, CommandExecutor {
 
         var buttons = new ArrayList<ActionButton>();
         var summary = new ArrayList<Component>();
-        if (!repeats) buttons.add(plugin.ui().button(plugin.story().label(p), List.of(), BUTTON_WIDTH, plugin.story()::open));
+        if (!repeats) buttons.add(plugin.ui().button(plugin.story().label(p), List.of(), BUTTON_WIDTH, plugin.book()::open));
         for (var s : List.of(State.READY, State.ACTIVE, State.AVAILABLE)) {
             var quests = byState.get(s);
             for (var q : quests) buttons.add(questButton(p, q, s, active, done));
@@ -491,7 +509,7 @@ public final class Quests implements Listener, CommandExecutor {
         }
         boolean folded = !q.repeats() && (state == State.LOCKED || state == State.DONE);
         var art = switch (q.type()) {
-            case KILL -> Board.Art.QUEST_KILL;
+            case KILL, ARM -> Board.Art.QUEST_KILL;
             case LEVEL -> Board.Art.QUEST_LEVEL;
             case DUNGEON, FIND -> Board.Art.QUEST_DUNGEON;
             case MINE, FISH, HARVEST, LIVESTOCK, COOK, HERB -> Board.Art.JOBS;
@@ -552,7 +570,7 @@ public final class Quests implements Listener, CommandExecutor {
     }
 
     /** 버튼을 누른 순간의 상태가 창을 띄울 때와 같을 때만 처리한다 (오래된 창 버튼 방지) */
-    private void act(Player p, String id, State expected) {
+    void act(Player p, String id, State expected) {
         var q = defs().get(id);
         if (q == null) return;
         var active = read(p, activeKey);
@@ -588,7 +606,7 @@ public final class Quests implements Listener, CommandExecutor {
         }
     }
 
-    private String lockReason(Player p, QuestDef q, Map<String, Integer> done) {
+    String lockReason(Player p, QuestDef q, Map<String, Integer> done) {
         if (level(p) < q.minLevel()) return "Lv." + q.minLevel() + " 부터";
         if (q.job() != null && plugin.careers().level(p) < q.jobLevel()) return q.job().display + " Lv." + q.jobLevel() + " 부터";
         for (var r : q.requires()) {
@@ -601,7 +619,7 @@ public final class Quests implements Listener, CommandExecutor {
     }
 
     /** 설명 상자의 보상: 한 줄에 하나씩 */
-    private List<Component> rewardLines(QuestDef q) {
+    List<Component> rewardLines(QuestDef q) {
         var out = new ArrayList<Component>();
         var r = q.rewards();
         if (q.promotes()) out.add(reward("nether_star", "승급 : " + q.job().display + " 출신 " + q.job().next, TIP_TEXT));

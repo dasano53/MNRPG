@@ -32,6 +32,8 @@ CRAFT_TOP, CRAFT_BODY = 0xE009, 0xE00A
 CRAFT_PICK, CRAFT_READY, CRAFT_BASE, CRAFT_PART, CRAFT_VIEW, CRAFT_MAKE = 0xE020, 0xE022, 0xE024, 0xE026, 0xE028, 0xE029
 MAP_TOP, MAP_BODY, MAP_LEFT, MAP_RIGHT = 0xE040, 0xE041, 0xE042, 0xE043
 MAP_Y, MAP_W, MAP_H = 35, 162, 90                    # 둘째 줄부터 여섯째 줄까지의 칸을 덮는다
+BOOK_TOP, BOOK_BODY = 0xE00B, 0xE00C
+BOOK_TAB, BOOK_NODE, BOOK_LINK, BOOK_DOWN, BOOK_ARROW, BOOK_BTN = 0xE050, 0xE051, 0xE057, 0xE05B, 0xE05D, 0xE060
 PIN_YOU, PIN_PARTY, PIN_GOAL, PIN_ROWS = 0xE100, 0xE140, 0xE180, 46    # + 지도 위 y / 2. 11x11, 가운데가 그 자리
 BAR, NEEDLE, STRIP = 0xE030, 0xE031, 0xE038          # 불 맞추기 막대. STRIP + n 은 폭 2^n
 BAR_W = 164
@@ -51,7 +53,9 @@ board.HEX |= {"륙": "000000001FFC00041FF810000FFC00007FFF0220022000001FFC000400
               "리": "0000000000043F840084008400843F0420042004200420041F84000400040004",
               "미": "0000000000043F84208420842084208420842084208420841F84000400040004", "보": "0000000000001004100410041FFC100410040FFC0080008000807FFF00000000",
               "월": "000000001F0420842084209C1F0400047FF4040404001FFC00041FF810000FFC", "작": "000000003F84040404040A070A0411042084000400001FFC0004000400040004",
-              "제": "0000000000123F920412041204120A720A120A12111211122092001200120012", "혈": "0000000004047FC4003C1F04208420BC1F04000400001FFC00041FF810000FFC"}
+              "제": "0000000000123F920412041204120A720A120A12111211122092001200120012", "모": "0000000000001FFC100410041004100410040FFC0080008000807FFF00000000", "험": "0000000004047FC400041F3C208420841F04000400001FFC1004100410040FFC",
+              "일": "000000000E04110420842084208411040E04000400001FFC00041FF810000FFC", "길": "000000003F84008400840104010406043804000400001FFC00041FF810000FFC",
+              "읽": "000000000E04110420842084208411040E04000400001F7C01041E0410040F04", "혈": "0000000004047FC4003C1F04208420BC1F04000400001FFC00041FF810000FFC"}
 
 
 def rgb(h, a=255):
@@ -238,8 +242,11 @@ def big_button(text, width, style):
     fill, edge, ink = style
     img = frame(width, 17, fill, INK, edge)
     step = 17 if len(text) < 4 else 16
-    x = (width - step * len(text)) // 2 + (1 if step == 17 else 0)
+    x = (width - step * len(text) + text.count(" ") * (step - 6)) // 2 + (1 if step == 17 else 0)
     for ch in text:
+        if ch == " ":
+            x += 6
+            continue
         for y in range(16):
             bits = int(board.HEX[ch][y * 4:y * 4 + 4], 16)
             for i in range(16):
@@ -264,6 +271,95 @@ def atlas():
         for y in (MAP_Y - 2, MAP_Y + MAP_H + 1):
             w.diamond(x, y, 2)
     return w
+
+
+# ───────────────────────── 모험 일지 ─────────────────────────
+BOOK_STATE = (((58, 104, 52), "#8fe07a"), ((150, 98, 30), "#ffe08a"), ((44, 38, 36), "#6a5c50"))   # 끝냄, 지금, 아직
+
+
+def book():
+    """위: 장 여덟 개. 가운데: 단계가 이어지는 길(겹쳐 그린다). 아래: 단추와 익혀 두기"""
+    w = Window(6, "모험 일지", "scroll", "quest")
+    w.close()
+    paper, edge = (74, 56, 40, 255), c4(mix(w.panel, w.mid[:3], 0.7))
+    w.paste(frame(170, 57, paper, INK, edge), 3, 33)
+    for x, y in ((8, 38), (167, 38), (8, 84), (167, 84)):
+        w.diamond(x, y, 2)
+    for col in range(1, 8):
+        w.slot(col, 5, bright=True)
+    w.bag()
+    return w
+
+
+def book_node(state):
+    fill, edge = BOOK_STATE[state]
+    img = frame(20, 20, c4(fill), INK, rgb(edge))
+    if state == 1:
+        ImageDraw.Draw(img).rectangle([1, 1, 18, 18], outline=WH)
+    return img
+
+
+def book_link(lit, down):
+    """단계 사이의 발자국 점선"""
+    img = Image.new("RGBA", (8, 14) if down else (14, 8), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i in range(3):
+        x, y = (3, 1 + i * 5) if down else (1 + i * 5, 3)
+        d.rectangle([x - 1, y - 1, x + 2, y + 2], fill=INK)
+        d.rectangle([x, y, x + 1, y + 1], fill=rgb("#ffe08a" if lit else "#7a6856"))
+    return img
+
+
+def book_arrow(turn):
+    """지금 단계를 가리키는 화살촉. turn: 0 오른쪽 1 왼쪽 2 아래"""
+    img = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
+    shape(img, [(3, 1), (12, 7), (3, 13)], WH, rgb("#ffe08a"), GOLD_D)
+    return img.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if turn == 1 else img.rotate(-90) if turn == 2 else img
+
+
+def step_icon(kind, state):
+    """32x32 단계 그림. state: "" 할 일, "_done" 끝낸 것"""
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    if kind == "lock":
+        d.arc([10, 5, 21, 20], 180, 360, fill=INK, width=5)
+        d.arc([11, 6, 20, 20], 180, 360, fill=(150, 140, 130, 255), width=2)
+        d.rectangle([7, 14, 24, 27], fill=(112, 98, 84, 255), outline=INK)
+        d.rectangle([15, 18, 16, 23], fill=INK)
+        return img
+    if kind == "check":
+        for c, n in ((INK, 9), (rgb("#8fe07a"), 5)):
+            d.line([(5, 17), (13, 25), (27, 8)], fill=c, width=n, joint="curve")
+        return img
+    if kind == "level":
+        shape(img, [(16, 2), (28, 15), (21, 15), (21, 29), (11, 29), (11, 15), (4, 15)], WH, rgb("#8ff06a"), rgb("#2f7a2c"))
+    elif kind.startswith("meet_"): # 만날 인물의 얼굴 (gen_npc.py 가 그린 것)
+        face = Image.open(J / f"textures/item/npc/{kind[5:]}_face.png").convert("RGBA").resize((24, 24), Image.NEAREST)
+        d.rectangle([2, 2, 29, 29], fill=INK)
+        img.alpha_composite(face, (4, 4))
+    else:
+        ink = art({"kill": "W_Sword006", "weapon": "W_Sword003", "find": "I_Map", "dungeon": "w_cavern_entrance"}[kind], 30)
+        img.alpha_composite(ink, (16 - ink.width // 2, 16 - ink.height // 2))
+    if state:
+        img = bright(img, 0.6)
+        d = ImageDraw.Draw(img)
+        for c, n in ((INK, 7), (rgb("#8fe07a"), 3)):
+            d.line([(15, 23), (20, 28), (29, 16)], fill=c, width=n, joint="curve")
+    return img
+
+
+def chapter_icon(no, state):
+    """장 번호가 적힌 책갈피"""
+    fill, edge = BOOK_STATE[state]
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.polygon([(2, 0), (13, 0), (13, 15), (7, 12), (2, 15)], fill=c4(fill), outline=INK)
+    d.line([3, 1, 12, 1], fill=rgb(edge))
+    for y, row in enumerate(DIGIT_ROWS[str(no)].split()):
+        for x, bit in enumerate(row):
+            if bit == "1":
+                img.putpixel((5 + x, 3 + y), rgb(edge))
+    return img
 
 
 # 지역 색: Continent.java 의 Zone 순서
@@ -684,6 +780,32 @@ def main():
     glyph("craft_view", big_button("미리보기", 72, ((38, 52, 70, 255), rgb("#7fc8f0"), rgb("#dff4ff"))), chr(CRAFT_VIEW), 108)
     glyph("craft_make", big_button("제작", 54, ((150, 34, 52, 255), GOLD, rgb("#fff2d0"))), chr(CRAFT_MAKE), 108)
     glyph("craft_make_off", big_button("제작", 54, ((44, 36, 38, 255), (84, 70, 70, 255), (134, 120, 118, 255))), chr(CRAFT_MAKE + 1), 108)
+    book_w = book()
+    top, body = book_w.pieces()
+    glyph("book_top", top, chr(BOOK_TOP), HEAD_Y)
+    glyph("book_body", body, chr(BOOK_BODY), CUT)
+    glyph("book_tab", glow(20, GOLD_L, GOLD), chr(BOOK_TAB), 16)
+    for n, y in enumerate((36, 72)):                                 # 단계가 놓이는 두 줄. 아이템의 윗변
+        for state in range(3):
+            glyph(f"book_node_{state}", book_node(state), chr(BOOK_NODE + n * 3 + state), y - 2)
+        for lit in range(2):
+            glyph(f"book_link_{lit}", book_link(lit, False), chr(BOOK_LINK + n * 2 + lit), y + 4)
+        glyph(f"book_arrow_{n}", book_arrow(n), chr(BOOK_ARROW + n), y + 1)
+    for lit in range(2):
+        glyph(f"book_down_{lit}", book_link(lit, True), chr(BOOK_DOWN + lit), 56)
+    glyph("book_arrow_2", book_arrow(2), chr(BOOK_ARROW + 2), 56)
+    glyph("book_lead", big_button("길 안내", 72, ((150, 98, 30, 255), GOLD, rgb("#fff2d0"))), chr(BOOK_BTN), 90)
+    glyph("book_lead_off", big_button("길 안내", 72, ((44, 36, 38, 255), (84, 70, 70, 255), (134, 120, 118, 255))), chr(BOOK_BTN + 1), 90)
+    glyph("book_read", big_button("이야기 읽기", 90, ((38, 52, 70, 255), rgb("#7fc8f0"), rgb("#dff4ff"))), chr(BOOK_BTN + 2), 90)
+    people = [f"meet_{f.stem[:-5]}" for f in sorted((J / "textures/item/npc").glob("*_face.png")) if f.stem != "quest_face"]
+    for kind in ("kill", "weapon", "find", "dungeon", "level", *people):
+        item(f"gui/step_{kind}", step_icon(kind, ""))
+        item(f"gui/step_{kind}_done", step_icon(kind, "_done"))
+    item("gui/step_lock", step_icon("lock", ""))
+    item("gui/step_check", step_icon("check", ""))
+    for no in range(1, 9):
+        for state, suffix in enumerate(("done", "now", "lock")):
+            item(f"gui/chapter_{no}_{suffix}", chapter_icon(no, state))
     atlas_w, picture = atlas(), land()
     top, body = atlas_w.pieces()
     glyph("map_top", top, chr(MAP_TOP), HEAD_Y)
@@ -755,6 +877,26 @@ def main():
     for kind, x, y in (("you", 60, 50), ("goal", 90, 27), ("party", 70, 44)):
         view.alpha_composite(pin(kind).resize((11 * k, 11 * k), Image.NEAREST), ((SIDE + 7 + x - 5) * k, (MAP_Y - HEAD_Y + y - 5) * k))
     view.save(ROOT / "build/map_preview.png")
+    # 모험 일지: 네 번째 단계를 하는 중인 1장
+    view = book_w.img.crop((X0 - SIDE, 0, X0 - SIDE + W, book_w.img.height)).resize((W * k, book_w.img.height * k), Image.NEAREST)
+
+    def put(im, x, y, size=None):
+        im = im.resize(((size or im.width) * k, (size or im.height) * k), Image.NEAREST)
+        view.alpha_composite(im, ((SIDE + x) * k, (y - HEAD_Y) * k))
+    kinds, now = ("weapon", "kill", "find", "kill", "level", "find", "dungeon"), 3
+    for i, kind in enumerate(kinds):
+        x, y = 8 + (1 + 2 * i if i < 4 else 7 - 2 * (i - 4)) * 18, 36 if i < 4 else 72
+        put(book_node(0 if i < now else 1 if i == now else 2), x - 2, y - 2)
+        put(step_icon(kind, "_done" if i < now else "") if i <= now else step_icon("lock", ""), x, y, 16)
+        if i == 4:
+            put(book_link(0, True), x + 4, 56)
+        elif i:
+            put(book_arrow(0) if i == now else book_link(i < now, False), x - 17 if i < 4 else x + 19, y + (1 if i == now else 4))
+    for no in range(1, 9):
+        put(chapter_icon(no, 1 if no == 1 else 2), 8 + no * 18, 18)
+    put(big_button("길 안내", 72, ((150, 98, 30, 255), GOLD, rgb("#fff2d0"))), 7, 90)
+    put(big_button("이야기 읽기", 90, ((38, 52, 70, 255), rgb("#7fc8f0"), rgb("#dff4ff"))), 79, 90)
+    view.save(ROOT / "build/book_preview.png")
     print(f"생성 완료: 창 {1 + len(weapons)}종, 권능 아이콘 {len(icons)}개 -> packs/rpg\n미리보기: build/gui_preview.png")
 
 

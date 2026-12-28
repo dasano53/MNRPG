@@ -60,6 +60,7 @@ final class Sidebar implements Runnable, Listener, CommandExecutor {
 
     @Override
     public void run() {
+        plugin.atlas().pulse();
         for (var p : Bukkit.getOnlinePlayers()) {
             if (plugin.profiles().get(p) == null) continue;
             var guide = plugin.atlas().guide(p); // 정보창을 꺼도 도착은 알린다
@@ -108,7 +109,10 @@ final class Sidebar implements Runnable, Listener, CommandExecutor {
         var story = plugin.quests().storyTracked(p);
         if (story != null) {
             head(out, "제" + plugin.story().chapter(p).no() + "장 " + plugin.story().chapter(p).name());
-            out.add(Component.text(" ▸ ", GOLD).append(Component.text(story.name() + " ", NamedTextColor.WHITE)).append(Component.text(story.now() + "/" + story.max(), NamedTextColor.YELLOW)));
+            var q = plugin.story().current(p);
+            boolean waits = plugin.quests().state(p, q) == Quests.State.LOCKED; // 레벨이 모자라 기다리는 중
+            if (!waits) out.add(Component.text(" ▸ ", GOLD).append(Component.text(q.name(), NamedTextColor.WHITE)));
+            out.add(Component.text(waits ? " ▸ " + story.name() + " " : "    " + plugin.quests().goalName(q) + " ", waits ? NamedTextColor.WHITE : NamedTextColor.GRAY).append(Component.text(story.now() + "/" + story.max(), NamedTextColor.YELLOW)));
         }
         var quests = plugin.quests().tracked(p);
         if (!quests.isEmpty()) {

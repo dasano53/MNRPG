@@ -9,8 +9,8 @@ import java.util.*;
 /** quests.yml 을 읽은 불변 스냅샷. 다른 설정(몬스터·던전·장비) id 를 확인해야 해서 그것들을 받은 뒤 읽는다. */
 public record QuestConfig(Map<String, QuestDef> quests, String speaker, Map<String, Person> people, List<Chapter> chapters, List<String> steps) {
 
-    /** DAILY: 일일 의뢰 완료하기 */
-    public enum Type { KILL, LEVEL, DUNGEON, FIND, MEET, MINE, FISH, HARVEST, LIVESTOCK, COOK, HERB, ENHANCE, REFINE, PROMOTE, AWAKEN, DAILY }
+    /** DAILY: 일일 의뢰 완료하기. ARM: 무기를 하나 갖기 (이야기에서만) */
+    public enum Type { ARM, KILL, LEVEL, DUNGEON, FIND, MEET, MINE, FISH, HARVEST, LIVESTOCK, COOK, HERB, ENHANCE, REFINE, PROMOTE, AWAKEN, DAILY }
 
     /** target 이 이것이면 종류를 가리지 않는다 */
     static final String ANY = "any";
@@ -135,6 +135,7 @@ public record QuestConfig(Map<String, QuestDef> quests, String speaker, Map<Stri
             for (var f : ch.fields()) if (!dungeons.fields().containsKey(f)) throw new IllegalArgumentException(where + " fields 에 없는 사냥터: " + f);
             if (!dungeons.dungeons().containsKey(ch.dungeon())) throw new IllegalArgumentException(where + " dungeon 에 없는 던전: " + ch.dungeon());
             if (ch.steps().isEmpty()) throw new IllegalArgumentException(where + " steps 가 비었음");
+            if (ch.steps().size() > Book.STEPS) throw new IllegalArgumentException(where + " steps 는 " + Book.STEPS + "개까지 (모험 일지의 칸)");
             for (var s : ch.steps()) {
                 if (!quests.containsKey(s) || quests.get(s).repeats()) throw new IllegalArgumentException(where + " steps 에 쓸 수 없는 의뢰: " + s);
                 if (steps.contains(s)) throw new IllegalArgumentException(where + " steps 에 두 번 나온 의뢰: " + s);
@@ -143,7 +144,7 @@ public record QuestConfig(Map<String, QuestDef> quests, String speaker, Map<Stri
             chapters.add(ch);
         }
         for (var q : quests.values()) {
-            if ((q.type() == Type.FIND || q.type() == Type.MEET) && !steps.contains(q.id())) throw new IllegalArgumentException("quests.yml: quests." + q.id() + " find, meet 의뢰는 story 의 steps 에 있어야 함");
+            if ((q.type() == Type.FIND || q.type() == Type.MEET || q.type() == Type.ARM) && !steps.contains(q.id())) throw new IllegalArgumentException("quests.yml: quests." + q.id() + " find, meet, arm 의뢰는 story 의 steps 에 있어야 함");
         }
         return new QuestConfig(Collections.unmodifiableMap(quests), c.getString("story.speaker", ""), Collections.unmodifiableMap(people), List.copyOf(chapters), List.copyOf(steps));
     }

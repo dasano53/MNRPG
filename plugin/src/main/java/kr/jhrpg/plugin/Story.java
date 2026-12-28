@@ -5,8 +5,8 @@ import kr.jhrpg.plugin.QuestConfig.Person;
 import kr.jhrpg.plugin.QuestConfig.QuestDef;
 import kr.jhrpg.plugin.QuestConfig.Type;
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.registry.data.dialog.ActionButton;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -27,6 +27,7 @@ import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -121,6 +122,7 @@ final class Story implements Listener, CommandExecutor {
         sec++;
         for (var p : Bukkit.getOnlinePlayers()) {
             if (plugin.profiles().get(p) == null) continue;
+            plugin.book().give(p);
             speak(p);
             advance(p);
             point(p, meeting(p));
@@ -139,16 +141,28 @@ final class Story implements Listener, CommandExecutor {
         switch (plugin.quests().state(p, q)) {
             case AVAILABLE -> {
                 plugin.quests().begin(p, q);
-                p.sendMessage(tag().append(line(q.name(), NamedTextColor.WHITE)).append(line("  " + q.desc(), NamedTextColor.GRAY)));
+                p.sendMessage(tag().append(line(q.name(), NamedTextColor.WHITE)).append(line("  목표: " + plugin.quests().target(q), NamedTextColor.YELLOW)).append(line("  [모험 일지 열기]", NamedTextColor.AQUA)
+                        .hoverEvent(line("누르면 모험 일지가 열립니다", NamedTextColor.GRAY)).clickEvent(ClickEvent.runCommand("/jhrpg:story"))));
                 p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
                 say(p, q.talk());
                 guide(p, q);
             }
-            case ACTIVE -> { if (q.type() == Type.FIND) seek(p, q); }
+            case ACTIVE -> {
+                if (q.type() == Type.FIND) seek(p, q);
+                if (q.type() == Type.ARM) { // 처음 들어온 순간에는 광장의 상인이 아직 불려 오지 않아 자리를 모를 수 있다
+                    var shop = plugin.atlas().spotFor(p, q);
+                    if (shop != null && !plugin.atlas().leading(p, shop)) plugin.atlas().lead(p, shop);
+                }
+            }
             case READY -> {
                 plugin.quests().finish(p, q);
                 forget(p);
                 if (chapter.steps().getLast().equals(q.id())) say(p, chapter.outro());
+                else { // 장의 마지막은 던전이라 클리어 글이 뜬다
+                    var next = current(p);
+                    p.showTitle(Title.title(Component.text("✔ " + q.name(), NamedTextColor.GREEN), Component.text("다음  ", NAME).append(Component.text(next.name(), NamedTextColor.WHITE)),
+                            Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1800), Duration.ofMillis(400))));
+                }
             }
             default -> { }
         }
@@ -258,15 +272,15 @@ final class Story implements Listener, CommandExecutor {
 
     private void say(Player p, List<String> lines) {
         var queue = talks.computeIfAbsent(p.getUniqueId(), id -> new ArrayDeque<>());
-        for (var s : lines) {
-            if (s.startsWith("*")) {
-                queue.add(Component.text("  " + s.substring(1), SCENE, TextDecoration.ITALIC));
-                continue;
-            }
-            int cut = s.indexOf(": "); // "가온: 말" 이면 그 인물이, 아니면 speaker 가 한 말
-            boolean named = cut > 0 && cfg().people().values().stream().anyMatch(w -> w.name().equals(s.substring(0, cut)));
-            queue.add(line((named ? s.substring(0, cut) : cfg().speaker()) + "  ", NAME).append(line(named ? s.substring(cut + 2) : s, NamedTextColor.WHITE)));
-        }
+        for (var s : lines) queue.add(s.startsWith("*") ? Component.text("  ").append(spoken(s)) : spoken(s));
+    }
+
+    /** "*장면", "가온: 말"(그 인물의 말), 나머지는 speaker 의 말 */
+    Component spoken(String s) {
+        if (s.startsWith("*")) return Component.text(s.substring(1), SCENE, TextDecoration.ITALIC);
+        int cut = s.indexOf(": ");
+        boolean named = cut > 0 && cfg().people().values().stream().anyMatch(w -> w.name().equals(s.substring(0, cut)));
+        return line((named ? s.substring(0, cut) : cfg().speaker()) + "  ", NAME).append(line(named ? s.substring(cut + 2) : s, NamedTextColor.WHITE));
     }
 
     private void speak(Player p) {
@@ -289,51 +303,14 @@ final class Story implements Listener, CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command c, String l, String[] a) {
-        if (sender instanceof Player p) open(p);
+        if (sender instanceof Player p) plugin.book().open(p);
         return true;
     }
 
-    /** 게시판과 이야기 창에 쓰는 제목 */
+    /** 게시판에 쓰는 제목 */
     Component label(Player p) {
         var c = chapter(p);
-        return c == null ? line("이야기  모두 끝냈습니다", NAME) : line("이야기  제" + c.no() + "장 " + c.name(), NAME);
-    }
-
-    void open(Player p) {
-        if (plugin.profiles().get(p) == null) return;
-        var q = current(p);
-        var now = chapter(p);
-        var text = new ArrayList<Component>();
-        text.add(label(p));
-        var buttons = new ArrayList<ActionButton>();
-        if (q != null) {
-            text.add(line(q.name(), NamedTextColor.WHITE));
-            text.add(line(q.desc(), NamedTextColor.GRAY));
-            var t = plugin.quests().storyTracked(p);
-            text.add(line(t.name() + "  " + t.now() + "/" + t.max(), NamedTextColor.YELLOW));
-            var spot = plugin.atlas().spotFor(p, q);
-            if (spot != null) buttons.add(plugin.ui().button("길 안내: " + spot.name(), NamedTextColor.YELLOW, 200, pl -> plugin.atlas().lead(pl, spot)));
-            buttons.add(plugin.ui().button("지금 이야기 다시 듣기", NamedTextColor.WHITE, 200, pl -> {
-                talks.remove(pl.getUniqueId());
-                say(pl, q.talk());
-            }));
-        }
-        int no = chapterNo(p);
-        for (var c : cfg().chapters()) {
-            if (c.no() > no) {
-                buttons.add(plugin.ui().button("제" + c.no() + "장  ???", NamedTextColor.DARK_GRAY, 200, this::open));
-                continue;
-            }
-            var tip = List.of(line("지역  " + fields(c), NamedTextColor.WHITE),
-                    line("던전  " + (gateOpen(p, c.dungeon()) ? plugin.dungeonConfig().dungeons().get(c.dungeon()).name() : "???"), NamedTextColor.WHITE),
-                    line("누르면 이 장의 이야기를 다시 듣습니다", NamedTextColor.GRAY));
-            buttons.add(plugin.ui().button(line((c == now ? "▶ " : "✔ ") + "제" + c.no() + "장  " + c.name(), c == now ? NAME : NamedTextColor.GREEN), tip, 200, (pl, view) -> {
-                talks.remove(pl.getUniqueId());
-                say(pl, c.intro());
-                if (c.no() < chapterNo(pl)) say(pl, c.outro());
-            }));
-        }
-        plugin.ui().show(p, Board.Art.STORY, List.of(Ui.text(text)), buttons, 2, null);
+        return c == null ? line("모험 일지  모두 끝냈습니다", NAME) : line("모험 일지  제" + c.no() + "장 " + c.name(), NAME);
     }
 
     /** 관리자: 그 장의 처음으로 옮긴다. 마지막 장 다음 번호면 모두 끝낸 것으로 */

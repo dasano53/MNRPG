@@ -28,6 +28,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Shop shop;
     private Quests quests;
     private Story story;
+    private Book book;
     private Town town;
     private Codex codex;
     private Jobs jobs;
@@ -102,6 +103,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         market = new Market(this);
         quests = new Quests(this);
         story = new Story(this);
+        book = new Book(this);
         town = new Town(this);
         fields = new Fields(this);
         fieldBosses = new FieldBosses(this);
@@ -132,6 +134,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(parties, this);
         pm.registerEvents(quests, this);
         pm.registerEvents(story, this);
+        pm.registerEvents(book, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
         pm.registerEvents(lands, this);
@@ -266,6 +269,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Market.MarketConfig marketConfig() { return marketConfig; }
     public Quests quests() { return quests; }
     Story story() { return story; }
+    Book book() { return book; }
     public Town town() { return town; }
     Continent continent() { return continent; }
     Atlas atlas() { return atlas; }
