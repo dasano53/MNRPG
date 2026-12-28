@@ -121,6 +121,12 @@ final class Fields implements Listener {
         }
     }
 
+    /** 이 자리를 덮는, 이 사람에게 아직 열리지 않은 사냥터. 없으면 null */
+    FieldDef locked(Player p, Location at) {
+        return plugin.dungeonConfig().fields().values().stream()
+                .filter(f -> f.world().equals(at.getWorld().getName()) && dist(at, f) <= f.radius() && !plugin.story().fieldOpen(p, f.id())).findFirst().orElse(null);
+    }
+
     private void turnBack(Player p, FieldDef f) {
         var out = p.getLocation().toVector().subtract(new Vector(f.x() + 0.5, p.getY(), f.z() + 0.5)).setY(0);
         if (out.lengthSquared() < 1) out = new Vector(1, 0, 0);

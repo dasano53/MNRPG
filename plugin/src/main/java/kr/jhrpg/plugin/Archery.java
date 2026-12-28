@@ -147,6 +147,8 @@ final class Archery implements Listener {
     /** 가장 높은 메달을 받을 만큼 쏜 적이 있는지 (칭호) */
     boolean ace(Player p) { return best(p) >= plugin.medals().getLast().score; }
 
+    boolean playing(Player p) { return game != null && game.p.equals(p); }
+
     /** 활터에서 빌린 활이나 화살인지 */
     boolean borrowed(ItemStack item) { return item != null && item.getPersistentDataContainer().has(toolKey); }
 

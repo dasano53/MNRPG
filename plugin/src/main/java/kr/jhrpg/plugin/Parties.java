@@ -27,6 +27,7 @@ import java.util.*;
  * - 파티원끼리는 서로 피해를 주지 않는다.
  * - 몬스터 처치 보상(경험치·골드)은 가까운 파티원과 나눈다 (Combat).
  * - 파티장은 모집 글을 올릴 수 있고(/파티 모집), 조건이 맞는 사람은 허락 없이 바로 합류한다.
+ * - 파티장은 떨어진 파티원을 곁으로 부를 수 있다 (PartyCall).
  * - 파티장이 던전에 들어가면 파티원에게 묻고, 준비한 사람이 함께 들어간다 (Dungeons).
  */
 public final class Parties implements Listener, TabExecutor {
@@ -44,6 +45,8 @@ public final class Parties implements Listener, TabExecutor {
         /** 추방된 사람은 모집 글로 다시 들어오지 못한다 (초대는 된다) */
         private final Set<UUID> kicked = new HashSet<>();
         private Wanted wanted;
+        /** 마지막 부름. 부른 적이 없으면 null */
+        PartyCall.Call call;
 
         Party(UUID leader) {
             this.leader = leader;
@@ -64,9 +67,11 @@ public final class Parties implements Listener, TabExecutor {
     private final Map<UUID, Invite> invites = new HashMap<>();
     /** 모집 글을 알린 때 */
     private final Map<UUID, Long> called = new HashMap<>();
+    private final PartyCall gather;
 
     public Parties(JhRpgPlugin plugin) {
         this.plugin = plugin;
+        this.gather = new PartyCall(plugin, this);
     }
 
     public Party of(Player p) { return byPlayer.get(p.getUniqueId()); }
@@ -114,6 +119,8 @@ public final class Parties implements Listener, TabExecutor {
             }
             case "모집", "find" -> find(p);
             case "합류", "join" -> join(p, args.length >= 2 ? args[1] : "");
+            case "부르기", "call" -> gather.call(p);
+            case "이동", "go" -> gather.go(p);
             case "채팅", "chat", "c" -> chat(p, String.join(" ", Arrays.copyOfRange(args, Math.min(1, args.length), args.length)));
             default -> info(p);
         }
@@ -122,7 +129,7 @@ public final class Parties implements Listener, TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length == 1) return List.of("정보", "만들기", "초대", "수락", "거절", "나가기", "추방", "위임", "모집", "합류", "채팅");
+        if (args.length == 1) return List.of("정보", "만들기", "초대", "수락", "거절", "나가기", "추방", "위임", "모집", "합류", "부르기", "이동", "채팅");
         if (args.length == 2 && List.of("초대", "추방", "위임", "합류").contains(args[0])) {
             return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.startsWith(args[1])).toList();
         }
@@ -409,6 +416,8 @@ public final class Parties implements Listener, TabExecutor {
         lines.add(Component.text("파티 채팅: /파티 채팅 <말>", NamedTextColor.GRAY));
         if (leader) buttons.add(plugin.ui().button("초대하기", NamedTextColor.YELLOW, 150, this::inviteForm));
         buttons.add(findButton());
+        if (leader && party.members.size() > 1) buttons.add(plugin.ui().button("파티원 부르기", NamedTextColor.GREEN, 150, gather::call));
+        if (!leader && PartyCall.live(party)) buttons.add(plugin.ui().button("파티장에게 이동", NamedTextColor.GREEN, 150, gather::go));
         buttons.add(plugin.ui().button("파티 나가기", NamedTextColor.RED, 150, pl ->
                 plugin.ui().confirm(pl, Board.Art.PARTY_LEAVE, List.of(Ui.text(Component.text("파티에서 나갈까요?", NamedTextColor.WHITE))),
                         Component.text("나가기", NamedTextColor.RED), pp -> { if (of(pp) != null) leave(pp); },
@@ -435,7 +444,7 @@ public final class Parties implements Listener, TabExecutor {
                 List.of(input), List.of(send), 1, this::info);
     }
 
-    private static void say(Player p, String text, NamedTextColor color) {
+    static void say(Player p, String text, NamedTextColor color) {
         p.sendMessage(Component.text("[파티] ", NamedTextColor.AQUA).append(Component.text(text, color)));
     }
 
