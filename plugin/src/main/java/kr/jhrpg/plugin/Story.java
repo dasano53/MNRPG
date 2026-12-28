@@ -83,7 +83,7 @@ final class Story implements Listener, CommandExecutor {
         return q == null ? null : cfg().chapterOf(q.id());
     }
 
-    private int chapterNo(Player p) {
+    int chapterNo(Player p) {
         var c = chapter(p);
         return c == null ? cfg().chapters().size() + 1 : c.no();
     }

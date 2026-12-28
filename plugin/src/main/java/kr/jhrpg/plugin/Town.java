@@ -327,6 +327,12 @@ public final class Town implements Listener {
         m.getEquipment().setItemInMainHand(prop(person ? "npc/" + id + "_hand" : Role.valueOf(key).hand));
     }
 
+    /** 마을 사람이면 역할 이름(소문자), 이야기 인물이면 그 id. 아니면 null */
+    String who(Entity e) {
+        var key = e.getPersistentDataContainer().get(npcKey, PersistentDataType.STRING);
+        return key == null ? null : key.startsWith(PERSON) ? key.substring(PERSON.length()) : key.toLowerCase(Locale.ROOT);
+    }
+
     static ItemStack prop(String model) {
         var item = ItemStack.of(Material.PAPER);
         item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg", model));

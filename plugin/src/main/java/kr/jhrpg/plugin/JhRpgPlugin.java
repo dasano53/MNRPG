@@ -75,6 +75,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Angling angling;
     private Mounts mounts;
     private Rest rest;
+    private Murmurs murmurs;
     private Looks looks;
     private java.util.Map<String, Looks.Style> lookList;
     private java.util.Map<String, Mounts.Mount> mountList;
@@ -146,6 +147,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         angling = new Angling(this);
         mounts = new Mounts(this);
         rest = new Rest(this);
+        murmurs = new Murmurs(this);
         looks = new Looks(this);
         titles = new Titles(this);
         backups = new Backups(this, store);
@@ -197,6 +199,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(rest, this);
         getCommand("sit").setExecutor(rest);
         rest.start();
+        pm.registerEvents(murmurs, this);
+        murmurs.start();
         getCommand("mount").setExecutor(mounts);
         getCommand("looks").setExecutor(looks);
         getCommand("back").setExecutor(looks);
@@ -271,6 +275,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public void onDisable() {
         if (backups != null) backups.shutdown();
         if (rest != null) rest.shutdown();
+        if (murmurs != null) murmurs.shutdown();
         if (mounts != null) mounts.shutdown();
         if (armorModels != null) armorModels.shutdown();
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
@@ -374,6 +379,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     Mounts mounts() { return mounts; }
 
     Rest rest() { return rest; }
+    Murmurs murmurs() { return murmurs; }
 
     Looks looks() { return looks; }
 

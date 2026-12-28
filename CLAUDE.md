@@ -49,6 +49,7 @@
 - 모험 일지(`/일지`, `Book.java`): 이야기를 장마다 길로 보여 주는 창. 한 장은 8단계까지, 장은 8개까지(책갈피 칸). 그림은 `tools/gen_gui.py` 의 `book()` 이고 글자 코드는 `ChestUi.BOOK_*` 와 같아야 한다. 아랫줄은 id 가 `guide_` 로 시작하는 의뢰 7개까지.
 - 이야기의 진행은 가장 멀리 끝낸 단계로 정한다(`QuestConfig.storyStep`). 앞이나 중간에 단계를 끼워도 이미 지난 사람은 그대로지만, 있던 단계의 id 는 바꾸지 않는다.
 - 바닥의 점선(`Trail.java`): `continent.yml` 의 길과 뱃길로 잇는다. 실제 길은 지도를 그릴 때 휘어지므로 `bend` 가 길 한가운데로 맞춘다.
+- 지나가는 말(`Murmurs.java`, `quests.yml` 의 `story.murmurs`): 마을 사람(`Town.Role`)과 이야기 인물이 곁을 지나는 사람에게만 말풍선으로 한마디 한다. 이야기를 앞질러 말하지 않게 `from`, `to` 로 장을 적고, 숨은 스승이나 보물의 자리는 말하지 않는다.
 - 처음 온 곳(`Continent.greet`): 지명과 사냥터에 처음 들어서면 이름과 한 줄(`continent.yml`, `dungeons.yml` 의 `intro`)을 크게 띄우고 `jhrpg:visited` 에 id 로 적는다. id 를 바꾸지 않는다. 던전 입구는 이야기가 알리므로 `intro` 를 두지 않는다. 대륙에서 다른 큰 글자를 띄우는 기능은 `Continent.hush` 로 그동안 미루게 한다. 새 지명을 더하면 `intro` 도 적는다.
 
 ## 숨은 보물, 대박, 계승, 세트

@@ -7,7 +7,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.util.*;
 
 /** quests.yml 을 읽은 불변 스냅샷. 다른 설정(몬스터·던전·장비) id 를 확인해야 해서 그것들을 받은 뒤 읽는다. */
-public record QuestConfig(Map<String, QuestDef> quests, String speaker, Map<String, Person> people, List<Chapter> chapters, List<String> steps) {
+public record QuestConfig(Map<String, QuestDef> quests, String speaker, Map<String, Person> people, List<Chapter> chapters, List<String> steps, Map<String, List<Murmur>> murmurs) {
 
     /** DAILY: 일일 의뢰 완료하기. ARM: 무기를 하나 갖기 (이야기에서만) */
     public enum Type { ARM, KILL, LEVEL, DUNGEON, FIND, MEET, MINE, FISH, HARVEST, LIVESTOCK, COOK, HERB, ENHANCE, REFINE, PROMOTE, AWAKEN, DAILY }
@@ -20,6 +20,9 @@ public record QuestConfig(Map<String, QuestDef> quests, String speaker, Map<Stri
 
     /** 이야기 인물. 외형은 id 로 찾는다 (tools/gen_npc.py). camp: 곁에 모닥불과 짐을 둔다. before, after: 이야기가 닿기 전과 그 장이 끝난 뒤의 말 */
     public record Person(String id, String name, String title, int x, int z, float yaw, boolean camp, List<String> before, List<String> after) {}
+
+    /** 지나가는 말. 이야기가 from 장에서 to 장 사이인 사람에게만 한다 (모두 끝냈으면 마지막 장 다음 번호) */
+    public record Murmur(int from, int to, String say) {}
 
     /** 이야기에서 이어지는 의뢰인지 (게시판에는 나오지 않는다) */
     boolean story(QuestDef q) { return steps.contains(q.id()); }
@@ -146,7 +149,24 @@ public record QuestConfig(Map<String, QuestDef> quests, String speaker, Map<Stri
         for (var q : quests.values()) {
             if ((q.type() == Type.FIND || q.type() == Type.MEET || q.type() == Type.ARM) && !steps.contains(q.id())) throw new IllegalArgumentException("quests.yml: quests." + q.id() + " find, meet, arm 의뢰는 story 의 steps 에 있어야 함");
         }
-        return new QuestConfig(Collections.unmodifiableMap(quests), c.getString("story.speaker", ""), Collections.unmodifiableMap(people), List.copyOf(chapters), List.copyOf(steps));
+        return new QuestConfig(Collections.unmodifiableMap(quests), c.getString("story.speaker", ""), Collections.unmodifiableMap(people), List.copyOf(chapters), List.copyOf(steps), murmurs(c, people.keySet(), chapters.size() + 1));
+    }
+
+    private static Map<String, List<Murmur>> murmurs(FileConfiguration c, Set<String> people, int last) {
+        var out = new HashMap<String, List<Murmur>>();
+        var ms = c.getConfigurationSection("story.murmurs");
+        if (ms != null) for (var who : ms.getKeys(false)) {
+            var where = "quests.yml: story.murmurs." + who;
+            if (!people.contains(who) && Arrays.stream(Town.Role.values()).noneMatch(r -> r.name().toLowerCase(Locale.ROOT).equals(who))) throw new IllegalArgumentException(where + " 는 없는 사람");
+            var list = new ArrayList<Murmur>();
+            for (var o : ms.getList(who, List.of())) {
+                var m = o instanceof Map<?, ?> q ? new Murmur(((Number) q.get("from")).intValue(), ((Number) q.get("to")).intValue(), String.valueOf(q.get("say"))) : new Murmur(1, last, String.valueOf(o));
+                if (m.from() < 1 || m.from() > m.to() || m.to() > last) throw new IllegalArgumentException(where + " 의 from, to 는 1 ~ " + last + ": " + m.say());
+                list.add(m);
+            }
+            out.put(who, List.copyOf(list));
+        }
+        return Collections.unmodifiableMap(out);
     }
 
     private static List<String> strings(Object list) {
