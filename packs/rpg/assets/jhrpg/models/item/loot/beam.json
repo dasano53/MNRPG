@@ -1,0 +1,43 @@
+{
+  "textures": {
+    "0": "jhrpg:item/loot/beam",
+    "particle": "jhrpg:item/loot/beam"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        -16,
+        8
+      ],
+      "to": [
+        14,
+        32,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

@@ -264,7 +264,7 @@ final class Fields implements Listener {
         var killer = e.getEntity().getKiller();
         if (f == null || killer == null) return;
         plugin.runaway().stir(e.getEntity().getLocation(), f);
-        var got = Mobs.rollDrops(plugin, killer, f.drops());
+        var got = Mobs.rollDrops(plugin, killer, f.drops(), e.getEntity().getLocation());
         if (!got.isEmpty()) killer.sendMessage(plugin.config().message("field-loot", ph("list", String.join(", ", got))));
     }
 

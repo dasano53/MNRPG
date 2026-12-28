@@ -89,7 +89,10 @@ final class Mobs {
     }
 
     /** 드롭표를 하나씩 굴려 당첨된 아이템을 인벤토리에 넣는다(넘치면 바닥에). 받은 것의 이름 목록을 돌려준다. */
-    static List<String> rollDrops(JhRpgPlugin plugin, Player p, List<Drop> drops) {
+    static List<String> rollDrops(JhRpgPlugin plugin, Player p, List<Drop> drops) { return rollDrops(plugin, p, drops, null); }
+
+    /** @param field 사냥터에서 쓰러뜨린 자리. 귀한 것은 가방 대신 여기에 빛기둥으로 세운다(Loot). null 이면 모두 가방으로 */
+    static List<String> rollDrops(JhRpgPlugin plugin, Player p, List<Drop> drops, Location field) {
         var got = new ArrayList<String>();
         var rnd = ThreadLocalRandom.current();
         for (var drop : drops) {
@@ -115,6 +118,10 @@ final class Mobs {
                 item = plugin.skills().card(skill);
                 item.setAmount(drop.amount());
                 label = "[" + drop.grade().displayName + "] " + skill.name() + " 권능 카드";
+            }
+            if (field != null && drop.chance() <= Loot.RARE) {
+                plugin.loot().drop(p, item, field, drop.chance());
+                continue;
             }
             for (var left : p.getInventory().addItem(item).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
             got.add(label);
