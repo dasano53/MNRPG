@@ -48,6 +48,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Gear gear;
     private Dungeons dungeons;
     private Fields fields;
+    private Runaway runaway;
     private FieldBosses fieldBosses;
     private Effects effects;
     private Sprites sprites;
@@ -129,6 +130,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         archery = new Archery(this);
         town = new Town(this);
         fields = new Fields(this);
+        runaway = new Runaway(this);
         fieldBosses = new FieldBosses(this);
         continent = new Continent(this);
         atlas = new Atlas(this);
@@ -166,6 +168,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(treasures, this);
         pm.registerEvents(relics, this);
         pm.registerEvents(archery, this);
+        pm.registerEvents(runaway, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
         pm.registerEvents(lands, this);
@@ -257,6 +260,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         if (armorModels != null) armorModels.shutdown();
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
+        if (runaway != null) runaway.shutdown();
         if (fieldBosses != null) fieldBosses.shutdown();
         if (treasures != null) treasures.shutdown();
         if (relics != null) relics.shutdown();
@@ -359,6 +363,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     java.util.Map<String, Mounts.Mount> mountList() { return mountList; }
     Backups backups() { return backups; }
     Fields fields() { return fields; }
+    Runaway runaway() { return runaway; }
 
     FieldBosses fieldBosses() { return fieldBosses; }
     Progress progress() { return progress; }

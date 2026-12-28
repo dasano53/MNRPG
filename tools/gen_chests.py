@@ -1,7 +1,7 @@
 """던전 테마별 보상 상자 모델(몸통·뚜껑)을 packs/rpg 에 생성한다. 칠하는 법은 gen_ember_lord.py 와 같고 색만 테마마다 바꾼다.
 
 사용법 (MNSEVER 폴더에서):  python tools/gen_chests.py
-출력: items·models·textures 의 chest/<테마>_{base,lid}   미리보기: build/chests_preview.png
+출력: items·models·textures 의 chest/<테마>_{base,lid}, chest/runaway_{base,lid,leg} (줄행랑 궤짝, Runaway.java)   미리보기: build/chests_preview.png, build/runaway.png
 
 좌표: 앞 = -Z, 1px = 1/16칸. 몸통과 뚜껑 모두 뒤쪽 경첩이 모델 가운데 (8, 8, 8) 이고 바닥은 그 13px 아래다.
 RewardChest.java 의 HINGE_Y, HINGE_BACK 과 반드시 같아야 한다.
@@ -204,6 +204,59 @@ def lid(theme):
     return p
 
 
+# ── 줄행랑 궤짝: 붉은 옻칠에 자개를 박은 궤짝. 눈과 이, 다리가 있다 ──
+
+LACQUER = dict(plate=[(58, 12, 18), (94, 20, 26), (134, 32, 34), (172, 50, 44), (212, 84, 64)], brass=[(104, 62, 16), (160, 104, 26), (214, 156, 44), (246, 204, 84), (255, 240, 164)],
+               ember=[(70, 150, 160), (120, 200, 200), (176, 232, 222), (226, 240, 250), (255, 250, 255)], horn=[(196, 184, 164), (220, 210, 190), (238, 230, 214), (248, 244, 232), (255, 255, 250)],
+               cloth=[(140, 36, 60), (184, 56, 80), (220, 84, 104), (240, 124, 138), (252, 170, 176)], char=[(20, 10, 14), (30, 16, 20), (44, 24, 28), (62, 36, 38)], leather=[(52, 28, 22), (78, 44, 32), (108, 64, 44), (140, 88, 60)])
+
+
+def run_base():
+    p = Part(11)
+    p.add((0, 7, 0), (24, 11, 16), "plate")
+    p.add((0, 2.2, 0), (26, 2.4, 18), "brass")
+    for z in (-1, 1): p.mirror((12, 7, z * 8), (2.6, 11.4, 2.6), "brass")
+    p.add((0, 12.6, 0), (21, 0.4, 13), "brass", sides=("up",))                            # 가득 찬 금화
+    for x, z, w in ((-6, 1, 5), (1, 3, 6), (6.4, 0, 4.4), (-1.4, -2.6, 4)): p.add((x, 13.2, z), (w, 1.2, w), "brass")
+    for i, x in enumerate((-9, -5.4, -1.8, 1.8, 5.4, 9)): p.add((x, 13 + i % 2 * 0.4, -7.6), (2, 2.2, 1.4), "horn")   # 아랫니
+    p.add((3.4, 11.4, -9.2), (5, 1, 4), "cloth", ("x", -22.5)); p.add((3.4, 9, -10.2), (4.4, 4, 0.8), "cloth")       # 늘어진 혀
+    for x, y in ((-7, 7.4), (8.6, 6)):                                                    # 자개 꽃
+        p.add((x, y, -8.2), (4.4, 1.4, 0.6), "ember"); p.add((x, y, -8.25), (1.4, 4.4, 0.6), "ember"); p.add((x, y, -8.4), (1.3, 1.3, 0.7), "brass")
+    p.mirror((12.2, 7, 0), (0.7, 1.6, 7), "ember"); p.mirror((12.25, 7, 0), (0.7, 6, 1.6), "ember")
+    return p
+
+
+def run_lid():
+    p = Part(12)
+    for y, w, d, h in ((14.4, 25, 17, 2.8), (17, 22, 13.6, 2.6), (19.2, 17, 9, 2)): p.add((0, y, 0), (w, h, d), "plate")
+    p.add((0, 12.95, 0), (21, 0.3, 13), "char", sides=("down",))
+    p.mirror((7.4, 16.8, 0), (2.4, 7.4, 14.2), "brass"); p.add((0, 13.6, 0), (26, 1.4, 18), "brass")
+    for x in (-7.2, -3.6, 0, 3.6, 7.2): p.add((x, 12.4, -8), (2, 2.4, 1.4), "horn")                                   # 윗니
+    p.mirror((4.2, 18.4, -7.4), (6.4, 6.4, 3), "horn"); p.mirror((3.6, 18, -9), (2.6, 3, 0.6), "char"); p.mirror((3, 18.9, -9.4), (0.9, 0.9, 0.3), "horn")
+    p.mirror((4.6, 22.6, -7.6), (6, 1.3, 2), "char", ("z", -22.5))                        # 겁먹은 눈썹
+    p.add((0, 20.6, 2), (4, 1, 4), "ember"); p.add((0, 21.2, 2), (1.8, 0.8, 1.8), "brass")
+    return p
+
+
+def run_leg():
+    """다리 하나. 엉덩이(모델 가운데)를 축으로 흔든다"""
+    p = Part(13)
+    p.add((0, 11, DEPTH / 2), (3, 5, 3), "leather"); p.add((0, 7.6, DEPTH / 2), (3.8, 2.4, 3.8), "brass")
+    p.add((0, 5.6, DEPTH / 2 - 1.4), (5, 3, 7.6), "plate"); p.add((0, 6.2, DEPTH / 2 - 5.6), (3, 2.4, 1.4), "brass")
+    return p
+
+
+def runaway():
+    with colors(**LACQUER): (b, bt), (l, lt), (g, gt) = (f().export(f"runaway_{n}") for f, n in ((run_base, "base"), (run_lid, "lid"), (run_leg, "leg")))
+    sheet = Image.new("RGB", (1200, 380))
+    for i, (yaw, a) in enumerate(((212, 0), (200, 35), (30, 0))):
+        r, q = gs.rot(18, yaw, 0), list(quads(b, bt, 0)) + list(quads(l, lt, a))
+        for x in (-6, 6):
+            q += [(o + np.array([x, -11, -DEPTH / 2]), u, v, im, e) for o, u, v, im, e in quads(g, gt, 14 if x > 0 else -14)]
+        sheet.paste(gs.render(q, r, r @ np.array([0, -4, -9.0]), (400, 380), 8), (400 * i, 0))
+    sheet.save(ROOT / "build/runaway.png")
+
+
 # ── 미리보기 ──
 
 def quads(elements, tex, angle, lift=0.0):
@@ -233,7 +286,8 @@ def main():
     sheet = Image.new("RGB", (400 * len(rows), 760))
     for i, (closed, opened) in enumerate(rows): sheet.paste(closed, (400 * i, 0)); sheet.paste(opened, (400 * i, 380))
     sheet.save(ROOT / "build/chests_preview.png")
-    print(f"보상 상자 {len(rows)}종 -> packs/rpg\n미리보기: build/chests_preview.png")
+    runaway()
+    print(f"보상 상자 {len(rows)}종, 줄행랑 궤짝 -> packs/rpg\n미리보기: build/chests_preview.png, build/runaway.png")
 
 
 if __name__ == "__main__":
