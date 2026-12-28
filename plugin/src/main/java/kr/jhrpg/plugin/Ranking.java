@@ -155,6 +155,7 @@ final class Ranking implements Listener, CommandExecutor {
         var buttons = new ArrayList<ActionButton>();
         for (var k : Kind.values()) buttons.add(plugin.ui().button(k.display, k == kind ? NamedTextColor.GREEN : NamedTextColor.YELLOW, 70, pl -> open(pl, k)));
         buttons.add(plugin.ui().button("내 칭호", NamedTextColor.AQUA, 70, plugin.titles()::open));
+        buttons.add(plugin.ui().button("공략 기록", NamedTextColor.AQUA, 70, plugin.records()::open));
         plugin.ui().show(p, Board.Art.RANKING, List.of(Ui.text(lines)), buttons, 4, null);
     }
 }

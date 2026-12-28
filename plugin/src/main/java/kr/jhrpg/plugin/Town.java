@@ -427,11 +427,12 @@ public final class Town implements Listener {
                     Weapons.line("기믹 없이 싸움터에서 시작합니다", NamedTextColor.GRAY)), 90, pl -> openAbyss(pl, d, only)));
         }
         if (only == null) buttons.add(plugin.ui().button(Weapons.line("필드 보스", NamedTextColor.RED), List.of(Weapons.line("정해진 시각에 대륙의 제단에 나타나는 보스", NamedTextColor.GRAY)), 200, plugin.fieldBosses()::open));
+        buttons.add(plugin.ui().button(Weapons.line("공략 기록", NamedTextColor.YELLOW), List.of(Weapons.line("던전마다 처음 공략한 사람과 가장 빠른 사람", NamedTextColor.GRAY)), abyss ? 90 : 200, plugin.records()::open));
         plugin.ui().show(p, Board.Art.DUNGEONS, List.of(Ui.text(
                 Weapons.line("파티장이 입장하면 파티원도 함께 들어갑니다. ??? 는 이야기를 따라가면 찾을 수 있습니다.", NamedTextColor.GRAY))), buttons, abyss ? 2 : 1, null);
     }
 
-    private static final net.kyori.adventure.text.format.TextColor ABYSS = net.kyori.adventure.text.format.TextColor.color(0xC99AFF);
+    static final net.kyori.adventure.text.format.TextColor ABYSS = net.kyori.adventure.text.format.TextColor.color(0xC99AFF);
 
     /** 심연 단계 고르기. 앞 단계를 깨야 다음 단계가 열린다 */
     private void openAbyss(Player p, DungeonConfig.DungeonDef d, DungeonConfig.DungeonDef only) {

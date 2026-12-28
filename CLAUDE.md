@@ -27,6 +27,7 @@
 - 파티원 부르기(`PartyCall.java`): 부른 자리로 옮기기 전에 던전, 활터 놀이, 아직 열리지 않은 사냥터(`Fields.locked`)를 두 번(누를 때, 떠날 때) 확인한다. 가지 못하게 막는 곳을 새로 만들면 `stuck` 에도 더한다.
 - 창 제목에 새 글자를 쓰면 `tools/gen_board.py` 의 `HEX` 에 그 글자를 더해야 하고, `continent.yml` 에 새 `kind` 를 더하면 `tools/gen_gui.py` 의 `place` 에 지도 표식을 그린다. 고친 뒤 `gen_gui.py` 를 돌려 본다.
 - 순위(`/순위`, `Ranking.java`): 직업과 도감은 접속 중에만 읽을 수 있어 `players.db` 의 `ranking` 에 적어 둔다.
+- 공략 기록(`/공략기록`, `Records.java`): 첫 공략과 가장 빠른 공략을 `progress.yml` 의 `record` 에 적는다(`Progress.onRecord`). 시간은 보스가 움직이기 시작해 쓰러질 때까지(`Boss.seconds`)라 길을 걸은 시간은 들어가지 않는다. 기록을 지우려면 서버를 끄고 그 줄을 지운다.
 - 칭호(`/칭호`, `Titles.java`): 능력치 없이 이름만 꾸민다. 얻은 칭호는 enum 이름으로 플레이어 데이터에 저장하므로 그 이름을 바꾸지 않는다.
 - 자동 백업은 `Backups.java`. 되돌리는 방법은 README 에 있다.
 - 성장 속도는 `python tools/growth.py` 로, 무기와 권능의 세기는 `python tools/balance.py` 로 셈한다. 경험치나 골드 숫자를 고치면 다시 돌려 본다.

@@ -67,6 +67,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Masters.MastersConfig mastersConfig;
     private Lands lands;
     private Ranking ranking;
+    private Records records;
     private Titles titles;
     private Backups backups;
 
@@ -126,6 +127,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         atlas = new Atlas(this);
         lands = new Lands(this);
         ranking = new Ranking(this, store);
+        records = new Records(this);
         titles = new Titles(this);
         backups = new Backups(this, store);
         var sidebar = new Sidebar(this);
@@ -166,6 +168,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(ranking, this);
         getCommand("bazaar").setExecutor(bazaar);
         getCommand("ranking").setExecutor(ranking);
+        getCommand("record").setExecutor(records);
         pm.registerEvents(titles, this);
         getCommand("title").setExecutor(titles);
         getCommand("land").setExecutor(lands);
@@ -317,6 +320,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     Atlas atlas() { return atlas; }
     Lands lands() { return lands; }
     Titles titles() { return titles; }
+
+    Records records() { return records; }
     Backups backups() { return backups; }
     Fields fields() { return fields; }
 

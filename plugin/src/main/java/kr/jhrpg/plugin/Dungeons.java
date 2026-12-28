@@ -854,6 +854,7 @@ public final class Dungeons implements Listener, TabExecutor {
             plugin.titles().onClear(p, run.def.id());
             if (run.tier > 0) deeper(p, run);
         }
+        plugin.progress().onRecord(run.def, run.tier, run.online(), run.boss.seconds());
         plugin.progress().onClear(run.def, run.online());
         // 보스가 쓰러지는 동작이 끝난 뒤 가운데에 상자가 내려온다
         run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin,
