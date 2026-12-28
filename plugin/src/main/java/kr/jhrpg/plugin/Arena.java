@@ -34,7 +34,7 @@ interface Arena {
         Player best = null;
         double bestD = Double.MAX_VALUE;
         for (var p : online()) {
-            if (p.isDead() || !p.getWorld().equals(from.getWorld())) continue;
+            if (p.isDead() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR || !p.getWorld().equals(from.getWorld())) continue;
             double d = p.getLocation().distanceSquared(from);
             if (d < bestD) {
                 bestD = d;

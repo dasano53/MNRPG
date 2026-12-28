@@ -20,6 +20,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -44,6 +45,7 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
  * 토벌(raid)은 파티와 상관없이 누구나 진행 중인 판에 합류하고, 사람이 많을수록 보스가 튼튼해진다.
  * 심연: 정해진 레벨부터 같은 던전을 단계(tier)마다 더 어렵게 연다. 기믹 없이 싸움터에서 시작하고, 앞 단계를 깬 사람만 다음 단계에 들어간다.
  * 심연 기록은 플레이어 데이터 jhrpg:abyss = "던전:깬 단계;…".
+ * 보스전에서는 목숨이 셋이다. 다 쓴 사람은 남은 사람의 싸움을 지켜보고, 모두 다 쓰면 끝난다.
  * 보스 앞까지 가 본 사람은 쓰러져도 잠시 동안 보스 문 앞에서 다시 시작한다.
  * 던전 월드는 처음 켤 때 설계도대로 한 번에 만들어진다. 설계를 바꾸면 월드 폴더를 옮겨야 새로 지어진다.
  */
@@ -58,6 +60,10 @@ public final class Dungeons implements Listener, TabExecutor {
     private static final int PASS_MIN = 20, GATHER_SEC = 8;
     /** 숨은 상자가 다시 채워지는 시간(분). 들락거리며 상자만 여는 것을 막는다 */
     private static final int CHEST_MIN = 30;
+    /** 한 판의 보스전에서 쓰러질 수 있는 횟수 */
+    static final int LIVES = 3;
+    /** 다시 일어난 뒤 다치지 않는 시간(틱) */
+    private static final int SAFE = 60;
     /** 파티원에게 준비됐는지 묻고 기다리는 시간(초) */
     private static final int CALL_SEC = 20;
 
@@ -117,6 +123,8 @@ public final class Dungeons implements Listener, TabExecutor {
         ScheduledTask closing;
         /** 이 판에 한 번이라도 들어온 사람. 쓰러져 나가도 다시 합류할 수 있다 */
         final Set<UUID> known = new HashSet<>();
+        /** 보스전에서 쓰러진 횟수. 나갔다 와도 남는다 */
+        private final Map<UUID, Integer> falls = new HashMap<>();
         private final Tale tale;
         final List<ScheduledTask> tasks = new ArrayList<>();
 
@@ -130,6 +138,11 @@ public final class Dungeons implements Listener, TabExecutor {
 
         /** 다시 시작하는 자리: 0 입구, 1 싸움터 앞, 2 시련 앞, 3 보스 문 앞 */
         int stage() { return phase == Phase.EXPLORE ? 0 : phase == Phase.WAVE ? 1 : phase == Phase.TRIAL ? 2 : 3; }
+
+        int lives(Player p) { return LIVES - falls.getOrDefault(p.getUniqueId(), 0); }
+
+        /** 아직 싸울 수 있는 사람이 있다 */
+        boolean standing() { return online().stream().anyMatch(p -> lives(p) > 0); }
 
         /** 보스 문 앞에서 다시 시작할 자격은 같은 던전의 같은 단계에만 통한다 */
         String passKey() { return def.id() + ":" + tier; }
@@ -275,6 +288,7 @@ public final class Dungeons implements Listener, TabExecutor {
         }
         if (run != null) { // 진행 중인 판: 같은 파티만 합류
             if (run.phase == Phase.CLEAR) p.sendMessage(msg.message("dungeon-busy"));
+            else if (run.lives(p) <= 0) p.sendMessage(Component.text("목숨을 모두 써서 이 판이 끝날 때까지 다시 들어갈 수 없습니다.", NamedTextColor.RED));
             else if (!def.raid() && (run.party == null || run.party != party)) p.sendMessage(msg.message("dungeon-occupied"));
             else if (def.raid() && run.boss != null && run.boss.hpRatio() < LATE && !run.known.contains(p.getUniqueId()))
                 p.sendMessage(msg.message("raid-late"));
@@ -382,7 +396,7 @@ public final class Dungeons implements Listener, TabExecutor {
         var msg = plugin.config();
         run.players.add(p.getUniqueId());
         run.known.add(p.getUniqueId());
-        run.returns.put(p.getUniqueId(), p.getLocation());
+        run.returns.put(p.getUniqueId(), p.getWorld().getName().equals(WORLD) ? mainSpawn() : p.getLocation()); // 나가는 이동이 끝나기 전에 다시 들어올 수 있다
         byPlayer.put(p.getUniqueId(), run);
         p.teleportAsync(run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(def) : checkpoint(run));
         p.setPlayerTime(hour(def), false);
@@ -413,11 +427,17 @@ public final class Dungeons implements Listener, TabExecutor {
         if (run.boss != null) run.boss.hideBar(p);
         plugin.hud().hideNotice(p);
         p.resetPlayerTime();
+        if (p.getGameMode() == GameMode.SPECTATOR) p.setGameMode(GameMode.SURVIVAL);
         if (teleport) {
             p.teleportAsync(back != null ? back : mainSpawn());
             p.sendMessage(plugin.config().message("dungeon-left"));
         }
         if (run.players.isEmpty()) reset(run);
+        else if (run.phase == Phase.BOSS && !run.standing()) // 싸울 사람이 없으면 지켜보던 사람도 돌아간다
+            for (var x : run.online()) if (!x.isDead() && byPlayer.get(x.getUniqueId()) == run) {
+                x.sendMessage(plugin.config().message("dungeon-fallen"));
+                leave(x, true);
+            }
     }
 
     /** 남은 일반 몬스터(소환된 부하 포함)를 없앤다 */
@@ -472,7 +492,16 @@ public final class Dungeons implements Listener, TabExecutor {
         var site = run.site;
         boolean road = run.stage() < 3;
         for (var p : run.online()) {
-            if (p.isDead() || !p.getWorld().getName().equals(WORLD)) continue;
+            if (p.getGameMode() == GameMode.SPECTATOR && run.phase == Phase.BOSS && run.lives(p) <= 0) { // 지켜보는 사람은 보스방을 벗어나지 못한다
+                var c = run.center();
+                if (!p.getWorld().equals(c.getWorld()) || p.getLocation().distance(c) > run.radius() + 8) p.teleport(playerSpawn(run.def));
+                continue;
+            }
+            if (p.isDead()) continue;
+            if (!p.getWorld().getName().equals(WORLD)) { // 나가는 이동이 다시 들어온 뒤에 끝났다
+                toCheckpoint(run, p);
+                continue;
+            }
             double y = p.getY() - FLOOR_Y, z = p.getZ();
             if (y < -4) { // 구덩이에 빠졌다
                 trap(p, 0.15);
@@ -550,7 +579,7 @@ public final class Dungeons implements Listener, TabExecutor {
             case EXPLORE, TRIAL -> run.trial == null ? "" : run.trial.status();
             case WAVE -> run.wave < 0 ? "열린 문으로 들어가기" : "남은 적 " + run.mobs.size() + "  (" + (run.wave + 1) + "/" + run.def.waves().size() + ")";
             case COUNTDOWN -> "보스의 방으로 들어가기";
-            case BOSS -> "보스와 싸우는 중";
+            case BOSS -> run.lives(p) > 0 ? "보스전  목숨 " + "♥".repeat(run.lives(p)) + "♡".repeat(LIVES - run.lives(p)) : "지켜보는 중";
             case CLEAR -> run.unclaimed.isEmpty() ? "/던전 퇴장 으로 나가기" : "보상 상자 열기";
         };
     }
@@ -787,6 +816,10 @@ public final class Dungeons implements Listener, TabExecutor {
     private void clear(Run run) {
         run.phase = Phase.CLEAR;
         removeMobs(run);
+        for (var p : run.online()) if (p.getGameMode() == GameMode.SPECTATOR && run.lives(p) <= 0) { // 지켜보던 사람도 함께 보상을 받는다
+            p.setGameMode(GameMode.SURVIVAL);
+            p.teleport(playerSpawn(run.def));
+        }
         for (var id : run.known) passes.getOrDefault(id, new HashMap<>()).remove(run.passKey()); // 다음 판은 처음부터
         run.notice(plugin.config().message("dungeon-chest"), 8);
         for (var p : run.online()) p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
@@ -898,20 +931,49 @@ public final class Dungeons implements Listener, TabExecutor {
         if (e.getEntity().getPersistentDataContainer().has(runKey)) e.setCancelled(true);
     }
 
+    /** 보스전에서 쓰러지면 목숨이 하나 준다. 남은 사람이 없으면 잠시 뒤 저절로 일어나 돌아간다 */
+    @EventHandler(ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent e) {
+        var p = e.getEntity();
+        var run = byPlayer.get(p.getUniqueId());
+        if (run == null || run.phase != Phase.BOSS) return;
+        run.falls.merge(p.getUniqueId(), 1, Integer::sum);
+        int left = run.lives(p);
+        var text = Component.text("[던전] ", NamedTextColor.GOLD).append(Component.text(p.getName() + " 님이 쓰러졌습니다. ", NamedTextColor.WHITE))
+                .append(Component.text(left > 0 ? "남은 목숨 " + left : "목숨을 모두 썼습니다", NamedTextColor.RED));
+        for (var x : run.online()) x.sendMessage(text);
+        if (!run.standing()) run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin, t -> {
+            for (var x : run.online()) if (x.isDead()) x.spigot().respawn();
+        }, 60L));
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onRespawn(PlayerRespawnEvent e) {
         var p = e.getPlayer();
         var run = byPlayer.get(p.getUniqueId());
         if (run == null) return;
-        if (run.stage() < 3) { // 보스를 만나기 전에는 가까운 자리에서 다시 일어난다
+        boolean boss = run.phase == Phase.BOSS;
+        if (!boss && run.phase != Phase.CLEAR) { // 보스를 만나기 전에는 가까운 자리에서 다시 일어난다
             e.setRespawnLocation(checkpoint(run));
+            return;
+        }
+        boolean out = boss && run.lives(p) <= 0;
+        if (!out || run.standing()) {
+            e.setRespawnLocation(playerSpawn(run.def));
+            p.getScheduler().run(plugin, t -> {
+                if (byPlayer.get(p.getUniqueId()) != run) return;
+                p.setNoDamageTicks(SAFE);
+                if (!out || run.phase != Phase.BOSS) return;
+                p.setGameMode(GameMode.SPECTATOR);
+                p.sendMessage(Component.text("목숨을 모두 썼습니다. 남은 사람이 이기면 보상을 함께 받습니다. 먼저 나가려면 /던전 퇴장", NamedTextColor.GRAY));
+            }, null);
             return;
         }
         var back = run.returns.get(p.getUniqueId());
         if (back != null) e.setRespawnLocation(back);
         leave(p, false);
         p.sendMessage(plugin.config().message("dungeon-fallen"));
-        if (run.boss != null) p.sendMessage(Component.text(PASS_MIN + "분 안에 다시 들어가면 보스 문 앞에서 시작합니다.", NamedTextColor.GRAY));
+        p.sendMessage(Component.text(PASS_MIN + "분 안에 다시 들어가면 보스 문 앞에서 시작합니다.", NamedTextColor.GRAY));
     }
 
     /** Profiles 가 프로필을 저장하고 비우기 전에 (안 연 상자의 보상이 저장되도록) */
@@ -924,7 +986,9 @@ public final class Dungeons implements Listener, TabExecutor {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         var p = e.getPlayer();
-        if (p.getWorld().getName().equals(WORLD) && !byPlayer.containsKey(p.getUniqueId())) p.teleportAsync(mainSpawn());
+        if (!p.getWorld().getName().equals(WORLD) || byPlayer.containsKey(p.getUniqueId())) return;
+        if (p.getGameMode() == GameMode.SPECTATOR) p.setGameMode(GameMode.SURVIVAL); // 지켜보던 중에 서버가 꺼졌다
+        p.teleportAsync(mainSpawn());
     }
 
     // ── 월드·경기장 ──

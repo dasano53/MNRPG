@@ -386,7 +386,7 @@ final class Boss {
             plugin.fxModels().play(RpgConfig.SkillType.SLAM, c, RpgConfig.Grade.EPIC, WARN);
             c.getWorld().spawnParticle(Particle.EXPLOSION, c.clone().add(0, 0.5, 0), 4, 1.5, 0.2, 1.5);
             c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.6f);
-            for (var p : run.online()) {
+            for (var p : targets()) {
                 if (!p.getWorld().equals(c.getWorld()) || p.getLocation().distance(c) > b.slamRadius()) continue;
                 p.damage(b.slamDamage(), entity);
                 var away = p.getLocation().toVector().subtract(c.toVector()).setY(0);
@@ -428,7 +428,7 @@ final class Boss {
             }
             entity.setVelocity(path.clone().multiply(1.1).setY(-0.1));
             entity.getWorld().spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, entity.getLocation().add(0, 0.3, 0), 2, 0.3, 0.1, 0.3, 0.01);
-            for (var p : run.online()) {
+            for (var p : targets()) {
                 if (hit.contains(p.getUniqueId()) || !p.getWorld().equals(entity.getWorld())) continue;
                 if (p.getLocation().distance(entity.getLocation()) < 2.0) {
                     hit.add(p.getUniqueId());
@@ -488,7 +488,7 @@ final class Boss {
         busy = true;
         var rnd = ThreadLocalRandom.current();
         var spots = new ArrayList<Location>();
-        for (var p : run.online()) {
+        for (var p : targets()) {
             if (spots.size() < count && p.getWorld().equals(entity.getWorld()) && !p.isDead()) spots.add(ground(p.getLocation()));
         }
         var c = entity.getLocation();
@@ -867,7 +867,7 @@ final class Boss {
 
     /** 이 판에서 맞을 수 있는 플레이어 */
     List<Player> targets() {
-        return run.online().stream().filter(p -> p.getWorld().equals(entity.getWorld()) && !p.isDead()).toList();
+        return run.online().stream().filter(p -> p.getWorld().equals(entity.getWorld()) && !p.isDead() && p.getGameMode() != org.bukkit.GameMode.SPECTATOR).toList();
     }
 
     /** 뛰고 있어도 예고와 이펙트는 경기장 바닥 높이에 그린다 */
