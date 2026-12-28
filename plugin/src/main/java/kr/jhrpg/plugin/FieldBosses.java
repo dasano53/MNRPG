@@ -129,6 +129,15 @@ final class FieldBosses implements Listener, CommandExecutor {
         return Component.text(" ☠ " + mob(def).name() + " ", NamedTextColor.RED).append(Component.text(String.format(fight != null ? "%d:%02d 남음" : "%d:%02d 뒤", left / 60, left % 60), NamedTextColor.YELLOW));
     }
 
+    /** 접속자 목록 한 줄. 알리기 전에는 나올 시각만 */
+    Component soon() {
+        var line = line();
+        return line != null ? line : Component.text("다음 필드 보스 " + clock(), NamedTextColor.GRAY);
+    }
+
+    /** 다음 필드 보스가 나올 시각 */
+    private String clock() { return DateTimeFormatter.ofPattern("HH:mm").format(LocalTime.ofInstant(java.time.Instant.ofEpochMilli(plan != null ? plan.at : next(System.currentTimeMillis())), ZoneId.systemDefault())); }
+
     // ── 창 ──
 
     @Override
@@ -141,7 +150,7 @@ final class FieldBosses implements Listener, CommandExecutor {
 
     void open(Player p) {
         var def = fight != null ? fight.def : plan != null ? plan.def : null;
-        var at = DateTimeFormatter.ofPattern("HH:mm").format(LocalTime.ofInstant(java.time.Instant.ofEpochMilli(plan != null ? plan.at : next(System.currentTimeMillis())), ZoneId.systemDefault()));
+        var at = clock();
         var buttons = new ArrayList<ActionButton>();
         for (var b : cfg().bosses().values()) {
             var tip = new ArrayList<Component>();

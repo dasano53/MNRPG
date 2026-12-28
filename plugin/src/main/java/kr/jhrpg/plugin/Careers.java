@@ -197,7 +197,7 @@ final class Careers implements Listener {
         p.sendMessage(plugin.config().message("job-promoted", ph("title", title(s, true))));
     }
 
-    /** 채팅과 Tab 목록의 이름 앞에 직업과 칭호(Titles)를 붙인다 */
+    /** 채팅의 이름 앞에 직업과 칭호(Titles)를 붙인다. 접속자 목록(TabList)도 이 이름을 쓴다 */
     void showName(Player p) {
         var s = career(p);
         var worn = plugin.titles().worn(p);
@@ -206,7 +206,6 @@ final class Careers implements Listener {
         if (worn != null) name = name.append(worn.tag());
         name = name.append(Component.text(p.getName(), NamedTextColor.WHITE));
         p.displayName(name);
-        p.playerListName(name);
     }
 
     @EventHandler

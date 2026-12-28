@@ -91,7 +91,8 @@ public final class Market implements CommandExecutor {
     /** 몇 번째 시세인지. 서버가 있는 곳의 자정에 맞춘다 */
     private long period(long at) { return (at + TimeZone.getDefault().getOffset(at)) / length(); }
 
-    private String left() {
+    /** 다음 시세까지 남은 시간 */
+    String left() {
         long now = System.currentTimeMillis(), min = (length() - (now + TimeZone.getDefault().getOffset(now)) % length()) / 60_000 + 1;
         return min >= 60 ? min / 60 + "시간 " + min % 60 + "분" : min + "분";
     }

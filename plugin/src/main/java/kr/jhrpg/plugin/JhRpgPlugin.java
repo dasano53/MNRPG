@@ -235,6 +235,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         backups.start();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> hud.run(), 1, hud.period());
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> sidebar.run(), 5, Sidebar.PERIOD_TICKS);
+        var tabList = new TabList(this);
+        getServer().getGlobalRegionScheduler().runAtFixedRate(this, t -> tabList.run(), 7, TabList.PERIOD_TICKS);
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> profiles.saveAllAsync(), 5, 5, TimeUnit.MINUTES);
 
         profiles.loadOnline(); // 서버 켜진 상태에서 플러그인만 다시 켰을 때
