@@ -12,7 +12,7 @@ import java.util.EnumMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** SQLite 저장소. 메인 스레드에서 부르지 말 것 (비동기로 호출). 장터(Bazaar)의 거래만은 드물고 순서가 중요해 메인 스레드에서 부른다. */
+/** SQLite 저장소. 메인 스레드에서 부르지 말 것 (비동기로 호출). 장터(Bazaar)와 선물함(Gifts)의 거래만은 드물고 순서가 중요해 메인 스레드에서 부른다. */
 public final class ProfileStore implements AutoCloseable {
     private final Connection conn;
 
@@ -90,6 +90,15 @@ public final class ProfileStore implements AutoCloseable {
             }
             return null;
         });
+    }
+
+    /** 한 번이라도 들어왔다 나간 사람을 이름으로 찾는다. 이름이 바뀐 적이 있으면 가장 나중에 적힌 사람. 없으면 null */
+    synchronized Gifts.Target findPlayer(String name) throws SQLException {
+        try (var ps = conn.prepareStatement("SELECT uuid, name FROM ranking WHERE name = ? COLLATE NOCASE ORDER BY rowid DESC LIMIT 1")) {
+            ps.setString(1, name);
+            var rs = ps.executeQuery();
+            return rs.next() ? new Gifts.Target(UUID.fromString(rs.getString(1)), rs.getString(2)) : null;
+        }
     }
 
     synchronized java.util.List<Ranking.Row> ranking() throws SQLException {

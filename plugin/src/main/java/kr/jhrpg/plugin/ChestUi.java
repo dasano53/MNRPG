@@ -35,6 +35,7 @@ final class ChestUi implements Listener {
     static final int SKILL_TOP = 0xE010, SKILL_BODY = 0xE018;
     static final int COOK_TOP = 0xE005, COOK_BODY = 0xE006;
     static final int BAZAAR_TOP = 0xE007, BAZAAR_BODY = 0xE008;
+    static final int GIFT_TOP = 0xE00D, GIFT_BODY = 0xE00E;
     /** 최종 장비 제작. PICK·READY 는 + 줄(0 무기, 1 방어구·장신구), BASE·PART 는 + 0 있음 1 모자람, MAKE 는 + 0 켜짐 1 꺼짐 */
     static final int CRAFT_TOP = 0xE009, CRAFT_BODY = 0xE00A;
     static final int CRAFT_PICK = 0xE020, CRAFT_READY = 0xE022, CRAFT_BASE = 0xE024, CRAFT_PART = 0xE026, CRAFT_VIEW = 0xE028, CRAFT_MAKE = 0xE029;

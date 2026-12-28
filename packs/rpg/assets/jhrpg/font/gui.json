@@ -209,6 +209,24 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/gift_top.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue00d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/gift_body.png",
+      "ascent": -21,
+      "height": 178,
+      "chars": [
+        "\ue00e"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/craft_top.png",
       "ascent": 67,
       "height": 88,

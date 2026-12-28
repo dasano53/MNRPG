@@ -60,6 +60,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Progress progress;
     private Atlas atlas;
     private Bazaar bazaar;
+    private Gifts gifts;
     private Careers careers;
     private Careers.CareersConfig careersConfig;
     private Masters masters;
@@ -76,6 +77,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         try {
             store = new ProfileStore(new File(getDataFolder(), "players.db"));
             bazaar = new Bazaar(this, store);
+            gifts = new Gifts(this, store);
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "DB를 열 수 없어 플러그인을 끕니다", e);
             getServer().getPluginManager().disablePlugin(this);
@@ -156,6 +158,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(continent, this);
         pm.registerEvents(lands, this);
         pm.registerEvents(bazaar, this);
+        pm.registerEvents(gifts, this);
+        getCommand("gift").setExecutor(gifts);
         pm.registerEvents(ranking, this);
         getCommand("bazaar").setExecutor(bazaar);
         getCommand("ranking").setExecutor(ranking);
@@ -302,6 +306,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     Treasures treasures() { return treasures; }
     Relics relics() { return relics; }
     Archery archery() { return archery; }
+    Gifts gifts() { return gifts; }
     java.util.List<Archery.Medal> medals() { return medals; }
     Relics.RelicsConfig relicsConfig() { return relicsConfig; }
     public Town town() { return town; }

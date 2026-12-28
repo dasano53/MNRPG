@@ -56,6 +56,7 @@ public final class RpgCommand implements TabExecutor {
                 }
                 case "enhance" -> plugin.enhanceGui().open(player(sender));
                 case "gold" -> { if (admin) gold(sender, args); else deny(sender); }
+                case "gift" -> { if (admin) gift(sender, args); else deny(sender); }
                 case "notice" -> { if (admin) notice(args); else deny(sender); }
                 case "fxm" -> { if (admin && sender instanceof Player p) fxm(p, args); else deny(sender); }
                 case "fx" -> { if (admin && sender instanceof Player p) fx(p, args); else deny(sender); }
@@ -184,6 +185,16 @@ public final class RpgCommand implements TabExecutor {
         sender.sendMessage(Component.text(target.getName() + ": " + pr.gold() + "G", NamedTextColor.GOLD));
     }
 
+    private void gift(CommandSender sender, String[] args) {
+        if (args.length < 3) throw new IllegalArgumentException("사용법: /rpg gift <이름|모두> <골드|hand> [한마디]   (hand: 손에 든 것과 같은 물건)");
+        var item = args[2].equals("hand") ? player(sender).getInventory().getItemInMainHand().clone() : null;
+        if (item != null && item.isEmpty()) throw new IllegalArgumentException("보낼 물건을 손에 들어 주세요.");
+        long gold = item != null ? 0 : Long.parseLong(args[2]);
+        if (item == null && gold < 1) throw new IllegalArgumentException("골드는 1 이상 적어 주세요.");
+        int n = plugin.gifts().staff(args[1], item, gold, String.join(" ", java.util.Arrays.asList(args).subList(3, args.length)));
+        sender.sendMessage(Component.text(n + "명에게 선물을 보냈습니다.", NamedTextColor.GREEN));
+    }
+
     private void story(CommandSender sender, String[] args) {
         if (args.length < 2) throw new IllegalArgumentException("사용법: /rpg story <장 번호> [플레이어]");
         var target = args.length >= 3 ? Bukkit.getPlayerExact(args[2]) : player(sender);
@@ -252,7 +263,7 @@ public final class RpgCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         List<String> options = switch (args.length) {
-            case 1 -> List.of("stat", "enhance", "weapon", "gear", "exp", "gold", "scroll", "card", "core", "notice", "fx", "fxm", "sprite", "story", "cap", "reload", "town", "backup", "boss");
+            case 1 -> List.of("stat", "enhance", "weapon", "gear", "exp", "gold", "scroll", "card", "core", "notice", "gift", "fx", "fxm", "sprite", "story", "cap", "reload", "town", "backup", "boss");
             case 2 -> switch (args[0].toLowerCase()) {
                 case "boss" -> List.copyOf(plugin.dungeonConfig().fieldBosses().bosses().keySet());
                 case "stat" -> Arrays.stream(Stat.values()).map(Enum::name).toList();

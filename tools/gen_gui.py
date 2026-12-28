@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw
 
 import gen_board as board
 from art import art, bright, on_black, outline, stack, tint
-from emblems import EH, EW, GOLD, GOLD_D, GOLD_L, PATTERNS, SYMBOLS, THEMES, emblem, mix, shape
+from emblems import EH, EW, GOLD, GOLD_D, GOLD_L, PATTERNS, SYMBOLS, THEMES, WRAPS, emblem, mix, parcel, shape
 from gen_widgets import STYLES, frame
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +28,7 @@ W = 176 + SIDE * 2
 SHOP_TOP, SHOP_BODY, TAB, ALTAR = 0xE000, 0xE001, 0xE002, 0xE003
 COOK_TOP, COOK_BODY = 0xE005, 0xE006
 BAZAAR_TOP, BAZAAR_BODY = 0xE007, 0xE008
+GIFT_TOP, GIFT_BODY = 0xE00D, 0xE00E
 CRAFT_TOP, CRAFT_BODY = 0xE009, 0xE00A
 CRAFT_PICK, CRAFT_READY, CRAFT_BASE, CRAFT_PART, CRAFT_VIEW, CRAFT_MAKE = 0xE020, 0xE022, 0xE024, 0xE026, 0xE028, 0xE029
 MAP_TOP, MAP_BODY, MAP_LEFT, MAP_RIGHT = 0xE040, 0xE041, 0xE042, 0xE043
@@ -133,7 +134,7 @@ class Window:
 
 
 def shop(title="상점", symbol="coins", theme="shop"):
-    """물건 27칸과 지갑. 장터도 같은 배치를 쓴다"""
+    """물건 27칸과 지갑. 장터와 선물함도 같은 배치를 쓴다"""
     w = Window(SHOP_ROWS, title, symbol, theme)
     w.close()
     for row in range(1, 4):
@@ -387,6 +388,14 @@ def place(kind):
             img.putpixel((7 + 3 * flip, 8), GOLD_L)
             img.putpixel((7 + flip, 10), GOLD_L)
         return img
+    if kind == "range":                                                                     # 바람 활터: 과녁과 꽂힌 화살
+        img = Image.new("RGBA", (15, 15), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        for r, c in ((7, INK), (6, (44, 122, 136, 255)), (4, (247, 226, 190, 255)), (2, (214, 66, 58, 255))):
+            d.ellipse([7 - r, 7 - r, 7 + r, 7 + r], fill=c)
+        d.line([7, 7, 13, 1], fill=GOLD_L)
+        d.point([(12, 1), (13, 2), (14, 1), (13, 0)], fill=WH)
+        return img
     name, size, hue = PLACE[kind]
     img = bright(art(name, size, hue=hue), 1.6 if kind == "sun" else 1.2)
     if kind in ("frost", "moss", "tide"):
@@ -509,8 +518,8 @@ def land():
         stamps.append((y, x, outline(hill, (44, 36, 34, 190))))
     ships = [(art("w_ship", 20, flip=f, hue=(190, 60, 50)), x, y) for f, x, y in ((False, 190, 160), (True, 292, 34)) if sea[y - 8:y + 9, x - 10:x + 11].all()]
     stamps += [(y + 8, x, outline(ship, (20, 40, 60, 200))) for ship, x, y in ships]
-    stamps += [(y + 12, x, place(kind)) for x, y, kind in marks]
-    for y, x, stamp in sorted(stamps, key=lambda q: q[0]) + [(y + 7, x, place("field")) for x, y, _ in swords]:
+    stamps += [(y + 12, x, place(kind)) for x, y, kind in marks if kind != "range"]
+    for y, x, stamp in sorted(stamps, key=lambda q: q[0]) + [(y + 7, x, place(kind)) for x, y, kind in swords + [m for m in marks if m[2] == "range"]]:
         sx, sy = x - stamp.width // 2, y - stamp.height + 2
         sx, sy = max(2, min(iw - 2 - stamp.width, sx)), max(2, min(ih - 2 - stamp.height, sy))
         if stamp.width > 9:                                                                 # 땅에 붙는 그림자
@@ -767,6 +776,11 @@ def main():
     top, body = bazaar_w.pieces()
     glyph("bazaar_top", top, chr(BAZAAR_TOP), HEAD_Y)
     glyph("bazaar_body", body, chr(BAZAAR_BODY), CUT)
+    top, body = shop("선물함", "parcel", "win").pieces()
+    glyph("gift_top", top, chr(GIFT_TOP), HEAD_Y)
+    glyph("gift_body", body, chr(GIFT_BODY), CUT)
+    for n in range(len(WRAPS)):
+        item(f"gui/parcel_{n}", parcel(32, n))
     craft_w = craft()
     top, body = craft_w.pieces()
     glyph("craft_top", top, chr(CRAFT_TOP), HEAD_Y)

@@ -39,6 +39,10 @@ commands:
   bazaar:
     description: 장터 (플레이어끼리 물건 사고팔기)
     aliases: [장터, 거래소]
+  gift:
+    description: 선물함 열기, 접속하지 않은 사람에게도 선물 보내기
+    usage: /선물 [받을 사람]
+    aliases: [선물함, 선물]
   fieldboss:
     description: 필드 보스가 나타날 시각과 제단, 길 안내
     aliases: [필드보스]

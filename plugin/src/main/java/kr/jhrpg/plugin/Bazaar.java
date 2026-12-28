@@ -54,7 +54,7 @@ final class Bazaar implements Listener, CommandExecutor {
 
     private static final int COLS = 9, PER_PAGE = COLS * 3;
     /** 책이나 상자에 큰 내용을 담아 DB 를 키우지 못하게 한다 */
-    private static final int MAX_BYTES = 30_000;
+    static final int MAX_BYTES = 30_000;
 
     private final JhRpgPlugin plugin;
     private final ProfileStore store;
@@ -75,14 +75,14 @@ final class Bazaar implements Listener, CommandExecutor {
                           id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, item BLOB, gold INTEGER NOT NULL)""");
                 var rs = st.executeQuery("SELECT * FROM bazaar ORDER BY id");
                 while (rs.next()) {
-                    var item = read(rs.getBytes("item"), "bazaar " + rs.getLong("id"));
+                    var item = read(plugin, rs.getBytes("item"), "bazaar " + rs.getLong("id"));
                     if (item != null) listings.put(rs.getLong("id"), new Listing(rs.getLong("id"), UUID.fromString(rs.getString("seller")),
                             rs.getString("seller_name"), item, rs.getLong("price"), rs.getLong("until")));
                 }
                 rs = st.executeQuery("SELECT * FROM bazaar_mail ORDER BY id");
                 while (rs.next()) {
                     var bytes = rs.getBytes("item");
-                    var item = bytes == null ? null : read(bytes, "bazaar_mail " + rs.getLong("id"));
+                    var item = bytes == null ? null : read(plugin, bytes, "bazaar_mail " + rs.getLong("id"));
                     if (bytes == null || item != null)
                         mails.put(rs.getLong("id"), new Mail(rs.getLong("id"), UUID.fromString(rs.getString("owner")), item, rs.getLong("gold")));
                 }
@@ -92,11 +92,11 @@ final class Bazaar implements Listener, CommandExecutor {
     }
 
     /** 읽지 못한 물건은 목록에서만 빼고 DB 에는 남겨 둔다 */
-    private ItemStack read(byte[] bytes, String where) {
+    static ItemStack read(JhRpgPlugin plugin, byte[] bytes, String where) {
         try {
             return ItemStack.deserializeBytes(bytes);
         } catch (RuntimeException e) {
-            plugin.getLogger().log(Level.SEVERE, "장터의 물건을 읽지 못했습니다: " + where, e);
+            plugin.getLogger().log(Level.SEVERE, "맡긴 물건을 읽지 못했습니다: " + where, e);
             return null;
         }
     }
@@ -105,7 +105,7 @@ final class Bazaar implements Listener, CommandExecutor {
 
     // ── DB ──
 
-    private static void delete(Connection c, String table, long id) throws SQLException {
+    static void delete(Connection c, String table, long id) throws SQLException {
         try (var ps = c.prepareStatement("DELETE FROM " + table + " WHERE id=?")) {
             ps.setLong(1, id);
             if (ps.executeUpdate() != 1) throw new SQLException(table + " 에 없는 줄: " + id);
@@ -134,7 +134,7 @@ final class Bazaar implements Listener, CommandExecutor {
         return new Mail(lastId(c), owner, item, gold);
     }
 
-    private static long lastId(Connection c) throws SQLException {
+    static long lastId(Connection c) throws SQLException {
         try (var st = c.createStatement(); var rs = st.executeQuery("SELECT last_insert_rowid()")) {
             rs.next();
             return rs.getLong(1);
@@ -352,6 +352,9 @@ final class Bazaar implements Listener, CommandExecutor {
         var ui = new ChestUi.Page(5, plugin.shop().art(p, ChestUi.BAZAAR_TOP, ChestUi.BAZAAR_BODY)).exit(0, p, plugin.menu());
         if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(line("이전 쪽 (" + page + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, filter, page - 1));
         if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(line("다음 쪽 (" + (page + 2) + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, filter, page + 1));
+        int gifts = plugin.gifts().count(p);
+        ui.set(1, 0, ChestUi.icon("gui/parcel_0", List.of(line(gifts > 0 ? "선물함 (풀지 않은 선물 " + gifts + "개)" : "선물함", NamedTextColor.GOLD),
+                line("물건과 골드를 싸서 보내고 받습니다", NamedTextColor.GRAY))), plugin.gifts()::open);
         if (shown.isEmpty()) ui.set(4, 2, ChestUi.label(ItemStack.of(Material.CHEST), List.of(line("올라온 물건이 없습니다", NamedTextColor.WHITE),
                 line("팔고 싶은 물건을 손에 들고 왼쪽 아래를 누르세요", NamedTextColor.GRAY))), null);
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < shown.size(); i++) {
@@ -450,9 +453,9 @@ final class Bazaar implements Listener, CommandExecutor {
 
     // ── 글 ──
 
-    private static String gold(long n) { return String.format(Locale.ROOT, "%,dG", n); }
+    static String gold(long n) { return String.format(Locale.ROOT, "%,dG", n); }
 
-    private static Component name(ItemStack item) {
+    static Component name(ItemStack item) {
         var meta = item.getItemMeta();
         var name = meta != null && meta.hasDisplayName() ? meta.displayName()
                 : Component.translatable(item.translationKey(), NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false);

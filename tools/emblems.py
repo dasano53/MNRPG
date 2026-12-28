@@ -470,6 +470,37 @@ def stall(size=46):
     return img
 
 
+# 보자기 색: (밝은, 가운데, 어두운), 안감
+WRAPS = (((236, 112, 104, 255), (196, 58, 66, 255), (120, 28, 46, 255), (248, 208, 120, 255)),
+         ((126, 176, 232, 255), (64, 110, 184, 255), (34, 58, 116, 255), (246, 226, 236, 255)),
+         ((250, 214, 118, 255), (218, 160, 54, 255), (142, 90, 28, 255), (196, 66, 78, 255)),
+         ((160, 214, 142, 255), (84, 152, 92, 255), (38, 88, 62, 255), (250, 232, 170, 255)))
+
+
+def parcel(size=46, wrap=0):
+    """네 귀를 모아 묶은 보자기 꾸러미. 매듭의 두 귀가 나비처럼 벌어지고 안감이 보인다"""
+    light, fill, dark, lining = WRAPS[wrap]
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    k = size / 32
+
+    def at(*pts):
+        return [(round(x * k), round(y * k)) for x, y in pts]
+    shape(img, at((5, 15), (27, 15), (29, 20), (28, 27), (25, 30), (7, 30), (4, 27), (3, 20)), light, fill, dark)
+    for a, b in (((16, 15), (6, 28)), ((16, 15), (26, 28)), ((16, 15), (12, 29)), ((16, 15), (20, 29))):   # 매듭으로 모이는 주름
+        d.line(at(a, b), fill=dark)
+    for x, y in ((8, 21), (24, 21), (16, 25)):                                                              # 안감 빛 꽃무늬
+        cx, cy = round(x * k), round(y * k)
+        d.point([(cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)], fill=lining)
+        d.point([(cx, cy)], fill=light)
+    for m in (1, -1):
+        ear = [(16 + m * x, y) for x, y in ((0, 14), (4, 5), (10, 2), (13, 6), (10, 12))]
+        shape(img, at(*ear), light, fill, dark)
+        shape(img, at(*[(16 + m * x, y) for x, y in ((5, 9), (9, 5), (11, 7), (8, 11))]), lining, lining, dark)
+    shape(img, at((13, 11), (19, 11), (20, 15), (18, 18), (14, 18), (12, 15)), light, fill, dark)
+    return img
+
+
 def podium(size=46):
     """1·2·3 등 시상대와 금·은·동 메달"""
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -511,7 +542,7 @@ SYMBOLS = {
     "none_forge": (None, (126, 54, 26)), "none_quest": (None, (40, 52, 74)), "none_shop": (None, (62, 78, 40)), "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
     "broken": (broken, (70, 22, 24)), "chart": (lambda: art("I_Map"), (40, 66, 88)), "pot": (lambda: on_black("w_cauldron"), (110, 52, 28)), "farm": (lambda: outline(bright(art("w_farm", 46, hue=(206, 66, 48)), 1.15)), (74, 88, 40)),
     "ore": (ore, (40, 74, 74)), "wheat": (wheat, (74, 88, 40)), "meat": (meat, (92, 38, 34)), "fish": (fish, (28, 58, 96)), "basket": (basket, (56, 70, 36)),
-    "stall": (stall, (34, 54, 88)), "podium": (podium, (110, 78, 28))}
+    "stall": (stall, (34, 54, 88)), "podium": (podium, (110, 78, 28)), "parcel": (parcel, (92, 34, 44))}
 
 
 def emblem(name, theme="quest"):
