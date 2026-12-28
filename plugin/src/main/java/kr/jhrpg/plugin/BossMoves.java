@@ -61,6 +61,8 @@ final class BossMoves {
         stones.clear();
         thorns.forEach(Entity::remove);
         thorns.clear();
+        lamps.forEach(Entity::remove);
+        lamps.clear();
     }
 
     /** 돌아가며 쓰는 공격을 시작한다. 끝나면 스스로 b.recover 를 부른다 */
@@ -225,6 +227,100 @@ final class BossMoves {
             }
             return true;
         });
+    }
+
+    // ── 옛이야기 (던전의 모든 보스가 한 번씩) ──
+
+    private final List<Entity> lamps = new ArrayList<>();
+    /** 답을 고르는 시간(틱), 등불이 비추는 반지름, 틀린 사람이 잃는 체력의 비율 */
+    static final int ANSWER = 200;
+    static final double LIT = 3.5, WRONG = 0.6;
+
+    /** 길에서 들은 이야기 하나를 묻는다. 등불 셋 가운데 맞는 것 아래로 가야 한다. 절반이 넘게 맞히면 보스가 흔들린다 */
+    void riddle(Tale tale) {
+        b.busy = true;
+        b.freeze(true);
+        b.entity.setInvulnerable(true); // 그동안 때려서 넘기지 못한다
+        int asked = rnd().nextInt(Tale.LINES);
+        var order = new ArrayList<>(tale.lamps);
+        java.util.Collections.shuffle(order);
+        double a0 = rnd().nextDouble(Math.PI * 2);
+        var at = new java.util.EnumMap<Tale.Lamp, Location>(Tale.Lamp.class);
+        for (int i = 0; i < order.size(); i++) {
+            double a = a0 + Math.PI * 2 * i / order.size();
+            var s = center.clone().add(Math.cos(a) * arena * 0.55, 0, Math.sin(a) * arena * 0.55);
+            at.put(order.get(i), s);
+            light(order.get(i), s);
+        }
+        var text = Component.text(b.def.name() + ": ", NamedTextColor.GOLD, TextDecoration.BOLD)
+                .append(Component.text(tale.ask(asked), NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false));
+        b.run.notice(text, ANSWER / 20.0);
+        for (var p : b.run.online()) p.sendMessage(text);
+        sound(center, Sound.BLOCK_BELL_RESONATE, 2, 0.6);
+        loop(t -> {
+            if (t < ANSWER) {
+                if (t % 4 == 0) at.forEach((lamp, s) -> {
+                    ring(s, LIT, lamp.dust);
+                    s.getWorld().spawnParticle(Particle.DUST, s.clone().add(0, 5, 0), 6, 0.1, 1.5, 0.1, lamp.dust);
+                });
+                if (t % 10 == 0) for (var p : b.targets()) {
+                    var on = under(at, p);
+                    b.hint(p, (on == null ? Component.text("이야기 속 등불 아래로", NamedTextColor.WHITE) : on.label())
+                            .append(Component.text("  " + (ANSWER - t + 19) / 20, NamedTextColor.WHITE)));
+                }
+                if (t % 20 == 0) sound(center, Sound.BLOCK_NOTE_BLOCK_HAT, 2, 0.6 + t / (double) ANSWER);
+                return false;
+            }
+            var right = tale.lamps.get(asked);
+            lamps.forEach(Entity::remove);
+            lamps.clear();
+            var all = b.targets();
+            int good = 0;
+            for (var p : all) {
+                if (under(at, p) == right) {
+                    good++;
+                    p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);
+                } else {
+                    DungeonTrials.trap(p, WRONG);
+                    p.getWorld().spawnParticle(Particle.SMOKE, p.getLocation().add(0, 0.2, 0), 40, 0.6, 0.1, 0.6, 0.02);
+                }
+            }
+            b.entity.setInvulnerable(false);
+            for (int i = 0; i < 60; i++) center.getWorld().spawnParticle(Particle.DUST, at.get(right).clone().add(0, i * 0.12, 0), 3, 0.3, 0.1, 0.3, right.dust);
+            boolean shaken = good * 2 > all.size();
+            var end = Component.text("답은 ", NamedTextColor.WHITE).append(right.label())
+                    .append(Component.text(shaken ? "! " + b.def.name() + b.josa("이", "가") + " 흔들립니다. 지금 몰아치세요!" : "이었습니다.", NamedTextColor.WHITE));
+            b.run.notice(end, 4);
+            for (var p : b.run.online()) p.sendMessage(end);
+            sound(center, shaken ? Sound.BLOCK_BEACON_DEACTIVATE : Sound.ENTITY_WITHER_SHOOT, 2, 0.7);
+            if (!shaken) b.recover(20);
+            else {
+                b.open = OPEN;
+                later(DIZZY, () -> { b.open = 1; b.recover(1); });
+            }
+            return true;
+        });
+    }
+
+    private static Tale.Lamp under(java.util.Map<Tale.Lamp, Location> at, Player p) {
+        return at.entrySet().stream().filter(e -> dist(e.getValue(), p.getLocation()) <= LIT).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
+    }
+
+    /** 돌기둥 위의 등불과 이름 */
+    private void light(Tale.Lamp lamp, Location s) {
+        lamps.add(stone(s, Material.POLISHED_BLACKSTONE, 0.9f, 0.3f));
+        lamps.add(stone(s, Material.POLISHED_BLACKSTONE, 0.3f, 2.3f));
+        for (var d : List.of(stone(s.clone().add(0, 2.5, 0), Material.SHROOMLIGHT, 0.45f, 0.45f), stone(s.clone().add(0, 2.3, 0), lamp.glass, 0.85f, 0.85f))) {
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+            lamps.add(d);
+        }
+        lamps.add(stone(s.clone().add(0, 3.15, 0), Material.POLISHED_BLACKSTONE, 0.95f, 0.15f));
+        lamps.add(s.getWorld().spawn(s.clone().add(0, 3.9, 0), org.bukkit.entity.TextDisplay.class, d -> {
+            d.text(lamp.label());
+            d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+            d.setPersistent(false);
+            d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(2, 2, 2), new Quaternionf()));
+        }));
     }
 
     // ── 잿빛 파수꾼 ──

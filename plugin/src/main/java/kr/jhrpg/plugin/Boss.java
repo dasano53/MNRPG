@@ -53,7 +53,7 @@ final class Boss {
     private final ScheduledTask brain;
     private double sinceLast;
     boolean busy, phase2;
-    private boolean summoned, enraged;
+    private boolean summoned, enraged, asked;
     private int step; // 다음에 쓸 패턴 순번
     private double toughness;
     /** 받는 피해 배율. 정신을 잃은 동안 커진다 (BossMoves) */
@@ -243,6 +243,9 @@ final class Boss {
         return entity.getHealth() / (max == null ? def.hp() : max.getValue());
     }
 
+    /** 체력이 이만큼 남으면 옛이야기를 묻는다 */
+    static final double ASK_AT = 0.35;
+
     private void think() {
         if (!entity.isValid() || entity.isDead()) return;
         double hp = hpRatio();
@@ -266,6 +269,11 @@ final class Boss {
         if (busy) return;
         if (!phase2 && b.phase2() != null && hp <= b.phase2().at()) {
             transform();
+            return;
+        }
+        if (!asked && run.tale() != null && hp <= ASK_AT) {
+            asked = true;
+            moves.riddle(run.tale());
             return;
         }
         sinceLast += TICK / 20.0;

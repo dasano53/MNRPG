@@ -117,6 +117,7 @@ public final class Dungeons implements Listener, TabExecutor {
         ScheduledTask closing;
         /** 이 판에 한 번이라도 들어온 사람. 쓰러져 나가도 다시 합류할 수 있다 */
         final Set<UUID> known = new HashSet<>();
+        private final Tale tale;
         final List<ScheduledTask> tasks = new ArrayList<>();
 
         Run(DungeonDef def, int tier, Parties.Party party) {
@@ -124,6 +125,7 @@ public final class Dungeons implements Listener, TabExecutor {
             this.tier = tier;
             this.party = party;
             this.site = site(def);
+            this.tale = def.tale().isEmpty() ? null : new Tale(def.tale());
         }
 
         /** 다시 시작하는 자리: 0 입구, 1 싸움터 앞, 2 시련 앞, 3 보스 문 앞 */
@@ -143,6 +145,9 @@ public final class Dungeons implements Listener, TabExecutor {
 
         @Override
         public double radius() { return def.arenaRadius(); }
+
+        @Override
+        public Tale tale() { return tale; }
 
         @Override
         public LivingEntity spawnMob(MobDef mob, Location at) { return Dungeons.this.spawnMob(this, mob, at); }
@@ -382,6 +387,7 @@ public final class Dungeons implements Listener, TabExecutor {
         p.teleportAsync(run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(def) : checkpoint(run));
         p.setPlayerTime(hour(def), false);
         p.sendMessage(msg.message("dungeon-enter", ph("name", def.name())));
+        if (run.tale != null) for (int i = 0; i < run.tale.told; i++) p.sendMessage(tale(run, i));
         if (run.trial != null) hint(run, p);
         if (run.boss != null) {
             run.boss.crowd(run.players.size());
@@ -452,6 +458,7 @@ public final class Dungeons implements Listener, TabExecutor {
         chunks(run.def, (x, z) -> world().addPluginChunkTicket(x, z, plugin));
         for (int i = 0; i < 3; i++) gate(run, i, !pass);
         chestsBack(run);
+        if (run.tale != null && (pass || run.tier > 0)) run.tale.told = Tale.LINES; // 길을 걷지 않으니 들어올 때 모두 들려준다 (join)
         if (pass) run.phase = Phase.COUNTDOWN;
         else if (run.tier > 0) run.phase = Phase.WAVE;
         else {
@@ -474,6 +481,7 @@ public final class Dungeons implements Listener, TabExecutor {
                 toCheckpoint(run, p);
                 continue;
             }
+            if (run.tale != null && run.tale.told < Tale.LINES && z < tellZ(site, run.tale.told)) hear(run);
             if (run.phase == Phase.WAVE && run.wave < 0 && z < site.b1 - 5) nextWave(run);
             if (run.phase == Phase.COUNTDOWN && run.countdown < 0 && z < site.r - 1) startCountdown(run);
         }
@@ -482,6 +490,23 @@ public final class Dungeons implements Listener, TabExecutor {
         trial.t++;
         trial.tick();
         if (trial.done && road) advance(run);
+    }
+
+    /** 옛이야기 i 번째 줄이 들리는 자리: 탐험 구역 가운데, 싸움터 끝, 시련의 길 가운데 */
+    private static int tellZ(DungeonSite s, int i) { return i == 0 ? (s.a0 + s.a1) / 2 : i == 1 ? s.b0 + 4 : (s.c0 + s.c1) / 2; }
+
+    private static Component tale(Run run, int i) {
+        return Component.text("[옛이야기] ", NamedTextColor.GOLD).append(run.tale.line(i));
+    }
+
+    /** 앞선 사람이 닿으면 모두에게 다음 줄을 들려준다 */
+    private void hear(Run run) {
+        int i = run.tale.told++;
+        run.notice(run.tale.line(i), 7);
+        for (var p : run.online()) {
+            p.sendMessage(tale(run, i));
+            p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 0.7f);
+        }
     }
 
     /** 기믹을 풀거나 잡몹을 다 잡았다: 다음 문이 열린다 */

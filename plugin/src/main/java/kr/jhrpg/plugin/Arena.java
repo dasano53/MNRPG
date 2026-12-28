@@ -25,6 +25,9 @@ interface Arena {
 
     void notice(Component text, double seconds);
 
+    /** 보스가 물을 옛이야기. 없으면 null */
+    default Tale tale() { return null; }
+
     LivingEntity spawnMob(DungeonConfig.MobDef def, Location at);
 
     default Player nearest(Location from) {

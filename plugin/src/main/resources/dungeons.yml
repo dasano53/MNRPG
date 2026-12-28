@@ -83,6 +83,10 @@ dungeons:
       - [[ash_wraith, 3]]
       - [[ash_wraith, 3], [ember_archer, 2]]
     boss: ash_sentinel
+    tale:   # 옛이야기: 길에서 들리고 보스가 하나를 묻는다. {c} 에 판마다 다른 색이 들어간다
+      - {text: "순찰대의 막내는 {c} 등불을 들고 성문에 남았다.", ask: "성문에 남은 막내의 등불은?"}
+      - {text: "깃발을 든 이는 {c} 등불이 꺼질 때까지 노래했다.", ask: "노래를 비추던 등불은?"}
+      - {text: "대장은 {c} 등불을 벗에게 주고 돌아섰다.", ask: "대장이 벗에게 건넨 등불은?"}
     rewards:
       gold: 300
       exp: 150
@@ -115,6 +119,10 @@ dungeons:
       - [[frost_ghoul, 3], [rime_archer, 3]]
       - [[crypt_knight, 2], [rime_archer, 2]]
     boss: frost_warden
+    tale:
+      - {text: "묘지기는 아내의 관에 {c} 등불을 넣어 주었다.", ask: "아내의 관을 밝힌 등불은?"}
+      - {text: "길 잃은 아이는 {c} 등불을 따라 집에 돌아갔다.", ask: "아이를 집으로 이끈 등불은?"}
+      - {text: "종이 울리던 밤, 마을에는 {c} 등불만 남았다.", ask: "종이 울리던 밤에 남은 등불은?"}
     rewards:
       gold: 900
       exp: 600
@@ -146,6 +154,10 @@ dungeons:
       - [[cinder_soldier, 3], [cinder_knight, 2]]
       - [[cinder_knight, 4]]
     boss: ember_lord
+    tale:
+      - {text: "왕은 {c} 등불 아래에서 맹세를 들었다.", ask: "맹세를 지켜본 등불은?"}
+      - {text: "기사들은 {c} 등불을 들고 왕좌를 등졌다.", ask: "왕좌를 등진 이들의 등불은?"}
+      - {text: "마지막 문지기는 {c} 등불로 불씨를 옮겼다.", ask: "불씨를 옮긴 등불은?"}
     rewards:
       gold: 1800
       exp: 1200
@@ -177,6 +189,10 @@ dungeons:
       - [[moon_rabbit, 3], [dokkaebi, 2]]
       - [[dokkaebi, 2], [stone_lantern, 3]]
     boss: moon_fox
+    tale:
+      - {text: "토끼는 {c} 등불을 달아 놓고 떡을 찧었다.", ask: "떡방아를 비추던 등불은?"}
+      - {text: "여우는 {c} 등불을 물고 섬으로 건너왔다.", ask: "여우가 물고 온 등불은?"}
+      - {text: "꽃무녀는 {c} 등불을 띄워 소원을 빌었다.", ask: "소원을 싣고 떠난 등불은?"}
     rewards:
       gold: 4000
       exp: 4500
@@ -212,6 +228,10 @@ dungeons:
       - [[moss_guard, 4]]
       - [[moss_guard, 3], [spore_cap, 3]]
     boss: moss_colossus
+    tale:
+      - {text: "숲이 어릴 적, 사슴은 {c} 등불을 뿔에 걸고 다녔다.", ask: "사슴의 뿔에 걸린 등불은?"}
+      - {text: "거상은 {c} 등불이 꺼지자 잠이 들었다.", ask: "거상이 잠들 때 꺼진 등불은?"}
+      - {text: "첫 나무꾼은 {c} 등불을 두고 달아났다.", ask: "나무꾼이 두고 간 등불은?"}
     rewards:
       gold: 2500
       exp: 1800
@@ -245,6 +265,10 @@ dungeons:
       - [[drowned_sailor, 3], [lamp_jelly, 3]]
       - [[crab_captain, 3], [lamp_jelly, 2]]
     boss: wreck_hermit
+    tale:
+      - {text: "선장은 {c} 등불을 돛대에 걸고 떠났다.", ask: "돛대에 걸린 등불은?"}
+      - {text: "등대지기는 {c} 등불을 흔들어 배를 불렀다.", ask: "배를 부르던 등불은?"}
+      - {text: "소라게는 가라앉은 {c} 등불을 껍데기에 넣었다.", ask: "껍데기 속에 든 등불은?"}
     rewards:
       gold: 7000
       exp: 8000
@@ -279,6 +303,10 @@ dungeons:
       - [[scale_spear, 2], [sun_scorpion, 3]]
       - [[mask_guard, 3], [scale_spear, 2]]
     boss: sun_serpent
+    tale:
+      - {text: "사제는 {c} 등불을 들고 해가 지는 쪽을 보았다.", ask: "지는 해를 배웅한 등불은?"}
+      - {text: "뱀은 {c} 등불을 삼키고 모래 속으로 들어갔다.", ask: "뱀이 삼킨 등불은?"}
+      - {text: "왕은 {c} 등불을 무덤까지 가져갔다.", ask: "왕과 함께 묻힌 등불은?"}
     rewards:
       gold: 10000
       exp: 13000
@@ -311,6 +339,10 @@ dungeons:
       - [[lava_drake, 3], [obsidian_giant, 3]]
       - [[dragon_priest, 3], [obsidian_giant, 2]]
     boss: volcano_dragon
+    tale:
+      - {text: "알을 지키던 이는 {c} 등불로 밤을 새웠다.", ask: "알을 지킨 등불은?"}
+      - {text: "용은 {c} 등불을 보고 처음으로 날아올랐다.", ask: "용이 처음 쫓아간 등불은?"}
+      - {text: "혈월이 뜬 날, 기록관은 {c} 등불을 껐다.", ask: "혈월이 뜬 날 꺼진 등불은?"}
     rewards:
       gold: 18000
       exp: 24000

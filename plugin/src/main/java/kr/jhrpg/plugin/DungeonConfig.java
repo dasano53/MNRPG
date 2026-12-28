@@ -17,7 +17,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public record Abyss(int level, List<Tier> tiers) {
         /** 던전 def 의 n 단계 (1부터) */
         DungeonDef dungeon(DungeonDef def, int n) {
-            return new DungeonDef(def.id(), def.name() + " · 심연 " + n + "단계", def.raid(), level, def.arenaX(), def.arenaRadius(), def.theme(), def.waves(), def.boss(), tiers.get(n - 1).rewards());
+            return new DungeonDef(def.id(), def.name() + " · 심연 " + n + "단계", def.raid(), level, def.arenaX(), def.arenaRadius(), def.theme(), def.waves(), def.boss(), def.tale(), tiers.get(n - 1).rewards());
         }
 
         MobDef mob(MobDef def, int n) {
@@ -129,7 +129,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
     /** raid: 파티가 아니어도 누구나 합류하는 토벌 */
     public record DungeonDef(String id, String name, boolean raid, int minLevel, int arenaX, int arenaRadius, Theme theme,
-                             List<List<WaveEntry>> waves, String boss, Rewards rewards) {}
+                             List<List<WaveEntry>> waves, String boss, List<Tale.Line> tale, Rewards rewards) {}
 
     public record FieldSpawn(String mob, int weight) {}
 
@@ -215,7 +215,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
             var drops = drops(d.getMapList("rewards.drops"), where + ".rewards.drops", gears);
             dungeons.put(id, new DungeonDef(id, d.getString("name", id), d.getBoolean("raid"), d.getInt("min-level", 1), d.getInt("arena-x", 0), radius, theme,
-                    List.copyOf(waves), boss,
+                    List.copyOf(waves), boss, tale(d, where),
                     new Rewards(d.getLong("rewards.gold"), d.getLong("rewards.exp"), drops)));
         }
 
@@ -243,6 +243,18 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(fields),
                 Collections.unmodifiableMap(mobs), cx, abyss(section(c, "abyss"), gears), fieldBosses(section(c, "field-bosses"), mobs, gears),
                 drops(c.getMapList("first-clear"), "dungeons.yml: first-clear", gears));
+    }
+
+    /** 옛이야기 세 줄. 없으면 보스가 묻지 않는다 */
+    private static List<Tale.Line> tale(ConfigurationSection d, String where) {
+        var out = new ArrayList<Tale.Line>();
+        for (var m : d.getMapList("tale")) {
+            if (!(m.get("text") instanceof String text) || !(m.get("ask") instanceof String ask) || !text.contains("{c}"))
+                throw new IllegalArgumentException(where + ".tale 은 {text: '… {c} 등불 …', ask: …} 여야 함: " + m);
+            out.add(new Tale.Line(text, ask));
+        }
+        if (!out.isEmpty() && out.size() != Tale.LINES) throw new IllegalArgumentException(where + ".tale 은 " + Tale.LINES + "줄이어야 함");
+        return List.copyOf(out);
     }
 
     private static FieldBosses fieldBosses(ConfigurationSection c, Map<String, MobDef> mobs, GearConfig gears) {
