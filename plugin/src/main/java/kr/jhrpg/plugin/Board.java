@@ -41,7 +41,7 @@ final class Board {
         JOB_MINER(Theme.JOB), JOB_FARMER(Theme.LAND), JOB_BUTCHER(Theme.CODEX), JOB_FISHER(Theme.PARTY),
         JOB_SMITH(Theme.FORGE), JOB_CHEF(Theme.WIN), HARVEST(Theme.SHOP),
         BAZAAR(Theme.PARTY), RANKING(Theme.WIN), TITLES(Theme.WIN),
-        STORY(Theme.QUEST), GIFT(Theme.WIN);
+        STORY(Theme.QUEST), GIFT(Theme.WIN), PARTY_FIND(Theme.PARTY);
 
         final Theme theme;
 

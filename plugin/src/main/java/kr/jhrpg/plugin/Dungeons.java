@@ -246,7 +246,7 @@ public final class Dungeons implements Listener, TabExecutor {
     int depth(Player p) { return depths(p).values().stream().mapToInt(Integer::intValue).sum(); }
 
     /** 이 사람이 못 들어가는 까닭. 들어갈 수 있으면 null */
-    private String barred(Player p, DungeonDef def, int tier) {
+    String barred(Player p, DungeonDef def, int tier) {
         return !plugin.story().gateOpen(p, def.id()) ? "아직 입구를 찾지 못함" : !levelOk(p, def) ? "Lv." + def.minLevel() + " 미만"
                 : tier > depth(p, def.id()) + 1 ? "심연 " + (tier - 1) + "단계를 깨지 않음" : null;
     }

@@ -501,6 +501,30 @@ def parcel(size=46, wrap=0):
     return img
 
 
+def notice(size=46):
+    """지붕을 얹은 길가 알림판. 핀으로 꽂은 종이들 가운데 한 장에 깃발이 그려져 있다"""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    wood = ((214, 160, 100, 255), (150, 98, 56, 255), (88, 52, 32, 255))
+    for x in (8, 35):
+        d.rectangle([x, 12, x + 3, 44], fill=wood[1], outline=INK)
+    shape(img, [(4, 13), (42, 13), (42, 37), (4, 37)], *wood)
+    for y in (21, 29):
+        d.line([5, y, 41, y], fill=wood[2])
+    shape(img, [(23, 1), (45, 11), (45, 14), (1, 14), (1, 11)], (150, 196, 236, 255), (74, 122, 184, 255), (38, 66, 116, 255))
+    paper = ((255, 250, 232, 255), (240, 226, 190, 255), (186, 160, 116, 255))
+    shape(img, [(7, 18), (16, 17), (17, 28), (8, 29)], *paper)
+    shape(img, [(32, 17), (39, 18), (38, 27), (31, 26)], *paper)
+    shape(img, [(17, 17), (30, 17), (30, 35), (17, 35)], *paper)
+    for a, b, c in ((9, 21, 14), (9, 24, 13), (33, 21, 37), (33, 23, 36), (19, 32, 28)):
+        d.line([a, b, c, b], fill=paper[2])
+    d.line([21, 20, 21, 30], fill=wood[2])
+    d.polygon([(22, 20), (28, 22), (22, 25)], fill=(214, 66, 58, 255))
+    for x, y in ((11, 18), (35, 18), (23, 18)):
+        d.ellipse([x - 1, y - 1, x + 1, y + 1], fill=GOLD_L, outline=INK)
+    return img
+
+
 def podium(size=46):
     """1·2·3 등 시상대와 금·은·동 메달"""
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -542,7 +566,7 @@ SYMBOLS = {
     "none_forge": (None, (126, 54, 26)), "none_quest": (None, (40, 52, 74)), "none_shop": (None, (62, 78, 40)), "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
     "broken": (broken, (70, 22, 24)), "chart": (lambda: art("I_Map"), (40, 66, 88)), "pot": (lambda: on_black("w_cauldron"), (110, 52, 28)), "farm": (lambda: outline(bright(art("w_farm", 46, hue=(206, 66, 48)), 1.15)), (74, 88, 40)),
     "ore": (ore, (40, 74, 74)), "wheat": (wheat, (74, 88, 40)), "meat": (meat, (92, 38, 34)), "fish": (fish, (28, 58, 96)), "basket": (basket, (56, 70, 36)),
-    "stall": (stall, (34, 54, 88)), "podium": (podium, (110, 78, 28)), "parcel": (parcel, (92, 34, 44))}
+    "stall": (stall, (34, 54, 88)), "podium": (podium, (110, 78, 28)), "parcel": (parcel, (92, 34, 44)), "notice": (notice, (28, 62, 88))}
 
 
 def emblem(name, theme="quest"):

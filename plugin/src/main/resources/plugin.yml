@@ -53,8 +53,8 @@ commands:
     description: 모은 칭호를 보고 이름 앞에 달기
     aliases: [칭호]
   party:
-    description: 파티 (만들기 / 초대 / 수락 / 나가기 / 채팅)
-    usage: /파티 [초대 <이름> | 수락 | 나가기 | 채팅 <말>]
+    description: 파티 (만들기 / 초대 / 모집 / 합류 / 나가기 / 채팅)
+    usage: /파티 [초대 <이름> | 모집 | 합류 <파티장> | 수락 | 나가기 | 채팅 <말>]
     aliases: [파티]
   job:
     description: 생활 직업(채광·낚시·요리·대장장이) 정보

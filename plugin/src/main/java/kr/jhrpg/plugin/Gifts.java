@@ -42,7 +42,8 @@ final class Gifts implements Listener, CommandExecutor {
 
     record Target(UUID id, String name) {}
 
-    private static final int COLS = 9, SHOWN = COLS * 3, WRAPS = 4, NOTE = 40;
+    private static final int COLS = 9, SHOWN = COLS * 3, WRAPS = 4;
+    static final int NOTE = 40;
     /** 한 사람이 같은 사람에게 보내 두고 아직 풀지 않은 꾸러미의 수. 장난으로 가득 채우지 못하게 한다 */
     private static final int WAITING = 5;
     private static final String STAFF = "운영진";
@@ -336,7 +337,7 @@ final class Gifts implements Listener, CommandExecutor {
     // ── 글 ──
 
     /** 한 줄의 보통 글자만 남긴다 */
-    private static String clean(String s) {
+    static String clean(String s) {
         var out = s == null ? "" : s.replaceAll("[§\\p{Cntrl}]", "").trim();
         return out.length() > NOTE ? out.substring(0, NOTE) : out;
     }
