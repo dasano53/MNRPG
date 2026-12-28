@@ -2,8 +2,10 @@ package kr.jhrpg.plugin;
 
 import kr.jhrpg.core.PlayerProfile;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -14,15 +16,22 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static kr.jhrpg.plugin.RpgConfig.ph;
 import static kr.jhrpg.plugin.Weapons.line;
 
-/** /판매 (상점 창의 팔기): sell.yml 에 적힌 작물·고기·생선·광물과, 완성한 요리(값은 cooking.yml)를 골드로 판다. */
+/**
+ * /판매 (상점 창의 팔기): sell.yml 에 적힌 작물·고기·생선·광물과, 완성한 요리(값은 cooking.yml)를 골드로 판다.
+ * 물건값은 drift-hours 마다 물건마다 따로 오르내린다. 시세는 물건 이름과 때로만 정해지므로 저장하지 않고, 평균은 적힌 값이다. 요리 값은 늘 같다.
+ */
 public final class Market implements CommandExecutor {
     enum Group {
         CROP("농작물"), MEAT("고기"), FISH("생선"), ORE("광물");
@@ -39,7 +48,8 @@ public final class Market implements CommandExecutor {
     /** 한 번 누를 때 파는 개수 */
     private static final int[] UNITS = {64, 10, Integer.MAX_VALUE};
 
-    public record MarketConfig(List<Goods> goods, double jobBonus) {
+    /** drift: 값이 오르내리는 폭(%). hours: 시세가 바뀌는 간격 */
+    public record MarketConfig(List<Goods> goods, double jobBonus, int drift, int hours) {
         static MarketConfig load(FileConfiguration c) {
             var goods = new ArrayList<Goods>();
             for (var g : Group.values()) {
@@ -56,7 +66,10 @@ public final class Market implements CommandExecutor {
             if (goods.size() > SLOTS) throw new IllegalArgumentException("sell.yml: 물건은 " + SLOTS + "개까지");
             double bonus = c.getDouble("job-bonus", 0.1);
             if (bonus < 0) throw new IllegalArgumentException("sell.yml: job-bonus 는 0 이상");
-            return new MarketConfig(List.copyOf(goods), bonus);
+            int drift = c.getInt("drift", 25), hours = c.getInt("drift-hours", 4);
+            if (drift < 0 || drift > 50) throw new IllegalArgumentException("sell.yml: drift 는 0~50");
+            if (hours < 1 || hours > 24) throw new IllegalArgumentException("sell.yml: drift-hours 는 1~24");
+            return new MarketConfig(List.copyOf(goods), bonus, drift, hours);
         }
     }
 
@@ -64,6 +77,55 @@ public final class Market implements CommandExecutor {
 
     public Market(JhRpgPlugin plugin) {
         this.plugin = plugin;
+        var last = new AtomicLong(period(System.currentTimeMillis()));
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            long now = period(System.currentTimeMillis());
+            if (last.getAndSet(now) != now) announce(now);
+        }, 200, 200);
+    }
+
+    // ── 시세 ──
+
+    private long length() { return plugin.marketConfig().hours() * 3_600_000L; }
+
+    /** 몇 번째 시세인지. 서버가 있는 곳의 자정에 맞춘다 */
+    private long period(long at) { return (at + TimeZone.getDefault().getOffset(at)) / length(); }
+
+    private String left() {
+        long now = System.currentTimeMillis(), min = (length() - (now + TimeZone.getDefault().getOffset(now)) % length()) / 60_000 + 1;
+        return min >= 60 ? min / 60 + "시간 " + min % 60 + "분" : min + "분";
+    }
+
+    /** 평소 값보다 몇 % 비싼지 (-drift ~ drift) */
+    static int rate(Goods g, long period, int drift) {
+        return new SplittableRandom(period * 1_000_003 + g.item.name().hashCode()).nextInt(-drift, drift + 1);
+    }
+
+    private int rate(Goods g, long period) { return rate(g, period, plugin.marketConfig().drift()); }
+
+    private static String signed(int percent) { return (percent > 0 ? "+" : "") + percent + "%"; }
+
+    private static Component change(int percent, String suffix) {
+        return line((percent > 0 ? "▲ " : percent < 0 ? "▼ " : "") + signed(percent) + suffix, percent > 0 ? NamedTextColor.RED : percent < 0 ? NamedTextColor.AQUA : NamedTextColor.GRAY);
+    }
+
+    /** 새 시세에서 가장 비싸진 물건과 가장 싸진 물건을 알린다 */
+    private void announce(long period) {
+        var goods = plugin.marketConfig().goods();
+        if (plugin.marketConfig().drift() == 0 || goods.isEmpty()) return;
+        var order = Comparator.<Goods>comparingInt(g -> rate(g, period));
+        Goods high = goods.stream().max(order).orElseThrow(), low = goods.stream().min(order).orElseThrow();
+        Bukkit.broadcast(Component.text("[시세] ", NamedTextColor.GOLD).append(line("물건값이 바뀌었습니다. ", NamedTextColor.WHITE))
+                .append(name(high)).append(line(" ", NamedTextColor.WHITE)).append(change(rate(high, period), "")).append(line(", ", NamedTextColor.WHITE))
+                .append(name(low)).append(line(" ", NamedTextColor.WHITE)).append(change(rate(low, period), "")).append(line("  [판매 창 열기]", NamedTextColor.YELLOW))
+                .clickEvent(ClickEvent.runCommand("/판매")));
+    }
+
+    /** 창을 연 뒤에 시세가 바뀌었으면 팔지 않고 알린다 */
+    private boolean stale(Player p, long opened) {
+        if (period(System.currentTimeMillis()) == opened) return false;
+        p.sendMessage(Component.text("[시세] ", NamedTextColor.GOLD).append(line("그새 시세가 바뀌었습니다. 새 값을 보고 다시 눌러 주세요.", NamedTextColor.YELLOW)));
+        return true;
     }
 
     @Override
@@ -74,7 +136,7 @@ public final class Market implements CommandExecutor {
 
     /** n 개를 팔 때 받는 골드 */
     private long worth(Player p, Goods g, int n) {
-        return Math.round(g.price * n * (1 + (plugin.careers().sellsBetter(p, g.group) ? plugin.marketConfig().jobBonus() : 0)));
+        return Math.round(g.price * n * (1 + rate(g, period(System.currentTimeMillis())) / 100.0) * (1 + (plugin.careers().sellsBetter(p, g.group) ? plugin.marketConfig().jobBonus() : 0)));
     }
 
     private static String gold(long n) { return String.format(Locale.ROOT, "%,dG", n); }
@@ -83,6 +145,7 @@ public final class Market implements CommandExecutor {
 
     private void open(Player p, int unit) {
         var goods = plugin.marketConfig().goods();
+        long opened = period(System.currentTimeMillis());
         var ui = new ChestUi.Page(5, plugin.shop().art(p))
                 .exit(0, p, plugin.menu())
                 .set(0, 4, ChestUi.label(ItemStack.of(Material.CHEST), List.of(line("물건 사기", NamedTextColor.YELLOW),
@@ -90,7 +153,7 @@ public final class Market implements CommandExecutor {
         for (int i = 0; i < goods.size(); i++) {
             var g = goods.get(i);
             ui.set(i % COLS, 1 + i / COLS, display(p, g, unit), pl -> {
-                sell(pl, List.of(g), UNITS[unit]);
+                if (!stale(pl, opened)) sell(pl, List.of(g), UNITS[unit]);
                 open(pl, unit);
             });
         }
@@ -101,7 +164,7 @@ public final class Market implements CommandExecutor {
         ui.set(8, 4, ChestUi.label(ItemStack.of(Material.GOLD_INGOT), List.of(line("모두 팔기", NamedTextColor.GOLD),
                 line("받을 골드 : " + gold(all), all > 0 ? NamedTextColor.YELLOW : NamedTextColor.GRAY),
                 line("가방에서 팔 수 있는 물건을 전부 팝니다", NamedTextColor.GRAY))), pl -> {
-            sell(pl, goods, Integer.MAX_VALUE);
+            if (!stale(pl, opened)) sell(pl, goods, Integer.MAX_VALUE);
             open(pl, unit);
         });
         ui.open(p);
@@ -118,10 +181,15 @@ public final class Market implements CommandExecutor {
 
     private ItemStack display(Player p, Goods g, int unit) {
         int have = Cooking.have(p, g.item), n = Math.min(have, UNITS[unit]);
+        long now = period(System.currentTimeMillis());
         var text = new ArrayList<Component>();
         text.add(name(g).color(have > 0 ? NamedTextColor.WHITE : NamedTextColor.GRAY));
         text.add(line(g.group.display, Weapons.LABEL));
-        text.add(line("판매가 : ", NamedTextColor.GOLD).append(line("1개 " + gold(g.price), NamedTextColor.YELLOW)));
+        text.add(line("판매가 : ", NamedTextColor.GOLD).append(line("1개 " + Weapons.num(g.price * (100 + rate(g, now)) / 100.0) + "G", NamedTextColor.YELLOW)));
+        if (plugin.marketConfig().drift() > 0) {
+            text.add(line("시세 : ", NamedTextColor.GOLD).append(change(rate(g, now), "")).append(line("  (지난 시세 " + signed(rate(g, now - 1)) + ")", NamedTextColor.GRAY)));
+            text.add(line("다음 시세까지 " + left(), NamedTextColor.GRAY));
+        }
         if (plugin.careers().sellsBetter(p, g.group))
             text.add(line("직업 이점 : +" + Weapons.num(plugin.marketConfig().jobBonus() * 100) + "%", NamedTextColor.GREEN));
         text.add(line("가진 개수 : " + have, NamedTextColor.GRAY));

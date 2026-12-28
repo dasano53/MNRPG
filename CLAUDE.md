@@ -21,6 +21,7 @@
 ## 장터와 순위
 
 - 장터(`/장터`, `Bazaar.java`): 맡긴 물건과 판 값은 `players.db` 의 `bazaar`, `bazaar_mail` 에 있다. 물건은 가방에서 먼저 빼고 나중에 넣고, 골드와 DB 줄은 `ProfileStore.tx` 한 번으로 함께 바꾼다. 이 순서를 바꾸면 물건이 복사될 수 있다.
+- 시세(`Market.rate`, `sell.yml` 의 `drift`): 물건값은 물건 이름과 때로만 정해져 저장하지 않는다. 평균이 적힌 값이어야 `growth.py` 의 셈이 맞는다. 폭과 간격은 조정 중이다.
 - 선물함(`/선물함`, `/선물 <이름>`, `Gifts.java`): 꾸러미는 `players.db` 의 `gifts` 에 있고, 물건과 골드를 옮기는 순서는 장터와 같다. 풀기 전에는 속을 보여 주지 않는다. 같은 사람에게는 풀지 않은 꾸러미 5개까지. 운영자는 `/rpg gift <이름|모두> <골드|hand> [한마디]`.
 - 창 제목에 새 글자를 쓰면 `tools/gen_board.py` 의 `HEX` 에 그 글자를 더해야 하고, `continent.yml` 에 새 `kind` 를 더하면 `tools/gen_gui.py` 의 `place` 에 지도 표식을 그린다. 고친 뒤 `gen_gui.py` 를 돌려 본다.
 - 순위(`/순위`, `Ranking.java`): 직업과 도감은 접속 중에만 읽을 수 있어 `players.db` 의 `ranking` 에 적어 둔다.

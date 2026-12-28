@@ -185,7 +185,7 @@ public final class Codex implements Listener, CommandExecutor {
             var name = Component.translatable(o.item().translationKey());
             buttons.add(plugin.ui().button(has ? Ui.sprite(sprite(o.item())).append(Component.text(" ")).append(name.color(NamedTextColor.WHITE))
                             : Ui.sprite("gray_dye").append(Weapons.line(" ???", NamedTextColor.GRAY)),
-                    List.of(Weapons.line(o.group().display, NamedTextColor.GOLD), Weapons.line(has ? "상점 판매가 " + o.price() + "G" : "아직 얻지 못했습니다", NamedTextColor.GRAY)), 118, this::openGoods));
+                    List.of(Weapons.line(o.group().display, NamedTextColor.GOLD), Weapons.line(has ? "평소 판매가 " + o.price() + "G" : "아직 얻지 못했습니다", NamedTextColor.GRAY)), 118, this::openGoods));
         }
         plugin.ui().show(p, Board.Art.HARVEST, List.of(Ui.text(body)), buttons, 3, this::open);
     }
