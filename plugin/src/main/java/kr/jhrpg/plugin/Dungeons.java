@@ -395,10 +395,12 @@ public final class Dungeons implements Listener, TabExecutor {
         var def = run.def;
         var msg = plugin.config();
         run.players.add(p.getUniqueId());
-        run.known.add(p.getUniqueId());
+        boolean first = run.known.add(p.getUniqueId());
         run.returns.put(p.getUniqueId(), p.getWorld().getName().equals(WORLD) ? mainSpawn() : p.getLocation()); // 나가는 이동이 끝나기 전에 다시 들어올 수 있다
         byPlayer.put(p.getUniqueId(), run);
-        p.teleportAsync(run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(def) : checkpoint(run));
+        p.teleportAsync(run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(def) : checkpoint(run)).thenAccept(ok -> {
+            if (ok && first && def.voice() != null && run.boss == null && byPlayer.get(p.getUniqueId()) == run) welcome(p, def);
+        });
         p.setPlayerTime(hour(def), false);
         p.sendMessage(msg.message("dungeon-enter", ph("name", def.name())));
         if (run.tale != null) for (int i = 0; i < run.tale.told; i++) p.sendMessage(tale(run, i));
@@ -528,6 +530,23 @@ public final class Dungeons implements Listener, TabExecutor {
         return Component.text("[옛이야기] ", NamedTextColor.GOLD).append(run.tale.line(i));
     }
 
+    /** 처음 발을 들인 사람에게 던전의 이름과 한마디를 크게 보여 준다. 심연의 단계는 이름이 길어져 뺀다 */
+    private void welcome(Player p, DungeonDef def) {
+        p.showTitle(Title.title(Component.text(cfg().dungeons().get(def.id()).name(), NamedTextColor.GOLD, TextDecoration.BOLD), Component.text(def.voice().enter(), NamedTextColor.WHITE),
+                Title.Times.times(Duration.ofMillis(500), Duration.ofMillis(2500), Duration.ofMillis(700))));
+        p.playSound(p.getLocation(), Sound.AMBIENT_CAVE, 0.8f, 0.8f);
+    }
+
+    /** 던전의 누군가가 모두에게 하는 말. 놓쳐도 다시 읽게 채팅에도 남긴다 */
+    private void say(Run run, String mob, String line, Sound sound) {
+        var text = Component.text(cfg().mobs().get(mob).name() + ": ", NamedTextColor.GOLD).append(Component.text(line, NamedTextColor.WHITE));
+        for (var p : run.online()) {
+            p.sendMessage(text);
+            p.showTitle(Title.title(Component.empty(), text, Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(2000), Duration.ofMillis(400))));
+            p.playSound(p.getLocation(), sound, 0.8f, 0.7f);
+        }
+    }
+
     /** 앞선 사람이 닿으면 모두에게 다음 줄을 들려준다 */
     private void hear(Run run) {
         int i = run.tale.told++;
@@ -548,6 +567,7 @@ public final class Dungeons implements Listener, TabExecutor {
             gate(run, 2, false);
             for (var p : run.online()) toCheckpoint(run, p);
             run.notice(Component.text("보스 문 앞으로 옮겨졌습니다. 들어가면 싸움이 시작됩니다", NamedTextColor.GOLD), 5);
+            behindDoor(run);
             return;
         }
         gate(run, i, false);
@@ -563,7 +583,12 @@ public final class Dungeons implements Listener, TabExecutor {
         } else {
             run.phase = Phase.COUNTDOWN;
             run.notice(Component.text("보스의 방이 열렸습니다. 들어가면 싸움이 시작됩니다", NamedTextColor.GOLD), 5);
+            behindDoor(run);
         }
+    }
+
+    private void behindDoor(Run run) {
+        if (run.def.voice() != null) say(run, run.def.boss(), run.def.voice().door(), Sound.ENTITY_WARDEN_HEARTBEAT);
     }
 
     private void hint(Run run, Player p) {
@@ -750,6 +775,7 @@ public final class Dungeons implements Listener, TabExecutor {
         }
         run.notice(plugin.config().message("dungeon-wave", ph("wave", run.wave + 1), ph("total", waves.size())), 3);
         for (var p : run.online()) p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.7f, 1.2f);
+        if (run.wave == 0 && run.def.voice() != null) say(run, waves.getFirst().getFirst().mob(), run.def.voice().foe(), Sound.ENTITY_VINDICATOR_CELEBRATE);
         var rnd = ThreadLocalRandom.current();
         for (var entry : waves.get(run.wave)) {
             var def = cfg().mobs().get(entry.mob());
@@ -832,6 +858,8 @@ public final class Dungeons implements Listener, TabExecutor {
         // 보스가 쓰러지는 동작이 끝난 뒤 가운데에 상자가 내려온다
         run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin,
                 t -> run.chest = new RewardChest(plugin, arenaCenter(run.def).add(0.5, 1, 0.5), run.def.theme()), 40L));
+        // 격파 글자가 사라진 뒤
+        if (run.def.voice() != null) run.tasks.add(Bukkit.getGlobalRegionScheduler().runDelayed(plugin, t -> say(run, run.def.boss(), run.def.voice().end(), Sound.BLOCK_BELL_RESONATE), 70L));
         closeAfter(run, CHEST_SEC);
     }
 

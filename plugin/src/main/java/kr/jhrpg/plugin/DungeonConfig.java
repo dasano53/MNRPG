@@ -17,7 +17,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public record Abyss(int level, List<Tier> tiers) {
         /** 던전 def 의 n 단계 (1부터) */
         DungeonDef dungeon(DungeonDef def, int n) {
-            return new DungeonDef(def.id(), def.name() + " · 심연 " + n + "단계", def.raid(), level, def.arenaX(), def.arenaRadius(), def.theme(), def.waves(), def.boss(), def.tale(), tiers.get(n - 1).rewards());
+            return new DungeonDef(def.id(), def.name() + " · 심연 " + n + "단계", def.raid(), level, def.arenaX(), def.arenaRadius(), def.theme(), def.waves(), def.boss(), def.tale(), def.voice(), tiers.get(n - 1).rewards());
         }
 
         MobDef mob(MobDef def, int n) {
@@ -127,9 +127,12 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         }
     }
 
-    /** raid: 파티가 아니어도 누구나 합류하는 토벌 */
+    /** 던전의 목소리. enter: 들어올 때 이름 아래, foe: 첫 무리의 외침, door: 문 너머 보스의 말, end: 보스의 마지막 말 */
+    public record Voice(String enter, String foe, String door, String end) {}
+
+    /** raid: 파티가 아니어도 누구나 합류하는 토벌. voice 는 없으면 null */
     public record DungeonDef(String id, String name, boolean raid, int minLevel, int arenaX, int arenaRadius, Theme theme,
-                             List<List<WaveEntry>> waves, String boss, List<Tale.Line> tale, Rewards rewards) {}
+                             List<List<WaveEntry>> waves, String boss, List<Tale.Line> tale, Voice voice, Rewards rewards) {}
 
     public record FieldSpawn(String mob, int weight) {}
 
@@ -215,7 +218,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
             var drops = drops(d.getMapList("rewards.drops"), where + ".rewards.drops", gears);
             dungeons.put(id, new DungeonDef(id, d.getString("name", id), d.getBoolean("raid"), d.getInt("min-level", 1), d.getInt("arena-x", 0), radius, theme,
-                    List.copyOf(waves), boss, tale(d, where),
+                    List.copyOf(waves), boss, tale(d, where), voice(d.getConfigurationSection("voice"), where),
                     new Rewards(d.getLong("rewards.gold"), d.getLong("rewards.exp"), drops)));
         }
 
@@ -243,6 +246,12 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(fields),
                 Collections.unmodifiableMap(mobs), cx, abyss(section(c, "abyss"), gears), fieldBosses(section(c, "field-bosses"), mobs, gears),
                 drops(c.getMapList("first-clear"), "dungeons.yml: first-clear", gears));
+    }
+
+    private static Voice voice(ConfigurationSection v, String where) {
+        if (v == null) return null;
+        for (var k : List.of("enter", "foe", "door", "end")) if (v.getString(k, "").isBlank()) throw new IllegalArgumentException(where + ".voice." + k + " 가 비어 있음");
+        return new Voice(v.getString("enter"), v.getString("foe"), v.getString("door"), v.getString("end"));
     }
 
     /** 옛이야기 세 줄. 없으면 보스가 묻지 않는다 */
