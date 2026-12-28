@@ -29,6 +29,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Quests quests;
     private Story story;
     private Book book;
+    private Treasures treasures;
     private Town town;
     private Codex codex;
     private Jobs jobs;
@@ -104,6 +105,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         quests = new Quests(this);
         story = new Story(this);
         book = new Book(this);
+        treasures = new Treasures(this);
         town = new Town(this);
         fields = new Fields(this);
         fieldBosses = new FieldBosses(this);
@@ -135,6 +137,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(quests, this);
         pm.registerEvents(story, this);
         pm.registerEvents(book, this);
+        pm.registerEvents(treasures, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
         pm.registerEvents(lands, this);
@@ -186,6 +189,7 @@ public final class JhRpgPlugin extends JavaPlugin {
 
         hud = new Hud(this);
         continent.start();
+        treasures.start();
         lands.start();
         fields.start();
         fieldBosses.start();
@@ -209,6 +213,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
         if (fieldBosses != null) fieldBosses.shutdown();
+        if (treasures != null) treasures.shutdown();
         if (continent != null) continent.shutdown();
         if (cooking != null) cooking.shutdown();
         if (profiles != null) profiles.saveAllNow();
@@ -270,6 +275,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Quests quests() { return quests; }
     Story story() { return story; }
     Book book() { return book; }
+    Treasures treasures() { return treasures; }
     public Town town() { return town; }
     Continent continent() { return continent; }
     Atlas atlas() { return atlas; }

@@ -7,7 +7,10 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.util.*;
 
 /** gear.yml(방어구·장신구·무기 등급·상점)을 읽은 불변 스냅샷. */
-public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, List<Tier> tiers, Awakening awakening, List<ShopEntry> shop) {
+public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, List<Tier> tiers, Awakening awakening, List<ShopEntry> shop, Map<String, Map<Integer, Stats>> sets) {
+    /** 장비 계승에 쓰는 재료 id */
+    static final String INHERIT_STONE = "inherit_stone";
+
     /** 제작 무기의 각성. n 단계로 갈 때 cost 와 gold 가 n 배로 든다. max 0 이면 각성이 없다 */
     public record Awakening(int max, int level, double power, Map<String, Integer> cost, long gold) {}
 
@@ -82,6 +85,8 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
         for (var kind : Rolls.Kind.values())
             if (!parts.containsKey(kind.stone)) throw new IllegalArgumentException("gear.yml: materials." + kind.stone + " 없음 (" + kind.display + "에 쓰는 재료)");
 
+        if (!parts.containsKey(INHERIT_STONE)) throw new IllegalArgumentException("gear.yml: materials." + INHERIT_STONE + " 없음 (장비 계승에 쓰는 재료)");
+
         var tiers = new ArrayList<Tier>();
         var ts = c.getConfigurationSection("weapon-tiers");
         if (ts != null) for (var id : ts.getKeys(false)) {
@@ -141,7 +146,21 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
             shop.add(new ShopEntry(spec, amount, price));
         }
         if (shop.size() > 45) throw new IllegalArgumentException("gear.yml: shop 은 45개까지");
-        return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), awakening(c, parts), List.copyOf(shop));
+        return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), awakening(c, parts), List.copyOf(shop), sets(c, armorTiers));
+    }
+
+    /** 같은 등급 방어구를 몇 벌 입으면 더 붙는 능력치: 등급 id → 벌 수 → 능력치 */
+    private static Map<String, Map<Integer, Stats>> sets(FileConfiguration c, Map<String, Tier> tiers) {
+        var out = new LinkedHashMap<String, Map<Integer, Stats>>();
+        var ss = c.getConfigurationSection("sets");
+        if (ss != null) for (var id : ss.getKeys(false)) {
+            if (!tiers.containsKey(id)) throw new IllegalArgumentException("gear.yml: sets." + id + " 는 weapon-tiers 에 없는 등급");
+            var steps = new java.util.TreeMap<Integer, Stats>();
+            var s = ss.getConfigurationSection(id);
+            for (var n : s.getKeys(false)) steps.put(Integer.parseInt(n), new Stats(s.getDouble(n + ".hp"), s.getDouble(n + ".defense"), s.getDouble(n + ".attack"), s.getDouble(n + ".crit")));
+            out.put(id, Collections.unmodifiableMap(steps));
+        }
+        return Collections.unmodifiableMap(out);
     }
 
     /** 방어구·장신구 등급: 무기 등급과 이름·레벨·색이 같고 드는 재료만 다르다 */

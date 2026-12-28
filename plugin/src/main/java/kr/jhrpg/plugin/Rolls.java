@@ -103,6 +103,22 @@ final class Rolls {
         plugin.weapons().setEnhancement(item, plugin.weapons().enhancement(item)); // 설명을 다시 그린다
     }
 
+    /** 세공과 거듭 세공한 횟수를 from 에서 to 로 옮긴다. to 에 있던 세공은 사라진다 */
+    void moveRefine(ItemStack from, ItemStack to) {
+        var key = keys[Kind.REFINE.ordinal()];
+        var refine = from.getPersistentDataContainer().get(key, PersistentDataType.STRING);
+        int times = times(from);
+        to.editPersistentDataContainer(pdc -> {
+            if (refine == null) pdc.remove(key);
+            else pdc.set(key, PersistentDataType.STRING, refine);
+            pdc.set(timesKey, PersistentDataType.INTEGER, times);
+        });
+        from.editPersistentDataContainer(pdc -> {
+            pdc.remove(key);
+            pdc.remove(timesKey);
+        });
+    }
+
     private int times(ItemStack item) {
         return item.getPersistentDataContainer().getOrDefault(timesKey, PersistentDataType.INTEGER, 0);
     }

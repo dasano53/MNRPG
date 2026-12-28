@@ -46,21 +46,22 @@ import static kr.jhrpg.plugin.Weapons.line;
  */
 final class Careers implements Listener {
     enum Career {
-        MINER("광부", "대장장이", Material.IRON_PICKAXE, "광석을 캔다", "강화·세공·각인", Market.Group.ORE, Board.Art.JOB_MINER, Board.Art.JOB_SMITH, Job.MINING, Job.SMITH),
-        FARMER("농부", "요리사", Material.WHEAT, "다 자란 작물을 거둔다", "농작물 요리", Market.Group.CROP, Board.Art.JOB_FARMER, Board.Art.JOB_CHEF, Job.COOKING),
-        BUTCHER("도부", "요리사", Material.BEEF, "가축을 잡아 고기를 얻는다", "고기 요리", Market.Group.MEAT, Board.Art.JOB_BUTCHER, Board.Art.JOB_CHEF, Job.COOKING),
-        FISHER("어부", "요리사", Material.COD, "물고기를 낚는다", "생선 요리", Market.Group.FISH, Board.Art.JOB_FISHER, Board.Art.JOB_CHEF, Job.FISHING, Job.COOKING);
+        MINER("광부", "대장장이", Material.IRON_PICKAXE, "광석을 캔다", "로또 광맥!", "강화·세공·각인", Market.Group.ORE, Board.Art.JOB_MINER, Board.Art.JOB_SMITH, Job.MINING, Job.SMITH),
+        FARMER("농부", "요리사", Material.WHEAT, "다 자란 작물을 거둔다", "대풍년!", "농작물 요리", Market.Group.CROP, Board.Art.JOB_FARMER, Board.Art.JOB_CHEF, Job.COOKING),
+        BUTCHER("도부", "요리사", Material.BEEF, "가축을 잡아 고기를 얻는다", "최상급 손질!", "고기 요리", Market.Group.MEAT, Board.Art.JOB_BUTCHER, Board.Art.JOB_CHEF, Job.COOKING),
+        FISHER("어부", "요리사", Material.COD, "물고기를 낚는다", "보물 상자를 낚았다!", "생선 요리", Market.Group.FISH, Board.Art.JOB_FISHER, Board.Art.JOB_CHEF, Job.FISHING, Job.COOKING);
 
-        final String display, next, work, strength;
+        final String display, next, work, jackpot, strength;
         final Material icon;
         final Market.Group goods;
         final Board.Art art, nextArt;
         final List<Job> jobs;
 
-        Career(String display, String next, Material icon, String work, String strength, Market.Group goods, Board.Art art, Board.Art nextArt, Job... jobs) {
+        Career(String display, String next, Material icon, String work, String jackpot, String strength, Market.Group goods, Board.Art art, Board.Art nextArt, Job... jobs) {
             this.display = display;
             this.next = next;
             this.icon = icon;
+            this.jackpot = jackpot;
             this.work = work;
             this.strength = strength;
             this.goods = goods;
@@ -71,10 +72,14 @@ final class Careers implements Listener {
     }
 
     /** ingredients: 직업마다 자기 재료로 치는 것 (광부는 없음) */
+    /** 드물게 터지는 대박. goods: 캐거나 거둔 물건을 몇 개 더, stones: 강화석, gems: 세공석, scroll: 장비 보호권이 나올 확률 */
+    record Jackpot(double chance, int goods, int stones, long gold, int gems, double scroll) {}
+
     record CareersConfig(int promoteLevel, double extraPerLevel, int harvestExp, int livestockExp, int smithLevels, int cookLevels, int originLevels,
-                         double originExtra, Map<Career, Set<Material>> ingredients) {
+                         double originExtra, Map<Career, Set<Material>> ingredients, Map<Career, Jackpot> jackpots) {
         static CareersConfig load(FileConfiguration c) {
             var ingredients = new EnumMap<Career, Set<Material>>(Career.class);
+            var jackpots = new EnumMap<Career, Jackpot>(Career.class);
             for (var s : Career.values()) {
                 var set = EnumSet.noneOf(Material.class);
                 for (var name : c.getStringList("ingredients." + s.name())) {
@@ -83,10 +88,12 @@ final class Careers implements Listener {
                     set.add(m);
                 }
                 ingredients.put(s, set);
+                var j = "jackpot." + s.name() + ".";
+                jackpots.put(s, new Jackpot(c.getDouble(j + "chance"), c.getInt(j + "goods"), c.getInt(j + "stones"), c.getLong(j + "gold"), c.getInt(j + "gems"), c.getDouble(j + "scroll")));
             }
             return new CareersConfig(Math.max(1, c.getInt("promote-level", 10)), c.getDouble("extra-per-level", 0.01),
                     Math.max(0, c.getInt("harvest-exp", 1)), Math.max(0, c.getInt("livestock-exp", 8)),
-                    c.getInt("smith-levels", 5), c.getInt("cook-levels", 2), c.getInt("origin-levels", 5), c.getDouble("origin-extra", 0.25), ingredients);
+                    c.getInt("smith-levels", 5), c.getInt("cook-levels", 2), c.getInt("origin-levels", 5), c.getDouble("origin-extra", 0.25), ingredients, jackpots);
         }
     }
 
@@ -279,8 +286,10 @@ final class Careers implements Listener {
             if (!ripe(b) || !working(p, Career.FARMER)) return;
             addExp(p, cfg().harvestExp);
         }
-        if (lucky(p)) b.getDrops(tool).stream().filter(i -> !i.getType().name().endsWith("_SEEDS")).findFirst()
-                .ifPresent(i -> b.getWorld().dropItemNaturally(b.getLocation(), i.asOne()));
+        var goods = b.getDrops(tool).stream().filter(i -> !i.getType().name().endsWith("_SEEDS")).findFirst().orElse(null);
+        if (goods == null) return;
+        if (lucky(p)) b.getWorld().dropItemNaturally(b.getLocation(), goods.asOne());
+        jackpot(p, goods);
     }
 
     static boolean ripe(org.bukkit.block.Block b) {
@@ -295,6 +304,7 @@ final class Careers implements Listener {
         if (meat == null) return; // 고기가 나오지 않는 새끼는 치지 않는다
         addExp(p, cfg().livestockExp);
         if (lucky(p)) e.getDrops().add(meat.asOne());
+        jackpot(p, meat);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -302,6 +312,42 @@ final class Careers implements Listener {
         var p = e.getPlayer();
         if (e.getState() != PlayerFishEvent.State.CAUGHT_FISH || !(e.getCaught() instanceof Item caught) || !working(p, Career.FISHER)) return;
         if (cfg().ingredients.get(Career.FISHER).contains(caught.getItemStack().getType()) && lucky(p)) Jobs.give(p, caught.getItemStack().asOne());
+        jackpot(p, caught.getItemStack());
+    }
+
+    /** 자기 일을 하다 드물게 터지는 대박. goods: 방금 얻은 물건 */
+    private void jackpot(Player p, ItemStack goods) {
+        var s = career(p);
+        var j = cfg().jackpots.get(s);
+        if (ThreadLocalRandom.current().nextDouble() < j.chance) jackpot(p, s, j, goods);
+    }
+
+    void jackpot(Player p, Career s, Jackpot j, ItemStack goods) {
+        var got = new ArrayList<String>();
+        if (j.goods > 0) {
+            Jobs.give(p, goods.asQuantity(j.goods));
+            got.add("덤 " + j.goods + "개");
+        }
+        if (j.gold > 0 && plugin.profiles().get(p) != null) {
+            plugin.profiles().get(p).addGold(j.gold);
+            got.add(j.gold + "G");
+        }
+        if (j.stones > 0) {
+            Jobs.give(p, plugin.jobs().stone(j.stones));
+            got.add("강화석 " + j.stones + "개");
+        }
+        if (j.gems > 0) {
+            Jobs.give(p, plugin.weapons().part(plugin.gearConfig().parts().get(Rolls.Kind.REFINE.stone), j.gems));
+            got.add("세공석 " + j.gems + "개");
+        }
+        if (ThreadLocalRandom.current().nextDouble() < j.scroll) {
+            Jobs.give(p, plugin.enhanceGui().protectScroll(1));
+            got.add("장비 보호권");
+        }
+        plugin.hud().notice(p, line(s.jackpot, NamedTextColor.GOLD), 3);
+        p.sendMessage(line("[" + s.jackpot + "] ", NamedTextColor.GOLD).append(line(String.join(", ", got), NamedTextColor.WHITE)));
+        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.5f);
+        p.spawnParticle(org.bukkit.Particle.WAX_ON, p.getLocation().add(0, 1.2, 0), 20, 0.5, 0.6, 0.5, 0.1);
     }
 
     // ── /직업 ──
@@ -317,6 +363,7 @@ final class Careers implements Listener {
         var lines = new ArrayList<Component>();
         lines.add(line(title(s, up) + "  Lv." + level, up ? NamedTextColor.GOLD : NamedTextColor.YELLOW).append(line("  " + progress(p), NamedTextColor.GRAY)));
         lines.add(line(s.work + " · 덤이 나올 확률 " + Weapons.num(cfg().extraPerLevel * level * 100) + "%", NamedTextColor.WHITE));
+        lines.add(line("대박 " + s.jackpot.replace("!", "") + "  " + Weapons.num(cfg().jackpots.get(s).chance * 100) + "%", NamedTextColor.GOLD));
         lines.add(line(s.goods.display + "을 " + Weapons.num(plugin.marketConfig().jobBonus() * 100) + "% 비싸게 판다", NamedTextColor.WHITE));
         for (var job : s.jobs) {
             int skill = plugin.jobs().skill(p, job);

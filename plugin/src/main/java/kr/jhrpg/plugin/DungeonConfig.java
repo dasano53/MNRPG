@@ -7,7 +7,8 @@ import org.bukkit.entity.EntityType;
 import java.util.*;
 
 /** dungeons.yml(던전·사냥터·몬스터)을 읽은 불변 스냅샷. 잘못된 값은 로드할 때 바로 알려준다. */
-public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldDef> fields, Map<String, MobDef> mobs, CodexRules codex, Abyss abyss, FieldBosses fieldBosses) {
+public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldDef> fields, Map<String, MobDef> mobs, CodexRules codex, Abyss abyss, FieldBosses fieldBosses,
+                            List<Drop> firstClear) {
 
     /** 도감: 일반 몬스터 kills 마리 / 보스 bossKills 번 처치로 완성, 완성 항목마다 hp·attack 보너스 */
     public record CodexRules(int kills, int bossKills, double hp, double attack) {}
@@ -240,7 +241,8 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
         var cx = new CodexRules(Math.max(1, c.getInt("codex.kills", 30)), Math.max(1, c.getInt("codex.boss-kills", 1)),
                 c.getDouble("codex.bonus.hp", 1), c.getDouble("codex.bonus.attack", 0.005));
         return new DungeonConfig(Collections.unmodifiableMap(dungeons), Collections.unmodifiableMap(fields),
-                Collections.unmodifiableMap(mobs), cx, abyss(section(c, "abyss"), gears), fieldBosses(section(c, "field-bosses"), mobs, gears));
+                Collections.unmodifiableMap(mobs), cx, abyss(section(c, "abyss"), gears), fieldBosses(section(c, "field-bosses"), mobs, gears),
+                drops(c.getMapList("first-clear"), "dungeons.yml: first-clear", gears));
     }
 
     private static FieldBosses fieldBosses(ConfigurationSection c, Map<String, MobDef> mobs, GearConfig gears) {

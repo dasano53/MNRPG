@@ -90,6 +90,8 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
             if (s.defense() != 0) lore.add(Weapons.stat("iron_chestplate", Weapons.line("받는 피해 -" + Weapons.num(s.defense() * 100) + "%", NamedTextColor.WHITE)));
             if (s.attack() != 0) lore.add(Weapons.stat("iron_sword", Weapons.line("공격력 +" + Weapons.num(s.attack() * 100) + "%", NamedTextColor.WHITE)));
             if (s.crit() != 0) lore.add(Weapons.stat("nether_star", Weapons.line("치명타 확률 +" + Weapons.num(s.crit() * 100) + "%", NamedTextColor.WHITE)));
+            if (!def.slot().accessory() && def.tier() != null) sets(def.tier().id()).forEach((n, bonus) ->
+                    lore.add(Weapons.line(def.tier().name() + " 세트 " + n + "벌  ", Weapons.LABEL).append(oneLine(statLines(bonus)))));
             lore.addAll(plugin.weapons().enhanceLines(item, enh, cfg.gearNodeEffects()));
             meta.lore(lore);
         });
@@ -146,15 +148,21 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
         return def == null ? Stats.NONE : itemStats(item, def);
     }
 
-    /** 입은 방어구(제 부위에 있고 착용 레벨이 되는 것만) + 끼운 장신구 + 도감 보너스 + 음식 버프 합계. 피해 감소는 60% 상한. */
+    private Map<Integer, Stats> sets(String tier) { return cfg().sets().getOrDefault(tier, Map.of()); }
+
+    /** 입은 방어구(제 부위에 있고 착용 레벨이 되는 것만)와 그 세트 효과 + 끼운 장신구 + 도감 보너스 + 음식 버프 합계. 피해 감소는 60% 상한. */
     public Stats stats(Player p) {
         var total = plugin.codex().bonus(p).plus(plugin.cooking().bonus(p));
         var profile = plugin.profiles().get(p);
         int level = profile == null ? 1 : profile.level();
+        var worn = new java.util.HashMap<String, Integer>();
         for (var item : p.getInventory().getArmorContents()) {
             var def = of(item);
-            if (def != null && !def.slot().accessory() && level >= def.level()) total = total.plus(itemStats(item));
+            if (def == null || def.slot().accessory() || level < def.level()) continue;
+            total = total.plus(itemStats(item));
+            if (def.tier() != null) worn.merge(def.tier().id(), 1, Integer::sum);
         }
+        for (var e : worn.entrySet()) for (var set : sets(e.getKey()).entrySet()) if (e.getValue() >= set.getKey()) total = total.plus(set.getValue());
         for (var item : accessories(p).values()) if (level >= of(item).level()) total = total.plus(itemStats(item));
         return new Stats(total.hp(), Math.min(0.6, total.defense()), total.attack(), total.crit());
     }
@@ -227,7 +235,7 @@ public final class Gear implements Listener, org.bukkit.command.CommandExecutor 
                     120, pl -> openSlot(pl, slot)));
         }
         var total = new ArrayList<Component>();
-        total.add(Weapons.line("능력치 합계 (방어구·장신구·도감·음식)", NamedTextColor.GOLD));
+        total.add(Weapons.line("능력치 합계 (방어구·세트·장신구·도감·음식)", NamedTextColor.GOLD));
         var stats = statLines(stats(p));
         total.addAll(stats.isEmpty() ? List.of(Weapons.line("장비 능력치가 없습니다.", NamedTextColor.GRAY)) : List.of(oneLine(stats)));
         body.add(Ui.text(total));

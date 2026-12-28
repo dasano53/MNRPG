@@ -196,6 +196,7 @@ public final class Smith implements Listener, CommandExecutor {
             buttons.add(plugin.ui().button(line("각성" + (cost == null ? " 완료" : " " + (plugin.weapons().awakened(item) + 1) + "단계"), can ? AWAKEN : NamedTextColor.GRAY),
                     awakenTip(p, item, cost), 134, this::awaken));
         }
+        buttons.add(plugin.ui().button(line("계승", inheritBlocked(p) == null ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.GRAY), inheritTip(p), 134, this::openInherit));
         int stones = salvage(item);
         buttons.add(plugin.ui().button(line("분해", stones > 0 ? NamedTextColor.RED : NamedTextColor.GRAY), List.of(
                 stones > 0 ? line("장비를 부수고 세공석 " + stones + "개를 얻습니다.", NamedTextColor.WHITE)
@@ -320,6 +321,97 @@ public final class Smith implements Listener, CommandExecutor {
         plugin.getServer().broadcast(plugin.config().message("weapon-awakened", ph("player", p.getName()), ph("weapon", name), ph("level", level)));
         plugin.ui().show(p, Board.Art.FORGE_SUCCESS, item, List.of(Ui.text(line(name + " 각성 " + level + "단계!", AWAKEN),
                 line("공격력 +" + Weapons.num(plugin.gearConfig().awakening().power() * level * 100) + "%", NamedTextColor.WHITE))), List.of(), List.of(
+                plugin.ui().button("대장간으로", NamedTextColor.WHITE, 150, this::open)), 1, null);
+    }
+
+    // ── 계승: 가방에 있는 장비의 강화와 세공을 손에 든 장비로 옮긴다. 각인은 옮기지 않는다 ──
+
+    private String inheritBlocked(Player p) {
+        if (master(p) == null) return "대장장이(승급한 광부)이거나 대장장이의 도움을 받는 동안에만 할 수 있습니다.";
+        if (plugin.weapons().countParts(p, GearConfig.INHERIT_STONE) < 1) return plugin.gearConfig().parts().get(GearConfig.INHERIT_STONE).name() + "이 없습니다.";
+        var profile = plugin.profiles().get(p);
+        return profile == null || profile.gold() < cfg().inheritGold() ? "골드가 부족합니다. (필요 " + cfg().inheritGold() + "G)" : null;
+    }
+
+    private List<Component> inheritTip(Player p) {
+        var part = plugin.gearConfig().parts().get(GearConfig.INHERIT_STONE);
+        int have = plugin.weapons().countParts(p, GearConfig.INHERIT_STONE);
+        var profile = plugin.profiles().get(p);
+        return List.of(line("가방에 있는 장비의 강화와 세공을 손에 든 장비로 옮깁니다.", NamedTextColor.WHITE),
+                line("각인은 옮겨지지 않습니다. 무기는 무기끼리, 방어구는 방어구끼리, 장신구는 장신구끼리.", NamedTextColor.GRAY),
+                line(part.name() + " " + have + "/1  (" + part.from() + ")", have > 0 ? TextColor.color(part.color()) : NamedTextColor.RED),
+                line("비용 " + cfg().inheritGold() + "G", profile != null && profile.gold() >= cfg().inheritGold() ? NamedTextColor.GOLD : NamedTextColor.RED),
+                line("대장장이만 할 수 있습니다 (도움을 받아도 됩니다)", master(p) != null ? NamedTextColor.GREEN : NamedTextColor.RED));
+    }
+
+    /** 무기 0, 방어구 1, 장신구 2, 장비가 아니면 -1 */
+    private int family(ItemStack item) {
+        if (plugin.weapons().of(item) != null) return 0;
+        var gear = plugin.gear().of(item);
+        return gear == null ? -1 : gear.slot().accessory() ? 2 : 1;
+    }
+
+    private boolean tuned(ItemStack item) { return Weapons.total(plugin.weapons().enhancement(item)) > 0 || !plugin.rolls().get(item, Kind.REFINE).isEmpty(); }
+
+    private void openInherit(Player p) {
+        var target = p.getInventory().getItemInMainHand();
+        var why = !workable(target) ? "옮겨 받을 장비를 주 손에 들어 주세요." : inheritBlocked(p);
+        if (why != null) {
+            fail(p, why);
+            open(p);
+            return;
+        }
+        var buttons = new ArrayList<ActionButton>();
+        var bag = p.getInventory().getStorageContents();
+        for (int i = 0; i < bag.length; i++) {
+            var item = bag[i];
+            if (i == p.getInventory().getHeldItemSlot() || item == null || item.isEmpty() || item.getAmount() != 1 || family(item) != family(target) || !tuned(item)) continue;
+            int slot = i;
+            var shown = item.clone();
+            var to = target.asOne();
+            buttons.add(plugin.ui().button(item.getItemMeta().displayName(), item.getItemMeta().lore(), 200, pl -> askInherit(pl, slot, shown, to)));
+        }
+        plugin.ui().show(p, Board.Art.FORGE_ITEM, target, List.of(Ui.text(buttons.isEmpty()
+                ? line("가방에 강화하거나 세공한 같은 종류의 장비가 없습니다.", NamedTextColor.GRAY)
+                : line("강화와 세공을 넘겨줄 장비를 고르세요.", NamedTextColor.WHITE))), List.of(), buttons, 1, this::open);
+    }
+
+    private void askInherit(Player p, int slot, ItemStack from, ItemStack to) {
+        var body = new ArrayList<Component>();
+        body.add(Component.empty().append(from.getItemMeta().displayName()).append(line("  ▶  ", NamedTextColor.GRAY)).append(to.getItemMeta().displayName()));
+        body.add(line("넘겨준 장비의 강화와 세공은 처음으로 돌아갑니다. 되돌릴 수 없습니다.", NamedTextColor.GRAY));
+        if (tuned(to)) body.add(line("받는 장비에 있던 강화와 세공은 사라집니다!", NamedTextColor.RED));
+        plugin.ui().confirm(p, Board.Art.FORGE, List.of(Ui.text(body)), line("계승하기", NamedTextColor.LIGHT_PURPLE), pl -> inherit(pl, slot, from, to),
+                line("그만두기", NamedTextColor.WHITE), this::open);
+    }
+
+    /** 창을 연 뒤에 가방이 바뀌었을 수 있으니 두 장비와 값을 다시 확인한다 */
+    private void inherit(Player p, int slot, ItemStack from, ItemStack to) {
+        var inv = p.getInventory();
+        var source = inv.getItem(slot);
+        if (slot == inv.getHeldItemSlot() || source == null || !source.equals(from) || !inv.getItemInMainHand().isSimilar(to)) {
+            fail(p, "장비가 바뀌어 계승하지 않았습니다.");
+            return;
+        }
+        var why = inheritBlocked(p);
+        if (why != null) {
+            fail(p, why);
+            return;
+        }
+        if (!Weapons.single(p)) return;
+        var target = inv.getItemInMainHand();
+        plugin.weapons().takeParts(p, Map.of(GearConfig.INHERIT_STONE, 1));
+        plugin.profiles().get(p).spendGold(cfg().inheritGold());
+        plugin.rolls().moveRefine(source, target);
+        plugin.weapons().setEnhancement(target, plugin.weapons().enhancement(source));
+        plugin.weapons().setEnhancement(source, new Enhancement(plugin.config().enhancement()));
+        inv.setItem(slot, source);
+        inv.setItemInMainHand(target);
+        worked(p, 60);
+        p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1, 0.8f);
+        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.1f);
+        plugin.sprites().play(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", 2, 1, null);
+        plugin.ui().show(p, Board.Art.FORGE_SUCCESS, target, List.of(Ui.text(line("강화와 세공을 이어받았습니다!", NamedTextColor.LIGHT_PURPLE))), List.of(), List.of(
                 plugin.ui().button("대장간으로", NamedTextColor.WHITE, 150, this::open)), 1, null);
     }
 

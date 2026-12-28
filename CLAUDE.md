@@ -33,6 +33,12 @@
 - 이야기의 진행은 가장 멀리 끝낸 단계로 정한다(`QuestConfig.storyStep`). 앞이나 중간에 단계를 끼워도 이미 지난 사람은 그대로지만, 있던 단계의 id 는 바꾸지 않는다.
 - 바닥의 점선(`Trail.java`): `continent.yml` 의 길과 뱃길로 잇는다. 실제 길은 지도를 그릴 때 휘어지므로 `bend` 가 길 한가운데로 맞춘다.
 
+## 숨은 보물, 대박, 계승, 세트
+
+- 숨은 보물(`Treasures.java`, `continent.yml` 의 `treasure`): 크리스탈 9개(셋마다 대시 한 번)와 황금 큐브 40개. 얻은 기록은 목록의 차례가 곧 비트(`jhrpg:found_crystal`, `jhrpg:found_cube`)라서 순서를 바꾸거나 지우지 말고 뒤에만 더한다.
+- 직업 대박(`Careers.jackpot`, `careers.yml`), 장비 계승(`Smith.inherit`, 재료 `inherit_stone`, 각인은 옮기지 않는다), 방어구 세트(`gear.yml` 의 `sets`), 첫 토벌 보상(`dungeons.yml` 의 `first-clear`).
+- 확률과 보상 숫자는 아직 조정 중이다.
+
 ## 심연과 필드 보스
 
 - 심연(던전 난이도 단계): `dungeons.yml` 의 `abyss`, 코드는 `DungeonConfig.Abyss` 와 `Dungeons.java`. 던전마다 어디까지 깼는지를 플레이어 데이터(`jhrpg:abyss`)와 `ranking` 의 `abyss` 열에 적는다.

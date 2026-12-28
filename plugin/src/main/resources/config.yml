@@ -77,6 +77,8 @@ smithing:
   engrave-gear: { HP: [5, 15], DEFENSE: [0.015, 0.04], ATTACK: [0.03, 0.08], CRIT: [0.015, 0.04] }
   # 분해하면 나오는 세공석 (gear.yml 의 등급 id: 개수). 없는 등급은 분해할 수 없다
   salvage: { ash: 1, frost: 2, lord: 3, blood: 6 }
+  # 장비 계승: 계승의 돌 하나와 함께 드는 골드
+  inherit-gold: 5000
   # 대장장이 레벨 1당 강화 성공률. 0.003 = Lv.30 에서 +8.7%p
   success-per-level: 0.003
   # 의뢰한 도움이 이어지는 시간(초)과 대장장이와의 거리(블록)

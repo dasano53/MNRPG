@@ -72,7 +72,7 @@ def main():
             continue
         level = q.get("min-level", 1)
         print(f"  Lv.{level:<3}{q['name']:<20} 경험치 {q['rewards'].get('exp', 0) / need(level):>5.0%}   골드 {q['rewards'].get('gold', 0):,}")
-    story = [q["rewards"] for q in quests.values() if not (q.get("daily") or q.get("weekly") or q.get("job"))]
+    story = [q["rewards"] for q in quests.values() if q.get("rewards") and not (q.get("daily") or q.get("weekly") or q.get("job"))]
     print(f"  합계 경험치 {sum(r.get('exp', 0) for r in story):,} (1~50 필요 {total:,}), 골드 {sum(r.get('gold', 0) for r in story):,}")
     print("\n던전 한 바퀴: 몬스터 체력 합, 보상")
     for d in sorted(dun["dungeons"].values(), key=lambda d: d["min-level"]):

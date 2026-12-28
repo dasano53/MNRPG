@@ -193,11 +193,21 @@ final class Continent extends ChunkGenerator implements Listener {
         var have = new LinkedHashSet<>(List.of(pdc.getOrDefault(key, PersistentDataType.STRING, before).split(" ")));
         for (var g : Landmarks.gates(this)) {
             if (!have.add(g.id())) continue;
-            raise(world, places.get(g.id()), places.get(g.id()).flat() + 8);
+            raise(world, places.get(g.id()).x, places.get(g.id()).z, places.get(g.id()).flat() + 8);
             plugin.town().spawnGuide(new Location(world, g.x() + 0.5, g.y(), g.z() + 0.5, g.yaw(), 0), g.name());
         }
-        for (var p : places.values()) if (p.late() && have.add(p.id)) raise(world, p, p.flat() + 8);
-        if (have.add("mine_houses")) raise(world, places.get("mine"), places.get("mine").radius()); // 산에 묻혀 있던 광산 집을 옮긴다
+        for (var p : places.values()) if (p.late() && have.add(p.id)) raise(world, p.x, p.z, p.flat() + 8);
+        if (have.add("mine_houses")) raise(world, places.get("mine").x, places.get("mine").z, places.get("mine").radius()); // 산에 묻혀 있던 광산 집을 옮긴다
+        if (have.add("igloo_ice")) { // 등불에 녹아 물이 찬 얼음집을 다시 짓는다
+            canvas();
+            for (var s : sites) if (s.name().equals("얼음집")) {
+                for (int x = -s.r() - 3; x <= s.r() + 3; x++) for (int z = -s.r() - 3; z <= s.r() + 3; z++) for (int y = 0; y < 6; y++) {
+                    var b = world.getBlockAt(s.x() + x, s.y() + y, s.z() + z);
+                    if (b.getType() == Material.WATER) b.setType(Material.AIR, false);
+                }
+                raise(world, s.x(), s.z(), s.r());
+            }
+        }
         for (var f : ferries.values()) {
             if (have.add(f.id())) plugin.town().spawnFerryman(dock(world, f), f.name());
         }
@@ -233,8 +243,8 @@ final class Continent extends ChunkGenerator implements Listener {
     }
 
     /** 이미 만들어진 청크에 나중에 늘어난 곳을 세운다. 가장자리에서 반쯤 만들어진 청크도 있어 모두 불러와 그린다 */
-    private void raise(World world, Place p, int r) {
-        for (int cx = p.x() - r >> 4; cx <= p.x() + r >> 4; cx++) for (int cz = p.z() - r >> 4; cz <= p.z() + r >> 4; cz++) {
+    private void raise(World world, int px, int pz, int r) {
+        for (int cx = px - r >> 4; cx <= px + r >> 4; cx++) for (int cz = pz - r >> 4; cz <= pz + r >> 4; cz++) {
             var chunk = world.getChunkAt(cx, cz);
             for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) {
                 int x = cx * 16 + i, z = cz * 16 + j;
@@ -858,6 +868,10 @@ final class Continent extends ChunkGenerator implements Listener {
     /** 용암 줄기 곁의 나무와 지붕이 타지 않게 */
     @EventHandler(ignoreCancelled = true)
     public void onBurn(BlockIgniteEvent e) { if (here(e.getBlock().getWorld()) && e.getCause() != BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL) e.setCancelled(true); }
+
+    /** 등불 곁의 얼음과 눈이 녹지 않게 */
+    @EventHandler(ignoreCancelled = true)
+    public void onMelt(BlockFadeEvent e) { if (here(e.getBlock().getWorld()) && (e.getBlock().getType() == Material.ICE || e.getBlock().getType() == Material.SNOW)) e.setCancelled(true); }
 
     /** 몬스터는 사냥터에서만 나온다. 동물은 그대로 둔다 */
     @EventHandler(ignoreCancelled = true)
