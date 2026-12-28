@@ -236,7 +236,7 @@ final class Careers implements Listener {
     // ── 이점 (Jobs, Cooking, Market 이 부른다) ──
 
     /** 대장장이 솜씨에 더할 레벨 */
-    int smithLevels(Player p) { return career(p) == Career.MINER && promoted(p) ? cfg().smithLevels : 0; }
+    int smithLevels(Player p) { return career(p) == Career.MINER && promoted(p) ? cfg().smithLevels + plugin.masters().smithLevels(p) : 0; }
 
     /** 불 맞추기 솜씨에 더할 레벨 */
     int cookLevels(Player p, FoodDef food) {
@@ -374,6 +374,8 @@ final class Careers implements Listener {
                 : line("Lv." + cfg().promoteLevel + " 에 " + s.next + " 승급 · 이점: " + s.strength, NamedTextColor.GRAY));
         var body = new ArrayList<DialogBody>();
         body.add(Ui.item(ItemStack.of(s.icon), lines));
+        var note = plugin.masters().note(p);
+        if (note != null) body.add(Ui.text(note));
         body.add(Ui.item(plugin.jobs().stone(1), List.of(line("보유 일반 세공석 " + plugin.jobs().countStones(p) + "개", NamedTextColor.LIGHT_PURPLE))));
         var buttons = new ArrayList<ActionButton>();
         if (!up && level >= cfg().promoteLevel) {

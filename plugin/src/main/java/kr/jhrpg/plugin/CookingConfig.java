@@ -19,8 +19,9 @@ public record CookingConfig(int eatCooldown, Map<String, FoodDef> foods, int her
     /** 약초. id 는 gear.yml 의 materials, blocks: 캐면 나오는 꽃, buff: 음식 하나에 1개 넣을 때 더해지는 능력치 */
     public record Herb(String id, String name, int color, Set<Material> blocks, Stats buff) {}
 
+    /** secret: 이 직업의 비기를 이은 사람에게만 보이고 만들 수 있다 (Masters). 누구나 만드는 음식은 null */
     public record FoodDef(String id, String name, int level, int exp, int amount, long price, double heal, double mana,
-                          Stats buff, int minutes, Map<Material, Integer> needs) {
+                          Stats buff, int minutes, Map<Material, Integer> needs, Careers.Career secret) {
         boolean hasBuff() { return minutes > 0; }
     }
 
@@ -43,9 +44,15 @@ public record CookingConfig(int eatCooldown, Map<String, FoodDef> foods, int her
             var buff = stats(f.getConfigurationSection("buff"));
             int minutes = f.getInt("minutes", 0), amount = f.getInt("amount", 1);
             if (buff.equals(Stats.NONE) != (minutes <= 0)) throw new IllegalArgumentException(where + ": buff 와 minutes 는 함께 있어야 함");
+            Careers.Career secret;
+            try {
+                secret = f.contains("secret") ? Careers.Career.valueOf(f.getString("secret")) : null;
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(where + ".secret 없는 직업: " + f.getString("secret"));
+            }
             if (amount < 1) throw new IllegalArgumentException(where + ".amount 는 1 이상");
             foods.put(id, new FoodDef(id, f.getString("name", id), Math.max(1, f.getInt("level", 1)), Math.max(0, f.getInt("exp", 1)), amount, Math.max(0, f.getLong("price")),
-                    ratio(f, "heal", where), ratio(f, "mana", where), buff, minutes, Collections.unmodifiableMap(needs)));
+                    ratio(f, "heal", where), ratio(f, "mana", where), buff, minutes, Collections.unmodifiableMap(needs), secret));
         }
         var herbs = new LinkedHashMap<String, Herb>();
         var hs = c.getConfigurationSection("herbs");

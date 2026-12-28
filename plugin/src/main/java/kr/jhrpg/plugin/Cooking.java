@@ -284,12 +284,15 @@ public final class Cooking implements Listener, CommandExecutor {
         return false;
     }
 
+    /** 비기 요리는 스승에게 배운 사람만 */
+    private boolean known(Player p, FoodDef food) { return food.secret() == null || plugin.masters().knows(p, food.secret()); }
+
     public void open(Player p) { open(p, new View(1, 0, null, 1)); }
 
     private void open(Player p, View v) {
         int batch = v.batch, page = v.page;
         if (sessions.containsKey(p.getUniqueId())) return;
-        var foods = List.copyOf(cfg().foods().values());
+        var foods = cfg().foods().values().stream().filter(f -> known(p, f)).toList();
         int last = Math.max(0, (foods.size() - 1) / PER_PAGE);
         int level = plugin.jobs().level(p, Job.COOKING);
         boolean stove = nearStove(p);
@@ -373,6 +376,7 @@ public final class Cooking implements Listener, CommandExecutor {
         int batch = v.batch;
         var text = new ArrayList<Component>();
         text.add(line(food.name() + " x" + food.amount() * batch, locked ? NamedTextColor.GRAY : NamedTextColor.GOLD));
+        if (food.secret() != null) text.add(line("스승에게 이은 비기", NamedTextColor.LIGHT_PURPLE));
         text.addAll(effects(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength)));
         text.add(Weapons.DIVIDER);
         food.needs().forEach((m, n) -> {
@@ -404,7 +408,7 @@ public final class Cooking implements Listener, CommandExecutor {
             p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
             return;
         }
-        if (sessions.containsKey(p.getUniqueId())) return;
+        if (sessions.containsKey(p.getUniqueId()) || !known(p, food)) return;
         food.needs().forEach((m, n) -> take(p, m, n * v.batch));
         if (v.herb != null) plugin.weapons().takeParts(p, Map.of(v.herb.id(), herbs(food, v)));
         var s = new Session(new Meal(food, Quality.NORMAL, v.herb, v.herb == null ? 0 : v.strength), v.batch, CookTiming.of(plugin.jobs().skill(p, Job.COOKING) + plugin.careers().cookLevels(p, food), food.level(), ThreadLocalRandom.current().nextDouble()));

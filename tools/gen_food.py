@@ -182,6 +182,37 @@ def f_puffer_soup(d):
     d.line([12, 7, 11, 8], fill=rgb("#4c9a5c"))
 
 
+def f_moon_porridge(d):
+    bowl(d, rgb("#f2a83c"), rgb("#ffdc84"))
+    d.ellipse([6, 5, 10, 8], fill=rgb("#fffbe0"))
+    d.point([(8, 5), (9, 6)], fill=rgb("#ffdc84"))
+    d.point([(4, 7), (11, 7)], fill=rgb("#7ab04c"))
+    d.line([4, 0, 5, 2], fill=rgb("#dfe8ff"))
+    d.line([11, 0, 10, 2], fill=rgb("#dfe8ff"))
+
+
+def f_reed_roast(d):
+    d.line([1, 13, 14, 13], fill=rgb("#d8b460"))
+    d.line([2, 14, 13, 12], fill=rgb("#a87c34"))
+    d.ellipse([2, 3, 13, 11], fill=rgb("#8c3a1c"))
+    d.ellipse([3, 3, 11, 8], fill=rgb("#cc6a30"))
+    d.line([4, 4, 8, 4], fill=rgb("#ffb870"))
+    for x in (5, 8, 11):
+        d.line([x, 5, x - 1, 9], fill=rgb("#5c2010"))
+    d.line([13, 6, 15, 3], fill=PLATE)
+    d.line([0, 9, 2, 7], fill=PLATE)
+    d.point([(3, 1), (9, 1), (12, 2)], fill=rgb("#ffd048"))
+
+
+def f_mist_platter(d):
+    plate(d, 11)
+    for x, c, hi in ((2, "#f07858", "#ffc0a4"), (6, "#f4ece8", "#ffffff"), (10, "#f09cac", "#ffd8de")):
+        d.polygon([(x, 9), (x + 2, 4), (x + 4, 5), (x + 2, 10)], fill=rgb(c))
+        d.line([x + 1, 8, x + 3, 5], fill=rgb(hi))
+    d.line([2, 11, 6, 11], fill=rgb("#3c7c50"))
+    d.point([(12, 10), (13, 10)], fill=rgb("#8cd060"))
+
+
 def icon(fid):
     """그림 둘레에 어두운 외곽선을 두른다"""
     art = Image.new("RGBA", (16, 16), (0, 0, 0, 0))

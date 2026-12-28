@@ -10,6 +10,7 @@
 #   heal    최대 체력의 몇 비율을 회복하는가 (0.25 = 25%)     mana    최대 마나의 몇 비율
 #   buff    {hp, defense, attack, crit} : gear.yml 의 능력치와 같은 단위. 버프는 한 번에 하나만 걸린다.
 #   minutes 버프가 이어지는 시간(분)
+#   secret  이 직업의 숨은 스승에게 비기를 이은 사람만 보고 만든다 (careers.yml 의 masters)
 # 좋은 품질은 효과가 1.25배, 완벽한 품질은 1.5배다.
 #
 # herbs: 대륙(jh_land)에 핀 꽃을 우클릭하면 캐는 약초. id 는 gear.yml 의 materials 에 있어야 한다.
@@ -46,3 +47,7 @@ foods:
   puffer_soup:     {name: 맑은 복어탕,    level: 18, exp: 25, amount: 1, price: 90, heal: 0.35, mana: 0.40, minutes: 7, buff: {defense: 0.04, crit: 0.06}, needs: {PUFFERFISH: 1, KELP: 2, BOWL: 1}}
   ember_ribs:      {name: 불티 갈비,      level: 20, exp: 28, amount: 1, price: 130, heal: 0.40, minutes: 8, buff: {attack: 0.12, crit: 0.03}, needs: {PORKCHOP: 3, SWEET_BERRIES: 2, HONEY_BOTTLE: 1}}
   harvest_feast:   {name: 풍년 잔칫상,    level: 25, exp: 40, amount: 1, price: 140, heal: 0.50, mana: 0.50, minutes: 10, buff: {hp: 10, defense: 0.05, attack: 0.10, crit: 0.04}, needs: {BEEF: 2, SALMON: 1, BREAD: 1, GOLDEN_CARROT: 1}}
+  # 비기 요리: 숨은 스승에게 배운다. 버프가 가장 길다
+  moon_porridge:   {name: 달빛 호박죽,    secret: FARMER,  level: 15, exp: 30, amount: 1, price: 45, heal: 0.40, mana: 0.50, minutes: 15, buff: {hp: 16, defense: 0.04}, needs: {PUMPKIN: 2, WHEAT: 2, BOWL: 1}}
+  reed_roast:      {name: 억새불 통구이,  secret: BUTCHER, level: 15, exp: 30, amount: 1, price: 110, heal: 0.45, minutes: 15, buff: {hp: 6, attack: 0.11}, needs: {BEEF: 2, PORKCHOP: 2, WHEAT: 1}}
+  mist_platter:    {name: 물안개 모둠회,  secret: FISHER,  level: 15, exp: 30, amount: 1, price: 150, heal: 0.35, mana: 0.30, minutes: 15, buff: {defense: 0.05, crit: 0.08}, needs: {COD: 2, SALMON: 1, KELP: 1}}

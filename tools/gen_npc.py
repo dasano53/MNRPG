@@ -303,6 +303,31 @@ def people():
            ["AOHHHHOA", "AAOHHOAA", "APAHHAPA", "APAOOAPA", "APaAAaPA", "OPAAAAPO", "APAaaAPA", "LLLOOLLL", "APAAAAPA", "APaAAaPA", "GPAAAAPG", "APAaaAPA"],
            ["AOOAAOOA", "AAAOOAAA", "PPPooPPP", "PpPOOPpP", "PPPooPPP", "PpPOOPpP", "PPPooPPP", "LLLLLLLL", "AAPPPPAA", "AaPPPPaA", "GAPPPPAG", "AAPppPAA"],
            ["OAAO", "AAAA", "APPA", "APPA", "APPA", "APPA", "APPA", "LLLL", "APPA", "AaaA", "GAAG", "AAAA"], "AAAAAAAAPPss", "OAO...aAOO..", "AAAAAAAAAAGl", "AAAAAAAAAPP.", ["APAA", "APAA", "APaA", "GPAA", "APAA", "APAa", "APAA", "APAA", "APAA", "GGGG"])
+    # ── 숨은 스승 (careers.yml 의 masters) ──
+    # 늙은 대장장이 모루: 그을린 가죽 앞치마, 불티 자국
+    person("moru", skin("old", "white", e=("glow", .3), A=("leather", .4), a=("leather", .2), B=("leather", .62), C=("dark", .62), c=("dark", .34), F=("glow", .3), G=("steel", .55), R=("red", .4), b=("dark", .3)), "beard",
+           ["shhhhhhs", "ssssssss", "sdssssds", "HHHssHHH", "swessews", "sdSnnSds", "HHhhhhHH", "hHHmmHHh"],
+           ["CBHHHHBC", "CBAHHABC", "CBAAAABC", "CAAaAAAC", "cAABBAAc", "BAABBAAB", "GAAAAAAG", "BBBBBBBB", "AAaAAAAA", "AFAAAaAA", "AaAAFAAA", "aAAaAAaA"],
+           ["CCBCCBCC", "CCCBBCCC", "CCCBBCCC", "CCBCCBCC", "CBCCCCBC", "cCCccCCc", "BBBGGBBB", "cCCccCCc", "CcCCCCcC", "CCCccCCC", "CcCCCCcC", "ccCccCcc"],
+           ["CCCC", "CccC", "CCCC", "CCcC", "cCCc", "BBBB", "BBBB", "GBBG", "AAAA", "AaaA", "AAAA", "aAAa"], "CCCCssssBBBB", "BcB.....GbG.", "ccccccccbbbb", "AAAAAAa.....", ["AAAA", "AaAA", "AAAA", "AAFA", "AAAA", "aAAa"])
+    # 밭지기 이랑: 머릿수건, 꽃무늬 옷, 흙 묻은 앞치마
+    person("irang", skin("tan", "white", e=("brown", .4), A=("rose", .5), a=("rose", .26), Q=("gold", .72), C=("cream", .8), c=("cream", .48), V=("moss", .6), v=("moss", .34), T=("wood", .4), G=("green", .6)), "short",
+           ["hhHhhHhh", "hHhssHhH", "hhssssHh", "sHHssHHs", "sjjssjjs", "sdSnnSds", "sdssssds", "ssdmmdss"],
+           ["AACccCAA", "AQACCAQA", "AAAVVAAA", "aAVVVVAa", "AAVGGVAA", "QAVVVVAQ", "AAVvvVAA", "CCCCCCCC", "ACCCCCCA", "ACcCCcCA", "QCCTCCCQ", "ACCCCcCA"],
+           ["AAAQAAAA", "AVAAAAVA", "AAVAAVAA", "QAAVVAAQ", "AAVAAVAA", "AVAAAAVA", "AAAQAAAA", "CCCCCCCC", "AAACCAAA", "AQAACAQA", "AAACAAAA", "aAAaaAAa"],
+           ["AAAA", "AQaA", "AAAA", "AaQA", "AAAA", "AaaA", "QAAA", "CCCC", "AAAA", "AQAA", "AAaA", "aAAa"], "AAAAAAAAssss", "AQA...aACC..", "vvvvvvvvTTTT", "AAAAAAAAa...", ["CCCA", "CCcA", "CCCQ", "CcCA", "CCCA", "CTCA", "CCCA", "ccCa"])
+    # 떠돌이 사냥꾼 억새: 털가죽을 두른 옷, 볼의 칠
+    person("eoksae", skin("tan", "black", e=("gold", .5), A=("hide", .36), a=("hide", .16), B=("fur", .62), b=("fur", .36), R=("red", .5), L=("leather", .5), l=("leather", .22), G=("paper", .7), M=("moss", .4), m2=("moss", .22)), "long",
+           ["hhhhhhhh", "hhHhhhHh", "hhhsshhh", "hhsssshh", "hwessewh", "hRsnnsRh", "hssssssh", "hhsmmshh"],
+           ["BBBssBBB", "BbBBBBbB", "bBbGGbBb", "AbBBBBbA", "AAbBBbLA", "AaAbbLAA", "AAALLAaA", "LLLGGLLL", "MMAAAAMM", "MMMAAMMM", "MmMMMMmM", "MMMMMMMM"],
+           ["BBBBBBBB", "BbBBBBbB", "BBbBBbBB", "bBBBBBBb", "BbBBBBbB", "bBbBBbBb", "AbBbbBbA", "LLLLLLLL", "MMMMMMMM", "MmMMMMmM", "MMMmmMMM", "mMMMMMMm"],
+           ["BBBB", "BbbB", "bBBb", "AbbA", "AAAA", "AaaA", "AAAA", "LLLL", "MMMM", "MmMM", "MMmM", "mMMm"], "AAAAssssLlLs", "BBBb....GLG.", "MMMMMMMMllll", "MMm....BBb..")
+    # 그물 깁는 여울: 물빛 저고리, 걷어 올린 바지
+    person("yeoul", skin("fair", "green", e=("gem", .55), A=("blue", .56), a=("blue", .28), B=("teal", .72), C=("cream", .8), c=("cream", .5), N=("navy", .42), G=("paper", .72), P=("rose", .7), O=("gold", .62)), "long",
+           ["hhHhhHhh", "hHhhhhHh", "hhhsshhh", "hhsssshh", "hwessewh", "hPSnnSPh", "hssssssh", "hhsmmshh"],
+           ["BACssCAB", "ABCCCCBA", "AABCCBAA", "AAABBAAA", "AaAABAaA", "AAAAABAA", "aAAAABAa", "NNNOONNN", "CCCCCCCC", "CcCCCCcC", "CCCccCCC", "cCCCCCCc"],
+           ["BAAhhAAB", "AAAhhAAA", "ABAhhABA", "AABhhBAA", "AAABBAAA", "AAABBAAA", "AABAABAA", "NNNNNNNN", "CCCCCCCC", "CCcCCcCC", "CCCccCCC", "cCCCCCCc"],
+           ["BAAB", "AAAA", "AaaA", "AAAA", "AAAA", "AaaA", "AAAA", "NNNN", "CCCC", "CccC", "CCCC", "cCCc"], "AAAAAAssssss", "BAA..aB.....", "CCCCCCCsssss", "CCc...cc....")
 
 
 # ── 소품 ──
@@ -459,6 +484,32 @@ def props():
     p.box(0, 23.4, -4.4, 5.4, 3.4, 1.4, "white", .6).box(0, 20.8, -4.2, 4, 3, 1.3, "white", .5).box(0, 18.4, -3.9, 2.4, 2.6, 1.1, "white", .42).box(0, 19, 4, 7.6, 10, 2.8, "paper", .55).box(0, 19, 5.6, 8.2, 10.6, .6, "purple", .4).box(0, 19, 2.5, 8.2, 10.6, .6, "purple", .34).box(0, 18.6, 6, 3.4, 3.4, .5, "gold", .6)
     p = new("nuri_hand", hand=True, tilt=72); p.box(0, 1, 0, 1.5, 27, 1.5, "paper", .5).box(0, 6, 0, 2.1, 1.2, 2.1, "leather", .4).box(0, 11, 0, 2.1, 1.2, 2.1, "leather", .4).box(0, 16.8, -.4, 4, 4, 4.8, "paper", .62).box(0, 15.8, -3.6, 2.8, 2, 2.4, "paper", .54)
     for e in (-1, 1): p.box(e * 2.6, 19.4, 1, 1, 4.4, 1.2, "paper", .74, ("z", e * -22.5)).box(e * 1.5, 17.2, -2.7, 1, 1, .5, "purple", .8, glow=12)
+    # 늙은 대장장이 모루: 이마 띠와 보안경, 등에 진 모루, 달군 집게
+    p = new("moru_head"); p.box(0, 30.8, 0, 8.8, 1.4, 8.8, "red", .36).box(0, 23.2, -4.5, 6, 3.4, 1.4, "white", .55).box(0, 20.6, -4.4, 4.4, 3, 1.3, "white", .46).box(0, 18.6, -4.2, 2.4, 1.6, 1.1, "white", .38)
+    for e in (-1, 1): p.box(e * 2, 31, -4.8, 2.8, 2.2, 1, "dark", .5).box(e * 2, 31, -5.3, 1.8, 1.3, .5, "glow", .4, glow=6).box(e * 3, 19, 3, 1.2, 9, 1, "leather", .4)
+    p.box(0, 21.4, 5.6, 11, 2.6, 5, "steel", .46).box(6.6, 21.8, 5.6, 3, 1.6, 3, "steel", .6).box(0, 19, 5.4, 4.4, 2.6, 3.4, "steel", .34).box(0, 17, 5.4, 7, 1.8, 4.4, "steel", .42).box(-2.6, 23, 5.6, 3.4, .8, 1.4, "glow", .35, glow=12)
+    p = new("moru_hand", hand=True, tilt=50)
+    for e in (-1, 1): p.box(e * .7, 1, 0, .8, 11, .9, "dark", .5).box(e * 1.2, 8, 0, .9, 4, 1, "dark", .6)
+    p.box(0, 4, 0, 2.6, 1.2, 1.4, "steel", .6).box(0, 10.6, 0, 2, 4.4, 2, "glow", .3, glow=15).box(0, 13.4, 0, 1.4, 1.8, 1.4, "glow", .6, glow=15)
+    # 밭지기 이랑: 수건을 두른 밀짚모자, 호박을 담은 바구니, 호미
+    p = new("irang_head"); p.ring(31.6, 7.6, .9, "straw", .5).ring(32.9, 5, 1.9, "straw", .6).ring(34.4, 3.6, 1.2, "straw", .7).box(0, 32.3, 0, 9.6, .8, 9.6, "rose", .5).box(3.6, 33.4, -4.6, 1.8, 1.8, .9, "gold", .8).box(2, 33.2, -4.8, 1.3, 1.3, .7, "white", .8)
+    for e in (-1, 1): p.box(e * 4.4, 27, -.6, .5, 7.6, 2.4, "rose", .5).box(e * 2.8, 19, 2.7, 1.1, 9, .8, "wood", .4)
+    p.box(0, 23.4, -2.2, 4, 1.4, 4.6, "rose", .56).box(0, 17.4, 5.2, 8, 6.4, 5, "wood", .56).box(0, 20.8, 5.2, 8.8, 1, 5.8, "wood", .7).box(-1.8, 22.4, 5.2, 3.8, 3, 3.8, "gold", .4).box(-1.8, 24.4, 5.2, .9, 1.4, .9, "moss", .5).box(2.2, 22.6, 5.4, 1.4, 4.4, 1.4, "red", .75, ("z", -22.5)).box(3, 25, 5.4, 1.8, 2, 1.8, "green", .6)
+    p = new("irang_hand", hand=True, tilt=72); p.box(0, 4, 0, 1.2, 26, 1.2, "wood", .5).box(0, 16.6, -.6, 1.8, 1.8, 2.6, "dark", .5).box(0, 15.4, -3.6, 4.6, 1, 4.8, "steel", .5, ("x", 22.5)).box(0, 14, -5.8, 4.8, .8, 1.6, "steel", .8, ("x", 22.5)).box(0, 1, 0, 1.6, 2.4, 1.6, "rose", .5)
+    # 떠돌이 사냥꾼 억새: 털 두건, 억새 이삭, 훈제 고기를 매단 짐
+    p = new("eoksae_head"); p.box(0, 32.4, .6, 9.4, 1.8, 9.4, "fur", .5).box(0, 28.6, 4.8, 9.4, 7.6, 1.4, "fur", .4).box(0, 34, 1, 7, 1.6, 7, "fur", .62).box(0, 31.4, -4.4, 9.2, 1.2, 1.2, "fur", .74)
+    for e in (-1, 1): p.box(e * 4.8, 29.4, 1, 1, 6, 7, "fur", .44).box(e * 3.2, 35.4, .4, 2.2, 2.4, 1.4, "fur", .56).box(e * 5.4, 23.8, 0, 5, 2.2, 6, "fur", .5)
+    for i, (x, a) in enumerate(((3.6, -22.5), (5, -22.5), (4.4, 0))): p.box(x, 35 + i * .6, 3 + i * .8, .4, 7, .4, "straw", .5, ("z", a)).box(x + (1.7 if a else 0), 39 + i * .6, 3 + i * .8, 1.2, 4.2, 1.2, "cream", .7, ("z", a))
+    p.box(0, 20.4, 4.8, 9.4, 1.4, 1.4, "wood", .4)
+    for x, t in ((-3.2, .34), (0, .44), (3.2, .36)): p.box(x, 19.1, 4.8, .4, 1.8, .4, "straw", .5).box(x, 16.6, 4.8, 2.2, 3.8, 2, "red", t).box(x, 14.4, 4.8, 1, 1.2, 1, "cream", .8)
+    p = new("eoksae_hand", hand=True, tilt=40); p.box(0, -.6, 0, 1.4, 5.4, 1.4, "leather", .4).box(0, 2.6, 0, 1.8, .9, 2.4, "gold", .5).box(0, 7.4, -.8, .9, 9, 4.4, "steel", .5).box(0, 7.4, -3.3, .5, 9, .9, "steel", .85).box(0, 12.4, .2, .9, 1.4, 2.4, "steel", .6).box(0, -3.8, 0, 1.8, 1.2, 1.8, "cream", .7)
+    # 그물 깁는 여울: 물새 깃을 꽂은 두건, 어깨에 걸친 그물, 낚싯대
+    p = new("yeoul_head"); p.box(0, 32.2, 0, 8.9, 1, 8.9, "teal", .5).box(0, 30.8, 0, 8.8, 1.2, 8.8, "teal", .36).box(4.8, 34.4, 1, .5, 5.4, 1.6, "white", .8, ("x", -22.5)).box(4.8, 33.6, 2.6, .5, 4.4, 1.4, "blue", .7, ("x", -45)).box(4.8, 31.2, 0, .8, 1.8, 1.8, "gem", .7, glow=5)
+    p.box(0, 27.2, 4.8, 3, 9, 1.4, "green", .5).box(0, 22.2, 4.9, 2.4, 1, 1.8, "gem", .6)
+    for i in range(5): p.box(-5.4 + i * 2.7, 23.6 - i * 1.7, -2.7, .5, 5.4, .5, "cream", .6, ("z", 45)).box(-5.4 + i * 2.7, 23.6 - i * 1.7, -2.8, .5, 5.4, .5, "cream", .45, ("z", -45))
+    for i in range(4): p.box(-4.4 + i * 2.9, 20 - i * 1.6 + 2, 3 if i < 3 else 2.8, 2.4, 2.4, .7, "paper", .4 + i * .08, ("z", 45))
+    for x, y, m in ((-6.2, 22.8, "red"), (-1, 20, "gold"), (4.2, 17, "red")): p.box(x, y, -3.1, 1.6, 1.6, 1.2, m, .6)
+    p = new("yeoul_hand", hand=True, tilt=60); p.box(0, 2, 0, 1.2, 10, 1.2, "wood", .4).box(0, 11, 0, .9, 10, .9, "wood", .55).box(0, 19, 0, .6, 8, .6, "wood", .7).box(0, -1.6, 0, 1.7, 3, 1.7, "teal", .5).box(1, 3.6, 0, 1.6, 2, 2, "gold", .55).box(0, 22.4, -1.6, .25, .25, 3.4, "cream", .8).box(0, 16.6, -3.2, .25, 11.8, .25, "cream", .8).box(0, 10, -3.2, 1.2, 1.6, 1.2, "red", .6)
     for p in out.values(): p.save()
     return out
 
@@ -516,7 +567,7 @@ def render(role, props, yaw, size=(300, 480), zoom=9.4):
 
 
 ROLES = ("shop", "enhance", "dungeon", "skill", "quest", "accessory", "wild", "ferry")
-PEOPLE = ("gaon", "onsae", "dodam", "iden", "harin", "noeul", "raon", "nuri")
+PEOPLE = ("gaon", "onsae", "dodam", "iden", "harin", "noeul", "raon", "nuri", "moru", "irang", "eoksae", "yeoul")
 
 
 def portrait(role):
@@ -536,7 +587,7 @@ def main():
     for r in ("quest",) + PEOPLE: portrait(r)
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(8) as ex: ims = list(ex.map(job, [(r, p, y) for rs in (ROLES, PEOPLE) for y in (28, 205) for r in rs]))
-    sheet = Image.new("RGB", (300 * 8, 1920))
+    sheet = Image.new("RGB", (300 * 8, (len(ims) + 7) // 8 * 480))
     for i, im in enumerate(ims): sheet.paste(im, (i % 8 * 300, i // 8 * 480))
     (ROOT / "build").mkdir(exist_ok=True); sheet.save(ROOT / "build/npc_preview.png")
 

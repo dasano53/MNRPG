@@ -214,7 +214,7 @@ public final class Weapons {
         return item;
     }
 
-    private boolean isPart(ItemStack item, String id) {
+    boolean isPart(ItemStack item, String id) {
         return item != null && !item.isEmpty() && id.equals(item.getPersistentDataContainer().get(coreKey, PersistentDataType.STRING));
     }
 

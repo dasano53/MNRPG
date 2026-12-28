@@ -58,6 +58,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Bazaar bazaar;
     private Careers careers;
     private Careers.CareersConfig careersConfig;
+    private Masters masters;
+    private Masters.MastersConfig mastersConfig;
     private Lands lands;
     private Ranking ranking;
     private Titles titles;
@@ -99,6 +101,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         codex = new Codex(this);
         jobs = new Jobs(this);
         careers = new Careers(this);
+        masters = new Masters(this);
         abilities = new Abilities(this);
         cooking = new Cooking(this);
         parties = new Parties(this);
@@ -244,6 +247,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         var cookingConfig = CookingConfig.load(loadYaml("cooking.yml"), gearConfig);
         var careersConfig = Careers.CareersConfig.load(loadYaml("careers.yml"));
         var questConfig = QuestConfig.load(loadYaml("quests.yml"), dungeonConfig, gearConfig, cookingConfig);
+        var mastersConfig = Masters.MastersConfig.load(loadYaml("careers.yml"), gearConfig, cookingConfig, questConfig);
         var townConfig = Town.TownConfig.load(loadYaml("town.yml"));
         var jobsConfig = Jobs.JobsConfig.load(loadYaml("jobs.yml"));
         var marketConfig = Market.MarketConfig.load(loadYaml("sell.yml"));
@@ -257,6 +261,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         this.cookingConfig = cookingConfig;
         this.marketConfig = marketConfig;
         this.careersConfig = careersConfig;
+        this.mastersConfig = mastersConfig;
     }
 
     /** 데이터 폴더의 yml (없으면 기본 파일을 꺼내 둔다) */
@@ -292,6 +297,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Codex codex() { return codex; }
     public Jobs jobs() { return jobs; }
     Careers careers() { return careers; }
+    Masters masters() { return masters; }
+    Masters.MastersConfig mastersConfig() { return mastersConfig; }
     Careers.CareersConfig careersConfig() { return careersConfig; }
     Abilities abilities() { return abilities; }
     public Cooking cooking() { return cooking; }

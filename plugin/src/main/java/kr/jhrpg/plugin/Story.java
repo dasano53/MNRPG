@@ -234,9 +234,9 @@ final class Story implements Listener, CommandExecutor {
 
     /** 만나는 차례면 이야기를 들려주고 다음으로 잇는다. 아니면 지금까지의 진행에 맞는 말을 한다 */
     void talk(Player p, Person who) {
-        if (who == null || plugin.profiles().get(p) == null) return;
+        if (who == null || plugin.profiles().get(p) == null || plugin.masters().talk(p, who)) return;
         if (who.equals(meeting(p))) {
-            page(p, who, current(p).meet(), 0, pl -> { if (who.equals(meeting(pl))) plugin.quests().progress(pl, Type.MEET, who.id(), 1); });
+            page(p, who, current(p).meet(), 0, END, pl -> { if (who.equals(meeting(pl))) plugin.quests().progress(pl, Type.MEET, who.id(), 1); });
             return;
         }
         var lines = who.before();
@@ -246,18 +246,20 @@ final class Story implements Listener, CommandExecutor {
             lines = cfg().chapterOf(q.id()).no() < chapterNo(p) ? who.after() : q.meet();
             break;
         }
-        page(p, who, lines, 0, pl -> { });
+        page(p, who, lines, 0, END, pl -> { });
     }
 
-    /** 대화 창 한 쪽. 마지막 쪽의 단추를 눌러야 end 가 불린다 */
-    private void page(Player p, Person who, List<String> lines, int n, java.util.function.Consumer<Player> end) {
+    private static final String END = "대화 마치기";
+
+    /** 대화 창 한 쪽. 마지막 쪽의 단추(close)를 눌러야 end 가 불린다 */
+    void page(Player p, Person who, List<String> lines, int n, String close, java.util.function.Consumer<Player> end) {
         boolean last = n == lines.size() - 1;
         p.playSound(p.getLocation(), n == 0 ? Sound.ENTITY_VILLAGER_AMBIENT : Sound.ITEM_BOOK_PAGE_TURN, 0.5f, 1.2f);
         var s = lines.get(n);
         var text = List.of(line(who.title() + " " + who.name(), NAME).append(line("   " + (n + 1) + "/" + lines.size(), NamedTextColor.DARK_GRAY)),
                 s.startsWith("*") ? Component.text(s.substring(1), SCENE, TextDecoration.ITALIC) : line(s, NamedTextColor.WHITE));
         plugin.ui().show(p, Board.Art.STORY, face(who.id(), who.name()), List.of(Ui.text(text)), List.of(),
-                List.of(plugin.ui().button(last ? "대화 마치기" : "다음 ▶", last ? NamedTextColor.GREEN : NamedTextColor.YELLOW, 200, last ? end : pl -> page(pl, who, lines, n + 1, end))), 1, null);
+                List.of(plugin.ui().button(last ? close : "다음 ▶", last ? NamedTextColor.GREEN : NamedTextColor.YELLOW, 200, last ? end : pl -> page(pl, who, lines, n + 1, close, end))), 1, null);
     }
 
     private static ItemStack face(String id, String name) {

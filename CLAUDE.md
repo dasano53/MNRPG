@@ -15,6 +15,7 @@
 - 코드 `Careers.java`, 설정 `careers.yml`. `Jobs.java` 의 `Job` 은 직업이 아니라 하는 일(채광·낚시·요리·대장일)이고, 자기 직업의 일만 레벨과 이점이 있다.
 - 제작(`/제작`, `Craft.java`)은 누구나 하지만, 대장장이(승급한 광부)가 만들거나 도운 장비에만 세공 옵션이 붙는다 (`Smith.master`, 최저 품질 `config.yml` 의 `smithing.craft-quality`). 이미 붙은 세공이 더 좋으면 그대로 둔다.
 - 승급 의뢰는 `quests.yml` 에서 `job` 이 적힌 의뢰다. 레벨, 경험치, 값 같은 숫자는 아직 조정 중이다.
+- 숨은 스승(`Masters.java`, `careers.yml` 의 `masters`): 직업마다 한 사람이 외딴곳에 서서, 승급한 사람에게만 수수께끼 셋을 내고 비기를 가르친다. 자리와 평소의 말은 `quests.yml` 의 `story.people`, 비기 요리는 `cooking.yml` 의 `secret`. 있는 곳은 소문으로만 알리고 지도나 길 안내에 넣지 않는다. 자리를 옮기면 걸어서 갈 수 있는 땅인지 확인한다 (남쪽은 섬이 많다). 숫자는 조정 중이다.
 - `TempJobs.java` 는 이것으로 바뀌어 없어졌다. 예전 저장 값(`jhrpg:temp_job*`, `jhrpg:job_*`)은 `Careers` 가 이어받는다.
 
 ## 장터와 순위
