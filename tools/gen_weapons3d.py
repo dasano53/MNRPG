@@ -1,4 +1,4 @@
-"""정현공책RPG 3D 무기: 7종 × 5등급. 등급마다 모양과 색이 다르다. 결과는 packs/rpg 의 weapon/<종류>[_<등급>]
+"""정현공책RPG 3D 무기: 7종 × 5등급과 이름난 무기 셋. 등급마다 모양과 색이 다르다. 결과는 packs/rpg 의 weapon/<종류>[_<등급>]
 
 사용법 (MNSEVER 폴더에서):  python tools/gen_weapons3d.py [종류 ...]
 미리보기: build/weapons3d.png (줄 = 무기, 칸 = 등급마다 정면·비스듬히), build/weapons3d_hold.png (손에 든 모습)
@@ -16,6 +16,7 @@ import gen_greatsword as gs
 N, PX, TEX, FRAMES = 44, 0.8, 64, 8                      # 그림 한 변(칸), 한 칸의 크기(모델 단위), 텍스처 한 변, 빛 움직임 장수
 R2 = math.sqrt(2)
 TIERS = ["novice", "ash", "frost", "lord", "blood"]               # gear.yml 의 weapon-tiers. 첫 등급은 이름에 등급을 붙이지 않는다
+RELICS = {"greatsword": "echo", "dagger": "gloom", "spear": "dew"}    # 이름난 무기(Relics.java). 등급이 올라도 모습이 그대로다
 
 # 색상표: 어두움 → 밝음
 STEEL = [(74, 92, 122), (118, 142, 168), (166, 190, 206), (214, 230, 234), (252, 255, 250)]
@@ -38,6 +39,9 @@ BLOOD = [(62, 6, 30), (124, 10, 42), (194, 16, 52), (242, 42, 72), (255, 118, 12
 ROSE = [(70, 8, 58), (138, 14, 84), (208, 26, 108), (250, 78, 150), (255, 168, 210), (255, 232, 244)]
 VOID = [(18, 13, 22), (34, 25, 38), (56, 42, 58), (92, 70, 90)]
 AMETHYST = [(46, 22, 88), (88, 38, 152), (146, 70, 222), (206, 146, 255), (246, 228, 255)]
+CRAG = [(52, 58, 66), (84, 94, 100), (124, 136, 138), (170, 180, 176), (214, 220, 208)]
+MOON = [(120, 128, 176), (186, 196, 232), (236, 240, 255), (255, 255, 255)]
+DEW = [(24, 104, 92), (56, 168, 132), (128, 224, 176), (206, 252, 220), (255, 255, 255)]
 TEAL = [(16, 92, 116), (30, 178, 180), (120, 244, 220), (240, 255, 250)]
 
 
@@ -237,6 +241,20 @@ def sword(a, tier):
 # ── 대검 ──
 
 def greatsword(a, tier):
+    if tier == "echo":                                   # 산울림: 산에서 떼어 낸 바위 날, 가운데서 번지는 메아리
+        plate(a, [(19, -5), (27, -6.6), (36, -5.6), (47, -7.8), (56, -6), (61, -1), (57, 4), (49, 6.8), (40, 5.2), (30, 6.4), (19, 5)], CRAG, 1.5, (0.18, 0.6), 0.35)
+        for q, t in ((24, 0.12), (42, 0.2), (53, 0.3)): line(a, [(q, -5), (q + 2.5, 0), (q + 1, 5)], CRAG, t, 0.7, None, False)     # 켜켜이 쌓인 바위 결
+        for rad, t in ((8.4, 0.35), (5.6, 0.6), (2.6, 0.95)):
+            ring = np.abs(np.hypot(a.u - 34, a.v) - rad) < 0.72
+            a.paint(ring & (np.abs(a.v) < 5.2) & (a.h > 0), TEAL, t, 2, True)
+        for u, v, n, t in ((22, -4.6, 3, 0.5), (29, 5, 3, 0.75), (47, -6.6, 3, 0.6), (51, 5, 2, 0.8)): ball(a, u, v, n / 1.6, LEAF, 2)
+        rod(a, 3, 16, 1.7, WOOD, BONE, 3.6)
+        plate(a, sym((21.5, 0), (21.5, 8), (18.5, 9.4), (15.5, 6.4), (15.5, 0)), CRAG, 2.5, (0.35, 0.6), 0.3, False)
+        both(lambda s: ball(a, 19.4, 6.6 * s, 1.5, LEAF, 2.9))
+        gem(a, 18.4, 0, 2, TEAL, CRAG, 3.3)
+        ball(a, 3, 0, 2.5, CRAG, 2.6)
+        bits(a, CRAG, (59, 6, 2, 0.7), (52, -11, 2, 0.6), (40, 9, 1, 0.8), (32, -10, 1, 0.7))
+        return
     if tier == "novice":                                 # 통짜 쇠 대검
         plate(a, [(19, -4.2), (50, -5.2), (61, 1), (52, 4.4), (19, 4.4)], STEEL, 1.2, (0.25, 0.6), 0.35)
         plate(a, [(24, -1.3), (48, -1.3), (50, 0.4), (48, 1.3), (24, 1.3)], WOOD, 1.5, (0.4, 0.6), 0.2, False)
@@ -286,6 +304,20 @@ def greatsword(a, tier):
 # ── 단검 ──
 
 def dagger(a, tier):
+    if tier == "gloom":                                  # 그믐: 거의 다 진 달. 검은 날에 가는 빛만 남았다
+        curve = lambda t: (17 + 29 * t, 6.4 * math.sin(t * 2.4) - 6.5 * t ** 2)
+        wide = lambda t: 2.9 + 1.5 * math.sin(t * 2.7) - 3.9 * t ** 3.4
+        plate(a, sweep(curve, wide), VOID, 1.3, (0.1, 0.45), 0.2)
+        for t in np.linspace(0.02, 0.97, 60):            # 바깥 날에만 남은 달빛
+            u, v = curve(t)
+            m = np.hypot(a.u - u, a.v - v - max(0.2, wide(t)) + 0.5) < 0.85
+            a.paint(m & (a.h > 0), MOON, 0.45 + 0.5 * t, 0.8, True)
+        rod(a, 5, 14, 1.5, VOID, MOON, 5)
+        both(lambda s: horn(a, lambda t: (15.8 + 4.5 * t ** 2, s * (1 + 5.4 * t)), 1.8, 0.8, VOID, 2, (0.4, 0.85)))
+        ball(a, 15.8, 0, 2.3, MOON, 2.2, True); ball(a, 16.6, -0.9, 1.9, VOID, 2.6)       # 그믐달 코등이
+        ball(a, 4.6, 0, 1.7, VOID, 1.9)
+        bits(a, MOON, (45, 5, 1, 0.9), (38, 10, 1, 0.6), (33, -6, 1, 0.4), lit=True)
+        return
     # 네 등급 모두 칼날은 하나
     if tier == "novice":                                 # 등이 곧은 사냥칼
         plate(a, [(17, -2.8), (31, -3.4), (37, -2.4), (42, 1.8), (17, 1.8)], STEEL, 1, (0.3, 0.65))
@@ -343,6 +375,18 @@ def shaft(a, tier, top):
 
 
 def spear(a, tier):
+    if tier == "dew":                                    # 이슬길: 갈대 자루에 풀잎 날, 끝에 맺힌 이슬
+        rod(a, 2, 44, 1.2, WOOD)
+        for u in (8, 15, 33, 39): band(a, u, 1.6, LEAF, 1.6, 1.4)                           # 갈대 마디
+        rod(a, 20, 28, 1.5, WOOD, DEW, 3.4)
+        plate(a, sym((43, 1.4), (47, 3.4), (52, 3), (62, 0)), DEW, 1.2, (0.15, 0.7), 0.35)
+        line(a, [(44, 0), (58, 0)], DEW, 0.95, 0.6)
+        both(lambda s: horn(a, lambda t: (41 + 9 * t - 3 * t ** 2, s * (1 + 7 * t ** 1.3)), 1.9, 0.6, LEAF, 1.5, (0.35, 0.95)))
+        horn(a, lambda t: (38 - 7 * t, 1 + 5 * math.sin(t * 1.8)), 1.4, 0.5, LEAF, 1.2, (0.4, 0.9))
+        gem(a, 42.6, 0, 1.4, DEW, LEAF, 2.4)
+        shard(a, 5, 0, 180, 5, 1.8, DEW, 1.6)
+        for u, v, rad in ((50.5, 8.6, 1.5), (56, -5.6, 1.2), (31, 7.6, 1.1)): ball(a, u, v, rad, DEW, 1.2, True)
+        return
     shaft(a, tier, 46 if tier == "novice" else 43)
     if tier == "novice":
         plate(a, sym((46, 1.4), (50, 3.6), (60, 0)), STEEL, 1.1, (0.3, 0.7))
@@ -659,11 +703,12 @@ def write(path, data):
 
 def main():
     kinds = sys.argv[1:] or list(KINDS)
-    jobs = [(k, t, p) for k in kinds for t in TIERS for p in (range(4) if k == "bow" else (0,))]
+    tiers = lambda k: TIERS + [RELICS[k]] * (k in RELICS)
+    jobs = [(k, t, p) for k in kinds for t in tiers(k) for p in (range(4) if k == "bow" else (0,))]
     with ProcessPoolExecutor(6) as ex: done = {j: rest for j, *rest in ex.map(make, jobs)}
-    sheet, hold = Image.new("RGB", (len(TIERS) * 760, len(kinds) * 400)), Image.new("RGB", (len(TIERS) * 420, len(kinds) * 400))
+    sheet, hold = (Image.new("RGB", ((len(TIERS) + 1) * w, len(kinds) * 400)) for w in (760, 420))
     for y, k in enumerate(kinds):
-        for x, t in enumerate(TIERS):
+        for x, t in enumerate(tiers(k)):
             for n, v in enumerate(done[k, t, 0][0]): sheet.paste(v, (x * 760 + n * 400, y * 400))
             hold.paste(done[k, t, 3 if k == "bow" else 0][1], (x * 420, y * 400))
     sheet.save(gs.ROOT / "build/weapons3d.png"); hold.save(gs.ROOT / "build/weapons3d_hold.png")

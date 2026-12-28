@@ -31,6 +31,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Story story;
     private Book book;
     private Treasures treasures;
+    private Relics relics;
+    private Relics.RelicsConfig relicsConfig;
     private Town town;
     private Codex codex;
     private Jobs jobs;
@@ -111,6 +113,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         story = new Story(this);
         book = new Book(this);
         treasures = new Treasures(this);
+        relics = new Relics(this);
         town = new Town(this);
         fields = new Fields(this);
         fieldBosses = new FieldBosses(this);
@@ -144,6 +147,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(story, this);
         pm.registerEvents(book, this);
         pm.registerEvents(treasures, this);
+        pm.registerEvents(relics, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
         pm.registerEvents(lands, this);
@@ -196,6 +200,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         hud = new Hud(this);
         continent.start();
         treasures.start();
+        relics.start();
         lands.start();
         fields.start();
         fieldBosses.start();
@@ -220,6 +225,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         if (fields != null) fields.shutdown();
         if (fieldBosses != null) fieldBosses.shutdown();
         if (treasures != null) treasures.shutdown();
+        if (relics != null) relics.shutdown();
         if (continent != null) continent.shutdown();
         if (cooking != null) cooking.shutdown();
         if (profiles != null) profiles.saveAllNow();
@@ -240,6 +246,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         reloadConfig(); // 방금 채운 항목은 다시 읽어야 '적힌 값'이 된다 (안 그러면 getInt(키, 기본) 이 기본만 돌려준다)
         var rpgConfig = RpgConfig.load(getConfig());
         var gearConfig = GearConfig.load(loadYaml("gear.yml"));
+        var relicsConfig = Relics.RelicsConfig.load(loadYaml("gear.yml"), gearConfig);
         var dungeonConfig = DungeonConfig.load(loadYaml("dungeons.yml"), gearConfig);
         for (var id : rpgConfig.capRaids().keySet()) {
             if (!dungeonConfig.dungeons().containsKey(id)) throw new IllegalArgumentException("config.yml: level-cap-raids 에 없는 던전: " + id);
@@ -254,6 +261,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         // 모두 문제없이 읽혔을 때만 바꾼다
         this.config = rpgConfig;
         this.gearConfig = gearConfig;
+        this.relicsConfig = relicsConfig;
         this.dungeonConfig = dungeonConfig;
         this.questConfig = questConfig;
         this.townConfig = townConfig;
@@ -284,6 +292,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     Story story() { return story; }
     Book book() { return book; }
     Treasures treasures() { return treasures; }
+    Relics relics() { return relics; }
+    Relics.RelicsConfig relicsConfig() { return relicsConfig; }
     public Town town() { return town; }
     Continent continent() { return continent; }
     Atlas atlas() { return atlas; }

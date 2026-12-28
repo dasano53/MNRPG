@@ -36,7 +36,7 @@ public final class Weapons {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey typeKey;
-    private final NamespacedKey enhKey, tierKey, coreKey, awakenKey, speedKey;
+    private final NamespacedKey enhKey, tierKey, coreKey, awakenKey, speedKey, relicKey;
 
     public Weapons(JhRpgPlugin plugin) {
         this.plugin = plugin;
@@ -46,6 +46,7 @@ public final class Weapons {
         this.coreKey = new NamespacedKey(plugin, "core");
         this.awakenKey = new NamespacedKey(plugin, "awaken");
         this.speedKey = new NamespacedKey(plugin, "speed");
+        this.relicKey = new NamespacedKey(plugin, "relic");
     }
 
     /** 가장 낮은 등급의 무기 */
@@ -60,6 +61,25 @@ public final class Weapons {
         item.editMeta(meta -> meta.setUnbreakable(true));
         setEnhancement(item, new Enhancement(plugin.config().enhancement()));
         return item;
+    }
+
+    /** 이름난 무기 */
+    ItemStack create(Relics.Relic r) {
+        var item = create(r.kind().type, plugin.relicsConfig().tier());
+        item.editPersistentDataContainer(pdc -> pdc.set(relicKey, PersistentDataType.STRING, r.kind().id));
+        redraw(item, enhancement(item));
+        return item;
+    }
+
+    /** 이름난 무기면 그 종류, 아니면 null */
+    Relics.Kind relic(ItemStack item) { return Relics.Kind.of(item.getPersistentDataContainer().get(relicKey, PersistentDataType.STRING)); }
+
+    /** 등급을 붙인 무기 이름. 이름난 무기는 제 이름으로 부른다 */
+    String name(ItemStack item) { return name(item, tier(item)); }
+
+    private String name(ItemStack item, Tier tier) {
+        var relic = relic(item);
+        return relic == null ? tier.weaponName(of(item)) : tier.name() + " 「" + plugin.relicsConfig().all().get(relic).name() + "」";
     }
 
     /** 화면 표시용 무기 그림 (실제 무기 아님) */
@@ -347,11 +367,12 @@ public final class Weapons {
         var def = cfg.weapons().get(type);
         int total = total(enh);
         var tier = tier(item);
+        var relic = relic(item) == null ? null : plugin.relicsConfig().all().get(relic(item));
         int awakened = awakened(item);
         boolean first = tier.equals(plugin.gearConfig().tiers().getFirst());
         if (item.getType() != def.material()) item.setType(def.material()); // 설정의 재질이 바뀌면 가지고 있던 무기도 따라간다
         item.editPersistentDataContainer(pdc -> pdc.set(tierKey, PersistentDataType.STRING, tier.id()));
-        if (def.model() != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(def.model() + (first ? "" : "_" + tier.id())));
+        if (def.model() != null) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(def.model() + (relic != null ? "_" + relic.kind().id : first ? "" : "_" + tier.id())));
         // 바닐라 '공격 피해/공격 속도/부서지지 않음' 설명은 실제 RPG 수치와 달라서 숨긴다
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay()
                 .addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS, DataComponentTypes.UNBREAKABLE, DataComponentTypes.ENCHANTMENTS).build());
@@ -360,7 +381,7 @@ public final class Weapons {
             item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, false);
         }
         item.editMeta(meta -> {
-            var name = Component.text(tier.weaponName(type), TextColor.color(tier.color()));
+            var name = Component.text(name(item, tier), TextColor.color(tier.color()));
             if (total > 0) name = name.append(Component.text(" +" + total, NamedTextColor.YELLOW));
             if (awakened > 0) name = name.append(Component.text(" " + "✦".repeat(awakened), TextColor.color(0xFFC44A)));
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));
@@ -372,9 +393,11 @@ public final class Weapons {
 
             var lore = new ArrayList<Component>();
             lore.add(line("무기" + (tier.level() > 1 ? " · Lv." + tier.level() + " 부터 제 힘을 냄" : ""), LABEL));
+            if (relic != null) lore.add(line(relic.lore(), relic.color()));
             lore.add(DIVIDER);
             lore.add(stat("iron_sword", line(String.format("공격력 %.1f", def.damage() * power(tier, awakened)), NamedTextColor.WHITE)));
             if (def.speed() > 0) lore.add(line("초당 " + num(speed(item, enh)) + "번 휘두름", NamedTextColor.GRAY));
+            if (relic != null) lore.add(line("버릇  " + relic.trait(), relic.color()));
             if (awakened > 0) lore.add(line("각성 " + awakened + "단계  공격력 +" + num(plugin.gearConfig().awakening().power() * awakened * 100) + "%", TextColor.color(0xFFC44A)));
             lore.addAll(enhanceLines(item, enh));
             lore.add(DIVIDER);

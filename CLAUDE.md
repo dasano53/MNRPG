@@ -38,6 +38,7 @@
 
 - 숨은 보물(`Treasures.java`, `continent.yml` 의 `treasure`): 크리스탈 9개(셋마다 대시 한 번). 황금 큐브는 사용자가 빼 달라고 해서 없앴다. 얻은 기록은 목록의 차례가 곧 비트(`jhrpg:found_crystal`)라서 순서를 바꾸거나 지우지 말고 뒤에만 더한다.
 - 직업 대박(`Careers.jackpot`, `careers.yml`), 장비 계승(`Smith.inherit`, 재료 `inherit_stone`, 각인은 옮기지 않는다), 방어구 세트(`gear.yml` 의 `sets`), 첫 토벌 보상(`dungeons.yml` 의 `first-clear`).
+- 이름난 무기(`Relics.java`, `gear.yml` 의 `relics`, 모델은 `gen_weapons3d.py` 의 `RELICS`): 대검 산울림(고리가 모일 때 당기기), 단검 그믐(밤에 그림자 쫓기), 창 이슬길(세 가지 못에 적셔 오기). 보통 무기에 이름, 모습, 버릇(`strike`)만 더한 것이라 강화·승급·제작은 그대로 이어진다. id 는 저장 값이라 바꾸지 않는다. 있는 곳은 소문으로만 알리고 지도나 길 안내에 넣지 않는다. 자리는 이야기가 가야 열리는 사냥터 밖이어야 한다(들어가면 밀려난다).
 - 확률과 보상 숫자는 아직 조정 중이다.
 
 ## 강화와 세공 (멋공알과 같은 방식, 사용자가 정함)

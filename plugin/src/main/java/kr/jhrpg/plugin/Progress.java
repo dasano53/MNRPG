@@ -17,7 +17,7 @@ import static net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unpa
 /**
  * 서버 전체의 진행도. config.yml 의 level-cap-raids 에 적힌 토벌을 누군가 처음 깨면 모두의 레벨 상한이 오른다.
  * 깬 기록은 progress.yml 에 남는다: cleared.<던전 id> = {date, players}
- * 숨은 스승의 비기를 처음 이은 사람도 적는다: secret.<직업> = {date, player}
+ * 숨은 스승의 비기와 이름난 무기를 처음 얻은 사람도 적는다: secret.<직업>, relic.<무기> = {date, player}
  */
 final class Progress {
     private final JhRpgPlugin plugin;
@@ -55,12 +55,19 @@ final class Progress {
 
     /** 숨은 스승의 비기를 서버에서 처음 이었으면 모두에게 알린다. 있는 곳은 말하지 않는다 */
     void onSecret(Player p, Masters.Master m) {
-        var path = "secret." + m.career().name();
+        first(p, "secret." + m.career().name(), "비기", "숨은 스승을 찾아 " + m.career().next + "의 비기 「" + m.secret() + "」을(를) 처음으로 이었습니다!");
+    }
+
+    void onRelic(Player p, Relics.Relic r) {
+        first(p, "relic." + r.kind().id, "이름난 무기", "「" + r.name() + "」의 첫 주인이 되었습니다!");
+    }
+
+    private void first(Player p, String path, String tag, String text) {
         if (data.contains(path)) return;
         data.set(path + ".date", LocalDate.now().toString());
         data.set(path + ".player", p.getName());
         save();
-        plugin.getServer().broadcast(Weapons.line("[비기] ", NamedTextColor.LIGHT_PURPLE).append(Weapons.line(p.getName() + " 님이 숨은 스승을 찾아 " + m.career().next + "의 비기 「" + m.secret() + "」을(를) 처음으로 이었습니다!", NamedTextColor.WHITE)));
+        plugin.getServer().broadcast(Weapons.line("[" + tag + "] ", NamedTextColor.LIGHT_PURPLE).append(Weapons.line(p.getName() + " 님이 " + text, NamedTextColor.WHITE)));
         for (var q : plugin.getServer().getOnlinePlayers()) q.playSound(q.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.2f);
     }
 

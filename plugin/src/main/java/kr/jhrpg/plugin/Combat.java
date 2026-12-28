@@ -232,6 +232,7 @@ public final class Combat implements Listener {
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
             crit = true;
         }
+        if (e.getEntity() instanceof LivingEntity target) damage = plugin.relics().strike(p, target, damage, charge);
         e.setDamage(damage);
         // 평타 베기 궤적: 휘두를 때마다 기울기를 번갈아
         swingFlip = !swingFlip;

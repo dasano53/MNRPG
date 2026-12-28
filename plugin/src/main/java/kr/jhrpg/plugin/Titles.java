@@ -55,7 +55,8 @@ final class Titles implements Listener, CommandExecutor {
         CODEX_ALL("살아 있는 도감", GOLD, "몬스터 도감 모두 완성", (pl, p) -> pl.codex().completed(p) >= pl.codex().listed().size()),
         HARVEST("풍요의 손", PURPLE, "수확물 도감 모두 등록", (pl, p) -> pl.codex().groups(p) == Market.Group.values().length),
         MASTER("장인", GOLD, "대장장이나 요리사로 승급", (pl, p) -> pl.careers().promoted(p)),
-        SECRET("비기를 이은 자", PURPLE, "숨은 스승에게 비기 배우기", (pl, p) -> pl.masters().any(p));
+        SECRET("비기를 이은 자", PURPLE, "숨은 스승에게 비기 배우기", (pl, p) -> pl.masters().any(p)),
+        RELIC("무기가 고른 자", PURPLE, "이름난 무기 얻기", (pl, p) -> pl.relics().any(p));
 
         final String display, how, dungeon;
         final TextColor color;

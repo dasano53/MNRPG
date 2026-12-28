@@ -114,8 +114,8 @@ final class Book implements Listener {
         for (int x = 0; x < 4; x++) page.set(x, 4, ChestUi.blank(leadTip), spot == null ? null : this::lead);
         for (int x = 4; x < 9; x++) page.set(x, 4, ChestUi.blank(List.of(line("이 장의 이야기 읽기", TextColor.color(0x7FC8F0)), line("지금까지 들은 말을 차례로 봅니다", NamedTextColor.GRAY))), pl -> read(pl, c, -1));
         lessons(p, c, page);
-        page.set(8, 5, ChestUi.icon("treasure/crystal", List.of(line("숨은 보물", NAME), line("별빛 크리스탈과 대시", NamedTextColor.GRAY),
-                line("누르면 찾은 수와 수수께끼 보기", NamedTextColor.YELLOW))), q -> plugin.ui().show(q, Board.Art.STORY, List.of(Ui.text(plugin.treasures().progress(q))),
+        page.set(8, 5, ChestUi.icon("treasure/crystal", List.of(line("숨은 보물", NAME), line("별빛 크리스탈과 이름난 무기의 소문", NamedTextColor.GRAY),
+                line("누르면 찾은 수와 수수께끼 보기", NamedTextColor.YELLOW))), q -> plugin.ui().show(q, Board.Art.STORY, List.of(Ui.text(plugin.treasures().progress(q)), Ui.text(plugin.relics().progress(q))),
                 List.of(plugin.ui().button("◀ 모험 일지", NAME, 150, pl -> turn(pl, c))), 1, null));
         page.open(p);
     }

@@ -426,7 +426,7 @@ public final class Smith implements Listener, CommandExecutor {
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.4f);
         p.getWorld().playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 0.8f);
         plugin.sprites().play(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", 3, 1, null);
-        var name = plugin.weapons().tier(item).weaponName(plugin.weapons().of(item));
+        var name = plugin.weapons().name(item);
         plugin.getServer().broadcast(plugin.config().message("weapon-awakened", ph("player", p.getName()), ph("weapon", name), ph("level", level)));
         plugin.ui().show(p, Board.Art.FORGE_SUCCESS, item, List.of(Ui.text(line(name + " 각성 " + level + "단계!", AWAKEN),
                 line("공격력 +" + Weapons.num(plugin.gearConfig().awakening().power() * level * 100) + "%", NamedTextColor.WHITE))), List.of(), List.of(
