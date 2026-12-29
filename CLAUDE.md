@@ -32,7 +32,6 @@
 - 창 제목에 새 글자를 쓰면 `tools/gen_board.py` 의 `HEX` 에 그 글자를 더해야 하고, `continent.yml` 에 새 `kind` 를 더하면 `tools/gen_gui.py` 의 `place` 에 지도 표식을 그린다. 고친 뒤 `gen_gui.py` 를 돌려 본다.
 - 순위(`/순위`, `Ranking.java`): 직업과 도감은 접속 중에만 읽을 수 있어 `players.db` 의 `ranking` 에 적어 둔다.
 - 공략 기록(`/공략기록`, `Records.java`): 첫 공략과 가장 빠른 공략을 `progress.yml` 의 `record` 에 적는다(`Progress.onRecord`). 시간은 보스가 움직이기 시작해 쓰러질 때까지(`Boss.seconds`)라 길을 걸은 시간은 들어가지 않는다. 기록을 지우려면 서버를 끄고 그 줄을 지운다.
-- 기림길(`Honors.java`): 수도 광장 회랑(`Landmarks.arcade`)에 던전마다 첫 공략한 사람들의 동상을 세운다. 그때의 스킨과 차림은 `progress.yml` 의 `record.<던전>.0.first.looks` 에 있어 기록을 지우면 함께 없어진다. 회랑의 블록은 건드리지 않고 사람이 가까이 있을 때만 세우며, 자리는 던전 수에 맞춰 저절로 나뉜다. 회랑의 크기를 바꾸면 `Honors.R` 도 맞춘다. "회랑" 은 던전 이름(잿빛 회랑)과 헷갈리므로 이름은 기림길이라고 적는다.
 - 월척(`/월척`, `Angling.java`, `jobs.yml` 의 `big-fish`, 그림 `tools/gen_fish.py`): 물고기를 낚다 가끔 걸리는 큰 놈. 도감이 아니라 기록이라 모으는 보상은 두지 않는다. 가장 긴 기록은 `progress.yml` 의 `fish` 에 물의 id 로 적으므로 id 를 바꾸지 않는다. 확률과 값은 조정 중이다.
 - 탈것(`/탈것`, `Mounts.java`, `config.yml` 의 `mounts`): 게임의 말에 `tools/gen_mounts.py` 의 그림을 말 갑옷으로 입힌 것이다(모델이 아니라서 탄 사람에게도 늦게 따라오지 않는다). 대륙에서만 부르고, 싸우면 내린다. 산 말은 id 로 저장하므로 id 를 바꾸지 않는다. 새 권능이나 공격 방법을 만들면 `mounts().onSkill` 을 거치는지 확인한다. 값과 빠르기는 조정 중이다.
 - 무기 겉모습(`/겉모습`, `Looks.java`, `config.yml` 의 `weapon-looks`, 그림 `tools/gen_weapons3d.py` 의 `LOOKS`): 능력치 없이 모델만 바꾼다. 산 것은 사람에게, 입힌 것은 무기에 id 로 저장하므로 id 를 바꾸지 않는다. 무기의 모델 이름을 정하는 곳은 `Weapons.redraw` 하나다. 승급하면 옛 등급의 모습은 벗겨지고 산 모습은 남는다. 새 무기 종류를 만들면 겉모습 두 벌도 그린다. 값은 조정 중이다.

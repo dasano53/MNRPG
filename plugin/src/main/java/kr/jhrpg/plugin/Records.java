@@ -38,8 +38,7 @@ final class Records implements CommandExecutor {
         }
         plugin.ui().show(p, Board.Art.RECORDS, List.of(Ui.text(
                 line("보스와 싸우기 시작해 쓰러뜨릴 때까지 걸린 시간입니다.", NamedTextColor.WHITE),
-                line("처음 공략한 사람들과 가장 빠른 사람들의 이름이 남습니다.", NamedTextColor.GRAY),
-                line("보통 난이도의 첫 공략은 수도 광장의 회랑 기림길에 동상으로도 섭니다.", NamedTextColor.GRAY))), buttons, 2, null);
+                line("처음 공략한 사람들과 가장 빠른 사람들의 이름이 남습니다.", NamedTextColor.GRAY))), buttons, 2, null);
     }
 
     private void show(Player p, DungeonConfig.DungeonDef d) {
