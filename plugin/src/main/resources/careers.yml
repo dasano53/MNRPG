@@ -36,6 +36,10 @@ jackpot:
 #   chance: 작물 하나를 거둘 때 나올 확률, goods: 한 번 맞힐 때마다 되찾는 작물. 여섯 번 다 맞히면 작물이 두 배가 되고 stones 일반 세공석과 exp 직업 경험치도 얻는다
 mole: {chance: 0.02, goods: 2, stones: 1, exp: 10}
 
+# 결 두드리기 (Veins.java): 광부가 대륙의 광석을 캐다 가끔 만난다 (90초에 한 번까지). 결은 다섯 번 반짝이고, 겨눠 쳐야 맞는다
+#   chance: 광석 하나를 캘 때 나올 확률, goods: 한 번 맞힐 때마다 얻는 광석. 다섯 번 다 맞히면 stones 일반 세공석과 exp 직업 경험치도 얻는다
+vein: {chance: 0.04, goods: 1, stones: 1, exp: 10}
+
 # 직업 도구 (Tools.java, /직업 → 내 도구): 자기 일을 할 때 손에 들면 덤과 대박이 는다. 낮은 단계부터 차례로 다듬어 올린다
 #   grades: 단계마다 level(필요한 직업 레벨), gold(장만하거나 다듬는 값), extra(덤이 나올 확률에 더함), jackpot(대박 확률의 배율), repair(닳은 것을 손질하는 값)
 #   그 아래는 직업마다 단계 순서대로 이름과 재료. 그림은 tools/gen_tools.py

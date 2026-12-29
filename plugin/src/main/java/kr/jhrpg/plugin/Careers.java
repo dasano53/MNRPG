@@ -75,8 +75,13 @@ final class Careers implements Listener {
     /** 드물게 터지는 대박. goods: 캐거나 거둔 물건을 몇 개 더, stones: 일반 세공석, gems: 전설 세공석, scroll: 장비 보호권이 나올 확률 */
     record Jackpot(double chance, int goods, int stones, long gold, int gems, double scroll) {}
 
+    /** 일하다 가끔 만나는 손맛 (Moles, Veins). chance: 하나 거두거나 캘 때 나올 확률, goods: 한 번 맞힐 때 얻는 개수, 다 맞히면 stones 일반 세공석과 exp 직업 경험치 */
+    record Knack(double chance, int goods, int stones, int exp) {
+        static Knack load(FileConfiguration c, String at) { return new Knack(c.getDouble(at + ".chance"), c.getInt(at + ".goods"), c.getInt(at + ".stones"), c.getInt(at + ".exp")); }
+    }
+
     record CareersConfig(int promoteLevel, double extraPerLevel, int harvestExp, int livestockExp, int smithLevels, int cookLevels, int originLevels,
-                         double originExtra, Map<Career, Set<Material>> ingredients, Map<Career, Jackpot> jackpots, Tools.JobTools tools, Moles.MoleDef mole) {
+                         double originExtra, Map<Career, Set<Material>> ingredients, Map<Career, Jackpot> jackpots, Tools.JobTools tools, Knack mole, Knack vein) {
         static CareersConfig load(FileConfiguration c) {
             var ingredients = new EnumMap<Career, Set<Material>>(Career.class);
             var jackpots = new EnumMap<Career, Jackpot>(Career.class);
@@ -94,7 +99,7 @@ final class Careers implements Listener {
             return new CareersConfig(Math.max(1, c.getInt("promote-level", 10)), c.getDouble("extra-per-level", 0.01),
                     Math.max(0, c.getInt("harvest-exp", 1)), Math.max(0, c.getInt("livestock-exp", 8)),
                     c.getInt("smith-levels", 5), c.getInt("cook-levels", 2), c.getInt("origin-levels", 5), c.getDouble("origin-extra", 0.25), ingredients, jackpots, Tools.JobTools.load(c),
-                    new Moles.MoleDef(c.getDouble("mole.chance"), c.getInt("mole.goods"), c.getInt("mole.stones"), c.getInt("mole.exp")));
+                    Knack.load(c, "mole"), Knack.load(c, "vein"));
         }
     }
 
@@ -300,6 +305,7 @@ final class Careers implements Listener {
         if (lucky(p)) b.getWorld().dropItemNaturally(b.getLocation(), goods.asOne());
         jackpot(p, goods);
         if (ripe(b)) plugin.moles().harvested(p, goods);
+        else plugin.veins().mined(p, b, goods);
     }
 
     static boolean ripe(org.bukkit.block.Block b) {

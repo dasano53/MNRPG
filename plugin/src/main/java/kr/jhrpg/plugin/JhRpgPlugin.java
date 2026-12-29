@@ -51,6 +51,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Fields fields;
     private Runaway runaway;
     private Moles moles;
+    private Veins veins;
     private Loot loot;
     private Honors honors;
     private FieldBosses fieldBosses;
@@ -139,6 +140,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         fields = new Fields(this);
         runaway = new Runaway(this);
         moles = new Moles(this);
+        veins = new Veins(this);
         loot = new Loot(this);
         honors = new Honors(this);
         loot.start();
@@ -183,6 +185,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(archery, this);
         pm.registerEvents(runaway, this);
         pm.registerEvents(moles, this);
+        pm.registerEvents(veins, this);
         pm.registerEvents(loot, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
@@ -287,6 +290,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         if (fields != null) fields.shutdown();
         if (runaway != null) runaway.shutdown();
         if (moles != null) moles.shutdown();
+        if (veins != null) veins.shutdown();
         if (loot != null) loot.shutdown();
         if (honors != null) honors.shutdown();
         if (fieldBosses != null) fieldBosses.shutdown();
@@ -396,6 +400,8 @@ public final class JhRpgPlugin extends JavaPlugin {
     Fields fields() { return fields; }
     Runaway runaway() { return runaway; }
     Moles moles() { return moles; }
+
+    Veins veins() { return veins; }
     Loot loot() { return loot; }
     Honors honors() { return honors; }
 
