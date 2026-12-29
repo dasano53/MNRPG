@@ -115,15 +115,19 @@ final class BossMoves {
     /** 2틱마다 step(지난 틱) 을 부른다. true 를 돌려주면 멈춘다. 보스가 사라지면 저절로 멈춘다 */
     private void loop(IntPredicate step) {
         int[] t = {0};
+        var mine = b.cause;
         b.entity.getScheduler().runAtFixedRate(plugin, task -> {
-            if (b.entity.isDead() || step.test(t[0])) task.cancel(); // 쓰러지는 동작 동안에도 엔티티는 남아 있다
+            b.during(mine, () -> {
+                if (b.entity.isDead() || step.test(t[0])) task.cancel(); // 쓰러지는 동작 동안에도 엔티티는 남아 있다
+            });
             t[0] += 2;
         }, null, 1L, 2L);
     }
 
     private void later(int ticks, Runnable r) {
+        var mine = b.cause;
         if (ticks <= 0) r.run();
-        else b.entity.getScheduler().runDelayed(plugin, t -> { if (!b.entity.isDead()) r.run(); }, null, ticks);
+        else b.entity.getScheduler().runDelayed(plugin, t -> { if (!b.entity.isDead()) b.during(mine, r); }, null, ticks);
     }
 
     private static int ticks(double sec) {

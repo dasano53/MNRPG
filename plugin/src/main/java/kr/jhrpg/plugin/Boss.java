@@ -53,6 +53,8 @@ final class Boss {
     private final ScheduledTask brain;
     private double sinceLast;
     boolean busy, phase2;
+    /** 지금 돌고 있는 예약이 어느 공격의 것인지. 예약을 거는 쪽(loop, later)이 이어 준다. 공격이 아니면 null */
+    DungeonConfig.Pattern cause;
     private boolean summoned, enraged, asked;
     private int step; // 다음에 쓸 패턴 순번
     private double toughness;
@@ -294,6 +296,22 @@ final class Boss {
         var target = victim();
         if (target == null) return;
         var pattern = nextPattern();
+        during(pattern, () -> attack(pattern, target));
+    }
+
+    /** r 이 도는 동안의 피해와 거기서 건 예약은 모두 이 공격의 것이다 */
+    void during(DungeonConfig.Pattern pattern, Runnable r) {
+        var before = cause;
+        cause = pattern;
+        try {
+            r.run();
+        } finally {
+            cause = before;
+        }
+    }
+
+    private void attack(DungeonConfig.Pattern pattern, Player target) {
+        var b = def.boss();
         if (pattern.custom()) {
             moves.start(pattern, b.moves().get(pattern), target);
             return;
@@ -371,9 +389,10 @@ final class Boss {
 
     /** 2틱마다 부른다. 쓰러지면 멈춘다 (쓰러지는 동작 동안에도 엔티티는 남아 있다) */
     private void loop(Consumer<ScheduledTask> step) {
+        var mine = cause;
         entity.getScheduler().runAtFixedRate(plugin, task -> {
             if (entity.isDead()) task.cancel();
-            else step.accept(task);
+            else during(mine, () -> step.accept(task));
         }, null, 1L, 2L);
     }
 
