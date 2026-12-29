@@ -147,6 +147,9 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(combat, this);
         pm.registerEvents(dungeons, this);
         pm.registerEvents(mobModels, this);
+        var mobSounds = new MobSounds(this);
+        pm.registerEvents(mobSounds, this);
+        mobSounds.start();
         pm.registerEvents(armorModels, this);
         pm.registerEvents(gear, this);
         pm.registerEvents(codex, this);

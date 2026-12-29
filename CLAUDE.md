@@ -80,6 +80,11 @@
 - 보스의 두뇌(`Boss.java`, `BossMoves.java`)는 던전과 필드 보스가 함께 쓰고, 싸우는 자리만 `Arena` 로 갈린다. 패턴의 windup 은 모델 동작(`tools/gen_*.py`)과 맞춰져 있어 한쪽만 고치면 어긋난다.
 - 체력, 보상, 간격은 아직 조정 중이다.
 
+## 몬스터 소리와 버릇
+
+- 소리(`MobSounds.java`, `dungeons.yml` 의 `sounds`): 몸이 바닐라 좀비나 해골이라도 그 소리는 끄고 적어 둔 소리만 낸다. 사용자가 바닐라 좀비·해골 소리를 싫어하므로 새 몬스터에는 꼭 `sound` 를 적고, `entity.zombie`, `entity.skeleton` 같은 소리는 쓰지 않는다. 보스의 공격 소리는 `BossMoves` 에 따로 있다.
+- 싸우는 버릇(`MobTricks.java`, 몬스터의 `trick`): 일반 몬스터만. 다치게 하는 버릇은 먼저 멈춰서 붉은 가루로 알린다. 그동안 평타를 치지 않아 피해는 버릇이 없을 때와 비슷하다. 보스는 자기 두뇌(`Boss.java`)가 있어 적지 않는다. 숫자는 조정 중이다.
+
 ## 무기 권능 효과
 
 - 코드 `SkillFx.java`, 도형 `tools/gen_shapes.py`(→ `shapes.yml`). 사용자가 정한 규칙 두 가지: 도형 하나는 한 권능만 쓰고, 쓰는 사람의 눈앞은 가리지 않는다(허리 아래, 머리 위, 등 뒤에 그린다). 고친 뒤 `python tools/check_fx.py` 로 겹침을 확인한다.

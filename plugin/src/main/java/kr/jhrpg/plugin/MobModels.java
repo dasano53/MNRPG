@@ -37,6 +37,11 @@ final class MobModels implements Listener {
         e.getWorld().spawnParticle(Particle.LARGE_SMOKE, e.getLocation().add(0, 0.3, 0), 14, 0.4, 0.2, 0.4, 0.02);
     }
 
+    void play(LivingEntity e, String name) {
+        var anim = models.get(e.getUniqueId());
+        if (anim != null) anim.play(name);
+    }
+
     /** 막히거나 무적이어도 휘두른 것은 보이도록 취소된 피해도 받는다 */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onAttack(EntityDamageByEntityEvent e) {

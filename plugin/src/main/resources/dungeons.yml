@@ -667,7 +667,55 @@ codex:
   boss-kills: 1
   bonus: {hp: 1, attack: 0.005}
 
+# 몬스터가 내는 소리. 몸이 바닐라 좀비나 해골이라도 그 소리는 꺼지고 여기 적은 것만 난다. 몬스터의 sound 로 고른다.
+#   idle 가끔 / hurt 맞을 때 / death 쓰러질 때 / attack 때리거나 쏠 때 / step 걸을 때.  "소리 높낮이(0.5~2) 크기" 를 + 로 이으면 함께 난다
+sounds:
+  # 망자와 혼령
+  corpse: {idle: entity.drowned.ambient 0.6 0.7, hurt: entity.player.hurt 0.6 0.7 + block.gravel.break 0.8 0.5, death: entity.drowned.death 0.6 0.8, attack: entity.player.attack.weak 0.7, step: block.gravel.step 0.8 0.3}
+  ice_corpse: {idle: entity.player.breath 0.5 + block.powder_snow.step 0.6, hurt: block.glass.hit 0.8 + entity.player.hurt_freeze 0.6 0.6, death: block.glass.break 0.6 + entity.drowned.death 0.6 0.5, attack: entity.player.attack.strong 0.6 0.8, step: block.snow.step 0.8 0.4}
+  sailor: {idle: entity.drowned.ambient_water 0.8, hurt: entity.drowned.hurt_water 0.8 + block.wood.hit 0.7 0.5, death: entity.drowned.death_water 0.7 + entity.generic.splash 0.8 0.4, attack: item.trident.hit 0.8 0.7, step: block.wet_grass.step 0.8 0.5}
+  wraith: {idle: particle.soul_escape 0.6 + entity.vex.ambient 0.5 0.4, hurt: entity.vex.hurt 0.6 0.8, death: entity.allay.death 0.5 + particle.soul_escape 0.5, attack: entity.phantom.swoop 1.2 0.6}
+  dry_wraith: {idle: entity.phantom.ambient 0.6 0.4 + block.sand.idle 0.7, hurt: entity.phantom.hurt 0.7 0.7, death: entity.phantom.death 0.6 0.8, attack: entity.phantom.swoop 0.9 0.6}
+  # 활 쏘는 몬스터: 시위와 화살통, 옷깃 소리
+  archer: {idle: item.crossbow.loading_start 0.8 0.5 + item.armor.equip_leather 0.8 0.5, hurt: item.armor.equip_leather 0.7 + block.bone_block.hit 1.2 0.6, death: block.bone_block.break 0.7 + item.shield.break 1.3 0.4, attack: entity.arrow.shoot 0.8 0.9, step: block.wool.step 0.9 0.3}
+  ember_archer: {idle: block.campfire.crackle 0.9 + item.crossbow.loading_start 0.7 0.4, hurt: entity.blaze.hurt 1.4 0.4 + item.armor.equip_leather 0.7, death: entity.generic.extinguish_fire 0.8 0.6 + block.bone_block.break 0.7, attack: entity.arrow.shoot 0.8 0.8 + item.firecharge.use 1.4 0.3, step: block.wool.step 0.9 0.3}
+  rime_archer: {idle: block.amethyst_block.chime 0.6 0.5 + item.crossbow.loading_start 0.9 0.4, hurt: block.glass.hit 1.2 + item.armor.equip_leather 0.8, death: block.glass.break 1.1 0.8, attack: entity.arrow.shoot 1.1 0.8 + block.amethyst_block.hit 1.4 0.5, step: block.snow.step 1 0.3}
+  # 갑옷 입은 몬스터: 쇠가 부딪치는 소리
+  knight: {idle: item.armor.equip_iron 0.6 0.7 + particle.soul_escape 0.7 0.5, hurt: item.shield.block 0.8 0.6 + item.armor.equip_chain 0.7, death: item.shield.break 0.7 0.8 + item.armor.equip_netherite 0.6, attack: entity.player.attack.sweep 0.7, step: block.chain.step 0.7 0.5}
+  soldier: {idle: item.armor.equip_chain 0.8 0.7 + block.campfire.crackle 0.7 0.6, hurt: item.shield.block 1.1 0.5 + block.gravel.hit 0.8, death: item.armor.equip_chain 0.6 + block.sand.break 0.6, attack: entity.player.attack.sweep 0.9 0.8, step: block.chain.step 1 0.35}
+  cinder_knight: {idle: item.armor.equip_netherite 0.6 0.7 + block.fire.ambient 0.8 0.6, hurt: item.shield.block 0.7 0.6 + entity.blaze.hurt 0.7 0.3, death: item.shield.break 0.6 0.8 + entity.generic.extinguish_fire 0.6 0.6, attack: entity.player.attack.sweep 0.6 + item.firecharge.use 0.8 0.4, step: block.netherite_block.step 0.8 0.5}
+  mask: {idle: item.armor.equip_gold 0.6 0.8 + block.bell.resonate 1.6 0.15, hurt: item.shield.block 1.2 0.5 + item.armor.equip_gold 0.9, death: item.armor.equip_gold 0.5 + block.copper.break 0.6, attack: item.spear.attack 0.8, step: block.copper.step 0.8 0.5}
+  spear: {idle: entity.cat.hiss 0.6 0.5, hurt: entity.cat.hiss 0.8 0.6 + item.armor.equip_turtle 0.8, death: entity.cat.hiss 0.5 + entity.turtle.death 0.6, attack: item.spear.attack 1, step: block.sand.step 1 0.4}
+  # 돌과 식물
+  stone: {idle: block.grindstone.use 0.5 0.25 + block.moss.step 0.6, hurt: block.stone.break 0.7, death: block.deepslate.break 0.5 + block.moss.break 0.6, attack: block.stone.place 0.5, step: block.deepslate.step 0.6 0.7}
+  lantern: {idle: block.lantern.hit 0.6 0.6 + block.amethyst_block.resonate 0.8 0.5, hurt: block.stone.break 0.9 0.8 + block.lantern.hit 0.8, death: block.lantern.break 0.6 + block.deepslate.break 0.6, attack: block.stone.place 0.6, step: block.stone.step 0.6 0.7}
+  obsidian: {idle: block.basalt.step 0.5 + block.lava.pop 0.6 0.6, hurt: block.deepslate_tiles.break 0.6, death: block.glass.break 0.5 + block.deepslate.break 0.5, attack: block.anvil.land 0.5 0.25, step: block.basalt.step 0.5 0.9}
+  spore: {idle: block.fungus.break 0.7 0.5 + entity.puffer_fish.blow_up 1.4 0.3, hurt: block.fungus.hit 0.8 + block.slime_block.hit 1.3 0.6, death: entity.puffer_fish.blow_out 0.7 + block.fungus.break 0.6, attack: block.fungus.place 0.7, step: block.fungus.step 1.2 0.3}
+  # 짐승
+  spider: {idle: entity.silverfish.ambient 0.6 0.5 + block.sweet_berry_bush.place 0.8 0.5, hurt: entity.silverfish.hurt 0.7 0.7, death: entity.silverfish.death 0.6 + block.sweet_berry_bush.break 0.6, attack: entity.fox.bite 1.2 0.6, step: block.sweet_berry_bush.place 1.4 0.15}
+  scorpion: {idle: entity.endermite.ambient 0.5 0.7 + block.sand.idle 0.8, hurt: entity.armadillo.hurt_reduced 0.6, death: entity.endermite.death 0.5 + entity.turtle.egg_break 0.6, attack: entity.bee.sting 0.6, step: block.sand.step 1.3 0.3}
+  rabbit: {idle: entity.rabbit.ambient 0.7, hurt: entity.rabbit.hurt 0.8 0.8, death: entity.rabbit.death 0.7 0.8, attack: block.bamboo_wood.hit 0.6, step: entity.rabbit.jump 0.8 0.5}
+  crab: {idle: block.bone_block.hit 1.6 0.5 + entity.turtle.shamble 0.7, hurt: entity.armadillo.hurt_reduced 0.8, death: entity.turtle.egg_break 0.5 + entity.generic.splash 0.9 0.3, attack: item.crossbow.hit 0.6 + block.bone_block.break 1.3 0.6, step: entity.turtle.shamble 1.2 0.4}
+  jelly: {idle: entity.squid.ambient 0.8 0.7 + block.beacon.ambient 1.6 0.4, hurt: entity.slime.hurt 1.2 0.7, death: entity.slime.death 0.7 + entity.squid.death 0.8 0.6, attack: entity.guardian.attack 1.8 0.4 + entity.slime.attack 1.2 0.6}
+  drake: {idle: entity.ender_dragon.ambient 1.7 0.25, hurt: entity.ender_dragon.hurt 1.7 0.4, death: entity.ender_dragon.growl 1.8 0.4, attack: entity.fox.bite 0.6, step: block.basalt.step 1 0.3}
+  # 도깨비와 사제
+  dokkaebi: {idle: entity.witch.celebrate 0.6 0.6, hurt: entity.vindicator.hurt 0.7 0.7, death: entity.vindicator.death 0.6 0.8, attack: block.wood.break 0.6, step: block.wood.step 0.7 0.4}
+  priest: {idle: entity.evoker.ambient 0.6 0.7, hurt: entity.evoker.hurt 0.7 0.7, death: entity.evoker.death 0.6 0.8, attack: entity.evoker.cast_spell 0.7 0.5, step: block.wool.step 0.7 0.3}
+  # 보스: 공격마다 나는 소리는 따로 있고(BossMoves), 여기는 몸에서 나는 소리만
+  boss_sentinel: {idle: item.armor.equip_netherite 0.5 + entity.ravager.ambient 0.5 0.4, hurt: item.shield.block 0.6 0.5, death: item.shield.break 0.5 + entity.ravager.death 0.5 0.7, attack: entity.player.attack.sweep 0.5, step: block.netherite_block.step 0.5}
+  boss_warden: {idle: entity.warden.ambient 0.7 0.6 + block.bell.resonate 0.6 0.3, hurt: block.bone_block.break 0.5 0.6 + item.armor.equip_chain 0.5, death: entity.warden.death 0.8 0.7, attack: entity.player.attack.sweep 0.5 + block.chain.hit 0.5, step: block.chain.step 0.5}
+  boss_ember: {idle: entity.ravager.ambient 0.6 0.5 + entity.blaze.burn 0.5, hurt: item.shield.block 0.5 0.4 + entity.blaze.hurt 0.5 0.4, death: entity.ravager.death 0.5 + entity.generic.extinguish_fire 0.5, attack: entity.player.attack.sweep 0.5 + item.firecharge.use 0.5 0.5, step: block.netherite_block.step 0.5}
+  boss_colossus: {idle: block.deepslate.break 0.5 0.5 + entity.warden.listening 0.5 0.6, hurt: block.stone.break 0.5 0.7, death: block.deepslate.break 0.5 + entity.warden.death 0.5 0.6, attack: block.deepslate.place 0.5, step: entity.warden.step 0.6 0.7}
+  boss_fox: {idle: entity.fox.ambient 0.5 0.8, hurt: entity.fox.hurt 0.5 0.6, death: entity.fox.death 0.5 + entity.fox.screech 0.5 0.6, attack: entity.fox.bite 0.5, step: block.pink_petals.step 0.7 0.5}
+  boss_hermit: {idle: entity.elder_guardian.ambient_land 0.6 0.6 + entity.turtle.shamble 0.5, hurt: entity.armadillo.hurt_reduced 0.5 0.8, death: entity.elder_guardian.death_land 0.6 + entity.turtle.egg_break 0.5, attack: block.bone_block.break 0.5, step: entity.turtle.shamble 0.5}
+  boss_serpent: {idle: entity.cat.hiss 0.5, hurt: entity.cat.hiss 0.7 0.5 + item.armor.equip_turtle 0.5, death: entity.cat.hiss 0.5 + entity.ender_dragon.growl 0.6 0.5, attack: entity.evoker_fangs.attack 0.6, step: block.sand.step 0.5}
+  boss_dragon: {idle: entity.ender_dragon.ambient 0.7 0.5, hurt: entity.ender_dragon.hurt 0.7 0.5, death: entity.ender_dragon.growl 0.5, attack: entity.evoker_fangs.attack 0.5, step: entity.ravager.step 0.5}
+  boss_boar: {idle: entity.hoglin.ambient 0.6 0.8, hurt: entity.hoglin.hurt 0.6 0.6, death: entity.hoglin.death 0.5, attack: entity.hoglin.attack 0.6, step: entity.hoglin.step 0.6}
+  boss_tree: {idle: entity.creaking.ambient 0.5, hurt: block.wood.break 0.5 0.8, death: entity.creaking.death 0.5 + block.wood.break 0.5, attack: entity.creaking.attack 0.5, step: block.roots.step 0.5}
+  boss_beetle: {idle: entity.silverfish.ambient 0.5 0.8 + block.iron_trapdoor.close 0.5 0.3, hurt: item.shield.block 0.5 0.5 + entity.silverfish.hurt 0.5 0.6, death: entity.silverfish.death 0.5 + item.shield.break 0.5, attack: block.anvil.land 0.6 0.3, step: entity.iron_golem.step 0.7}
+
 # 몬스터. type 은 바닐라 엔티티 종류, model 은 BetterModel 모델(없으면 바닐라 모습)
+# sound: 위 sounds 의 이름. trick: 싸우는 버릇(MobTricks) surge 덮치기 | lunge 파고들기 | pounce 뛰어 물기 | slam 내리찍기 | drift 옆으로 미끄러지기 | back 물러나 쏘기. 보스는 자기 공격이 있어 적지 않는다
 mobs:
   ash_wraith:
     name: 잿빛 망령
@@ -676,6 +724,8 @@ mobs:
     drops: [{item: core, id: ash_cloth, chance: 0.45}]
     damage: 2
     speed: 0.25
+    sound: wraith
+    trick: drift
     model: jhmob_wraith
     slash: "#ffb070"
   ember_archer:
@@ -685,6 +735,8 @@ mobs:
     drops: [{item: core, id: burnt_string, chance: 0.45}]
     damage: 2
     speed: 0.25
+    sound: ember_archer
+    trick: back
     model: jhmob_emberbow
   ash_sentinel:
     name: 잿빛 파수꾼
@@ -692,6 +744,7 @@ mobs:
     hp: 2000
     damage: 5
     speed: 0.2
+    sound: boss_sentinel
     scale: 1.4
     model: jhboss_sentinel
     # 보스 패턴 (초 단위). 체력 50% 에 한 번 부하 소환, 25% 아래에서 광폭화(패턴 간격 절반)
@@ -713,6 +766,8 @@ mobs:
     drops: [{item: core, id: frost_nail, chance: 0.42}]
     damage: 5
     speed: 0.24
+    sound: ice_corpse
+    trick: surge
     model: jhmob_ghoul
     slash: "#a8e4ff"
   rime_archer:
@@ -722,6 +777,8 @@ mobs:
     drops: [{item: core, id: rime_feather, chance: 0.42}]
     damage: 5
     speed: 0.25
+    sound: rime_archer
+    trick: back
     model: jhmob_rimebow
   crypt_knight:
     name: 묘소 기사
@@ -730,6 +787,8 @@ mobs:
     drops: [{item: core, id: crypt_key, chance: 0.42}]
     damage: 7
     speed: 0.24
+    sound: knight
+    trick: lunge
     model: jhmob_crypt
     slash: "#8cd4ff"
   frost_warden:
@@ -738,6 +797,7 @@ mobs:
     hp: 7400
     damage: 9
     speed: 0.22
+    sound: boss_warden
     scale: 1.5
     model: jhboss_warden
     # 강타 → 돌진 → 고드름 비(움직이며) → 거대 고드름(멈춰서) 순서로 돈다. 50% 에 2단계 + 묘소 기사 소환, 25% 아래 광폭화
@@ -761,6 +821,8 @@ mobs:
     drops: [{item: core, id: cinder_helm, chance: 0.42}]
     damage: 6
     speed: 0.25
+    sound: soldier
+    trick: lunge
     model: jhmob_cinder_soldier
     slash: "#ff8a4a"   # 평타 궤적 색 (없으면 흰빛)
   cinder_knight:
@@ -770,6 +832,8 @@ mobs:
     drops: [{item: core, id: live_coal, chance: 0.42}]
     damage: 8
     speed: 0.25
+    sound: cinder_knight
+    trick: lunge
     model: jhmob_cinder_knight
     slash: "#ff8a4a"   # 평타 궤적 색 (없으면 흰빛)
   ember_lord:
@@ -778,6 +842,7 @@ mobs:
     hp: 15000
     damage: 10
     speed: 0.23
+    sound: boss_ember
     scale: 1.8
     model: jhboss_ember_lord
     # 균열 참격 → 불의 고리 → 검의 비. windup 은 모델 동작의 타격 시각과 맞춰져 있으니 바꾸면 어긋난다
@@ -801,6 +866,7 @@ mobs:
     hp: 26000            # 보스는 1024 를 넘겨도 된다
     damage: 14
     speed: 0.2
+    sound: boss_colossus
     scale: 2.6          # 키 약 9칸
     model: jhboss_colossus
     # 두 주먹 강타 → 땅 가르기 → 바위 비 → 발 구르기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_colossus.py 의 HIT)
@@ -823,6 +889,8 @@ mobs:
     drops: [{item: core, id: moss_shard, chance: 0.42}]
     damage: 8
     speed: 0.22
+    sound: stone
+    trick: slam
     model: jhmob_moss_guard
     slash: "#a8e07a"
   spore_cap:
@@ -832,6 +900,8 @@ mobs:
     drops: [{item: core, id: spore_piece, chance: 0.42}]
     damage: 7
     speed: 0.27
+    sound: spore
+    trick: drift
     model: jhmob_spore
     slash: "#e8c0ff"
 
@@ -843,6 +913,8 @@ mobs:
     drops: [{item: core, id: rice_cake, chance: 0.4}]
     damage: 9
     speed: 0.29
+    sound: rabbit
+    trick: pounce
     model: jhmob_moon_rabbit
     slash: "#ffb0d4"
   dokkaebi:
@@ -852,6 +924,8 @@ mobs:
     drops: [{item: core, id: broken_club, chance: 0.4}]
     damage: 12
     speed: 0.25
+    sound: dokkaebi
+    trick: slam
     model: jhmob_dokkaebi
     slash: "#6fe0d0"
   stone_lantern:
@@ -861,6 +935,8 @@ mobs:
     drops: [{item: core, id: lantern_wick, chance: 0.4}]
     damage: 13
     speed: 0.21
+    sound: lantern
+    trick: slam
     scale: 1.1
     model: jhmob_lantern
     slash: "#ffd884"
@@ -870,6 +946,7 @@ mobs:
     hp: 35500
     damage: 14
     speed: 0.27
+    sound: boss_fox
     scale: 1.8
     model: jhboss_fox
     # 발톱 가르기 → 꼬리 휘돌리기 → 달 떨구기 → 덮치기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_blossom.py 의 HIT)
@@ -894,6 +971,8 @@ mobs:
     drops: [{item: core, id: barnacle, chance: 0.4}]
     damage: 15
     speed: 0.25
+    sound: sailor
+    trick: surge
     model: jhmob_sailor
     slash: "#7ff0ea"
   lamp_jelly:
@@ -903,6 +982,8 @@ mobs:
     drops: [{item: core, id: glow_tentacle, chance: 0.4}]
     damage: 16
     speed: 0.23
+    sound: jelly
+    trick: drift
     model: jhmob_jelly
     slash: "#e0a8ff"
   crab_captain:
@@ -912,6 +993,8 @@ mobs:
     drops: [{item: core, id: crab_claw, chance: 0.4}]
     damage: 19
     speed: 0.24
+    sound: crab
+    trick: lunge
     scale: 1.1
     model: jhmob_crab
     slash: "#ff9a6a"
@@ -921,6 +1004,7 @@ mobs:
     hp: 49500
     damage: 20
     speed: 0.21
+    sound: boss_hermit
     scale: 2.2
     model: jhboss_hermit
     # 집게 가르기 → 껍데기 회전 → 닻 부르기 → 두 집게 강타. windup 은 모델 동작과 맞춰져 있다 (tools/gen_tide.py 의 HIT)
@@ -945,6 +1029,8 @@ mobs:
     drops: [{item: core, id: red_scale, chance: 0.38}]
     damage: 22
     speed: 0.27
+    sound: spear
+    trick: lunge
     model: jhmob_scale
     slash: "#ffc44a"
   sun_scorpion:
@@ -954,6 +1040,8 @@ mobs:
     drops: [{item: core, id: sting, chance: 0.38}]
     damage: 24
     speed: 0.28
+    sound: scorpion
+    trick: pounce
     model: jhmob_scorpion
     slash: "#ff9a3c"
   mask_guard:
@@ -963,6 +1051,8 @@ mobs:
     drops: [{item: core, id: gold_mask, chance: 0.38}]
     damage: 27
     speed: 0.24
+    sound: mask
+    trick: lunge
     model: jhmob_mask
     slash: "#ffe07a"
   sun_serpent:
@@ -971,6 +1061,7 @@ mobs:
     hp: 94500
     damage: 25
     speed: 0.2
+    sound: boss_serpent
     scale: 1.9
     model: jhboss_serpent
     # 독니 내쏘기 → 꼬리 휩쓸기 → 해의 눈 → 해 기둥 → 들이받기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_canyon.py 의 HIT)
@@ -996,6 +1087,8 @@ mobs:
     drops: [{item: core, id: drake_scale, chance: 0.36}]
     damage: 29
     speed: 0.29
+    sound: drake
+    trick: pounce
     model: jhmob_drake
     slash: "#ff7a2a"
   obsidian_giant:
@@ -1005,6 +1098,8 @@ mobs:
     drops: [{item: core, id: obsidian_chip, chance: 0.36}]
     damage: 34
     speed: 0.22
+    sound: obsidian
+    trick: slam
     model: jhmob_obsidian
     slash: "#a070ff"
   dragon_priest:
@@ -1014,6 +1109,8 @@ mobs:
     drops: [{item: core, id: prayer_beads, chance: 0.36}]
     damage: 32
     speed: 0.25
+    sound: priest
+    trick: drift
     model: jhmob_priest
     slash: "#ff5a3c"
   volcano_dragon:
@@ -1022,6 +1119,7 @@ mobs:
     hp: 48500
     damage: 30
     speed: 0.2
+    sound: boss_dragon
     scale: 1.7
     model: jhboss_dragon
     # 불숨 → 내려찍기 → 낙인 → 꼬리 휩쓸기 → 불덩이 비 → 발톱 가르기. windup 은 모델 동작과 맞춰져 있다 (tools/gen_volcano.py 의 HIT)
@@ -1048,6 +1146,8 @@ mobs:
     drops: [{item: core, id: thorn_leg, chance: 0.45}]
     damage: 2
     speed: 0.28
+    sound: spider
+    trick: pounce
     model: jhmob_thorn
     slash: "#c8e07a"
   wandering_corpse:
@@ -1057,6 +1157,8 @@ mobs:
     drops: [{item: core, id: shroud, chance: 0.45}]
     damage: 2
     speed: 0.23
+    sound: corpse
+    trick: surge
     model: jhmob_corpse
     slash: "#c4d8a0"
   plateau_archer:
@@ -1066,6 +1168,8 @@ mobs:
     drops: [{item: core, id: bone_arrow, chance: 0.45}]
     damage: 3
     speed: 0.25
+    sound: archer
+    trick: back
     model: jhmob_bonebow
   plateau_wraith:
     name: 메마른 망령
@@ -1074,6 +1178,8 @@ mobs:
     drops: [{item: core, id: dry_wrap, chance: 0.45}]
     damage: 4
     speed: 0.25
+    sound: dry_wraith
+    trick: drift
     model: jhmob_withered
     slash: "#ffd27a"
 
@@ -1085,6 +1191,7 @@ mobs:
     hp: 12000
     damage: 10
     speed: 0.24
+    sound: boss_boar
     scale: 1.9
     model: jhboss_boar
     # 바위 던지기 → 강타 → 폭주. 폭주하는 길에 던져 놓은 바위가 있으면 부딪혀 정신을 잃는다
@@ -1102,6 +1209,7 @@ mobs:
     hp: 28000
     damage: 18
     speed: 0.19
+    sound: boss_tree
     scale: 1.6
     model: jhboss_elder
     # 뿌리 우리 → 강타 → 꽃보라
@@ -1119,6 +1227,7 @@ mobs:
     hp: 48000
     damage: 26
     speed: 0.23
+    sound: boss_beetle
     scale: 1.8
     model: jhboss_beetle
     # 큰턱 → 강타 → 쇳조각 되부르기. 큰턱이 남긴 쇳조각이 되돌아온다

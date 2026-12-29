@@ -35,8 +35,8 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public record FieldBoss(String place, String mob, int level, Rewards rewards) {}
 
     public record MobDef(String id, String name, EntityType type, double hp, double damage, double speed,
-                         double scale, String model, int slashColor, BossDef boss, List<Drop> drops) {
-        MobDef with(double hp, double damage, BossDef boss) { return new MobDef(id, name, type, hp, damage, speed, scale, model, slashColor, boss, drops); }
+                         double scale, String model, int slashColor, BossDef boss, List<Drop> drops, MobSounds.Voice sound, MobTricks.Kind trick) {
+        MobDef with(double hp, double damage, BossDef boss) { return new MobDef(id, name, type, hp, damage, speed, scale, model, slashColor, boss, drops, sound, trick); }
     }
 
     public record BossDef(double intervalSec, double slamRadius, double slamWindup, double slamDamage,
@@ -153,6 +153,7 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
     public static DungeonConfig load(FileConfiguration c, GearConfig gears) {
         var mobs = new LinkedHashMap<String, MobDef>();
         var ms = section(c, "mobs");
+        var voices = MobSounds.load(section(c, "sounds"));
         for (var id : ms.getKeys(false)) {
             var m = ms.getConfigurationSection(id);
             var where = "dungeons.yml: mobs." + id;
@@ -184,10 +185,18 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
                         moves(b, where),
                         b.getString("phase2.model") == null ? null : new Phase2(b.getString("phase2.model"), b.getDouble("phase2.at", 0.5), b.getString("phase2.text")), 0.25);
             }
+            var sound = voices.get(m.getString("sound", ""));
+            if (sound == null && m.contains("sound")) throw new IllegalArgumentException(where + ".sound 가 sounds 에 없음: " + m.getString("sound"));
+            MobTricks.Kind trick;
+            try {
+                trick = m.contains("trick") ? MobTricks.Kind.valueOf(m.getString("trick").toUpperCase(Locale.ROOT)) : null;
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException(where + ".trick 잘못됨: " + m.getString("trick"));
+            }
             if (boss == null && m.getDouble("hp", 20) > Mobs.MAX_HP) throw new IllegalArgumentException(where + ".hp 는 1024 이하 (마인크래프트 체력 상한. 보스만 넘길 수 있음)");
             mobs.put(id, new MobDef(id, m.getString("name", id), type, positive(m, "hp", 20, where),
                     m.getDouble("damage", 2), m.getDouble("speed", 0.25), m.getDouble("scale", 1),
-                    m.getString("model"), color(m.getString("slash", "#dfe6ee"), where + ".slash"), boss, drops(m.getMapList("drops"), where + ".drops", gears)));
+                    m.getString("model"), color(m.getString("slash", "#dfe6ee"), where + ".slash"), boss, drops(m.getMapList("drops"), where + ".drops", gears), sound, trick));
         }
         for (var mob : mobs.values()) {
             if (mob.boss() != null && mob.boss().summonMob() != null && !mobs.containsKey(mob.boss().summonMob()))
