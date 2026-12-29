@@ -75,10 +75,6 @@ commands:
     description: 입은 갑옷의 등 꾸미기
     usage: /등꾸밈
     aliases: [등꾸밈, 등]
-  headwear:
-    description: 쓴 투구의 모습을 머리 꾸밈으로 바꾸기
-    usage: /머리꾸밈
-    aliases: [머리꾸밈, 머리]
   title:
     description: 모은 칭호를 보고 이름 앞에 달기
     aliases: [칭호]

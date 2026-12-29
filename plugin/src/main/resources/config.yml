@@ -252,12 +252,6 @@ back-looks:
   - {id: moth, name: 달나방 날개, color: "#a8ecc0", level: 20, price: 40000, text: "달 밝은 밤에만 나는 나방이 벗어 두고 간 날개"}
   - {id: crane, name: 학 날개, color: "#f4f6ff", level: 35, price: 90000, text: "은파항 갯벌에 천 년째 내려앉는 학의 깃"}
 
-# 머리 꾸밈 (/머리꾸밈, Looks.java): 능력치 없이 쓴 투구 대신 보인다. 항목은 weapon-looks 와 같고 id 도 서로 달라야 한다. 그림은 tools/gen_heads.py
-head-looks:
-  - {id: wreath, name: 들꽃 화관, color: "#ffb0cc", level: 10, price: 12000, text: "바람언덕 아이들이 봄 들판에서 엮어 준 화관"}
-  - {id: antler, name: 숲지기 사슴뿔, color: "#d8a870", level: 20, price: 35000, text: "숲을 지키던 사슴이 이른 봄에 떨군 뿔"}
-  - {id: gat, name: 먹빛 갓, color: "#8fd8bc", level: 35, price: 80000, text: "말총을 엮고 옻을 일곱 번 올린 갓. 턱 아래 구슬이 찰랑거린다"}
-
 # 바람 활터 (Archery.java). 낮은 메달부터. gold: 그날 가장 좋은 메달까지만 받는다 (하루 합계)
 archery:
   medals:

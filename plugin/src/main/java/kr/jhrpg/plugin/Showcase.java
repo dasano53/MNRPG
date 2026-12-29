@@ -25,7 +25,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-/** 미리보기: 눈앞에 무기나, 등과 머리를 꾸민 자기 모습의 마네킹을 세워 천천히 돌린다. 보는 사람에게만 보이고, 웅크리면 보던 창으로 돌아간다. */
+/** 미리보기: 눈앞에 무기나, 등 꾸밈을 걸친 자기 모습의 마네킹을 세워 천천히 돌린다. 보는 사람에게만 보이고, 웅크리면 보던 창으로 돌아간다. */
 final class Showcase implements Listener {
     private static final int SECONDS = 12, STEP = 10;
     /** 무기 그림은 대각선으로 놓여 있어 이만큼 기울이면 날이 위를 본다 */
@@ -56,11 +56,10 @@ final class Showcase implements Listener {
         });
     }
 
-    /** 갑옷은 뒷모습부터, 투구는 앞모습부터 보여 준다 */
-    void wear(Player p, ItemStack armor, Component name, boolean helmet, Consumer<Player> back) {
+    /** 갑옷을 입은 뒷모습부터 보여 준다 */
+    void wear(Player p, ItemStack armor, Component name, Consumer<Player> back) {
         var at = spot(p);
         at.setY(p.getY());
-        if (helmet) at.setYaw(at.getYaw() + 180);
         var doll = p.getWorld().spawn(at, Mannequin.class, m -> {
             m.setVisibleByDefault(false);
             m.setPersistent(false);
@@ -70,8 +69,7 @@ final class Showcase implements Listener {
             m.setGravity(false);
             m.setInvulnerable(true);
             m.setCollidable(false);
-            if (helmet) m.getEquipment().setHelmet(armor);
-            else m.getEquipment().setChestplate(armor);
+            m.getEquipment().setChestplate(armor);
             m.setBodyYaw(at.getYaw());
         });
         show(p, doll, name, back, n -> {

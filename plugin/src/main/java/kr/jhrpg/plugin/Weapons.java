@@ -103,7 +103,7 @@ public final class Weapons {
     /** 입힌 겉모습: 지나온 등급이나 weapon-looks 의 id. 원래 모습이거나 목록에서 없어졌으면 null */
     String look(ItemStack item) {
         var id = item.getPersistentDataContainer().get(lookKey, PersistentDataType.STRING);
-        return id != null && (plugin.lookList().get(id) instanceof Looks.Style s && s.part() == Looks.Part.WEAPON || plugin.gearConfig().tier(id) != null) ? id : null;
+        return id != null && (plugin.lookList().get(id) instanceof Looks.Style s && !s.back() || plugin.gearConfig().tier(id) != null) ? id : null;
     }
 
     /** @param id null 이면 원래 모습 */
