@@ -84,7 +84,7 @@ class Part(el.Painted):
             t = tilt and (tilt[0], tilt[1] * (s if tilt[0] != "x" else 1), *((s * q[0], *q[1:]) for q in tilt[2:]))
             self.add((s * c[0], *c[1:]), size, mat, t, **kw)
 
-    def export(self, name, kind="chest"):
+    def export(self, name):
         used = self.shelf[1] + self.shelf[2]
         side = 64
         while side < used: side *= 2
@@ -103,10 +103,10 @@ class Part(el.Painted):
             if e["light_emission"]: q["light_emission"] = 15
             if tilt: q["rotation"] = tilt
             out.append(q)
-        for sub in ("textures/item", "models/item", "items"): (J / sub / kind).mkdir(parents=True, exist_ok=True)
-        tex.save(J / f"textures/item/{kind}/{name}.png")
-        write(J / f"models/item/{kind}/{name}.json", {"textures": {"t": f"jhrpg:item/{kind}/{name}", "particle": f"jhrpg:item/{kind}/{name}"}, "elements": out})
-        write(J / f"items/{kind}/{name}.json", {"model": {"type": "minecraft:model", "model": f"jhrpg:item/{kind}/{name}"}})
+        for sub in ("textures/item", "models/item", "items"): (J / sub / "chest").mkdir(parents=True, exist_ok=True)
+        tex.save(J / f"textures/item/chest/{name}.png")
+        write(J / f"models/item/chest/{name}.json", {"textures": {"t": f"jhrpg:item/chest/{name}", "particle": f"jhrpg:item/chest/{name}"}, "elements": out})
+        write(J / f"items/chest/{name}.json", {"model": {"type": "minecraft:model", "model": f"jhrpg:item/chest/{name}"}})
         return out, tex
 
 
