@@ -7,7 +7,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.util.*;
 
 /** gear.yml(방어구·장신구·무기 등급·상점)을 읽은 불변 스냅샷. */
-public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, List<Tier> tiers, Awakening awakening, List<ShopEntry> shop, Map<String, Map<Integer, Stats>> sets) {
+public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, List<Tier> tiers, Awakening awakening, List<ShopEntry> shop, Map<String, Map<Integer, Stats>> sets, Map<String, Raw> raws) {
     /** 장비 계승에 쓰는 재료 id */
     static final String INHERIT_STONE = "inherit_stone";
 
@@ -41,6 +41,9 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
     /** 승급·제작·세공 재료와 잡템. from: 얻는 곳, use: 쓰임새 설명, price: 상인에게 파는 값 (0 이면 팔 수 없다) */
     public record Part(String id, String name, String from, String use, int color, long price) {}
 
+    /** 원재료로 처음부터 만드는 값. name: 제작 창의 책갈피 이름 (방어구의 look 마다 한 장), 무기와 장신구는 null */
+    public record Raw(String name, Map<Material, Integer> needs, long gold) {}
+
     /** 승급·제작에 쓰이는 재료인가 */
     public boolean craftable(String part) {
         if (awakening.cost().containsKey(part)) return true;
@@ -51,7 +54,7 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
 
     /**
      * 무기 등급 (낮은 것부터). power: 기본 공격력 배율, cost(재료 id → 개수)/gold: 바로 아래 등급에서 올라올 때 드는 것.
-     * craft: 강화 창의 승급이 아니라 제작 창에서만 만든다. names: 이 등급에서만 다르게 부르는 무기 이름
+     * craft: 강화 창에서 승급할 수 없고 제작 창에서만 만드는 최종 등급. names: 이 등급에서만 다르게 부르는 무기 이름
      */
     public record Tier(String id, String name, int level, double power, Map<String, Integer> cost, long gold, int color,
                        boolean craft, Map<WeaponType, String> names) {
@@ -146,7 +149,27 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
             shop.add(new ShopEntry(spec, amount, price));
         }
         if (shop.size() > 45) throw new IllegalArgumentException("gear.yml: shop 은 45개까지");
-        return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), awakening(c, parts), List.copyOf(shop), sets(c, armorTiers));
+        return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), awakening(c, parts), List.copyOf(shop), sets(c, armorTiers), raws(c));
+    }
+
+    /** raw-costs: weapon, accessory, 그 밖은 방어구의 look. 적힌 차례가 책갈피의 차례다 */
+    private static Map<String, Raw> raws(FileConfiguration c) {
+        var out = new LinkedHashMap<String, Raw>();
+        var rs = c.getConfigurationSection("raw-costs");
+        if (rs != null) for (var id : rs.getKeys(false)) {
+            var r = rs.getConfigurationSection(id);
+            var needs = new LinkedHashMap<Material, Integer>();
+            var ns = r.getConfigurationSection("needs");
+            if (ns != null) for (var m : ns.getKeys(false)) {
+                var item = Material.matchMaterial(m);
+                if (item == null || !item.isItem() || ns.getInt(m) < 1) throw new IllegalArgumentException("gear.yml: raw-costs." + id + ".needs 잘못됨: " + m);
+                needs.put(item, ns.getInt(m));
+            }
+            if (needs.isEmpty() || needs.size() > 5) throw new IllegalArgumentException("gear.yml: raw-costs." + id + ".needs 는 1~5가지");
+            boolean part = id.equals("weapon") || id.equals("accessory");
+            out.put(id, new Raw(part ? null : r.getString("name", id), Collections.unmodifiableMap(needs), r.getLong("gold")));
+        }
+        return Collections.unmodifiableMap(out);
     }
 
     /** 같은 등급 방어구를 몇 벌 입으면 더 붙는 능력치: 등급 id → 벌 수 → 능력치 */

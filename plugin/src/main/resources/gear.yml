@@ -112,7 +112,8 @@ materials:
 # 무기 등급 (낮은 것부터). 강화 창에서 재료와 골드를 내고 다음 등급으로 승급한다. 강화 수치는 그대로 남는다.
 #   level        이 레벨 아래에서는 견습 무기만큼만 세다   power 기본 공격력 배율
 #   cost / gold  아래 등급에서 올라올 때 드는 재료(materials 의 id: 개수) / 골드
-#   craft: true  승급이 아니라 제작 창(/제작)에서만 만든다. 재료와 함께 바로 아래 등급의 같은 무기가 든다
+#   제작 창(/제작)에서는 모든 등급을 같은 값으로 만든다. 재료와 함께 바로 아래 등급의 같은 무기가 든다 (첫 등급은 아래 raw-costs)
+#   craft: true  강화 창에서 승급할 수 없고 제작 창에서만 만든다
 #   names        이 등급에서만 다르게 부르는 무기 이름
 #   모양: 견습은 config.yml 의 model, 그 위는 model 뒤에 _<등급 id> (tools/gen_weapons3d.py)
 weapon-tiers:
@@ -183,12 +184,20 @@ armor-costs:
   blood: {cost: {lord: 8, frost_crown: 1, ember_heart: 1, stone_heart: 1, broken_club: 10}, gold: 12000}
 
 # 장신구가 그 등급으로 올라올 때 드는 재료·골드. 같은 부위의 아래 등급 장신구를 손에 들고 올린다.
-# 무기처럼 강화 창(/강화)에서 승급하고, craft 등급은 제작 창(/제작)에서 만든다.
+# 무기처럼 강화 창(/강화)에서 승급하거나 제작 창(/제작)에서 만든다. craft 등급은 제작 창에서만 만든다.
 accessory-costs:
   ash:   {cost: {ash: 2}, gold: 500}
   frost: {cost: {frost: 3}, gold: 1500}
   lord:  {cost: {lord: 4}, gold: 4000}
   blood: {cost: {lord: 10, frost_crown: 1, ember_heart: 1, stone_heart: 1}, gold: 15000}
+
+# 첫 등급 장비를 제작 창에서 원재료로 처음부터 만드는 값 (하나마다). needs 는 마크 아이템 이름: 개수, 5가지까지. 모두 채광으로 얻는다
+#   weapon 무기, accessory 장신구. 그 밖은 방어구의 look 이고, 적힌 차례대로 제작 창의 책갈피(name)가 된다
+raw-costs:
+  weapon:    {needs: {RAW_COPPER: 8, COAL: 4}, gold: 50}
+  accessory: {needs: {RAW_COPPER: 4, LAPIS_LAZULI: 6}, gold: 100}
+  novice:    {name: 견습, needs: {RAW_COPPER: 6, COAL: 3}, gold: 50}
+  patrol:    {name: 순찰대, needs: {RAW_IRON: 12, COAL: 8}, gold: 200}
 
 # 상점 (/상점). 위에서부터 차례로 칸에 놓인다. 회복하는 음식은 팔지 않는다 (요리사가 만든다)
 # item: protect_scroll | skill_card:<등급> | gear:<장비 id> | weapon:<무기 종류> | <바닐라 아이템 이름>

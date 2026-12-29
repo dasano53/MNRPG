@@ -176,11 +176,10 @@ public final class EnhanceGui {
         open(p);
     }
 
-    /** 최종 무기 제작 창으로 가는 버튼 (제작 등급이 있을 때만) */
+    /** 제작 창으로 가는 버튼 */
     private List<ActionButton> craftButton() {
-        var tier = plugin.craft().tier();
-        return tier == null ? List.of() : List.of(plugin.ui().button(line(tier.name() + " 장비 제작", TextColor.color(tier.color())),
-                List.of(line("보스 재료를 모아 최종 장비를 만듭니다.", NamedTextColor.GRAY)), 134, plugin.craft()::open));
+        return List.of(plugin.ui().button(line("장비 제작", NamedTextColor.GOLD),
+                List.of(line("모든 등급의 장비를 재료로 만드는 창입니다. (/제작)", NamedTextColor.GRAY)), 134, plugin.craft()::open));
     }
 
     // ── 승급 ──

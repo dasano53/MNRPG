@@ -25,7 +25,7 @@ commands:
     description: 손에 든 무기 강화 창 열기
     aliases: [강화]
   craft:
-    description: 최종 무기 제작 창 열기
+    description: 장비 제작 창 열기
     aliases: [제작]
   skill:
     description: 권능(스킬) 장착 창 열기

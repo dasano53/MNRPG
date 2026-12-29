@@ -205,7 +205,7 @@ public final class Weapons {
     /** 장비가 다음 등급으로 올라가는 길. change: 능력치 변화 설명, apply: 다음 등급으로 바꾼 아이템을 돌려주는 일 */
     record Upgrade(Tier tier, String from, String to, List<Component> change, java.util.function.UnaryOperator<ItemStack> apply) {}
 
-    /** 더 오를 등급이 없거나 등급이 없는 아이템이면 null. tier.craft() 면 강화 창이 아니라 제작 창에서 올린다. */
+    /** 더 오를 등급이 없거나 등급이 없는 아이템이면 null. tier.craft() 면 강화 창에서는 올릴 수 없다. */
     Upgrade upgrade(ItemStack item) {
         var type = of(item);
         if (type != null) {

@@ -111,9 +111,9 @@ final class Rolls {
     /** 대장장이가 제작한 장비에 붙는 세공 줄 수 */
     private static final int BLESS_LINES = 2;
 
-    /** 대장장이가 제작한 장비의 세공: 품질이 floor 이상이고 다음 세공 값은 오르지 않는다. 이미 붙은 세공이 더 좋으면 그대로 두고 false */
-    boolean bless(ItemStack item, double luck, double floor, RandomGenerator random) {
-        var rolls = draw(item, Kind.REFINE, BLESS_LINES, List.of(), luck, floor, 1, random);
+    /** 대장장이가 제작한 장비의 세공: 품질이 range 안이고 다음 세공 값은 오르지 않는다. 이미 붙은 세공이 더 좋으면 그대로 두고 false */
+    boolean bless(ItemStack item, double luck, double[] range, RandomGenerator random) {
+        var rolls = draw(item, Kind.REFINE, BLESS_LINES, List.of(), luck, range[0], range[1], random);
         if (quality(get(item, Kind.REFINE)) >= quality(rolls)) return false;
         write(item, Kind.REFINE, rolls);
         return true;

@@ -219,12 +219,11 @@ def cook():
 
 
 def craft():
-    """최종 장비 제작: 고르기 두 줄, 재료 장비 -> 완성품, 재료, 단추"""
-    c = rgb("#ff3355")
-    THEMES["blood"] = ((c4(mix(c, (255, 255, 255), 0.55)), c4(mix(c, (0, 0, 0), 0.2)), c4(mix(c, (0, 0, 0), 0.6))), (30, 16, 19), (52, 18, 26), "spike")
-    PATTERNS["blood"] = PATTERNS["forge"]
-    w = Window(6, "혈월 제작", "anvil", "blood")
+    """장비 제작: 등급 책갈피 한 줄, 고르기 두 줄, 재료 장비 -> 완성품, 재료, 단추"""
+    w = Window(6, "장비 제작", "anvil", "forge")
     w.close()
+    for col in range(1, 7):
+        w.slot(col, 0, bright=True)
     top, _, line, (_, gold, _) = STYLES["normal"]
     w.paste(frame(18, 18, top + (255,), line, gold), 151, 17)        # 대장장이의 솜씨
     for row in (1, 2):

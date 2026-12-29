@@ -101,16 +101,26 @@ public record RpgConfig(
         }
     }
 
-    /** 대장간. salvage: 장비 등급 id → 분해하면 나오는 세공석 */
+    /** 대장간. salvage: 장비 등급 id → 분해하면 나오는 세공석, craftQuality: 장비 등급 id → 대장장이가 제작할 때 붙는 세공의 품질 범위 */
     public record Smithing(RollRules refine, RollRules engrave, Map<String, Integer> salvage,
-                           double successPerLevel, int helpSeconds, double helpRange, double craftQuality, long inheritGold) {
+                           double successPerLevel, int helpSeconds, double helpRange, Map<String, double[]> craftQuality, long inheritGold) {
+        /** {가장 낮은 품질, 가장 높은 품질} */
+        double[] quality(String tier) { return craftQuality.getOrDefault(tier, new double[]{0, 0.4}); }
+
         static Smithing load(FileConfiguration c) {
             var salvage = new HashMap<String, Integer>();
             var s = c.getConfigurationSection("smithing.salvage");
             if (s != null) for (var id : s.getKeys(false)) salvage.put(id, Math.max(0, s.getInt(id)));
+            var quality = new HashMap<String, double[]>();
+            var q = c.getConfigurationSection("smithing.craft-quality");
+            if (q != null) for (var id : q.getKeys(false)) {
+                var v = q.getDoubleList(id);
+                if (v.size() != 2 || v.get(0) < 0 || v.get(0) > v.get(1) || v.get(1) > 1) throw new IllegalArgumentException("config.yml: smithing.craft-quality." + id + " 는 [낮은 값, 높은 값] (0~1)");
+                quality.put(id, new double[]{v.get(0), v.get(1)});
+            }
             return new Smithing(RollRules.load(c, "refine"), RollRules.load(c, "engrave"), Map.copyOf(salvage),
                     Math.max(0, c.getDouble("smithing.success-per-level", 0.003)), Math.max(30, c.getInt("smithing.help-seconds", 180)),
-                    Math.max(4, c.getDouble("smithing.help-range", 12)), Math.clamp(c.getDouble("smithing.craft-quality", 0.7), 0, 1), Math.max(0, c.getLong("smithing.inherit-gold", 5000)));
+                    Math.max(4, c.getDouble("smithing.help-range", 12)), Map.copyOf(quality), Math.max(0, c.getLong("smithing.inherit-gold", 5000)));
         }
     }
 
