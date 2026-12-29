@@ -92,9 +92,16 @@ public final class Skills implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent e) {
-        if (plugin.weapons().held(e.getPlayer()) == null) return;
+        if (plugin.weapons().of(e.getPlayer().getInventory().getItemInMainHand()) == null) return;
         e.setCancelled(true);
         castSlot(e.getPlayer(), e.getPlayer().isSneaking() ? 1 : 0);
+    }
+
+    /** 무기를 골라 들면 장착한다 */
+    @EventHandler(ignoreCancelled = true)
+    public void onHold(org.bukkit.event.player.PlayerItemHeldEvent e) {
+        var p = e.getPlayer();
+        if (plugin.weapons().of(p.getInventory().getItem(e.getNewSlot())) != null) p.getScheduler().run(plugin, t -> plugin.weapons().equip(p), null);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -110,6 +117,7 @@ public final class Skills implements Listener {
 
     /** 장착 칸 번호(0~3)의 권능 시전 */
     public void castSlot(Player p, int slot) {
+        if (!plugin.weapons().equip(p)) return;
         var weapon = plugin.weapons().held(p);
         var profile = plugin.profiles().get(p);
         if (weapon == null || profile == null) return;

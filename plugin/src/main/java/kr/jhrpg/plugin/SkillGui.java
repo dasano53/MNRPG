@@ -32,8 +32,8 @@ public final class SkillGui {
     }
 
     public void open(Player p) {
-        var held = plugin.weapons().held(p);
-        open(p, held != null ? held : WeaponType.SWORD);
+        var equipped = plugin.weapons().equipped(p);
+        open(p, equipped != null ? equipped : WeaponType.SWORD);
     }
 
     /** 배경 그림(tools/gen_gui.py)의 줄: 문양(닫기·도움말), 무기, 장착 칸, 권능 목록 */

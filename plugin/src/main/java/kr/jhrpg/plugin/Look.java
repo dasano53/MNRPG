@@ -116,12 +116,9 @@ final class Look implements Listener, CommandExecutor {
         return ChestUi.label(item, text);
     }
 
-    /** 손에 든 무기, 없으면 가방에서 가장 앞에 있는 무기 */
+    /** 장착한 무기 */
     private ItemStack weapon(Player target) {
-        var inv = target.getInventory();
-        var found = plugin.weapons().of(inv.getItemInMainHand()) != null ? inv.getItemInMainHand()
-                : Arrays.stream(inv.getStorageContents()).filter(i -> plugin.weapons().of(i) != null).findFirst().orElse(null);
-        return worn(found, "weapon", "무기");
+        return worn(plugin.weapons().equipped(target) == null ? null : target.getInventory().getItem(Weapons.SLOT), "weapon", "무기");
     }
 
     private static ItemStack worn(ItemStack item, String icon, String name) {

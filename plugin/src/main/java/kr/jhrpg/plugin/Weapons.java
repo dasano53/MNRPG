@@ -144,9 +144,34 @@ public final class Weapons {
         return item;
     }
 
-    /** 주 손에 든 RPG 무기 종류, 없으면 null */
+    /** 장착 칸: 핫바의 1번. 여기 있는 무기만 평타와 권능이 된다 */
+    static final int SLOT = 0;
+
+    /** 장착한 무기를 손에 들고 있으면 그 종류, 아니면 null */
     public WeaponType held(Player p) {
-        return of(p.getInventory().getItemInMainHand());
+        return p.getInventory().getHeldItemSlot() == SLOT ? equipped(p) : null;
+    }
+
+    /** 장착한 무기의 종류, 없으면 null */
+    WeaponType equipped(Player p) { return of(p.getInventory().getItem(SLOT)); }
+
+    /** 손에 든 무기를 쓸 수 있는지. 장착한 무기가 없으면 손에 든 것을 장착 칸으로 옮긴다. 이미 다른 무기를 장착했으면 알리고 false */
+    boolean equip(Player p) {
+        var inv = p.getInventory();
+        int at = inv.getHeldItemSlot();
+        var item = inv.getItem(at);
+        if (at == SLOT || of(item) == null) return true;
+        if (plugin.archery().playing(p)) return false; // 활터는 빌려줄 때의 칸을 기억했다가 되돌린다
+        if (equipped(p) != null) {
+            p.sendActionBar(plugin.config().message("weapon-not-equipped"));
+            return false;
+        }
+        inv.setItem(at, inv.getItem(SLOT));
+        inv.setItem(SLOT, item);
+        inv.setHeldItemSlot(SLOT);
+        p.playSound(p.getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1f);
+        p.sendActionBar(plugin.config().message("weapon-equipped"));
+        return true;
     }
 
     public WeaponType of(ItemStack item) {

@@ -200,10 +200,11 @@ public final class Combat implements Listener {
     /** 활 평타: 화살 대신 바람 촉을 쏜다. 피해는 쏘는 순간의 무기·능력치로 정하고, 날아가 닿은 적이 받는다 (Skills.shoot) */
     @EventHandler(ignoreCancelled = true)
     public void onShoot(EntityShootBowEvent e) {
-        if (!(e.getEntity() instanceof Player p) || plugin.weapons().of(e.getBow()) != WeaponType.BOW || plugin.weapons().held(p) != WeaponType.BOW) return;
+        if (!(e.getEntity() instanceof Player p) || plugin.weapons().of(e.getBow()) != WeaponType.BOW) return;
         var profile = plugin.profiles().get(p);
         if (profile == null) return;
         e.setCancelled(true);
+        if (!plugin.weapons().equip(p) || plugin.weapons().held(p) != WeaponType.BOW) return;
         boolean strong = rollCrit(p, profile);
         plugin.skills().shoot(p, basic(p, profile) * SHOT * e.getForce() * (strong ? plugin.config().formula().critMultiplier() : 1), e.getForce(), strong);
     }
@@ -226,6 +227,10 @@ public final class Combat implements Listener {
 
         // RPG 무기 평타
         if (!(e.getDamager() instanceof Player p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        if (!plugin.weapons().equip(p)) {
+            e.setCancelled(true);
+            return;
+        }
         var weapon = plugin.weapons().held(p);
         var profile = plugin.profiles().get(p);
         if (weapon == null || profile == null) return;
