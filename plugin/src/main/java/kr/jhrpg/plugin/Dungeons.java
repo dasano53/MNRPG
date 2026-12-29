@@ -415,7 +415,7 @@ public final class Dungeons implements Listener, TabExecutor {
         boolean first = run.known.add(p.getUniqueId());
         run.returns.put(p.getUniqueId(), p.getWorld().getName().equals(WORLD) ? mainSpawn() : p.getLocation()); // 나가는 이동이 끝나기 전에 다시 들어올 수 있다
         byPlayer.put(p.getUniqueId(), run);
-        p.teleportAsync(run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(def) : checkpoint(run)).thenAccept(ok -> {
+        plugin.armorModels().travel(p, run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(def) : checkpoint(run)).thenAccept(ok -> {
             if (ok && first && def.voice() != null && run.boss == null && byPlayer.get(p.getUniqueId()) == run) welcome(p, def);
         });
         p.setPlayerTime(hour(def), false);
@@ -448,7 +448,7 @@ public final class Dungeons implements Listener, TabExecutor {
         p.resetPlayerTime();
         if (p.getGameMode() == GameMode.SPECTATOR) p.setGameMode(GameMode.SURVIVAL);
         if (teleport) {
-            p.teleportAsync(back != null ? back : mainSpawn());
+            plugin.armorModels().travel(p, back != null ? back : mainSpawn());
             p.sendMessage(plugin.config().message("dungeon-left"));
         }
         if (run.players.isEmpty()) reset(run);
@@ -513,7 +513,7 @@ public final class Dungeons implements Listener, TabExecutor {
         for (var p : run.online()) {
             if (p.getGameMode() == GameMode.SPECTATOR && run.phase == Phase.BOSS && run.lives(p) <= 0) { // 지켜보는 사람은 보스방을 벗어나지 못한다
                 var c = run.center();
-                if (!p.getWorld().equals(c.getWorld()) || p.getLocation().distance(c) > run.radius() + 8) p.teleport(playerSpawn(run.def));
+                if (!p.getWorld().equals(c.getWorld()) || p.getLocation().distance(c) > run.radius() + 8) plugin.armorModels().travel(p, playerSpawn(run.def));
                 continue;
             }
             if (p.isDead()) continue;
@@ -634,7 +634,7 @@ public final class Dungeons implements Listener, TabExecutor {
                 t.cancel();
                 gate(run, 2, true);
                 for (var p : run.online()) {
-                    if (p.getZ() > run.site.r - 1 || !p.getWorld().getName().equals(WORLD)) p.teleportAsync(playerSpawn(run.def));
+                    if (p.getZ() > run.site.r - 1 || !p.getWorld().getName().equals(WORLD)) plugin.armorModels().travel(p, playerSpawn(run.def));
                     passes.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(run.passKey(), System.currentTimeMillis() + PASS_MIN * 60_000L);
                 }
                 spawnBoss(run);
@@ -664,7 +664,11 @@ public final class Dungeons implements Listener, TabExecutor {
         return at;
     }
 
-    void toCheckpoint(Run run, Player p) { p.teleport(run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(run.def) : checkpoint(run)); }
+    void toCheckpoint(Run run, Player p) {
+        var to = run.phase == Phase.BOSS || run.phase == Phase.CLEAR ? playerSpawn(run.def) : checkpoint(run);
+        plugin.armorModels().unmount(p, to);
+        p.teleport(to);
+    }
 
     /** 문을 막거나 연다 */
     private void gate(Run run, int i, boolean shut) {
@@ -861,7 +865,7 @@ public final class Dungeons implements Listener, TabExecutor {
         removeMobs(run);
         for (var p : run.online()) if (p.getGameMode() == GameMode.SPECTATOR && run.lives(p) <= 0) { // 지켜보던 사람도 함께 보상을 받는다
             p.setGameMode(GameMode.SURVIVAL);
-            p.teleport(playerSpawn(run.def));
+            plugin.armorModels().travel(p, playerSpawn(run.def));
         }
         for (var id : run.known) passes.getOrDefault(id, new HashMap<>()).remove(run.passKey()); // 다음 판은 처음부터
         run.notice(plugin.config().message("dungeon-chest"), 8);
@@ -1033,7 +1037,7 @@ public final class Dungeons implements Listener, TabExecutor {
         var p = e.getPlayer();
         if (!p.getWorld().getName().equals(WORLD) || byPlayer.containsKey(p.getUniqueId())) return;
         if (p.getGameMode() == GameMode.SPECTATOR) p.setGameMode(GameMode.SURVIVAL); // 지켜보던 중에 서버가 꺼졌다
-        p.teleportAsync(mainSpawn());
+        plugin.armorModels().travel(p, mainSpawn());
     }
 
     // ── 월드·경기장 ──

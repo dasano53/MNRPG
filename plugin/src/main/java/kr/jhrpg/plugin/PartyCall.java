@@ -117,7 +117,7 @@ final class PartyCall implements Listener {
     private void arrive(Player p, Parties.Party party, Call call) {
         p.leaveVehicle();
         p.setFallDistance(0);
-        p.teleportAsync(call.at).thenAccept(ok -> {
+        plugin.armorModels().travel(p, call.at).thenAccept(ok -> {
             if (!ok) {
                 Parties.say(p, "이동하지 못했습니다. 다시 시도해 주세요.", NamedTextColor.RED);
                 return;

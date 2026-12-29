@@ -187,9 +187,29 @@ public final class Skills implements Listener {
 
     // ── 시전 ──
 
+    /** 다른 종류의 무기로 쓴 권능 가운데 가장 오래 남은 대기 */
+    record Busy(WeaponType weapon, long ms) {}
+
+    /** 권능은 한 종류의 무기로만 쓴다: 쓴 권능이 모두 돌아와야 다른 무기의 권능을 쓸 수 있다. 막는 것이 없으면 null */
+    Busy busy(Player p, WeaponType weapon) {
+        Busy most = null;
+        for (var s : plugin.config().skillById().values()) {
+            if (s.weapon() == weapon) continue;
+            long ms = cooldowns.remainingMillis(cooldownKey(p, s));
+            if (ms > (most == null ? 0 : most.ms())) most = new Busy(s.weapon(), ms);
+        }
+        return most;
+    }
+
     private void cast(Player p, WeaponType weapon, SkillDef skill, PlayerProfile profile) {
         var cfg = plugin.config();
         var key = cooldownKey(p, skill);
+        var busy = busy(p, weapon);
+        if (busy != null) {
+            p.sendActionBar(cfg.message("weapon-busy", ph("weapon", busy.weapon().displayName),
+                    ph("time", String.format("%.1f", busy.ms() / 1000.0))));
+            return;
+        }
         if (!cooldowns.ready(key)) {
             p.sendActionBar(cfg.message("cooldown", ph("skill", skill.name()),
                     ph("time", String.format("%.1f", cooldowns.remainingMillis(key) / 1000.0))));

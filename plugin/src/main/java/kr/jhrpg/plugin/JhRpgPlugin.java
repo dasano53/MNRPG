@@ -382,6 +382,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     public Ui ui() { return ui; }
     public Hud hud() { return hud; }
     public FxModels fxModels() { return fxModels; }
+    ArmorModels armorModels() { return armorModels; }
     MobModels mobModels() { return mobModels; }
     public EnhanceGui enhanceGui() { return enhanceGui; }
     public Craft craft() { return craft; }

@@ -1,26 +1,25 @@
-"""방어구에서 튀어나온 입체 장식(어깨·허리·등)을 BetterModel 모델로 생성한다. 갑옷을 입으면 플러그인(ArmorModels)이 붙인다.
-출력: models/armor/jharmor_<세트>.bbmodel  →  server/plugins/BetterModel/models/ 에도 복사
+"""방어구에서 튀어나온 입체 장식(어깨·허리·등)을 아이템 모델로 생성한다. 갑옷을 입으면 플러그인(ArmorModels)이 붙인다.
+출력: 리소스팩의 armor/deco_<세트>, armor/deco_<세트>_sneak (웅크린 자세). 플레이어에게 올라탄 거치대가 머리에 쓴다
 사용법 (MNSEVER 폴더에서):  python tools/gen_armor_deco.py   (gen_armor.py 를 먼저 돌린 뒤)
 미리보기: build/armor.png (장식까지 입은 모습)
 
-좌표: 스킨 칸. 발바닥 y=0, 몸 가운데 x=8(저장할 때 0 으로 옮긴다), 앞은 -z (그래서 x 가 작은 쪽이 왼팔). 입은 갑옷의 바깥 면은 몸통 x 3~13, 팔 x -1~5, z ±3, 어깨 위 y=25.
+좌표: 스킨 칸. 발바닥 y=0, 몸 가운데 x=8, 앞은 -z (그래서 x 가 작은 쪽이 왼팔). 입은 갑옷의 바깥 면은 몸통 x 3~13, 팔 x -1~5, z ±3, 어깨 위 y=25.
 장식 그림의 모든 도트는 MARK 색 표시를 달고, 리소스팩의 item 셰이더가 카메라에 붙은 표시 도트를 지운다 (1인칭 시야를 가리지 않게).
 """
-import shutil
-
 import numpy as np
 from PIL import Image
 
 import gen_armor as ga
 import gen_greatsword as gs
 from gen_armor import BLOOD, BLUE, BONE, FIRE, GOLD, HOT, ICE, LEAF, LOOK, NAVY, NIGHT, RED, ROSE, SILVER, SOOT, STEEL, VOID, WOOD
-from gen_ember_lord import posed
-from gen_fx_models import SERVER, Model
-from gen_items import ROOT
+from gen_items import PACK, ROOT, write_json
 
 MARK = (5, 10, 7)                                                # 색의 아래 4비트. packs/rpg/assets/minecraft/shaders/core/item.fsh 와 같아야 한다
 UNIT = 0.9375                                                    # 플레이어는 스킨 칸보다 조금 작게 그려진다
-SNEAK = {"p": (0, -5.2 * UNIT, 0), "r": (-28.65, 0, 0)}          # 웅크릴 때 몸통이 내려가고 숙는 정도 (바닐라와 같게)
+STAND, STAND_SNEAK = 1.8, 1.5                                    # 올라탄 거치대의 발 높이 (서 있을 때, 웅크렸을 때)
+HEAD = 1.501 - 1 / 16 + 0.25                                     # 거치대의 발에서 머리에 쓴 아이템의 가운데까지 (블록)
+WORN = 0.625                                                     # 머리에 쓴 아이템이 그려지는 크기
+DOWN, LEAN = 5.2, -28.65                                         # 웅크릴 때 몸통이 내려가고 숙는 정도 (바닐라와 같게)
 
 
 class Deco(ga.Helm):
@@ -45,20 +44,29 @@ class Deco(ga.Helm):
         else: self.box(16 - x1, y0, z0, 16 - x0, *more, **kw)
         self.on = keep
 
+    def model(self, name):
+        """뼈의 기울기는 큐브마다 적는다. 아이템 모델의 칸(-16~32)에 들어오게 아래로 8, 뒤로 8 옮긴다"""
+        els = []
+        for e, b in zip(self.els, self.bones):
+            (ox, oy, oz), turn = self.BONES[b]; move = lambda v: [round(v[0], 3), round(v[1] - 8, 3), round(v[2] + 8, 3)]
+            el = {**e, "from": move(e["from"]), "to": move(e["to"])}
+            for axis, a in zip("xyz", turn):
+                if a: el["rotation"] = {"origin": [ox, oy - 8, oz + 8], "axis": axis, "angle": a}
+            els.append(el)
+        return {"credit": f"정현공책RPG {name}", "texture_size": [self.SIZE] * 2, "textures": {k: f"jhrpg:item/armor/{name}" for k in ("main", "particle")}, "elements": els}
+
     def save(self, name):
         px = self.img; on = px[..., 3] > 0
         for i, v in enumerate(MARK):                             # 가장 가까운 표시 색으로
             c = px[..., i].astype(int); px[..., i] = np.where(on, np.clip(np.round((c - v) / 16), 0, 15) * 16 + v, 0)
-        m = Model(name, textures=[("deco", Image.fromarray(px))], out=ROOT / "models/armor")
-        f = lambda p: [round((p[0] - 8) * UNIT, 4), round(p[1] * UNIT, 4), round(p[2] * UNIT, 4)]
-        for b, (o, r) in self.BONES.items():
-            if b == "body" or b in self.bones: m.bone(b, f(o), r, None if b == "body" else "body")
-        for e, b in zip(self.els, self.bones):
-            m.cube(b, f(e["from"]), f(e["to"]), uv={k: v["uv"] for k, v in e["faces"].items()}, emit=e.get("light_emission", 0))
-        for anim, p, r in (("idle", (0, 0, 0), (0, 0, 0)), ("sneak", SNEAK["p"], SNEAK["r"])):  # idle 이 없으면 웅크린 뒤 돌아오지 않는다
-            m.new_anim(anim, 1, "loop")
-            for t in (0, 1): m.key("body", "position", (t, p)); m.key("body", "rotation", (t, r))
-        return m, m.save()
+        Image.fromarray(px).save(PACK / f"textures/item/armor/{name}.png")
+        model = self.model(name); pivot, mid = np.array([0, 24, 0]), np.array([0, 16, 0])  # 몸통이 숙는 자리, 모델의 가운데 (발바닥에서 잰 칸)
+        for tail, stand, down, lean in (("", STAND, 0, 0), ("_sneak", STAND_SNEAK, DOWN, LEAN)):
+            at = (pivot + gs.rot(lean, 0, 0) @ (mid - pivot) - (0, down, 0)) * UNIT - (0, (stand + HEAD) * 16, 0)
+            head = {"head": {"rotation": [lean, 0, 0], "translation": [round(v / WORN, 3) for v in at], "scale": [UNIT / WORN] * 3}}
+            write_json(PACK / f"models/item/armor/{name}{tail}.json", {**model, "display": head} if not tail else {"parent": f"jhrpg:item/armor/{name}", "display": head})
+            write_json(PACK / f"items/armor/{name}{tail}.json", {"model": {"type": "minecraft:model", "model": f"jhrpg:item/armor/{name}{tail}"}})
+        return model
 
 
 def emblem(ramp, *rows):
@@ -152,22 +160,19 @@ def deco(s):
 def main():
     views = []
     for row, (s, ids) in enumerate(ga.IDS.items()):
-        d = deco(s); m, path = d.save(f"jharmor_{s}")
-        if SERVER.exists(): shutil.copy(path, SERVER / path.name)
+        d = deco(s); m = d.save(f"deco_{s}")
         h = ga.helm(s); qs = ga.worn(*ga.cloth_maps(s, ga.WORN), h.model(ids[0]), Image.fromarray(h.img))
-        turn = np.diag([-1.0, 1, -1]) / UNIT                     # 미리보기의 마네킹은 앞이 +z
-        qs += [(turn @ o, turn @ a, turn @ b, t.astype(float), e) for o, a, b, t, e in posed_still(m)]
+        turn = np.diag([-1.0, 1, -1])                            # 미리보기의 마네킹은 앞이 +z
+        for q, e in zip(gs.quads({**m, "elements": [{k: v for k, v in e.items() if k != "rotation"} for e in m["elements"]]}, *[Image.fromarray(d.img)] * 2), [e for e in m["elements"] for _ in e["faces"]]):
+            o, a, b, t, lit = q; r = np.eye(3); pin = np.zeros(3)
+            if "rotation" in e: k = e["rotation"]; r = gs.rot(*(k["angle"] * (k["axis"] == n) for n in "xyz")); pin = np.array(k["origin"], float) - 8
+            qs.append((turn @ (r @ (o - pin) + pin) + (0, 16, 0), turn @ r @ a, turn @ r @ b, t, lit))
         for x, ry in enumerate((-28, 152)):
             r = gs.rot(8, ry, 0); views.append((gs.render(qs, r, r @ np.array([0, -19.0, 0]), (380, 480), 10.5, (152, 156, 162)), row, x))
-        print(f"  {path.stem}: 큐브 {len(d.els)}, 뼈 {len(set(d.bones))}, {path.stat().st_size // 1024}KB")
+        print(f"  deco_{s}: 큐브 {len(d.els)}, 뼈 {len(set(d.bones))}")
     sheet = Image.new("RGB", (3 * 760, 2 * 480))
     for v, row, x in views: sheet.paste(v, (row % 3 * 760 + x * 380, row // 3 * 480))
     sheet.save(ROOT / "build/armor.png")
-
-
-def posed_still(m):
-    """움직이지 않는 자세 (웅크리기 애니메이션을 뺀 상태)"""
-    return posed(type("M", (), {**m.__dict__, "anims": [{"name": "still", "animators": {}}]}), "still", 0)
 
 
 if __name__ == "__main__":

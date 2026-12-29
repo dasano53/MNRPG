@@ -1,0 +1,22 @@
+{
+  "parent": "jhrpg:item/armor/deco_novice",
+  "display": {
+    "head": {
+      "rotation": [
+        -28.65,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        -63.956,
+        5.753
+      ],
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ]
+    }
+  }
+}

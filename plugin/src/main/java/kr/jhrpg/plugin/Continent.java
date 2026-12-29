@@ -268,7 +268,7 @@ final class Continent extends ChunkGenerator implements Listener {
     /** 말을 건 뱃사공의 건너편으로 태워 준다 */
     void sail(Player p, Location ferryman) {
         var from = ferries.values().stream().min(Comparator.comparingDouble(f -> dock(ferryman.getWorld(), f).distanceSquared(ferryman))).orElseThrow();
-        p.teleportAsync(dock(ferryman.getWorld(), ferries.get(from.to())).add(0, 0, 2)).thenAccept(ok -> {
+        plugin.armorModels().travel(p, dock(ferryman.getWorld(), ferries.get(from.to())).add(0, 0, 2)).thenAccept(ok -> {
             if (!ok) return;
             p.playSound(p.getLocation(), Sound.ENTITY_BOAT_PADDLE_WATER, 1f, 0.9f);
             p.sendMessage(Component.text("배를 타고 " + from.dest() + "에 도착했습니다.", NamedTextColor.AQUA));

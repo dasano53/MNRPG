@@ -215,8 +215,8 @@ public final class Town implements Listener {
         return true;
     }
 
-    private static void arrive(Player p, Location at, String name) {
-        p.teleportAsync(at).thenAccept(ok -> {
+    private void arrive(Player p, Location at, String name) {
+        plugin.armorModels().travel(p, at).thenAccept(ok -> {
             if (!ok) return;
             p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.5f, 1.2f);
             p.sendMessage(Component.text(name + "에 도착했습니다.", NamedTextColor.GOLD));
@@ -396,7 +396,7 @@ public final class Town implements Listener {
             case ACCESSORY -> plugin.gear().open(p);
             case FERRY -> plugin.continent().sail(p, e.getRightClicked().getLocation());
             case WILD -> {
-                p.teleportAsync(Bukkit.getWorlds().getFirst().getSpawnLocation());
+                plugin.armorModels().travel(p, Bukkit.getWorlds().getFirst().getSpawnLocation());
                 p.sendMessage(Component.text("야생 월드로 왔습니다. 메뉴의 마을을 누르면 돌아옵니다.", NamedTextColor.GOLD));
             }
         }
@@ -513,7 +513,7 @@ public final class Town implements Listener {
         if (p.hasPlayedBefore()) return;
         var c = cfg();
         var w = Bukkit.getWorld(c.world());
-        if (w != null) p.teleportAsync(arrival(w, c));
+        if (w != null) plugin.armorModels().travel(p, arrival(w, c));
         p.sendMessage(plugin.config().message("town-welcome", ph("name", c.name())));
         p.sendMessage(plugin.config().message("town-guide"));
     }

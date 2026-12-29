@@ -84,12 +84,13 @@ public final class Hud implements Runnable {
 
         var weapon = plugin.weapons().held(p);
         var loadout = weapon == null ? new String[SkillBook.SLOTS] : profile.skills().loadout(weapon);
+        var busy = weapon == null ? null : plugin.skills().busy(p, weapon);
         for (int i = 0; i < SkillBook.SLOTS; i++) {
             var skill = loadout[i] == null ? null : cfg.skillById().get(loadout[i]);
             // 지금 쓰면 연계가 되는 칸은 테두리가 밝은 초록이 된다
-            b.append(Glyphs.glyph(Glyphs.SLOT_BASE + i, skill != null && plugin.skills().ready(p, skill) != null ? NamedTextColor.GREEN : NamedTextColor.WHITE));
+            b.append(Glyphs.glyph(Glyphs.SLOT_BASE + i, skill != null && busy == null && plugin.skills().ready(p, skill) != null ? NamedTextColor.GREEN : NamedTextColor.WHITE));
             if (skill != null) {
-                long ms = plugin.skills().cooldowns.remainingMillis(Skills.cooldownKey(p, skill));
+                long ms = busy != null ? busy.ms() : plugin.skills().cooldowns.remainingMillis(Skills.cooldownKey(p, skill));
                 boolean ready = ms == 0 && !locked && profile.mana() >= skill.mana();
                 // 아이콘: 칸 안쪽 (3, 3)
                 b.append(Glyphs.space(-Glyphs.SLOT_ADV + 3));

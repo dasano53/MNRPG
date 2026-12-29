@@ -89,9 +89,15 @@
 
 - 코드 `SkillFx.java`, 도형 `tools/gen_shapes.py`(→ `shapes.yml`). 사용자가 정한 규칙 두 가지: 도형 하나는 한 권능만 쓰고, 쓰는 사람의 눈앞은 가리지 않는다(허리 아래, 머리 위, 등 뒤에 그린다). 고친 뒤 `python tools/check_fx.py` 로 겹침을 확인한다.
 - 권능 연계(`config.yml` 의 `power-links`, `Skills.ready`·`finish`, 그림 `SkillFx.link`): 정해진 두 권능을 4초 안에 이어 쓰면 마무리가 하나 더 나간다. 무기마다 하나. 쓸 수 있는 칸은 테두리가 초록이 된다(글자는 띄우지 않는다). 세기는 두 권능 피해의 1/4 쯤이고 `balance.py` 가 확인한다. 연계의 id 는 저장하지 않는다. 숫자는 조정 중이다.
+- 권능은 한 종류의 무기로만 쓴다(사용자가 정함, `Skills.busy`): 쓴 권능의 대기가 모두 끝나야 다른 종류의 무기로 권능을 쓸 수 있다. 평타와 같은 종류의 다른 무기는 막지 않는다.
 - 활은 화살이 아니라 이펙트를 쏜다(사용자가 정함): 평타는 `Combat.onShoot` 이 바닐라 화살을 막고 `Skills.shoot` 으로, 권능은 `Skills.missile`·`lob` 으로 날린다. 그림이 닿은 적만 다친다. 활은 화살이 있어야 당겨지므로 가방의 화살 하나는 그대로 둔다. 바람 활터만 진짜 화살을 쓴다.
 - Effekseer 로 그린 것(`tools/gen_effects.py`, 녹화기 `tools/effekseer/Host.cs`): 활의 발사체 `assets/shots/` → `gen_shapes.py`, 보스의 폭발 `assets/fx/boom-<보스 id>.png` → `gen_sprites.py`. 내려찍기(`Boss.slam`)는 보스 id 로 폭발을 찾으므로 `slam` 을 쓰는 보스를 새로 만들면 폭발도 그린다. 발사체의 뒷모습은 이름 뒤에 `eye`, 터짐은 `pop` 을 붙인다.
 - 후퇴 사격(`retreat_shot`)은 사용자가 마음에 들어 한 것이라 바꾸지 않는다.
+
+## 갑옷 장식
+
+- 어깨·허리 장식(`ArmorModels.java`, 그림 `tools/gen_armor_deco.py`): 보이지 않는 거치대가 장식을 머리에 쓰고 플레이어에게 올라탄다. 클라이언트가 몸과 똑같이 돌려 주므로 늦지 않는다. 서버가 각도를 보내는 방식(BetterModel)은 좌우로 움직일 때 어깨가 어긋나서 버렸다.
+- 무언가 올라탄 플레이어는 다른 월드로 `teleport` 되지 않는다. 플레이어를 다른 월드로 보낼 수 있는 이동은 꼭 `ArmorModels.travel` 로 한다.
 
 ## 브랜치
 

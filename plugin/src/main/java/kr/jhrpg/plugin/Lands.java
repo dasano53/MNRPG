@@ -317,7 +317,7 @@ public final class Lands extends ChunkGenerator implements Listener, TabExecutor
             return;
         }
         var at = new Location(world(), LandGrid.originX(cell) + LandGrid.CELL / 2.0, GROUND + 1, LandGrid.originZ(cell) + LandGrid.CELL + 2.5, 180, 0);
-        p.teleportAsync(at).thenAccept(ok -> {
+        plugin.armorModels().travel(p, at).thenAccept(ok -> {
             if (!ok) return;
             p.playSound(at, Sound.ENTITY_ENDERMAN_TELEPORT, 0.5f, 1.2f);
             if (then != null) then.run();
