@@ -70,6 +70,7 @@
 ## 심연과 필드 보스
 
 - 심연(던전 난이도 단계): `dungeons.yml` 의 `abyss`, 코드는 `DungeonConfig.Abyss` 와 `Dungeons.java`. 던전마다 어디까지 깼는지를 플레이어 데이터(`jhrpg:abyss`)와 `ranking` 의 `abyss` 열에 적는다.
+- 던전의 방(`DungeonDef.rooms`, `in`): 던전마다 똑같은 방이 셋이고(심연도 같은 방을 쓴다) 토벌만 하나다. 방은 x 축으로 1만 칸씩 떨어져 있어, 던전 안의 자리는 꼭 `run.def.arenaX()` 에서 센다(`cfg().dungeons()` 의 것은 첫 방). `runs` 와 몬스터에 적는 이름은 던전 id 가 아니라 방의 `Run.key`(`frost_crypt#2`)다.
 - 목숨(`Dungeons.LIVES`): 보스전에서만 세 번. 다 쓴 사람은 관전하고, 모두 다 쓰면 판이 끝난다. 나갔다 와도 줄어든 채로 남는다. 필드 보스에는 없다.
 - 옛이야기(`Tale.java`, `dungeons.yml` 의 `tale`): 던전 길에서 세 줄이 들리고, 보스가 체력 35% 에서 하나를 물어 맞는 색의 등불로 가게 한다(`BossMoves.riddle`). 색은 판마다 바뀐다. 심연과 보스 문 앞 재시작은 길을 걷지 않으므로 들어올 때 채팅으로 모두 들려준다. 필드 보스는 묻지 않는다.
 - 던전의 목소리(`dungeons.yml` 의 `voice`): 들어올 때 이름과 한마디, 첫 무리의 외침(첫 몬스터가 말한다), 보스 문 앞, 보스의 마지막 말. 화면 가운데 한 줄이라 `이름: 말` 이 `Board.width` 로 205 를 넘지 않게 짧게 쓴다.

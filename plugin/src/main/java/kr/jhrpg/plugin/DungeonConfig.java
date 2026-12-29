@@ -132,7 +132,15 @@ public record DungeonConfig(Map<String, DungeonDef> dungeons, Map<String, FieldD
 
     /** raid: 파티가 아니어도 누구나 합류하는 토벌. voice 는 없으면 null */
     public record DungeonDef(String id, String name, boolean raid, int minLevel, int arenaX, int arenaRadius, Theme theme,
-                             List<List<WaveEntry>> waves, String boss, List<Tale.Line> tale, Voice voice, Rewards rewards) {}
+                             List<List<WaveEntry>> waves, String boss, List<Tale.Line> tale, Voice voice, Rewards rewards) {
+        /** 똑같이 지은 방의 수. 토벌은 모두가 한 판에 모이므로 하나뿐이다 */
+        int rooms() { return raid ? 1 : 3; }
+
+        /** room 번째 방(0부터)에서 하는 이 던전. 방은 x 축을 따라 멀리 떨어져 있다 */
+        DungeonDef in(int room) {
+            return new DungeonDef(id, name, raid, minLevel, arenaX + room * 10_000, arenaRadius, theme, waves, boss, tale, voice, rewards);
+        }
+    }
 
     public record FieldSpawn(String mob, int weight) {}
 

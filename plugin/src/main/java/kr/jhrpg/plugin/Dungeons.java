@@ -87,6 +87,7 @@ public final class Dungeons implements Listener, TabExecutor {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey runKey, mobKey, abyssKey;
+    /** 방(key) → 그 방에서 하는 판 */
     private final Map<String, Run> runs = new HashMap<>();
     private final Map<UUID, Run> byPlayer = new HashMap<>();
     private final Map<Parties.Party, Call> calls = new HashMap<>();
@@ -101,6 +102,9 @@ public final class Dungeons implements Listener, TabExecutor {
     enum Phase { EXPLORE, WAVE, TRIAL, COUNTDOWN, BOSS, CLEAR }
 
     final class Run implements Arena {
+        /** runs 의 열쇠 */
+        final String key;
+        /** 이 방으로 자리를 옮긴 던전 */
         final DungeonDef def;
         /** 심연 단계. 보통 던전은 0 */
         final int tier;
@@ -128,8 +132,9 @@ public final class Dungeons implements Listener, TabExecutor {
         private final Tale tale;
         final List<ScheduledTask> tasks = new ArrayList<>();
 
-        Run(DungeonDef def, int tier, Parties.Party party) {
-            this.def = def;
+        Run(DungeonDef def, int room, int tier, Parties.Party party) {
+            this.key = key(def.id(), room);
+            this.def = def.in(room);
             this.tier = tier;
             this.party = party;
             this.site = site(def);
@@ -276,8 +281,8 @@ public final class Dungeons implements Listener, TabExecutor {
             return;
         }
         var party = plugin.parties().of(p);
-        var run = runs.get(id);
-        if (run != null && run.tier != tier && (def.raid() || run.party != null && run.party == party)) { // 파티나 토벌은 이미 열린 단계에 합류한다
+        var run = def.raid() ? runs.get(key(id, 0)) : of(party, id);
+        if (run != null && run.tier != tier) { // 파티나 토벌은 이미 열린 단계에 합류한다
             def = run.def;
             tier = run.tier;
         }
@@ -286,10 +291,9 @@ public final class Dungeons implements Listener, TabExecutor {
             p.sendMessage(Component.text(def.name() + "에 들어갈 수 없습니다: " + why, NamedTextColor.RED));
             return;
         }
-        if (run != null) { // 진행 중인 판: 같은 파티만 합류
+        if (run != null) { // 우리 파티나 토벌의 진행 중인 판에 합류
             if (run.phase == Phase.CLEAR) p.sendMessage(msg.message("dungeon-busy"));
             else if (run.lives(p) <= 0) p.sendMessage(Component.text("목숨을 모두 써서 이 판이 끝날 때까지 다시 들어갈 수 없습니다.", NamedTextColor.RED));
-            else if (!def.raid() && (run.party == null || run.party != party)) p.sendMessage(msg.message("dungeon-occupied"));
             else if (def.raid() && run.boss != null && run.boss.hpRatio() < LATE && !run.known.contains(p.getUniqueId()))
                 p.sendMessage(msg.message("raid-late"));
             else join(run, p);
@@ -300,9 +304,15 @@ public final class Dungeons implements Listener, TabExecutor {
             p.sendMessage(msg.message("dungeon-party-leader"));
             return;
         }
+        int room = 0;
+        while (room < def.rooms() && runs.containsKey(key(id, room))) room++;
+        if (room == def.rooms()) {
+            p.sendMessage(msg.message("dungeon-occupied"));
+            return;
+        }
         if (leader && !called && call(p, party, def, tier)) return;
-        run = new Run(def, tier, party);
-        runs.put(id, run);
+        run = new Run(def, room, tier, party);
+        runs.put(run.key, run);
         long until = passes.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(run.passKey(), 0L);
         open(run, until > System.currentTimeMillis());
         join(run, p);
@@ -311,6 +321,13 @@ public final class Dungeons implements Listener, TabExecutor {
                     .clickEvent(ClickEvent.runCommand("/던전 입장 " + def.id() + (tier > 0 ? " " + tier : "")));
             for (var x : Bukkit.getOnlinePlayers()) if (!byPlayer.containsKey(x.getUniqueId()) && barred(x, def, tier) == null) x.sendMessage(call);
         }
+    }
+
+    private static String key(String id, int room) { return room == 0 ? id : id + "#" + (room + 1); }
+
+    /** 이 파티가 그 던전에서 하고 있는 판. 없으면 null */
+    private Run of(Parties.Party party, String id) {
+        return party == null ? null : runs.values().stream().filter(r -> r.party == party && r.def.id().equals(id)).findFirst().orElse(null);
     }
 
     /** 함께 갈 수 있는 파티원에게 준비됐는지 묻는다. 물을 사람이 없으면 false (바로 들어간다) */
@@ -465,7 +482,7 @@ public final class Dungeons implements Listener, TabExecutor {
             var p = Bukkit.getPlayer(id);
             if (p != null) leave(p, true);
         }
-        runs.remove(run.def.id(), run);
+        runs.remove(run.key, run);
         chunks(run.def, (x, z) -> world().removePluginChunkTicket(x, z, plugin));
     }
 
@@ -684,7 +701,7 @@ public final class Dungeons implements Listener, TabExecutor {
     /** 부숴야 하는 기믹 물건: 움직이지 않고 보이지 않는 몸. 모습은 기믹이 따로 띄운다 */
     LivingEntity spawnNode(Run run, String mob, Location at) {
         var e = Mobs.spawn(cfg().mobs().get(mob), at, ent -> {
-            ent.getPersistentDataContainer().set(runKey, PersistentDataType.STRING, run.def.id());
+            ent.getPersistentDataContainer().set(runKey, PersistentDataType.STRING, run.key);
             ent.setAI(false);
             ent.setSilent(true);
             ent.setInvisible(true);
@@ -830,7 +847,7 @@ public final class Dungeons implements Listener, TabExecutor {
         var def = base.boss() == null ? scaled(run, base) : base; // 보스는 appear 가 맞춰서 넘긴다
         var e = Mobs.spawn(def, at, ent -> {
             var pdc = ent.getPersistentDataContainer();
-            pdc.set(runKey, PersistentDataType.STRING, run.def.id());
+            pdc.set(runKey, PersistentDataType.STRING, run.key);
             pdc.set(mobKey, PersistentDataType.STRING, def.id());
         });
         run.mobs.add(e.getUniqueId());
@@ -1071,30 +1088,30 @@ public final class Dungeons implements Listener, TabExecutor {
     /** 서버를 켤 때: 아직 안 지은 던전을 미리 지어 둔다. 이미 있으면 읽기만 한다 */
     void start() {
         var w = world();
-        for (var def : cfg().dungeons().values()) chunks(def, (x, z) -> w.getChunkAtAsync(x, z));
+        for (var def : cfg().dungeons().values()) for (int i = 0; i < def.rooms(); i++) chunks(def.in(i), (x, z) -> w.getChunkAtAsync(x, z));
     }
 
-    /** 이 x 근처의 던전. 던전은 x 축을 따라 200칸 넘게 떨어져 있다 */
+    /** 이 x 근처의 방에서 하는 던전. 던전은 x 축을 따라 200칸 넘게 떨어져 있다 */
     private DungeonDef near(int x) {
-        for (var d : cfg().dungeons().values()) if (Math.abs(x - d.arenaX()) < 60) return d;
+        for (var d : cfg().dungeons().values()) for (int i = 0; i < d.rooms(); i++) if (Math.abs(x - d.in(i).arenaX()) < 60) return d.in(i);
         return null;
     }
 
     private final class Builder extends ChunkGenerator {
-        private final Map<String, Canvas> drawings = new java.util.concurrent.ConcurrentHashMap<>();
-        private final Map<String, java.util.concurrent.atomic.AtomicInteger> left = new java.util.concurrent.ConcurrentHashMap<>();
+        private final Map<Integer, Canvas> drawings = new java.util.concurrent.ConcurrentHashMap<>();
+        private final Map<Integer, java.util.concurrent.atomic.AtomicInteger> left = new java.util.concurrent.ConcurrentHashMap<>();
 
         @Override
         public void generateSurface(org.bukkit.generator.WorldInfo info, Random random, int cx, int cz, ChunkData data) {
             var def = near(cx * 16 + 8);
             if (def == null || cz < -4 || cz * 16 > site(def).a1 + 8) return;
-            var art = drawings.computeIfAbsent(def.id(), k -> DungeonSite.of(def).draw());
+            var art = drawings.computeIfAbsent(def.arenaX(), k -> DungeonSite.of(def).draw());
             // 그림의 원점은 보스방 가운데라서, 청크 경계와 어긋난 만큼 옮겨 읽는다
             for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = DungeonSite.DEPTH - 2; y <= 40; y++) {
                 var b = art.get(cx * 16 + x - def.arenaX(), y, cz * 16 + z);
                 if (b != null && !b.getMaterial().isAir()) data.setBlock(x, FLOOR_Y + y, z, b);
             }
-            if (left.computeIfAbsent(def.id(), k -> { var n = new java.util.concurrent.atomic.AtomicInteger(); chunks(def, (x, z) -> n.incrementAndGet()); return n; }).decrementAndGet() == 0) drawings.remove(def.id());
+            if (left.computeIfAbsent(def.arenaX(), k -> { var n = new java.util.concurrent.atomic.AtomicInteger(); chunks(def, (x, z) -> n.incrementAndGet()); return n; }).decrementAndGet() == 0) drawings.remove(def.arenaX());
         }
     }
 

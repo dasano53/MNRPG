@@ -278,7 +278,7 @@ messages:
   dungeon-level: "<red><name> 은(는) Lv.<level> 부터 입장할 수 있습니다."
   dungeon-already: "<red>이미 던전 안에 있습니다. 나가려면 /던전 퇴장"
   dungeon-busy: "<red>보상 정리 중입니다. 잠시 후 다시 입장하세요."
-  dungeon-occupied: "<red>다른 파티가 도전 중입니다. 잠시 후 다시 입장하세요."
+  dungeon-occupied: "<red>이 던전의 방이 모두 찼습니다. 잠시 후 다시 입장하세요."
   dungeon-party-leader: "<red>파티에 있을 때는 파티장만 던전을 시작할 수 있습니다."
   dungeon-party-skip: "<gray>[파티] <name> 님은 함께 들어가지 못했습니다: <reason>"
   dungeon-enter: "<gold><name></gold><white> 에 입장했습니다."
