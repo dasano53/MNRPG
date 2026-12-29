@@ -35,8 +35,6 @@ final class RewardChest {
     /** 경첩의 높이와, 상자 가운데에서 뒤로 물러난 거리 (모델 px). gen_chests.py 와 같아야 한다 */
     private static final double HINGE_Y = 13 / 16.0, HINGE_BACK = 9 / 16.0;
     private static final int FALL = 8;
-    /** 누르는 자리의 크기 */
-    private static final float WIDTH = 2.6f, HEIGHT = 2.2f;
 
     private final JhRpgPlugin plugin;
     private final Theme theme;
@@ -56,8 +54,8 @@ final class RewardChest {
         part("base", hinge);
         lid = part("lid", hinge);
         button = center.getWorld().spawn(center, Interaction.class, i -> {
-            i.setInteractionWidth(WIDTH);
-            i.setInteractionHeight(HEIGHT);
+            i.setInteractionWidth(2.6f);
+            i.setInteractionHeight(2.2f);
             i.setResponsive(true);
             i.setPersistent(false);
         });
@@ -111,13 +109,6 @@ final class RewardChest {
         plugin.getServer().getRegionScheduler().runDelayed(plugin, center, t -> {
             if (!parts.isEmpty()) job.run();
         }, ticks);
-    }
-
-    /** 그림자와 싸우는 동안 시야와 공격을 가리지 않게 감춘다 */
-    void show(boolean on) {
-        for (var e : parts) if (e instanceof Display d) d.setViewRange(on ? 2f : 0f);
-        button.setInteractionWidth(on ? WIDTH : 0);
-        button.setInteractionHeight(on ? HEIGHT : 0);
     }
 
     boolean is(Entity e) {

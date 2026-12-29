@@ -56,8 +56,6 @@ final class Boss {
     private boolean summoned, enraged, asked;
     private int step; // 다음에 쓸 패턴 순번
     private double toughness;
-    /** 모델에 입힌 색. 0 이면 그대로 */
-    private int shade;
     /** 받는 피해 배율. 정신을 잃은 동안 커진다 (BossMoves) */
     double open = 1;
     /** 지금 살아 있는 보스. 던전과 들판이 함께 쓴다 */
@@ -85,12 +83,6 @@ final class Boss {
                 BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
         this.brain = entity.getScheduler().runAtFixedRate(plugin, t -> think(), null, ENTER + 20L, TICK);
         enter();
-    }
-
-    /** 온몸을 한 가지 색으로 물들인다. 모습이 바뀌어도 이어진다 */
-    void shade(int color) {
-        shade = color;
-        anim.tint(color);
     }
 
     /** 모델의 entrance 동작(gen_ember_lord.py 의 entrance): 땅에 닿거나 솟는 틱, 울부짖는 틱, 전체 길이 */
@@ -831,7 +823,6 @@ final class Boss {
             c.setPitch(0);
             anim.close();
             anim = plugin.fxModels().attach(entity, def.boss().phase2().model());
-            if (shade != 0) anim.tint(shade);
             anim.play("emerge");
             bar.color(BossBar.Color.YELLOW);
             var text = def.boss().phase2().text();
