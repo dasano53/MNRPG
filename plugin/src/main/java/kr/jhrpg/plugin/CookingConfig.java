@@ -12,18 +12,21 @@ import java.util.Map;
 import java.util.Set;
 
 /** cooking.yml: 음식과 레시피, 약초. herbMinutes: 원래 버프가 없는 음식에 약초를 넣었을 때 이어지는 시간(분) */
-public record CookingConfig(int eatCooldown, Map<String, FoodDef> foods, int herbMinutes, Map<String, Herb> herbs) {
+public record CookingConfig(int eatCooldown, Map<String, FoodDef> foods, int herbMinutes, Map<String, Herb> herbs, Signature.Rules own) {
     /** 음식 하나에 넣을 수 있는 가장 많은 약초 */
     static final int MAX_STRENGTH = 3;
 
     /** 약초. id 는 gear.yml 의 materials, blocks: 캐면 나오는 꽃, buff: 음식 하나에 1개 넣을 때 더해지는 능력치 */
     public record Herb(String id, String name, int color, Set<Material> blocks, Stats buff) {}
 
-    /** secret: 이 직업의 비기를 이은 사람에게만 보이고 만들 수 있다 (Masters). 누구나 만드는 음식은 null */
+    /** secret: 이 직업의 비기를 이은 사람에게만 보이고 만들 수 있다 (Masters). 누구나 만드는 음식은 null. look: 그림, maker: 손맛 요리를 정한 사람 (보통 음식은 null) */
     public record FoodDef(String id, String name, int level, int exp, int amount, long price, double heal, double mana,
-                          Stats buff, int minutes, Map<Material, Integer> needs, Careers.Career secret) {
+                          Stats buff, int minutes, Map<Material, Integer> needs, Careers.Career secret, String look, String maker) {
         boolean hasBuff() { return minutes > 0; }
     }
+
+    /** 음식 id 로 찾는다. 손맛 요리의 id 에는 배합이 모두 들어 있다. 없으면 null */
+    FoodDef food(String id) { return Signature.owned(id) ? Signature.food(id, this) : foods.get(id); }
 
     public static CookingConfig load(FileConfiguration c, GearConfig gears) {
         var foods = new LinkedHashMap<String, FoodDef>();
@@ -52,7 +55,7 @@ public record CookingConfig(int eatCooldown, Map<String, FoodDef> foods, int her
             }
             if (amount < 1) throw new IllegalArgumentException(where + ".amount 는 1 이상");
             foods.put(id, new FoodDef(id, f.getString("name", id), Math.max(1, f.getInt("level", 1)), Math.max(0, f.getInt("exp", 1)), amount, Math.max(0, f.getLong("price")),
-                    ratio(f, "heal", where), ratio(f, "mana", where), buff, minutes, Collections.unmodifiableMap(needs), secret));
+                    ratio(f, "heal", where), ratio(f, "mana", where), buff, minutes, Collections.unmodifiableMap(needs), secret, id, null));
         }
         var herbs = new LinkedHashMap<String, Herb>();
         var hs = c.getConfigurationSection("herbs");
@@ -71,7 +74,7 @@ public record CookingConfig(int eatCooldown, Map<String, FoodDef> foods, int her
             herbs.put(id, new Herb(id, part.name(), part.color(), blocks, buff));
         }
         return new CookingConfig(Math.max(0, c.getInt("eat-cooldown", 10)), Collections.unmodifiableMap(foods),
-                Math.max(1, c.getInt("herb-minutes", 5)), Collections.unmodifiableMap(herbs));
+                Math.max(1, c.getInt("herb-minutes", 5)), Collections.unmodifiableMap(herbs), Signature.Rules.load(c.getConfigurationSection("own")));
     }
 
     private static Stats stats(ConfigurationSection s) {

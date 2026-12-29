@@ -238,13 +238,16 @@ final class Careers implements Listener {
 
     // ── 이점 (Jobs, Cooking, Market 이 부른다) ──
 
+    /** 승급한 요리사인가 */
+    boolean chef(Player p) { return career(p) != null && career(p) != Career.MINER && promoted(p); }
+
     /** 대장장이 솜씨에 더할 레벨 */
     int smithLevels(Player p) { return career(p) == Career.MINER && promoted(p) ? cfg().smithLevels + plugin.masters().smithLevels(p) : 0; }
 
     /** 불 맞추기 솜씨에 더할 레벨 */
     int cookLevels(Player p, FoodDef food) {
         var s = career(p);
-        if (s == null || s == Career.MINER || !promoted(p)) return 0;
+        if (!chef(p)) return 0;
         return cfg().cookLevels + (own(s, food) ? cfg().originLevels : 0);
     }
 

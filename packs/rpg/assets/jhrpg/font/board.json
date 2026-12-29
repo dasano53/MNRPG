@@ -1955,6 +1955,42 @@
   },
   {
    "type": "bitmap",
+   "file": "jhrpg:font/board/top_54_l.png",
+   "ascent": 14,
+   "height": 140,
+   "chars": [
+    "\ue06c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/top_54_r.png",
+   "ascent": 14,
+   "height": 140,
+   "chars": [
+    "\ue06d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/slim_54_l.png",
+   "ascent": 14,
+   "height": 63,
+   "chars": [
+    "\ue0ec"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "jhrpg:font/board/slim_54_r.png",
+   "ascent": 14,
+   "height": 63,
+   "chars": [
+    "\ue0ed"
+   ]
+  },
+  {
+   "type": "bitmap",
    "file": "jhrpg:font/board/mid_quest_l.png",
    "ascent": -49,
    "height": 11,
