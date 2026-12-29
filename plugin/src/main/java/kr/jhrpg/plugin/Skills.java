@@ -543,6 +543,28 @@ public final class Skills implements Listener {
         return Boss.ground(target != null ? target.getLocation() : Effects.inFront(p, 5, 0));
     }
 
+    /** 조준한 곳이 이보다 가까워도 이만큼은 떨어진다 (큰 그림이 눈앞을 덮지 않게), 멀어도 이만큼까지 */
+    private static final double SIGHT_MIN = 5, SIGHT_MAX = 16;
+
+    /** 조준한 적의 발밑, 적이 없으면 조준한 땅 */
+    private static Location sight(Player p) {
+        var from = p.getEyeLocation();
+        var dir = from.getDirection();
+        var foes = enemiesNear(p, SIGHT_MAX + 4);
+        var seen = p.getWorld().rayTrace(from, dir, SIGHT_MAX, org.bukkit.FluidCollisionMode.NEVER, true, 0.5, foes::contains);
+        double far = SIGHT_MAX;
+        if (seen != null) {
+            var to = seen.getHitEntity() != null ? seen.getHitEntity().getLocation().toVector() : seen.getHitPosition().subtract(dir.clone().multiply(0.3));
+            far = Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());
+            if (far >= SIGHT_MIN && to.getY() < from.getY()) return Boss.ground(to.toLocation(p.getWorld()));
+        }
+        // 너무 가깝거나 하늘·천장을 보면 바라보는 쪽 땅에. 벽은 넘지 않는다
+        var way = p.getLocation();
+        way.setPitch(0);
+        var ahead = way.getDirection();
+        return Boss.ground(p.getLocation().add(ahead.clone().multiply(Math.max(0.5, toWall(from, ahead, Math.max(SIGHT_MIN, far) + 0.5) - 0.5))));
+    }
+
     /** 바라보는 쪽으로 곧게 뻗는 참격·광선. 벽에 막히고, 길 위의 적을 모두 꿰뚫는다 */
     private void bolt(Player p, SkillDef s, double damage) {
         var from = p.getEyeLocation().subtract(0, 0.4, 0);
@@ -622,9 +644,9 @@ public final class Skills implements Listener {
     /** 장판이 한 번 치는 간격(틱) */
     static final int FIELD_PULSE = 8;
 
-    /** 잠시 남아 여러 번 치는 장판. 활·스태프는 앞의 적 발밑에 펼치고, 다른 무기는 몸을 따라다닌다 */
+    /** 잠시 남아 여러 번 치는 장판. 활은 조준한 곳에, 스태프는 앞의 적 발밑에 펼치고, 다른 무기는 몸을 따라다닌다 */
     private void field(Player p, SkillDef s, double damage) {
-        var fixed = s.weapon() == WeaponType.BOW || s.weapon() == WeaponType.STAFF ? aim(p) : null;
+        var fixed = s.weapon() == WeaponType.BOW ? sight(p) : s.weapon() == WeaponType.STAFF ? aim(p) : null;
         if (s.weapon() == WeaponType.BOW) lob(p, s, fixed, () -> field(p, s, damage, fixed));
         else field(p, s, damage, fixed);
     }

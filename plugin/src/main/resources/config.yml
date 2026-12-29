@@ -198,7 +198,7 @@ powers:
     - { id: piercing_shot, name: 관통 사격, grade: RARE, type: BOLT, power: 3.1, range: 16, cooldown: 8, mana: 20, desc: 한 줄로 선 적을 모두 꿰뚫는 나선 바람을 쏜다 }
     - { id: gale_leap, name: 돌개바람 도약, grade: RARE, type: LEAP, power: 2.6, range: 4, invuln: 0.6, cooldown: 12, mana: 20, desc: 바람을 타고 뛰어올라 앞의 적에게 바람 덩어리를 쏜다. 터지며 둘레를 밀친다 (무적) }
     - { id: arrow_rain, name: 화살비, grade: EPIC, type: RAIN, power: 0.83, hits: 11, range: 4, cooldown: 14, mana: 28, desc: 어깨 위에 띄운 빛 조각을 앞의 적에게 차례로 쏟아붓는다 }
-    - { id: storm_field, name: 폭풍의 눈, grade: EPIC, type: FIELD, power: 0.57, hits: 9, range: 4.5, cooldown: 17, mana: 30, desc: 먹구름을 쏘아 앞의 적 발밑에 칼바람을 가둔다 }
+    - { id: storm_field, name: 폭풍의 눈, grade: EPIC, type: FIELD, power: 0.57, hits: 9, range: 4.5, cooldown: 17, mana: 30, desc: 먹구름을 쏘아 조준한 곳에 칼바람을 가둔다 }
     - { id: starfall_shot, name: 유성 사격, grade: LEGENDARY, type: RAIN, power: 1.2, hits: 17, range: 5, cooldown: 28, mana: 45, desc: 하늘에 별의 문을 열어 앞의 적에게 유성을 떨어뜨린다 }
     - { id: snare_trap, name: 올가미 덫, grade: RARE, type: TRAP, power: 2.8, range: 3.5, duration: 12, cooldown: 10, mana: 20, desc: 덩굴 씨앗을 쏘아 앞의 적 발밑에 덫을 놓는다. 밟으면 터지며 둘레를 묶는다 }
     - { id: poison_arrow, name: 독화살, grade: EPIC, type: VENOM, power: 0.49, hits: 10, range: 16, cooldown: 13, mana: 26, desc: 독 방울을 쏜다. 맞은 적과 그 둘레가 5초 동안 독에 시달린다 }
