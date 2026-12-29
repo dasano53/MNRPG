@@ -574,12 +574,15 @@ def podium(size=46):
 
 def swap(size=46):
     """금화를 사이에 두고 오가는 두 화살표"""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
     for s in (1, -1):
         body = [(23 + s * x, 23 + s * y) for x, y in ((-19, -9), (-19, -17), (7, -17), (7, -22), (19, -13), (7, -4), (7, -9))]
         shape(img, body, *((GOLD_L, GOLD, INK) if s > 0 else (STEEL_L, STEEL, INK)))
     for r, c in ((9, INK), (8, GOLD), (6, GOLD_L), (4, GOLD)):
         d.ellipse([23 - r, 23 - r, 23 + r, 23 + r], fill=c)
     d.rectangle([22, 20, 24, 26], fill=GOLD_L)
+    return img
 
 
 # 이름: (메달 안의 그림, 메달 바탕색)

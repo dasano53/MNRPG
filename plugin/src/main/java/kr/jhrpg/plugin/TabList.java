@@ -15,7 +15,7 @@ import java.util.List;
 import static kr.jhrpg.plugin.Weapons.line;
 
 /**
- * Tab 을 누르면 보이는 접속자 목록. 위에는 접속자 수와 대륙의 시각, 아래에는 필드 보스와 시세, 기다리는 선물.
+ * Tab 을 누르면 보이는 접속자 목록. 위에는 접속자 수와 대륙의 시각, 아래에는 필드 보스와 기다리는 선물.
  * 이름마다 레벨과 직업·칭호, 있는 던전이나 사냥터를 붙인다. 숨은 곳을 들키지 않게 그 밖의 자리는 적지 않는다.
  */
 final class TabList implements Runnable {
@@ -60,7 +60,7 @@ final class TabList implements Runnable {
     }
 
     private Component foot(Player p) {
-        var out = new ArrayList<Component>(List.of(rule(), plugin.fieldBosses().soon(), line("다음 시세까지 " + plugin.market().left(), NamedTextColor.GRAY)));
+        var out = new ArrayList<Component>(List.of(rule(), plugin.fieldBosses().soon()));
         int gifts = plugin.gifts().count(p);
         if (gifts > 0) out.add(line("풀지 않은 선물 " + gifts + "개  /선물함", NamedTextColor.LIGHT_PURPLE));
         out.add(Component.empty());

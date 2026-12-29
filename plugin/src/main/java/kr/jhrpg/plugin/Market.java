@@ -64,18 +64,6 @@ public final class Market implements CommandExecutor {
 
     public Market(JhRpgPlugin plugin) {
         this.plugin = plugin;
-
-
-
-
-    /** 다음 시세까지 남은 시간 */
-    String left() {
-
-
-
-
-
-
     }
 
     @Override
