@@ -37,6 +37,8 @@ final class ChestUi implements Listener {
     /** 손맛 요리 (Signature) */
     static final int OWN_TOP = 0xE069, OWN_BODY = 0xE06A;
     static final int BAZAAR_TOP = 0xE007, BAZAAR_BODY = 0xE008;
+    /** 장터의 구합니다 (Wanted) */
+    static final int WANTED_TOP = 0xE06B, WANTED_BODY = 0xE06C;
     static final int GIFT_TOP = 0xE00D, GIFT_BODY = 0xE00E;
     /** 모험가 창(Look). PARTY, TRADE 는 + 0 켜짐 1 꺼짐 */
     static final int LOOK_TOP = 0xE00F, LOOK_BODY = 0xE004, LOOK_PARTY = 0xE02B, LOOK_GIFT = 0xE02D, LOOK_TRADE = 0xE067;

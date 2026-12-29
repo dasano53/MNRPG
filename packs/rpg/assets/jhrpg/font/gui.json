@@ -209,6 +209,24 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/wanted_top.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue06b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/wanted_body.png",
+      "ascent": -21,
+      "height": 178,
+      "chars": [
+        "\ue06c"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/gift_top.png",
       "ascent": 67,
       "height": 88,

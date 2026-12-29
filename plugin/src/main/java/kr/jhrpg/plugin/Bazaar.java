@@ -42,7 +42,7 @@ final class Bazaar implements Listener, CommandExecutor {
     private record Listing(long id, UUID seller, String sellerName, ItemStack item, long price, long until) {}
 
     /** 받을 것 하나: 물건(item) 아니면 골드 */
-    private record Mail(long id, UUID owner, ItemStack item, long gold) {}
+    record Mail(long id, UUID owner, ItemStack item, long gold) {}
 
     private enum Filter {
         ALL("전체"), FOOD("요리"), GEAR("장비"), ETC("재료·기타"), MINE("내가 올린 물건");
@@ -60,6 +60,7 @@ final class Bazaar implements Listener, CommandExecutor {
     private final ProfileStore store;
     private final Map<Long, Listing> listings = new LinkedHashMap<>();
     private final Map<Long, Mail> mails = new LinkedHashMap<>();
+    private final Wanted wanted;
 
     Bazaar(JhRpgPlugin plugin, ProfileStore store) throws SQLException {
         this.plugin = plugin;
@@ -89,6 +90,7 @@ final class Bazaar implements Listener, CommandExecutor {
             }
             return null;
         });
+        this.wanted = new Wanted(plugin, store, this);
     }
 
     /** 읽지 못한 물건은 목록에서만 빼고 DB 에는 남겨 둔다 */
@@ -124,7 +126,7 @@ final class Bazaar implements Listener, CommandExecutor {
         return new Listing(lastId(c), seller.getUniqueId(), seller.getName(), item, price, until);
     }
 
-    private static Mail insertMail(Connection c, UUID owner, ItemStack item, long gold) throws SQLException {
+    static Mail insertMail(Connection c, UUID owner, ItemStack item, long gold) throws SQLException {
         try (var ps = c.prepareStatement("INSERT INTO bazaar_mail(owner, item, gold) VALUES(?,?,?)")) {
             ps.setString(1, owner.toString());
             ps.setBytes(2, item == null ? null : item.serializeAsBytes());
@@ -142,7 +144,7 @@ final class Bazaar implements Listener, CommandExecutor {
     }
 
     /** 실패하면 아무것도 바뀌지 않고 null */
-    private <T> T attempt(Player p, ProfileStore.Work<T> work) {
+    <T> T attempt(Player p, ProfileStore.Work<T> work) {
         try {
             return store.tx(work);
         } catch (Exception e) {
@@ -254,6 +256,9 @@ final class Bazaar implements Listener, CommandExecutor {
         p.saveData();
     }
 
+    /** DB 에 적은 받을 것을 목록에도 넣는다 */
+    void arrived(Mail mail) { mails.put(mail.id, mail); }
+
     private List<Mail> mails(Player p) { return mails.values().stream().filter(m -> m.owner.equals(p.getUniqueId())).toList(); }
 
     /** 판 값은 모두, 물건은 가방에 들어가는 만큼 받는다 */
@@ -279,7 +284,7 @@ final class Bazaar implements Listener, CommandExecutor {
                 return;
             }
             money.forEach(m -> mails.remove(m.id));
-            say(p, "판 값 " + gold(sum) + " 를 받았습니다.", NamedTextColor.GOLD);
+            say(p, gold(sum) + " 를 받았습니다.", NamedTextColor.GOLD);
         }
         for (var m : mine) {
             if (m.item == null) continue;
@@ -301,6 +306,7 @@ final class Bazaar implements Listener, CommandExecutor {
     /** 기한이 지난 물건은 올린 사람의 받을 것으로 옮긴다 */
     private void expire() {
         long now = System.currentTimeMillis();
+        wanted.expire(now);
         for (var l : listings.values().stream().filter(l -> l.until <= now).toList()) {
             var mail = attempt(null, c -> {
                 delete(c, "bazaar", l.id);
@@ -312,7 +318,7 @@ final class Bazaar implements Listener, CommandExecutor {
         }
     }
 
-    private long fee(long price) { return (long) Math.floor(price * rules().fee()); }
+    long fee(long price) { return (long) Math.floor(price * rules().fee()); }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
@@ -328,7 +334,10 @@ final class Bazaar implements Listener, CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command c, String l, String[] a) {
-        if (sender instanceof Player p) open(p);
+        if (sender instanceof Player p) {
+            if (a.length > 0 && a[0].equals(Wanted.WORD)) wanted.open(p);
+            else open(p);
+        }
         return true;
     }
 
@@ -355,6 +364,7 @@ final class Bazaar implements Listener, CommandExecutor {
         int gifts = plugin.gifts().count(p);
         ui.set(1, 0, ChestUi.icon("gui/parcel_0", List.of(line(gifts > 0 ? "선물함 (풀지 않은 선물 " + gifts + "개)" : "선물함", NamedTextColor.GOLD),
                 line("물건과 골드를 싸서 보내고 받습니다", NamedTextColor.GRAY))), plugin.gifts()::open);
+        ui.set(2, 0, this.wanted.button(p), this.wanted::open);
         if (shown.isEmpty()) ui.set(4, 2, ChestUi.label(ItemStack.of(Material.CHEST), List.of(line("올라온 물건이 없습니다", NamedTextColor.WHITE),
                 line("팔고 싶은 물건을 손에 들고 왼쪽 아래를 누르세요", NamedTextColor.GRAY))), null);
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < shown.size(); i++) {
@@ -379,8 +389,8 @@ final class Bazaar implements Listener, CommandExecutor {
         var mail = mails(p);
         long sum = mail.stream().mapToLong(Mail::gold).sum(), items = mail.stream().filter(m -> m.item != null).count();
         ui.set(8, 4, ChestUi.label(ItemStack.of(mail.isEmpty() ? Material.GOLD_NUGGET : Material.GOLD_INGOT), List.of(line("받을 것", NamedTextColor.GOLD),
-                line("판 값 : " + gold(sum), sum > 0 ? NamedTextColor.YELLOW : NamedTextColor.GRAY),
-                line("돌아온 물건 : " + items + "개", items > 0 ? NamedTextColor.YELLOW : NamedTextColor.GRAY))), pl -> {
+                line("골드 : " + gold(sum), sum > 0 ? NamedTextColor.YELLOW : NamedTextColor.GRAY),
+                line("물건 : " + items + "개", items > 0 ? NamedTextColor.YELLOW : NamedTextColor.GRAY))), pl -> {
             claim(pl);
             open(pl, filter, page);
         });
@@ -397,15 +407,15 @@ final class Bazaar implements Listener, CommandExecutor {
             lore.add(line("값 : ", NamedTextColor.GOLD).append(line(gold(l.price), profile != null && profile.gold() >= l.price ? NamedTextColor.YELLOW : NamedTextColor.RED)));
             if (l.item.getAmount() > 1) lore.add(line("1개에 약 " + gold(Math.round((double) l.price / l.item.getAmount())), NamedTextColor.GRAY));
             lore.add(line("판매자 : " + l.sellerName, NamedTextColor.GRAY));
-            lore.add(line("남은 시간 : " + left(l), NamedTextColor.GRAY));
+            lore.add(line("남은 시간 : " + left(l.until), NamedTextColor.GRAY));
             lore.add(own ? line("누르면 내릴 수 있습니다", NamedTextColor.AQUA) : line("누르면 살 수 있습니다", NamedTextColor.GRAY));
             m.lore(lore);
         });
         return icon;
     }
 
-    private static String left(Listing l) {
-        long hours = Math.max(0, l.until - System.currentTimeMillis()) / 3_600_000;
+    static String left(long until) {
+        long hours = Math.max(0, until - System.currentTimeMillis()) / 3_600_000;
         return hours >= 24 ? hours / 24 + "일 " + hours % 24 + "시간" : hours > 0 ? hours + "시간" : "1시간 안";
     }
 
@@ -462,11 +472,11 @@ final class Bazaar implements Listener, CommandExecutor {
         return Component.empty().append(name).append(line(" x" + item.getAmount(), NamedTextColor.GRAY));
     }
 
-    private static void say(Player p, Component text) { p.sendMessage(Component.text("[장터] ", NamedTextColor.GOLD).append(text)); }
+    static void say(Player p, Component text) { p.sendMessage(Component.text("[장터] ", NamedTextColor.GOLD).append(text)); }
 
     private static void say(Player p, String text, NamedTextColor color) { say(p, Component.text(text, color)); }
 
-    private static void fail(Player p, String text) {
+    static void fail(Player p, String text) {
         say(p, text, NamedTextColor.RED);
         p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
     }
