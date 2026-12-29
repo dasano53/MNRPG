@@ -361,10 +361,8 @@ public final class Cooking implements Listener, CommandExecutor {
     private static ItemStack plain(Material m, int n) { return ItemStack.of(m, n); }
 
     /** 이름이 붙거나 꾸며진 아이템은 재료로 치지 않는다 (RPG 아이템을 써 버리지 않게) */
-    static int have(Player p, Material m) { return have(p, plain(m, 1)); }
-
-    /** 이것과 똑같은 아이템의 개수 */
-    static int have(Player p, ItemStack plain) {
+    static int have(Player p, Material m) {
+        var plain = plain(m, 1);
         int n = 0;
         for (var item : p.getInventory().getStorageContents()) if (item != null && item.isSimilar(plain)) n += item.getAmount();
         return n;

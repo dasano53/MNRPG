@@ -29,7 +29,6 @@ SHOP_TOP, SHOP_BODY, TAB, ALTAR = 0xE000, 0xE001, 0xE002, 0xE003
 COOK_TOP, COOK_BODY = 0xE005, 0xE006
 OWN_TOP, OWN_BODY = 0xE069, 0xE06A
 BAZAAR_TOP, BAZAAR_BODY = 0xE007, 0xE008
-WANTED_TOP, WANTED_BODY = 0xE06B, 0xE06C
 GIFT_TOP, GIFT_BODY = 0xE00D, 0xE00E
 LOOK_TOP, LOOK_BODY, LOOK_PARTY, LOOK_GIFT = 0xE00F, 0xE004, 0xE02B, 0xE02D
 LOOK_TRADE = 0xE067
@@ -927,9 +926,6 @@ def main():
     top, body = bazaar_w.pieces()
     glyph("bazaar_top", top, chr(BAZAAR_TOP), HEAD_Y)
     glyph("bazaar_body", body, chr(BAZAAR_BODY), CUT)
-    top, body = shop("구합니다", "notice", "party").pieces()
-    glyph("wanted_top", top, chr(WANTED_TOP), HEAD_Y)
-    glyph("wanted_body", body, chr(WANTED_BODY), CUT)
     top, body = shop("선물함", "parcel", "win").pieces()
     glyph("gift_top", top, chr(GIFT_TOP), HEAD_Y)
     glyph("gift_body", body, chr(GIFT_BODY), CUT)
