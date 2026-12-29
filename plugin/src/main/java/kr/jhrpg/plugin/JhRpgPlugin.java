@@ -49,6 +49,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Dungeons dungeons;
     private Fields fields;
     private Runaway runaway;
+    private Moles moles;
     private Loot loot;
     private Honors honors;
     private FieldBosses fieldBosses;
@@ -135,6 +136,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         town = new Town(this);
         fields = new Fields(this);
         runaway = new Runaway(this);
+        moles = new Moles(this);
         loot = new Loot(this);
         honors = new Honors(this);
         loot.start();
@@ -178,6 +180,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(relics, this);
         pm.registerEvents(archery, this);
         pm.registerEvents(runaway, this);
+        pm.registerEvents(moles, this);
         pm.registerEvents(loot, this);
         pm.registerEvents(town, this);
         pm.registerEvents(continent, this);
@@ -281,6 +284,7 @@ public final class JhRpgPlugin extends JavaPlugin {
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
         if (runaway != null) runaway.shutdown();
+        if (moles != null) moles.shutdown();
         if (loot != null) loot.shutdown();
         if (honors != null) honors.shutdown();
         if (fieldBosses != null) fieldBosses.shutdown();
@@ -389,6 +393,7 @@ public final class JhRpgPlugin extends JavaPlugin {
     Backups backups() { return backups; }
     Fields fields() { return fields; }
     Runaway runaway() { return runaway; }
+    Moles moles() { return moles; }
     Loot loot() { return loot; }
     Honors honors() { return honors; }
 

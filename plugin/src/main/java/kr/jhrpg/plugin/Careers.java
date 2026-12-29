@@ -76,7 +76,7 @@ final class Careers implements Listener {
     record Jackpot(double chance, int goods, int stones, long gold, int gems, double scroll) {}
 
     record CareersConfig(int promoteLevel, double extraPerLevel, int harvestExp, int livestockExp, int smithLevels, int cookLevels, int originLevels,
-                         double originExtra, Map<Career, Set<Material>> ingredients, Map<Career, Jackpot> jackpots, Tools.JobTools tools) {
+                         double originExtra, Map<Career, Set<Material>> ingredients, Map<Career, Jackpot> jackpots, Tools.JobTools tools, Moles.MoleDef mole) {
         static CareersConfig load(FileConfiguration c) {
             var ingredients = new EnumMap<Career, Set<Material>>(Career.class);
             var jackpots = new EnumMap<Career, Jackpot>(Career.class);
@@ -93,7 +93,8 @@ final class Careers implements Listener {
             }
             return new CareersConfig(Math.max(1, c.getInt("promote-level", 10)), c.getDouble("extra-per-level", 0.01),
                     Math.max(0, c.getInt("harvest-exp", 1)), Math.max(0, c.getInt("livestock-exp", 8)),
-                    c.getInt("smith-levels", 5), c.getInt("cook-levels", 2), c.getInt("origin-levels", 5), c.getDouble("origin-extra", 0.25), ingredients, jackpots, Tools.JobTools.load(c));
+                    c.getInt("smith-levels", 5), c.getInt("cook-levels", 2), c.getInt("origin-levels", 5), c.getDouble("origin-extra", 0.25), ingredients, jackpots, Tools.JobTools.load(c),
+                    new Moles.MoleDef(c.getDouble("mole.chance"), c.getInt("mole.goods"), c.getInt("mole.stones"), c.getInt("mole.exp")));
         }
     }
 
@@ -295,6 +296,7 @@ final class Careers implements Listener {
         if (goods == null) return;
         if (lucky(p)) b.getWorld().dropItemNaturally(b.getLocation(), goods.asOne());
         jackpot(p, goods);
+        if (ripe(b)) plugin.moles().harvested(p, goods);
     }
 
     static boolean ripe(org.bukkit.block.Block b) {
