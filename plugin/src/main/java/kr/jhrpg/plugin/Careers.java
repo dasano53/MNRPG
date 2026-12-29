@@ -396,7 +396,6 @@ final class Careers implements Listener {
         }
         buttons.add(plugin.ui().button("내 도구", NamedTextColor.YELLOW, 150, plugin.tools()::open));
         if (s.jobs.contains(Job.COOKING)) buttons.add(plugin.ui().button("요리 창 열기", NamedTextColor.YELLOW, 150, plugin.cooking()::open));
-        if (s == Career.FISHER) buttons.add(plugin.ui().button("월척 기록", NamedTextColor.YELLOW, 150, plugin.angling()::open));
         if (s.jobs.contains(Job.SMITH)) buttons.add(plugin.ui().button("대장간 열기", NamedTextColor.YELLOW, 150, plugin.smith()::open));
         buttons.add(plugin.ui().button("직업 바꾸기", NamedTextColor.RED, 150, this::choices));
         plugin.ui().show(p, up ? s.nextArt : s.art, body, buttons, 1, null);

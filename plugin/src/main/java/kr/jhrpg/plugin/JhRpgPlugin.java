@@ -70,7 +70,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Lands lands;
     private Ranking ranking;
     private Records records;
-    private Angling angling;
     private Mounts mounts;
     private Murmurs murmurs;
     private Looks looks;
@@ -139,7 +138,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         lands = new Lands(this);
         ranking = new Ranking(this, store);
         records = new Records(this);
-        angling = new Angling(this);
         mounts = new Mounts(this);
         murmurs = new Murmurs(this);
         looks = new Looks(this);
@@ -187,7 +185,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("bazaar").setExecutor(bazaar);
         getCommand("ranking").setExecutor(ranking);
         getCommand("record").setExecutor(records);
-        getCommand("bigfish").setExecutor(angling);
         pm.registerEvents(mounts, this);
         pm.registerEvents(murmurs, this);
         murmurs.start();
@@ -357,8 +354,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     Titles titles() { return titles; }
 
     Records records() { return records; }
-
-    Angling angling() { return angling; }
 
     Mounts mounts() { return mounts; }
 

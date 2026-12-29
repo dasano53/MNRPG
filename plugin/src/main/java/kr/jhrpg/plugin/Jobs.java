@@ -51,7 +51,7 @@ public final class Jobs implements Listener, CommandExecutor {
 
     public record JobsConfig(int levelCap, int expPerLevel, double chancePerLevel, Map<Material, OreDef> ores,
                              double refineStone,
-                             int fishExp, double fishStone, double fishScroll, Angling.Config big) {
+                             int fishExp, double fishStone, double fishScroll) {
         static JobsConfig load(FileConfiguration c) {
             var ores = new EnumMap<Material, OreDef>(Material.class);
             var sec = c.getConfigurationSection("mining.ores");
@@ -67,7 +67,7 @@ public final class Jobs implements Listener, CommandExecutor {
             return new JobsConfig(cap, per, Math.max(0, c.getDouble("chance-per-level", 0.04)), Map.copyOf(ores),
                     chance(c.getDouble("mining.refine-stone", 0.03), "mining.refine-stone"),
                     c.getInt("fishing.exp", 6), chance(c.getDouble("fishing.stone", 0.2), "fishing.stone"),
-                    chance(c.getDouble("fishing.scroll", 0.01), "fishing.scroll"), Angling.Config.load(c));
+                    chance(c.getDouble("fishing.scroll", 0.01), "fishing.scroll"));
         }
 
         private static double chance(double v, String where) {
@@ -199,7 +199,6 @@ public final class Jobs implements Listener, CommandExecutor {
         boolean scroll = ThreadLocalRandom.current().nextDouble() < c.fishScroll() * multiplier(skill(p, Job.FISHING)) * luck;
         reward(p, Job.FISHING, luck, c.fishStone(), 1, scroll ? plugin.enhanceGui().protectScroll(1) : null, "job-scroll");
         plugin.quests().progress(p, QuestConfig.Type.FISH, null, 1);
-        plugin.angling().onCatch(p, e.getHook().getLocation(), multiplier(skill(p, Job.FISHING)) * luck);
     }
 
     // ── /직업 ──

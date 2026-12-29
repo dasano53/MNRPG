@@ -19,7 +19,6 @@ import static net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unpa
  * 깬 기록은 progress.yml 에 남는다: cleared.<던전 id> = {date, players}
  * 숨은 스승의 비기와 이름난 무기를 처음 얻은 사람도 적는다: secret.<직업>, relic.<무기> = {date, player}
  * 바람 활터의 최고 기록: range = {date, player, score}
- * 월척의 가장 긴 기록: fish.<물고기 id> = {date, player, size(mm)}
  * 던전 공략 기록: record.<던전 id>.<심연 단계, 보통은 0>.first 와 best = {date, players, sec}
  */
 final class Progress {
@@ -76,22 +75,6 @@ final class Progress {
         data.set("range.score", score);
         save();
         plugin.getServer().broadcast(Weapons.line("[바람 활터] ", NamedTextColor.LIGHT_PURPLE).append(Weapons.line(p.getName() + " 님이 " + score + "점으로 최고 기록을 세웠습니다!", NamedTextColor.WHITE)));
-    }
-
-    /** 이 물고기의 서버 최고 기록 (이름, mm). 없으면 null */
-    Map.Entry<String, Integer> fish(String id) { return data.contains("fish." + id) ? Map.entry(data.getString("fish." + id + ".player", ""), data.getInt("fish." + id + ".size")) : null; }
-
-    /** 가장 긴 놈이면 적고 모두에게 알린다 */
-    boolean onFish(Player p, Angling.Fish f, int size) {
-        var top = fish(f.id());
-        if (top != null && size <= top.getValue()) return false;
-        data.set("fish." + f.id() + ".date", LocalDate.now().toString());
-        data.set("fish." + f.id() + ".player", p.getName());
-        data.set("fish." + f.id() + ".size", size);
-        save();
-        plugin.getServer().broadcast(Weapons.line("[월척] ", NamedTextColor.LIGHT_PURPLE).append(Weapons.line(p.getName() + " 님이 " + f.name() + (top == null ? "의 첫 기록을 남겼습니다! " : "의 가장 긴 기록을 세웠습니다! "), NamedTextColor.WHITE))
-                .append(Weapons.line((top == null ? "" : Angling.cm(top.getValue()) + " → ") + Angling.cm(size), NamedTextColor.YELLOW)));
-        return true;
     }
 
     record Record(String date, List<String> players, int sec) {}
