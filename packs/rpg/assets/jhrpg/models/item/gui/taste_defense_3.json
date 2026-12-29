@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "jhrpg:item/gui/taste_defense_3"
-  }
-}

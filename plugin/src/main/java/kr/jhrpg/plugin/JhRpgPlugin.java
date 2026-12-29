@@ -40,7 +40,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Jobs jobs;
     private Abilities abilities;
     private Cooking cooking;
-    private Signature signature;
     private CookingConfig cookingConfig;
     private Market.MarketConfig marketConfig;
     private Market market;
@@ -125,7 +124,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         masters = new Masters(this);
         abilities = new Abilities(this);
         cooking = new Cooking(this);
-        signature = new Signature(this);
         parties = new Parties(this);
         shop = new Shop(this);
         market = new Market(this);
@@ -409,7 +407,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     Careers.CareersConfig careersConfig() { return careersConfig; }
     Abilities abilities() { return abilities; }
     public Cooking cooking() { return cooking; }
-    Signature signature() { return signature; }
     public CookingConfig cookingConfig() { return cookingConfig; }
     public Parties parties() { return parties; }
     public Jobs.JobsConfig jobsConfig() { return jobsConfig; }

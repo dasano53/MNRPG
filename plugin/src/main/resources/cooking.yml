@@ -30,27 +30,6 @@ herbs:
   herb_dew:   {blocks: [OXEYE_DAISY, AZURE_BLUET], buff: {defense: 0.01}}
   herb_star:  {blocks: [ALLIUM, CORNFLOWER, PINK_PETALS], buff: {crit: 0.01}}
 
-# 손맛 요리 (Signature.java): 승급한 요리사가 level 부터 자기 요리를 하나 정해 만든다.
-#   points 를 여섯 효과에 max 까지 나누고, n 을 준 효과에는 step 이 n 번, 재료 item 이 1+2+...+n 개 든다 (몰아 줄수록 어렵다)
-#   heal 은 아무것도 주지 않아도 회복하는 비율, gold 는 요리를 정하거나 바꿀 때마다 드는 골드. 상점에는 팔 수 없다
-# 이미 만든 음식에는 나눈 칸만 적혀 있어, 여기 숫자를 고치면 함께 바뀐다
-own:
-  level: 15
-  gold: 3000
-  points: 8
-  max: 5
-  heal: 0.2
-  minutes: 15
-  amount: 2
-  exp: 30
-  tastes:
-    heal:    {step: 0.1,   item: POTATO}
-    mana:    {step: 0.1,   item: CARROT}
-    hp:      {step: 2.5,   item: BEEF}
-    defense: {step: 0.012, item: COD}
-    attack:  {step: 0.024, item: PORKCHOP}
-    crit:    {step: 0.02,  item: SWEET_BERRIES}
-
 foods:
   campfire_potato: {name: 숯불 통감자,    level: 1,  exp: 4,  amount: 2, price: 6, heal: 0.25, needs: {POTATO: 3}}
   fish_skewer:     {name: 냇가 생선꼬치,  level: 1,  exp: 5,  amount: 2, price: 32, heal: 0.30, needs: {COD: 2, STICK: 1}}

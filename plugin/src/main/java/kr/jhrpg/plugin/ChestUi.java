@@ -34,8 +34,6 @@ final class ChestUi implements Listener {
     /** + WeaponType 순서. 제목, 문양, 색이 무기마다 다르다. */
     static final int SKILL_TOP = 0xE010, SKILL_BODY = 0xE018;
     static final int COOK_TOP = 0xE005, COOK_BODY = 0xE006;
-    /** 손맛 요리 (Signature) */
-    static final int OWN_TOP = 0xE069, OWN_BODY = 0xE06A;
     static final int BAZAAR_TOP = 0xE007, BAZAAR_BODY = 0xE008;
     static final int GIFT_TOP = 0xE00D, GIFT_BODY = 0xE00E;
     /** 모험가 창(Look). PARTY, TRADE 는 + 0 켜짐 1 꺼짐 */

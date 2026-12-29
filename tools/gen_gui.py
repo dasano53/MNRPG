@@ -27,7 +27,6 @@ SIDE = 14                          # 창 양옆으로 나가는 폭
 W = 176 + SIDE * 2
 SHOP_TOP, SHOP_BODY, TAB, ALTAR = 0xE000, 0xE001, 0xE002, 0xE003
 COOK_TOP, COOK_BODY = 0xE005, 0xE006
-OWN_TOP, OWN_BODY = 0xE069, 0xE06A
 BAZAAR_TOP, BAZAAR_BODY = 0xE007, 0xE008
 GIFT_TOP, GIFT_BODY = 0xE00D, 0xE00E
 LOOK_TOP, LOOK_BODY, LOOK_PARTY, LOOK_GIFT = 0xE00F, 0xE004, 0xE02B, 0xE02D
@@ -217,63 +216,6 @@ def cook():
         w.slot(col, 4, bright=True)
     w.bag()
     return w
-
-
-def own():
-    """손맛 요리: 이름, 완성될 요리, 남은 칸 / 여섯 효과 / 재료와 정하기 단추"""
-    w = Window(SHOP_ROWS, "손맛 요리", "pot", "win")
-    w.close()
-    for col in (2, 4, 6):
-        w.slot(col, 1, bright=True)
-    for col in (1, 2, 3, 5, 6, 7):
-        w.slot(col, 2, bright=True)
-    w.divider(80)
-    for col in (0, 1, 2, 3, 4, 5, 8):
-        w.slot(col, 4, bright=True)
-    w.bag()
-    return w
-
-
-TASTES = {"heal": "#ff6a5c", "mana": "#5c9cff", "hp": "#ff9c4a", "defense": "#6ce0e0", "attack": "#ffd84a", "crit": "#d68cff"}
-
-
-def taste_icon(kind, n):
-    """효과 그림과 아래의 다섯 칸. n 칸까지 켜진다"""
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    c = rgb(TASTES[kind])
-    light, dark = c4(mix(c, (255, 255, 255), 0.5)), c4(mix(c, (0, 0, 0), 0.5))
-    heart = [(16, 23), (5, 12), (5, 6), (9, 2), (13, 2), (16, 5), (19, 2), (23, 2), (27, 6), (27, 12)]
-    if kind in ("heal", "hp"):
-        shape(img, heart, light, c, dark)
-        if kind == "hp":                                                             # 최대 체력: 하트 위의 더하기
-            d = ImageDraw.Draw(img)
-            for r, f in ((3, INK), (2, WH)):
-                d.rectangle([16 - r - 2, 11 - r + 1, 16 + r + 2, 11 + r - 1], fill=f)
-                d.rectangle([16 - r + 1, 11 - r - 2, 16 + r - 1, 11 + r + 2], fill=f)
-    elif kind == "mana":
-        shape(img, [(16, 1), (24, 13), (24, 18), (20, 23), (12, 23), (8, 18), (8, 13)], light, c, dark)
-    elif kind == "defense":
-        shape(img, [(16, 1), (26, 5), (25, 14), (16, 23), (7, 14), (6, 5)], light, c, dark)
-    elif kind == "attack":
-        shape(img, [(25, 1), (25, 6), (14, 17), (17, 20), (15, 22), (11, 19), (8, 23), (5, 20), (9, 17), (6, 13), (8, 11), (11, 14), (20, 1)], light, c, dark)
-    else:
-        shape(img, [(16, 1), (19, 9), (27, 12), (19, 15), (16, 23), (13, 15), (5, 12), (13, 9)], light, c, dark)
-    if not n:
-        img = bright(img, 0.6)
-    d = ImageDraw.Draw(img)
-    for i in range(5):
-        d.rectangle([1 + i * 6, 26, 6 + i * 6, 31], fill=INK)
-        d.rectangle([2 + i * 6, 27, 5 + i * 6, 30], fill=c if i < n else (74, 64, 58, 255))
-    return img
-
-
-def ladle():
-    """손맛 요리 단추: 국자"""
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    shape(img, [(26, 1), (30, 4), (17, 19), (13, 16)], GOLD_L, GOLD, GOLD_D)
-    shape(img, [(2, 17), (19, 17), (19, 23), (14, 29), (7, 29), (2, 23)], GOLD_L, GOLD, GOLD_D)
-    ImageDraw.Draw(img).ellipse([4, 15, 17, 20], fill=rgb("#b8482c"), outline=INK)
-    return img
 
 
 def craft():
@@ -1006,13 +948,6 @@ def main():
     for n in range(6):
         glyph(f"cook_strip_{n}", Image.new("RGBA", (1 << n, 6), (255, 255, 255, 255)), chr(STRIP + n), 8)
     item("gui/cook", cook_icon())
-    top, body = own().pieces()
-    glyph("own_top", top, chr(OWN_TOP), HEAD_Y)
-    glyph("own_body", body, chr(OWN_BODY), CUT)
-    item("gui/own", ladle())
-    for kind in TASTES:
-        for n in range(6):
-            item(f"gui/taste_{kind}_{n}", taste_icon(kind, n))
     item("gui/herb", herb_icon())
     for n in "1235":
         item(f"gui/x{n}", batch("x" + n, False))
