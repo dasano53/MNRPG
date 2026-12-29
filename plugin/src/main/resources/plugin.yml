@@ -71,10 +71,6 @@ commands:
     description: 손에 든 무기의 겉모습 바꾸기
     usage: /겉모습
     aliases: [겉모습]
-  back:
-    description: 입은 갑옷의 등 꾸미기
-    usage: /등꾸밈
-    aliases: [등꾸밈, 등]
   title:
     description: 모은 칭호를 보고 이름 앞에 달기
     aliases: [칭호]

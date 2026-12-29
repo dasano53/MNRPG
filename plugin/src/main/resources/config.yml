@@ -246,12 +246,6 @@ weapon-looks:
   - {id: petal, name: 꽃비, color: "#ff9cc4", level: 15, price: 20000, text: "봄마다 벚나무가 떨군 가지와 꽃잎으로 엮은 모습"}
   - {id: star, name: 별무리, color: "#a9a4ff", level: 30, price: 60000, text: "맑은 밤, 별자리를 옮겨 새긴 모습"}
 
-# 등 꾸밈 (/등꾸밈, Looks.java): 능력치 없이 입은 갑옷의 등에 걸친다. 항목은 weapon-looks 와 같고 id 도 서로 달라야 한다. 그림은 tools/gen_backs.py
-back-looks:
-  - {id: maple, name: 단풍 도롱이, color: "#ff9a4a", level: 10, price: 15000, text: "가을 산이 떨군 잎을 비 오기 전에 엮은 도롱이"}
-  - {id: moth, name: 달나방 날개, color: "#a8ecc0", level: 20, price: 40000, text: "달 밝은 밤에만 나는 나방이 벗어 두고 간 날개"}
-  - {id: crane, name: 학 날개, color: "#f4f6ff", level: 35, price: 90000, text: "은파항 갯벌에 천 년째 내려앉는 학의 깃"}
-
 # 바람 활터 (Archery.java). 낮은 메달부터. gold: 그날 가장 좋은 메달까지만 받는다 (하루 합계)
 archery:
   medals:

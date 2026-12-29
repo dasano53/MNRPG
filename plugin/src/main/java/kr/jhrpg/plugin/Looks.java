@@ -6,7 +6,6 @@ import kr.jhrpg.core.WeaponType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -28,20 +27,19 @@ import static kr.jhrpg.plugin.Weapons.line;
 /**
  * 무기 겉모습 (/겉모습, 대장간의 단추): 손에 든 무기의 모습만 바꾼다. 지나온 등급의 모습은 그냥 고르고, 목록(config.yml 의 weapon-looks)의 것은 골드로 한 번 사면 모든 무기에 입힌다.
  * 능력치는 그대로다. 그림은 tools/gen_weapons3d.py 의 LOOKS.
- * 등 꾸밈 (/등꾸밈): 같은 방법으로 입은 갑옷의 등에 걸친다. 목록은 back-looks, 그림은 tools/gen_backs.py.
- * 저장: 플레이어 PDC jhrpg:looks = "id;id" (산 것), 무기 PDC jhrpg:look = 입힌 모습 (Weapons), 갑옷 PDC jhrpg:back = 걸친 꾸밈 (Gear)
+ * 저장: 플레이어 PDC jhrpg:looks = "id;id" (산 것), 무기 PDC jhrpg:look = 입힌 모습 (Weapons)
  */
 final class Looks implements CommandExecutor {
-    record Style(String id, String name, String text, TextColor color, int level, long price, boolean back) {
+    record Style(String id, String name, String text, TextColor color, int level, long price) {
         static Map<String, Style> load(FileConfiguration c, GearConfig gears) {
             var out = new LinkedHashMap<String, Style>();
-            for (var list : List.of("weapon-looks", "back-looks")) for (var m : c.getMapList(list)) {
+            for (var m : c.getMapList("weapon-looks")) {
                 var id = String.valueOf(m.get("id"));
                 var color = TextColor.fromHexString(String.valueOf(m.get("color")));
                 if (color == null || !id.matches("[a-z_]+") || gears.tier(id) != null || !(m.get("level") instanceof Number level) || !(m.get("price") instanceof Number price) || price.longValue() < 0)
-                    throw new IllegalArgumentException("config.yml: " + list + " 의 " + id + " 을(를) 확인하세요 (id, color, level, price. id 는 무기 등급과 달라야 함)");
-                if (out.put(id, new Style(id, String.valueOf(m.get("name")), String.valueOf(m.get("text")), color, level.intValue(), price.longValue(), list.equals("back-looks"))) != null)
-                    throw new IllegalArgumentException("config.yml: " + list + " 에 같은 id 가 두 번 있음: " + id);
+                    throw new IllegalArgumentException("config.yml: weapon-looks 의 " + id + " 을(를) 확인하세요 (id, color, level, price. id 는 무기 등급과 달라야 함)");
+                if (out.put(id, new Style(id, String.valueOf(m.get("name")), String.valueOf(m.get("text")), color, level.intValue(), price.longValue())) != null)
+                    throw new IllegalArgumentException("config.yml: weapon-looks 에 같은 id 가 두 번 있음: " + id);
             }
             return out;
         }
@@ -64,112 +62,86 @@ final class Looks implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command c, String l, String[] a) {
-        if (sender instanceof Player p && plugin.profiles().get(p) != null) open(p, c.getName().equals("back"));
+        if (sender instanceof Player p && plugin.profiles().get(p) != null) open(p);
         return true;
     }
 
-    /** 바꿀 물건: 손에 든 무기나 입은 갑옷. 없으면 null */
-    private ItemStack target(Player p, boolean back) {
-        var item = back ? p.getInventory().getChestplate() : p.getInventory().getItemInMainHand();
-        return (back ? plugin.gear().hasBack(item) : plugin.weapons().of(item) != null) ? item : null;
-    }
-
-    private static String need(boolean back) { return back ? "등을 꾸밀 갑옷을 먼저 입어 주세요." : "모습을 바꿀 무기를 주 손에 들어 주세요."; }
-
-    void open(Player p) { open(p, false); }
-
-    private void open(Player p, boolean back) {
+    void open(Player p) {
         var weapons = plugin.weapons();
-        var item = target(p, back);
-        var type = back || item == null ? null : weapons.of(item);
+        var item = p.getInventory().getItemInMainHand();
+        var type = weapons.of(item);
         var level = plugin.profiles().get(p).level();
         long gold = plugin.profiles().get(p).gold();
         var own = owned(p);
-        var now = item == null ? null : !back ? weapons.look(item) : plugin.gear().back(item) instanceof Style s ? s.id : null;
+        var now = type == null ? null : weapons.look(item);
         var body = new ArrayList<DialogBody>();
         var buttons = new ArrayList<ActionButton>();
-        body.add(Ui.text(item == null ? line(need(back), NamedTextColor.WHITE)
-                : line("모습만 바뀌고 힘은 그대로입니다. 한 번 산 것은 모든 " + (back ? "갑옷에 걸칩니다." : "무기에 입힙니다."), NamedTextColor.GRAY)));
+        body.add(Ui.text(type == null ? line("모습을 바꿀 무기를 주 손에 들고 다시 열어 주세요.", NamedTextColor.WHITE)
+                : line("모습만 바뀌고 힘은 그대로입니다. 한 번 산 모습은 모든 무기에 입힙니다.", NamedTextColor.GRAY)));
         for (var s : plugin.lookList().values()) {
-            if (s.back != back) continue;
             boolean mine = own.contains(s.id), high = level >= s.level;
-            body.add(Ui.item(icon(type, s), List.of(line(s.name, s.color), line(s.text, NamedTextColor.GRAY),
-                    mine ? line(back ? "내 꾸밈" : "내 겉모습", NamedTextColor.GREEN) : line("Lv." + s.level, high ? NamedTextColor.GREEN : NamedTextColor.RED).append(line("  " + String.format("%,dG", s.price), gold >= s.price ? NamedTextColor.GOLD : NamedTextColor.RED)))));
-            if (item == null) continue;
-            if (mine) buttons.add(pick(s.name, s.id, now, back));
+            body.add(Ui.item(weapons.icon(type == null ? WeaponType.SWORD : type, s.id), List.of(line(s.name, s.color), line(s.text, NamedTextColor.GRAY),
+                    mine ? line("내 겉모습", NamedTextColor.GREEN) : line("Lv." + s.level, high ? NamedTextColor.GREEN : NamedTextColor.RED).append(line("  " + String.format("%,dG", s.price), gold >= s.price ? NamedTextColor.GOLD : NamedTextColor.RED)))));
+            if (type == null) continue;
+            if (mine) buttons.add(pick(s.name, s.id, now));
             else {
                 buttons.add(plugin.ui().button(s.name + " 사기", high ? NamedTextColor.YELLOW : NamedTextColor.DARK_GRAY, WIDTH, q -> ask(q, s)));
                 buttons.add(plugin.ui().button(s.name + " 돌려 보기", NamedTextColor.AQUA, WIDTH, q -> show(q, s)));
             }
         }
-        if (item != null) buttons.add(pick(back ? "꾸미지 않음" : "원래 모습", null, now, back));
-        if (type != null) for (var tier : weapons.pastTiers(item)) buttons.add(pick(tier.weaponName(type), tier.id(), now, false));
-        buttons.add(plugin.ui().button(back ? "무기 겉모습 ▶" : "등 꾸밈 ▶", NamedTextColor.GOLD, WIDTH, q -> open(q, !back)));
-        plugin.ui().show(p, art(back), item != null ? item : back ? ItemStack.of(Material.LEATHER_CHESTPLATE) : weapons.icon(WeaponType.SWORD), body, List.of(), buttons, 3, null);
+        if (type != null) {
+            buttons.add(pick("원래 모습", null, now));
+            for (var tier : weapons.pastTiers(item)) buttons.add(pick(tier.weaponName(type), tier.id(), now));
+        }
+        plugin.ui().show(p, Board.Art.LOOKS, type == null ? weapons.icon(WeaponType.SWORD) : item, body, List.of(), buttons, 3, null);
     }
 
-    private static Board.Art art(boolean back) { return back ? Board.Art.BACKS : Board.Art.LOOKS; }
-
-    /** @param type 무기 겉모습을 보여 줄 무기. null 이면 검 */
-    private ItemStack icon(WeaponType type, Style s) {
-        if (!s.back) return plugin.weapons().icon(type == null ? WeaponType.SWORD : type, s.id);
-        var item = ItemStack.of(Material.FEATHER);
-        item.editMeta(m -> m.setItemModel(new NamespacedKey(plugin, "back/" + s.id)));
-        return item;
-    }
-
-    private ActionButton pick(String name, String id, String now, boolean back) {
+    private ActionButton pick(String name, String id, String now) {
         boolean on = java.util.Objects.equals(id, now);
-        return plugin.ui().button(on ? "✔ " + name : name, on ? NamedTextColor.GREEN : NamedTextColor.WHITE, WIDTH, q -> wear(q, id, back));
+        return plugin.ui().button(on ? "✔ " + name : name, on ? NamedTextColor.GREEN : NamedTextColor.WHITE, WIDTH, q -> wear(q, id));
     }
 
-    /** 손에 든 무기에 입히거나 입은 갑옷에 걸친다. 창을 연 뒤에 바꿔 들었을 수 있어 다시 살핀다. id 가 null 이면 원래 모습 */
-    private void wear(Player p, String id, boolean back) {
+    /** 손에 든 무기에 입힌다. 창을 연 뒤에 무기를 바꿔 들었을 수 있어 다시 살핀다. id 가 null 이면 원래 모습 */
+    private void wear(Player p, String id) {
         var weapons = plugin.weapons();
-        var item = target(p, back);
-        if (item == null) {
-            p.sendMessage(line(need(back), NamedTextColor.RED));
+        var item = p.getInventory().getItemInMainHand();
+        if (weapons.of(item) == null) {
+            p.sendMessage(line("모습을 바꿀 무기를 주 손에 들어 주세요.", NamedTextColor.RED));
             return;
         }
-        if (id != null && !(plugin.lookList().get(id) instanceof Style s ? s.back == back && owned(p).contains(id) : !back && weapons.pastTiers(item).stream().anyMatch(t -> t.id().equals(id)))) {
-            p.sendMessage(line("여기에는 입힐 수 없는 모습입니다.", NamedTextColor.RED));
+        if (id != null && !(plugin.lookList().containsKey(id) ? owned(p).contains(id) : weapons.pastTiers(item).stream().anyMatch(t -> t.id().equals(id)))) {
+            p.sendMessage(line("이 무기에는 입힐 수 없는 모습입니다.", NamedTextColor.RED));
             return;
         }
-        if (back) {
-            plugin.gear().back(item, id);
-            p.getInventory().setChestplate(item);
-        } else weapons.look(item, id);
+        weapons.look(item, id);
         p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_LEATHER, 0.9f, 1.2f);
-        open(p, back);
+        open(p);
     }
 
     private void show(Player p, Style s) {
-        var item = target(p, s.back);
-        if (item == null) return;
-        if (s.back) {
-            var worn = item.clone();
-            plugin.gear().back(worn, s.id);
-            plugin.showcase().wear(p, worn, line(s.name, s.color), q -> open(q, true));
-        } else plugin.showcase().open(p, named(p, s), this::open);
+        var type = plugin.weapons().of(p.getInventory().getItemInMainHand());
+        if (type == null) return;
+        plugin.showcase().open(p, named(type, s), this::open);
     }
 
-    private ItemStack named(Player p, Style s) {
-        var item = icon(s.back ? null : plugin.weapons().of(p.getInventory().getItemInMainHand()), s);
+    private ItemStack named(WeaponType type, Style s) {
+        var item = plugin.weapons().icon(type, s.id);
         item.editMeta(m -> m.displayName(line(s.name, s.color)));
         return item;
     }
 
     private void ask(Player p, Style s) {
         var profile = plugin.profiles().get(p);
-        String why = target(p, s.back) == null ? need(s.back) : owned(p).contains(s.id) ? "이미 산 것입니다." : profile.level() < s.level ? "Lv." + s.level + " 부터 살 수 있습니다."
+        var type = plugin.weapons().of(p.getInventory().getItemInMainHand());
+        String why = type == null ? "모습을 바꿀 무기를 주 손에 들어 주세요." : owned(p).contains(s.id) ? "이미 산 모습입니다." : profile.level() < s.level ? "Lv." + s.level + " 부터 살 수 있습니다."
                 : profile.gold() < s.price ? "골드가 부족합니다. (" + String.format("%,dG", s.price) + " 필요)" : null;
         if (why != null) {
             p.sendMessage(line(why, NamedTextColor.RED));
             return;
         }
         Consumer<Player> yes = q -> buy(q, s);
-        plugin.ui().confirm(p, art(s.back), List.of(Ui.item(named(p, s), List.of(line(s.name, s.color).append(line("  " + String.format("%,dG", s.price), NamedTextColor.GOLD)),
-                line(s.back ? "어느 갑옷에나 걸칠 수 있습니다. 살까요?" : "무기 일곱 가지에 모두 입힐 수 있습니다. 살까요?", NamedTextColor.WHITE)))), line("사기", NamedTextColor.GREEN), yes, line("취소", NamedTextColor.GRAY), q -> open(q, s.back));
+        plugin.ui().confirm(p, Board.Art.LOOKS, List.of(Ui.item(named(type, s), List.of(line(s.name, s.color).append(line("  " + String.format("%,dG", s.price), NamedTextColor.GOLD)),
+                line("무기 일곱 가지에 모두 입힐 수 있습니다. 살까요?", NamedTextColor.WHITE)))), line("사기", NamedTextColor.GREEN), yes, line("취소", NamedTextColor.GRAY), this::open);
     }
 
     private void buy(Player p, Style s) {
@@ -182,7 +154,7 @@ final class Looks implements CommandExecutor {
         plugin.profiles().saveAsync(profile);
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.3f);
         Component name = line(s.name, s.color);
-        p.sendMessage(line(s.back ? "[등 꾸밈] " : "[겉모습] ", NamedTextColor.GOLD).append(name).append(line(s.back ? ": 이제 모든 갑옷에 걸칠 수 있습니다. (/등꾸밈)" : ": 이제 모든 무기에 입힐 수 있습니다. (/겉모습)", NamedTextColor.WHITE)));
-        if (target(p, s.back) != null) wear(p, s.id, s.back);
+        p.sendMessage(line("[겉모습] ", NamedTextColor.GOLD).append(name).append(line(": 이제 모든 무기에 입힐 수 있습니다. (/겉모습)", NamedTextColor.WHITE)));
+        if (plugin.weapons().of(p.getInventory().getItemInMainHand()) != null) wear(p, s.id);
     }
 }
