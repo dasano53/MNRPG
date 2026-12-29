@@ -74,7 +74,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Records records;
     private Angling angling;
     private Mounts mounts;
-    private Rest rest;
     private Murmurs murmurs;
     private Looks looks;
     private java.util.Map<String, Looks.Style> lookList;
@@ -146,7 +145,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         records = new Records(this);
         angling = new Angling(this);
         mounts = new Mounts(this);
-        rest = new Rest(this);
         murmurs = new Murmurs(this);
         looks = new Looks(this);
         titles = new Titles(this);
@@ -196,9 +194,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("record").setExecutor(records);
         getCommand("bigfish").setExecutor(angling);
         pm.registerEvents(mounts, this);
-        pm.registerEvents(rest, this);
-        getCommand("sit").setExecutor(rest);
-        rest.start();
         pm.registerEvents(murmurs, this);
         murmurs.start();
         getCommand("mount").setExecutor(mounts);
@@ -274,7 +269,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (backups != null) backups.shutdown();
-        if (rest != null) rest.shutdown();
         if (murmurs != null) murmurs.shutdown();
         if (mounts != null) mounts.shutdown();
         if (armorModels != null) armorModels.shutdown();
@@ -378,7 +372,6 @@ public final class JhRpgPlugin extends JavaPlugin {
 
     Mounts mounts() { return mounts; }
 
-    Rest rest() { return rest; }
     Murmurs murmurs() { return murmurs; }
 
     Looks looks() { return looks; }

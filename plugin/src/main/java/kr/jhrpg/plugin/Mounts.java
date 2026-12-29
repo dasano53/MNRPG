@@ -103,7 +103,7 @@ final class Mounts implements Listener, CommandExecutor {
         if (!Continent.here(p.getWorld())) return "말은 대륙에서만 부를 수 있습니다.";
         if (p.isDead() || p.isInsideVehicle() || p.getGameMode() == GameMode.SPECTATOR) return "지금은 탈 수 없습니다.";
         if (plugin.archery().playing(p)) return "활터 놀이가 끝난 뒤에 불러 주세요.";
-        if (!calm(p)) return "싸우는 동안에는 말이 다가오지 않습니다. 잠시 뒤에 불러 주세요.";
+        if (System.currentTimeMillis() - fought.getOrDefault(p.getUniqueId(), 0L) < CALM_MS) return "싸우는 동안에는 말이 다가오지 않습니다. 잠시 뒤에 불러 주세요.";
         if (at.getBlock().isLiquid() || !at.clone().subtract(0, 0.6, 0).getBlock().isSolid()) return "단단한 땅 위에 서서 불러 주세요.";
         if (at.getWorld().hasCollisionsIn(new BoundingBox(at.getX() - 0.6, at.getY() + 1.05, at.getZ() - 0.6, at.getX() + 0.6, at.getY() + 2.9, at.getZ() + 0.6))) return "말이 설 자리가 좁습니다. 넓은 곳에서 불러 주세요.";
         return null;
@@ -147,14 +147,8 @@ final class Mounts implements Listener, CommandExecutor {
 
     private static void puff(Horse h) { h.getWorld().spawnParticle(Particle.CLOUD, h.getLocation().add(0, 0.8, 0), 16, 0.6, 0.5, 0.6, 0.03); }
 
-    /** 말에서 내리거나 앉은 자리에서 일어난다. 말은 사라진다 */
-    void off(Player p) {
-        off(p.getUniqueId());
-        plugin.rest().up(p);
-    }
-
-    /** 싸움을 멈춘 지 조금 지났는지 */
-    boolean calm(Player p) { return System.currentTimeMillis() - fought.getOrDefault(p.getUniqueId(), 0L) >= CALM_MS; }
+    /** 말에서 내린다. 말은 사라진다 */
+    void off(Player p) { off(p.getUniqueId()); }
 
     private void off(UUID id) {
         var horse = riding.remove(id);
