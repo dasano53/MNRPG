@@ -49,11 +49,7 @@ final class Mobs {
             ent.setRemoveWhenFarAway(false);
             ent.setPersistent(false);
             ent.setCanPickupItems(false);
-            if (ent instanceof Zombie z) {
-                z.setAdult();
-                z.setShouldBurnInDay(false);
-            }
-            if (ent instanceof AbstractSkeleton s) s.setShouldBurnInDay(false);
+            if (ent instanceof Zombie z) z.setAdult(); // 햇볕에 타지 않게 하는 것은 Combat.onSunburn
             if (ent instanceof Mob mob && mob.getEquipment() != null) {
                 var eq = mob.getEquipment();
                 if (ent instanceof Zombie) eq.clear();

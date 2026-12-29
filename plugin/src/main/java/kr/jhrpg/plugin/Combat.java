@@ -22,6 +22,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityCombustByBlockEvent;
+import org.bukkit.event.entity.EntityCombustByEntityEvent;
+import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.persistence.PersistentDataType;
@@ -114,6 +117,18 @@ public final class Combat implements Listener {
         if (!(e instanceof EntityDamageByEntityEvent hit)) return false;
         var from = hit.getDamager() instanceof org.bukkit.entity.Projectile shot && shot.getShooter() instanceof Entity shooter ? shooter : hit.getDamager();
         return from instanceof LivingEntity && !(from instanceof Player);
+    }
+
+    /** RPG 몬스터는 햇볕에 타지 않는다. setShouldBurnInDay 는 26.3 의 좀비에게 듣지 않는다 */
+    @EventHandler(ignoreCancelled = true)
+    public void onSunburn(EntityCombustEvent e) {
+        if (!(e instanceof EntityCombustByBlockEvent) && !(e instanceof EntityCombustByEntityEvent) && Mobs.idOf(e.getEntity()) != null) e.setCancelled(true);
+    }
+
+    /** 덤불이나 선인장에 찔려 혼자 죽지도 않는다 */
+    @EventHandler(ignoreCancelled = true)
+    public void onThorn(EntityDamageEvent e) {
+        if (e.getCause() == EntityDamageEvent.DamageCause.CONTACT && Mobs.idOf(e.getEntity()) != null) e.setCancelled(true);
     }
 
     /** 나가면 남은 효과를 지운다 */
@@ -334,6 +349,10 @@ public final class Combat implements Listener {
             plugin.sprites().play(killer.getLocation().add(0, killer.getHeight() + 0.9, 0), "xp-bar-level-up", 2.2, 1, null);
             killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
             plugin.profiles().applyAttributes(killer);
+            if (!killer.isDead()) { // 레벨이 오르면 체력과 배고픔이 가득 찬다
+                killer.setHealth(killer.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
+                killer.setFoodLevel(20);
+            }
         }
         if (!wasCapped && profile.level() >= cap) {
             killer.sendMessage(cfg.message("level-capped", ph("cap", cap)));

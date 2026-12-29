@@ -40,6 +40,7 @@ quests:
     talk:
       - "좋은 무기네요! 마을 밖 언덕에서 죽은 사람들이 걸어 다녀요. 그들부터 막아 주세요."
       - "바람언덕은 수도 동쪽 길을 따라가면 나옵니다. 하얀 점을 따라가세요!"
+      - "다치면 음식을 드세요. 수도 남쪽 밭의 감자 3개를 화덕에 구우면 돼요. 모험 일지 아랫줄의 '따뜻한 한 끼'를 받으면 선물도 드릴게요."
     type: kill
     target: wandering_corpse
     amount: 5
@@ -85,6 +86,17 @@ quests:
       drops:
         - {item: protect_scroll, chance: 1}
   # ── 안내: 강해지는 방법을 하나씩 알려 준다 ──
+  guide_cook:
+    name: "[안내] 따뜻한 한 끼"
+    desc: 싸우다 다치면 음식으로 체력을 채웁니다. 수도 남쪽 밭에서 감자 3개를 캐서 화덕(훈연기)을 우클릭하고, 구운 감자를 들고 먹으세요.
+    type: cook
+    amount: 1
+    requires: [first_weapon]
+    rewards:
+      gold: 300
+      exp: 80
+      drops:
+        - {item: core, id: herb_ember, amount: 6, chance: 1}
   guide_mine:
     name: "[안내] 세공석을 찾아서"
     desc: 상인 미르에게서 곡괭이를 사서 쇠울림 광산의 광석을 캐세요. 캘 때 가끔 장비에 옵션을 붙이는 세공석이 나옵니다.
@@ -120,22 +132,11 @@ quests:
         - {item: core, id: refine_stone, amount: 2, chance: 1}
   guide_herb:
     name: "[안내] 꽃을 캐는 법"
-    desc: 들판에 핀 꽃을 우클릭하고 잠깐 서 있으면 약초를 얻습니다. 색마다 다른 능력치를 올려 줍니다.
+    desc: 들판에 핀 꽃을 우클릭하고 잠깐 서 있으면 약초를 얻습니다. 요리 창 아래에서 약초를 고르면 음식에 버프가 붙고, 색마다 올려 주는 능력치가 다릅니다.
     type: herb
     amount: 5
     requires: [first_hunt]
     rewards: {gold: 200, exp: 60}
-  guide_cook:
-    name: "[안내] 약초 한 줌"
-    desc: 수도 남쪽 밭에서 감자 3개를 캐서 화덕(훈연기)을 우클릭하세요. 요리 창 아래에서 약초를 고르면 음식에 버프가 붙습니다.
-    type: cook
-    amount: 1
-    requires: [guide_herb]
-    rewards:
-      gold: 300
-      exp: 80
-      drops:
-        - {item: core, id: herb_ember, amount: 6, chance: 1}
   guide_sell:
     name: "[안내] 첫 수확"
     desc: 들판이나 내 땅(/땅)에서 다 자란 작물을 거두세요. 상점의 '물건 팔기'나 /판매 에서 골드로 바꿀 수 있습니다.

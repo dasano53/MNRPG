@@ -12,6 +12,7 @@ import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.*;
@@ -34,6 +35,8 @@ final class Fields implements Listener {
     private static final int ROAM_MAX = 9, ROAM_SEC = 3, ROAM_NEAR = 44, ROAM_FAR = 64, ROAM_MIN = 18, ROAM_SPREAD = 16;
     /** 마을과 던전 입구 둘레의 조용한 땅 */
     private static final int QUIET = 16;
+    /** 가장 넓은 몬스터(거미)의 몸 너비 */
+    private static final double WIDE = 1.4;
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey fieldKey;
@@ -151,7 +154,7 @@ final class Fields implements Listener {
         for (int attempt = 0; attempt < 8; attempt++) {
             double a = rnd.nextDouble(Math.PI * 2), r = Math.sqrt(rnd.nextDouble()) * f.radius();
             var at = stand(world, f.x() + (int) Math.round(Math.cos(a) * r), f.z() + (int) Math.round(Math.sin(a) * r));
-            if (at == null || near.stream().anyMatch(p -> p.getWorld() == world && p.getLocation().distanceSquared(at) < MIN_PLAYER_DIST * MIN_PLAYER_DIST)) continue;
+            if (at == null || beside(at) || near.stream().anyMatch(p -> p.getWorld() == world && p.getLocation().distanceSquared(at) < MIN_PLAYER_DIST * MIN_PLAYER_DIST)) continue;
             alive.add(spawn(f, at));
             return;
         }
@@ -162,7 +165,10 @@ final class Fields implements Listener {
         if (!world.isChunkLoaded(x >> 4, z >> 4)) return null;
         var ground = ground(world, x, z);
         if (!ground.getType().isSolid() || Tag.LOGS.isTagged(ground.getType())) return null;
-        return ground.getLocation().add(0.5, 1, 0.5);
+        var at = ground.getLocation().add(0.5, 1, 0.5);
+        for (int up = 0; up <= 2; up++, at.add(0, 1, 0)) // 비탈에서는 옆 칸의 땅에 몸이 끼지 않는 높이까지 올린다
+            if (!world.hasCollisionsIn(new BoundingBox(at.getX() - WIDE / 2, at.getY(), at.getZ() - WIDE / 2, at.getX() + WIDE / 2, at.getY() + 2, at.getZ() + WIDE / 2))) return at;
+        return null;
     }
 
     private UUID spawn(FieldDef f, Location at) {
@@ -221,8 +227,14 @@ final class Fields implements Listener {
         };
     }
 
+    /** 이야기 인물의 곁. 여기 선 사람을 몬스터가 알아보지 못하게 SIGHT 만큼 비운다 */
+    private boolean beside(Location at) {
+        return at.getWorld().getName().equals(Continent.WORLD)
+                && plugin.questConfig().people().values().stream().anyMatch(w -> Math.hypot(at.getX() - w.x(), at.getZ() - w.z()) < SIGHT);
+    }
+
     private boolean quiet(Location at) {
-        return plugin.continent().places.values().stream().anyMatch(q -> !q.kind().equals("field") && Math.hypot(at.getX() - q.x(), at.getZ() - q.z()) < q.flat() + QUIET);
+        return beside(at) || plugin.continent().places.values().stream().anyMatch(q -> !q.kind().equals("field") && Math.hypot(at.getX() - q.x(), at.getZ() - q.z()) < q.flat() + QUIET);
     }
 
     /** 나뭇잎 아래의 땅. 숲에서도 나무 밑에 자리를 잡는다 */

@@ -19,7 +19,9 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -52,6 +54,10 @@ final class Story implements Listener, CommandExecutor {
     private final Map<UUID, Integer> at = new HashMap<>();
     /** 만나야 하는 인물 머리 위의 느낌표. 그 사람에게만 보인다 */
     private final Map<UUID, TextDisplay> marks = new HashMap<>();
+    /** 인물과 대화 중인 자리. 창을 읽는 동안 다치지 않는다. 움직이거나, 싸우거나, TALK_MS 가 지나면 끝난다 */
+    private final Map<UUID, Talking> talking = new HashMap<>();
+    private record Talking(Location at, long until) {}
+    private static final long TALK_MS = 60_000;
     private int sec;
 
     Story(JhRpgPlugin plugin) {
@@ -256,12 +262,26 @@ final class Story implements Listener, CommandExecutor {
     /** 대화 창 한 쪽. 마지막 쪽의 단추(close)를 눌러야 end 가 불린다 */
     void page(Player p, Person who, List<String> lines, int n, String close, java.util.function.Consumer<Player> end) {
         boolean last = n == lines.size() - 1;
+        talking.put(p.getUniqueId(), new Talking(p.getLocation(), System.currentTimeMillis() + TALK_MS));
         p.playSound(p.getLocation(), n == 0 ? Sound.ENTITY_VILLAGER_AMBIENT : Sound.ITEM_BOOK_PAGE_TURN, 0.5f, 1.2f);
         var s = lines.get(n);
         var text = List.of(line(who.title() + " " + who.name(), NAME).append(line("   " + (n + 1) + "/" + lines.size(), NamedTextColor.DARK_GRAY)),
                 s.startsWith("*") ? Component.text(s.substring(1), SCENE, TextDecoration.ITALIC) : line(s, NamedTextColor.WHITE));
         plugin.ui().show(p, Board.Art.STORY, face(who.id(), who.name()), List.of(Ui.text(text)), List.of(),
-                List.of(plugin.ui().button(last ? close : "다음 ▶", last ? NamedTextColor.GREEN : NamedTextColor.YELLOW, 200, last ? end : pl -> page(pl, who, lines, n + 1, close, end))), 1, null);
+                List.of(plugin.ui().button(last ? close : "다음 ▶", last ? NamedTextColor.GREEN : NamedTextColor.YELLOW, 200, last ? pl -> {
+                    talking.remove(pl.getUniqueId());
+                    end.accept(pl);
+                } : pl -> page(pl, who, lines, n + 1, close, end))), 1, null);
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onHurt(EntityDamageEvent e) {
+        if (e.getDamageSource().getCausingEntity() instanceof Player from) talking.remove(from.getUniqueId());
+        var t = talking.get(e.getEntity().getUniqueId());
+        if (t == null) return;
+        var now = e.getEntity().getLocation();
+        if (System.currentTimeMillis() < t.until && now.getWorld() == t.at.getWorld() && now.distanceSquared(t.at) < 2.25) e.setCancelled(true);
+        else talking.remove(e.getEntity().getUniqueId());
     }
 
     private static ItemStack face(String id, String name) {
@@ -298,6 +318,7 @@ final class Story implements Listener, CommandExecutor {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         talks.remove(e.getPlayer().getUniqueId());
+        talking.remove(e.getPlayer().getUniqueId());
         var mark = marks.remove(e.getPlayer().getUniqueId());
         if (mark != null) mark.remove();
         forget(e.getPlayer());
