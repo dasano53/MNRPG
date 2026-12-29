@@ -19,7 +19,6 @@ import static net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unpa
  * 깬 기록은 progress.yml 에 남는다: cleared.<던전 id> = {date, players}
  * 숨은 스승의 비기와 이름난 무기를 처음 얻은 사람도 적는다: secret.<직업>, relic.<무기> = {date, player}
  * 바람 활터의 최고 기록: range = {date, player, score}
- * 던전 공략 기록: record.<던전 id>.<심연 단계, 보통은 0>.first 와 best = {date, players, sec}
  */
 final class Progress {
     private final JhRpgPlugin plugin;
@@ -75,38 +74,6 @@ final class Progress {
         data.set("range.score", score);
         save();
         plugin.getServer().broadcast(Weapons.line("[바람 활터] ", NamedTextColor.LIGHT_PURPLE).append(Weapons.line(p.getName() + " 님이 " + score + "점으로 최고 기록을 세웠습니다!", NamedTextColor.WHITE)));
-    }
-
-    record Record(String date, List<String> players, int sec) {}
-
-    /** 던전의 첫 공략(first) 또는 가장 빠른 공략. 없으면 null */
-    Record record(String dungeon, int tier, boolean first) {
-        var path = "record." + dungeon + "." + tier + (first ? ".first" : ".best");
-        return data.contains(path) ? new Record(data.getString(path + ".date", ""), data.getStringList(path + ".players"), data.getInt(path + ".sec")) : null;
-    }
-
-    /** 보스를 sec 초 만에 쓰러뜨렸다. 첫 공략이거나 가장 빠르면 적고 모두에게, 아니면 그 자리의 사람에게만 알린다 */
-    void onRecord(DungeonConfig.DungeonDef def, int tier, List<Player> party, int sec) {
-        if (party.isEmpty()) return;
-        var best = record(def.id(), tier, false);
-        var now = new Record(LocalDate.now().toString(), party.stream().map(Player::getName).toList(), sec);
-        var tag = Weapons.line("[공략 기록] ", NamedTextColor.LIGHT_PURPLE);
-        if (best != null && sec >= best.sec()) {
-            for (var p : party) p.sendMessage(tag.append(Weapons.line("이번 " + Records.time(sec) + ", 가장 빠른 기록 " + Records.time(best.sec()) + " (" + Records.names(best) + ")", NamedTextColor.GRAY)));
-            return;
-        }
-        if (best == null) put(def.id(), tier, "first", now);
-        put(def.id(), tier, "best", now);
-        save();
-        plugin.getServer().broadcast(tag.append(Weapons.line(Records.names(now) + " 님이 " + def.name() + (best == null ? "의 첫 공략 기록을 남겼습니다! " : "의 가장 빠른 기록을 세웠습니다! "), NamedTextColor.WHITE))
-                .append(Weapons.line((best == null ? "" : Records.time(best.sec()) + " → ") + Records.time(sec), NamedTextColor.YELLOW)));
-    }
-
-    private void put(String dungeon, int tier, String kind, Record r) {
-        var path = "record." + dungeon + "." + tier + "." + kind;
-        data.set(path + ".date", r.date());
-        data.set(path + ".players", r.players());
-        data.set(path + ".sec", r.sec());
     }
 
     private void first(Player p, String path, String tag, String text) {

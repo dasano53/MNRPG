@@ -57,9 +57,6 @@ commands:
   ranking:
     description: 레벨, 골드, 직업, 도감, 심연 순위
     aliases: [순위, 랭킹]
-  record:
-    description: 던전과 심연의 첫 공략과 가장 빠른 공략
-    aliases: [공략기록, 기록]
   looks:
     description: 손에 든 무기의 겉모습 바꾸기
     usage: /겉모습

@@ -69,7 +69,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Masters.MastersConfig mastersConfig;
     private Lands lands;
     private Ranking ranking;
-    private Records records;
     private Murmurs murmurs;
     private Looks looks;
     private java.util.Map<String, Looks.Style> lookList;
@@ -135,7 +134,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         atlas = new Atlas(this);
         lands = new Lands(this);
         ranking = new Ranking(this, store);
-        records = new Records(this);
         murmurs = new Murmurs(this);
         looks = new Looks(this);
         titles = new Titles(this);
@@ -181,7 +179,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         pm.registerEvents(ranking, this);
         getCommand("bazaar").setExecutor(bazaar);
         getCommand("ranking").setExecutor(ranking);
-        getCommand("record").setExecutor(records);
         pm.registerEvents(murmurs, this);
         murmurs.start();
         getCommand("looks").setExecutor(looks);
@@ -345,7 +342,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     Lands lands() { return lands; }
     Titles titles() { return titles; }
 
-    Records records() { return records; }
 
 
     Murmurs murmurs() { return murmurs; }

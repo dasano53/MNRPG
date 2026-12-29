@@ -129,7 +129,7 @@ final class Boss {
 
     // ── 기여도 ──
 
-    private long began = System.currentTimeMillis(), ended;
+    private long began = System.currentTimeMillis();
     private final Map<UUID, Double> dealt = new HashMap<>();
     private final Map<UUID, String> names = new HashMap<>();
 
@@ -161,19 +161,16 @@ final class Boss {
         began = System.currentTimeMillis();
     }
 
-    /** 싸우기 시작해 쓰러질 때까지 걸린 초 */
-    int seconds() { return (int) Math.max(1, (ended - began) / 1000); }
-
     /** 격파한 뒤 모두에게: 걸린 시간과 누가 얼마나 깎았는지. 중간에 쓰러져 나간 사람도 적힌다 */
     void report(Collection<Player> to) {
         double all = dealt.values().stream().mapToDouble(Double::doubleValue).sum();
         if (all <= 0) return;
-        int sec = seconds();
+        long sec = Math.max(1, (System.currentTimeMillis() - began) / 1000);
         var order = dealt.entrySet().stream().sorted(Map.Entry.<UUID, Double>comparingByValue().reversed()).toList();
         for (var p : to) {
             p.sendMessage(Component.empty());
             p.sendMessage(Component.text("  " + def.name() + " 격파", NamedTextColor.GOLD, TextDecoration.BOLD)
-                    .append(Component.text("   " + Records.time(sec), NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
+                    .append(Component.text("   " + (sec >= 60 ? sec / 60 + "분 " : "") + sec % 60 + "초", NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
             for (int i = 0; i < order.size(); i++) {
                 var id = order.get(i).getKey();
                 boolean me = id.equals(p.getUniqueId());
@@ -220,7 +217,6 @@ final class Boss {
     }
 
     void onDeath() {
-        ended = System.currentTimeMillis();
         LIVE.remove(entity.getUniqueId());
         if (brain != null) brain.cancel();
         moves.close();
