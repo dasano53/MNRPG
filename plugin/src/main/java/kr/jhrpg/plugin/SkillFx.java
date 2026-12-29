@@ -30,7 +30,7 @@ final class SkillFx {
             SHADE = {0x120820, 0x7a2bd0, 0xdca8ff}, NIGHT = {0x07040e, 0x2a1548, 0xa56bff}, VENOM = {0x1d4a12, 0x6fd63a, 0xe4ff9a},
             TIDE = {0x0c5563, 0x26cfc2, 0xd6fff4}, THUNDER = {0x2f55d8, 0x7fc4ff, 0xffffff}, COMET = {0x14509a, 0x52d8ff, 0xffffff},
             RAGE = {0x2b0a08, 0xc8261a, 0xffa35a}, EARTH = {0x33241a, 0x86643f, 0xdcbc8a}, MAGMA = {0x24140c, 0xd8501a, 0xffd25a},
-            WIND = {0x2f7a3a, 0x8fe06a, 0xf4ffd0}, STAR = {0x6a56d0, 0xffdf6e, 0xffffff}, WOOD = {0x3a2a18, 0xa8793c, 0xd8f07a},
+            WIND = {0x2f7a3a, 0x8fe06a, 0xf4ffd0}, GALE = {0x6fd08a, 0xc6f7c0, 0xffffff}, STAR = {0x6a56d0, 0xffdf6e, 0xffffff}, WOOD = {0x3a2a18, 0xa8793c, 0xd8f07a},
             VIOLET = {0x37249a, 0x9068ff, 0xeadfff}, ICE = {0x3f7fc0, 0xa4e0ff, 0xffffff}, FIRE = {0xa81c08, 0xff8a1e, 0xfff0a0}, LIFE = {0x2f8a4e, 0x86f2a0, 0xfffbd0}, VOID = {0x0a0618, 0x8a3cff, 0xf0c8ff};
 
     private static final org.joml.Vector3f Y = new org.joml.Vector3f(0, 1, 0), Z = new org.joml.Vector3f(0, 0, 1);
@@ -238,7 +238,7 @@ final class SkillFx {
                 var from = muzzles(p, s, at);
                 for (int i = 0; i < from.size(); i++) {
                     var way = up(at, 1).toVector().subtract(from.get(i).toVector());
-                    for (var x : cross("needle", from.get(i), way, 0.3, 0.7, 0.3, STAR, READY + 2 * i)) x.grow(0.8, 1.9).over(6).show();
+                    for (var x : cross("glint", from.get(i), way, 0.5, 0.5, 0.3, STAR, READY + 2 * i)) x.grow(1.8).over(6).show();
                 }
             }
             case "starfall_shot" -> of("arcane", gate(p, at), STAR).rot(Shapes.face(d.toVector3f(), mul(d, 5).add(new Vector(0, -9, 0)).toVector3f())).size(1).grow(8).over(8).spin(2).life(s.hits() * 2 + READY + 4).delay(4).show();
@@ -400,24 +400,54 @@ final class SkillFx {
                     }
                 }
             }
-            case "piercing_shot" -> out.add(of("falcon", by(from, dir, 1.2, -0.3), WIND).rot(Shapes.tilt(dir, 0)).size(2.2, 2.6).go(way, ticks).life(ticks + 3));
-            case "volley" -> { for (var x : cross("arrow", from, dir, 1.3, 3, 0.3, WIND, ticks + 1)) out.add(x.go(way, ticks)); }
+            case "piercing_shot" -> launch(out, "drillwind", from, dir, len, ticks, 3.4, 2.2, GALE);
+            case "volley" -> {
+                launch(out, "moonblade", from, dir, len, ticks, 2.4, 1.6, GALE);
+                out.remove(1); // 칼날은 눕힌 한 장만 쓴다
+            }
             case "knife_fan" -> { for (var x : cross("knife", from, dir, 1.2, 2.1, 0.2, SHADE, ticks + 1)) out.add(x.go(way, ticks)); }
-            case "arrow_rain" -> { for (var x : cross("needle", from, dir, 0.8, 1.9, 0.3, STAR, ticks + 1)) out.add(x.go(way, ticks)); }
-            case "starfall_shot" -> out.add(of("star", from, rnd().nextBoolean() ? STAR : COMET).billboard().size(1.5).spin(14).go(way, ticks).life(ticks + 1));
-            case "poison_arrow" -> { for (var x : cross("serpent", by(from, dir, 0.8, -0.2), dir, 1, 2.6, 0.3, VENOM, ticks + 2)) out.add(x.go(way, ticks)); }
+            case "arrow_rain" -> { for (var x : cross("glint", from, dir, 1.8, 1.8, 0.3, STAR, ticks + 1)) out.add(x.go(way, ticks)); }
+            case "starfall_shot" -> { for (var x : cross("shootingstar", from, dir, 3, 3, 0.25, rnd().nextBoolean() ? STAR : COMET, ticks + 1)) out.add(x.go(way, ticks)); }
+            case "poison_arrow" -> launch(out, "toxin", from, dir, len, ticks, 2.4, 1.4, VENOM);
+            case "gale_leap" -> launch(out, "galeball", from, dir, len, ticks, 2.8, 2, GALE);
+            case "storm_field" -> launch(out, "stormball", from, dir, len, ticks, 2.6, 1.8, STEEL);
+            case "snare_trap" -> launch(out, "vineseed", from, dir, len, ticks, 2.2, 1.6, WOOD);
+            case "star_bombard" -> launch(out, "starbeam", from, dir, len, ticks, 3.2, 0, STAR);
             default -> { }
         }
         out.forEach(Shapes.Shape::show);
         return out;
     }
 
+    /** 활에서 나가는 한 발. 눈앞을 가리지 않게 활을 든 손의 앞에서 나와 노린 자리로 모인다. eye: 쏜 사람에게 보이는 뒷모습의 크기, 없으면 0 */
+    private void launch(List<Shapes.Shape> out, String id, Location from, Vector dir, double len, int ticks, double size, double eye, int[] c) {
+        var end = from.clone().add(mul(dir, len));
+        var start = by(by(from, dir, Math.min(2.4, len / 2), -0.25), right(ahead(from)), 0.4, 0);
+        var way = end.toVector().subtract(start.toVector());
+        for (var x : cross(id, start, way, size, size, 0.25, c, ticks + 1)) out.add(x.go(way, ticks));
+        if (eye > 0) out.add(of(id + "eye", start, c).rot(Shapes.face(Y, mul(way, -1).toVector3f())).size(eye).go(way, ticks).life(ticks + 1));
+    }
+
+    private void pop(String id, Location at, double size, int[] c) { of(id + "pop", at, c).billboard().size(size).life(9).show(); }
+
+    /** 활 평타의 바람 촉. 치명타는 금빛이다 */
+    List<Shapes.Shape> dart(Location from, Vector dir, double len, int ticks, boolean crit) {
+        var out = new ArrayList<Shapes.Shape>();
+        launch(out, "dart", from, dir, len, ticks, crit ? 2.6 : 2.1, crit ? 1.2 : 0.9, crit ? GOLD : GALE);
+        out.forEach(Shapes.Shape::show);
+        return out;
+    }
+
+    void dartHit(Location at, boolean crit) { pop("dart", at, crit ? 2.4 : 1.6, crit ? GOLD : GALE); }
+
     /** 날아가던 것이 맞거나 떨어진 자리 */
     void struck(SkillDef s, Location at) {
         switch (s.id()) {
-            case "volley", "piercing_shot", "knife_fan" -> spark(at, Particle.CRIT, 8, 0.2, 0.2);
-            case "arrow_rain" -> spark(up(at, 0.1), Particle.END_ROD, 3, 0.15, 0.03);
-            case "starfall_shot" -> of("star", up(at, 0.12), STAR).rot(Shapes.flat(SOUTH)).size(0.8).grow(2.6).life(8).show();
+            case "knife_fan" -> spark(at, Particle.CRIT, 8, 0.2, 0.2);
+            case "volley" -> pop("moonblade", at, 1.9, GALE);
+            case "piercing_shot" -> pop("drillwind", at, 3, GALE);
+            case "arrow_rain" -> pop("glint", up(at, 0.2), 1.3, STAR);
+            case "starfall_shot" -> pop("shootingstar", up(at, 0.3), 2.4, STAR);
             case "poison_arrow" -> of("skull", up(at, 0.8), VENOM).billboard().size(0.6).grow(1.5).over(4).go(new Vector(0, 0.8, 0), 12).life(18).show();
             case "earth_split" -> dust(at, EARTH, 14, 0.5);
             default -> { }
@@ -450,7 +480,10 @@ final class SkillFx {
             case "axe_throw" -> of("gouge", at, RAGE).billboard().size(1.8).life(8).show();
             case "blood_cyclone" -> dust(by(at, around(rnd().nextInt(360)), r * 0.6, 0.8), BLOOD, 10, 0.4);
             case "storm_field" -> { var a = around(n * 80); of("tornado", by(at, a, r * 0.7, 0), n % 2 == 0 ? WIND : STEEL).billboard().size(1.2, 1.5).pivot(-0.45).go(mul(around(n * 80 + 110), r * 0.9), 12).life(14).show(); }
-            case "star_bombard" -> drop("lance", up(at, 1.4), 1.5, 3.2, 9, 5, 12, n % 2 == 0 ? STAR : VIOLET, d, 0);
+            case "star_bombard" -> { // 그림의 위쪽이 앞이라 거꾸로 세워 떨어뜨린다
+                var down = new Vector(0, -9, 0);
+                for (var x : cross("starbeam", up(at, 9.6), down, 3.6, 3.6, 0.3, n % 2 == 0 ? STAR : VIOLET, 10)) x.go(down, 8).show();
+            }
             case "blizzard" -> {
                 for (int i = 0; i < 4; i++) {
                     var spot = by(at, around(rnd().nextInt(360)), r * Math.sqrt(rnd().nextDouble()) * 0.8, 0);
@@ -497,6 +530,7 @@ final class SkillFx {
                     of("slab", by(at, a, r * (in ? 0.4 : 0.85), -0.5), i % 2 == 0 ? EARTH : MAGMA).rot(Shapes.face(a.toVector3f(), mul(a, in ? -0.25 : -0.7).add(UP).toVector3f())).size(in ? 1.5 : 2.2).go(new Vector(0, in ? 0.65 : 1, 0), 3).life(30).delay(in ? 0 : 3).show();
                 }
             }
+            case "star_bombard" -> pop("starbeam", up(at, 0.6), 2.8, STAR);
             case "titan_fall" -> dust(by(at, d, 3.6, 0.3), EARTH, 40, 1.1);
             case "executioner" -> of("brand", by(at, d, 2.7, 0.13), FIRE).rot(Shapes.flat(d)).size(3.4).grow(4.4).over(3).life(28).show();
             case "vortex_spear" -> {

@@ -1460,7 +1460,7 @@ final class BossMoves {
             if ((t - fire) % gap >= 2) return false;
             int zone = order.get(k);
             quarter(zone, 5, p -> prop("shell", p, 1, 40));
-            quarter(zone, 26, p -> center.getWorld().spawnParticle(Particle.EXPLOSION, p.add(0, 0.6, 0), 1));
+            quarter(zone, 8, p -> plugin.sprites().play(p, "boom-wreck_hermit", rnd().nextDouble(5, 8), 1, null));
             sound(center, Sound.ENTITY_GENERIC_EXPLODE, 2.5, 0.7);
             for (var p : b.targets()) if (low(p) && quarterOf(center, p.getLocation()) == zone) hurt(p, m.damage(), new Vector(0, 0.6, 0));
             return false;

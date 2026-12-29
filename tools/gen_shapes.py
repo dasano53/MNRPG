@@ -305,15 +305,6 @@ def axe(n, t):
     return over(bevel(shaft), bevel(back), bevel(head, 2), tone(head & (d > 0.5) & (x > 0.3), 3))
 
 
-@shape("hold", 48, 1)
-def arrow(n, t):
-    """빛의 화살. 촉이 위"""
-    shaft = poly(n, [(-0.06, -0.8), (0.06, -0.8), (0.06, 0.45), (-0.06, 0.45)])
-    head = poly(n, [(0, 1), (0.3, 0.3), (0, 0.46), (-0.3, 0.3)])
-    fins = [poly(n, [(0, -0.42 - k), (0.26, -0.62 - k), (0.26, -0.8 - k), (0, -0.6 - k), (-0.26, -0.8 - k), (-0.26, -0.62 - k)]) for k in (0, 0.2)]
-    return over(bevel(fins[0]), bevel(fins[1]), tone(shaft, 2), bevel(head, 2))
-
-
 @shape("hold", 32, 1)
 def knife(n, t):
     """날이 위를 보는 비수"""
@@ -431,16 +422,6 @@ def snow(n, t):
 def icicle(n, t):
     """아래로 뾰족한 고드름"""
     return over(bevel(poly(n, [(-0.36, 0.9), (0.36, 0.95), (0.24, 0.1), (0, -1), (-0.26, 0.2)]), 2), tone(poly(n, [(-0.16, 0.8), (-0.02, 0.8), (-0.03, -0.3)]), 3))
-
-
-@shape("hold", 48, 1)
-def star(n, t):
-    """네 갈래로 길게 빛나는 별"""
-    x, y, r, a = grid(n)
-
-    def s(k):
-        return np.abs(x) ** 0.5 + np.abs(y) ** 0.5 < k ** 0.5
-    return over(tone(np.abs(x + y) ** 0.5 + np.abs(x - y) ** 0.5 < 0.86, 1), tone(s(1), 2), tone(s(0.72), 3))
 
 
 @shape("hold", 48, 1)
@@ -910,25 +891,6 @@ def guillotine(n, t):
     return over(bevel(top, 2), bevel(blade, 3), tone(edge, 3), *[tone(disc(n, c, 0.78, 0.08), 3) for c in (-0.6, 0, 0.6)])
 
 
-@shape("hold", 64, 1)
-def falcon(n, t):
-    """날개를 접고 내리꽂는 매. 부리가 위(앞)"""
-    out = np.zeros((n, n), int)
-    for i in range(4):
-        for s in (-1, 1):
-            out = over(out, bevel(poly(n, [(s * 0.1, 0.5 - 0.1 * i), (s * (0.62 - 0.06 * i), 0.12 - 0.16 * i), (s * (0.52 - 0.07 * i), -0.72 - 0.05 * i), (s * 0.12, -0.05 - 0.12 * i)])))
-    tail = poly(n, [(-0.13, -0.3), (0.13, -0.3), (0.2, -1), (0, -0.88), (-0.2, -1)])
-    body = poly(n, [(0, 1), (0.16, 0.72), (0.19, 0.2), (0.1, -0.5), (-0.1, -0.5), (-0.19, 0.2), (-0.16, 0.72)])
-    return over(out, bevel(tail), bevel(body, 2), tone(disc(n, -0.08, 0.64, 0.045) | disc(n, 0.08, 0.64, 0.045), 1))
-
-
-@shape("hold", 48, 1)
-def needle(n, t):
-    """빛바늘: 매듭이 달린 긴 살"""
-    m = poly(n, [(0, 1), (0.1, 0.3), (0.05, -1), (-0.05, -1), (-0.1, 0.3)])
-    return over(tone(m, 2), tone(m & shift(m, 1, 0) & shift(m, -1, 0), 3), *[bevel(poly(n, [(-0.22, c), (0, c + 0.14), (0.22, c), (0, c - 0.14)])) for c in (-0.45, -0.75)])
-
-
 @shape("loop", 64, 6)
 def tornado(n, t):
     """옆에서 본 깔때기 회오리"""
@@ -942,26 +904,6 @@ def tornado(n, t):
         gap = np.sin((x - cx) / w * 3 + i * 2.1 + t * 2 * math.pi) > -0.35
         out = over(out, np.where((e < 1) & (e > 0.45) & gap, 1 + (i + int(t * 6)) % 3, 0))
     return out
-
-
-@shape("loop", 48, 4)
-def serpent(n, t):
-    """꿈틀대며 나는 독사. 머리가 위(앞)"""
-    x, y, r, a = grid(n)
-    u = (y + 1) / 1.7
-    mid = 0.3 * (1 - u * 0.6) * np.sin(u * 8 + t * 2 * math.pi)
-    body = (u < 1) & (np.abs(x - mid) < 0.05 + 0.12 * np.sqrt(np.clip(u, 0, 1)))
-    head = poly(n, [(0, 1), (0.24, 0.72), (0.2, 0.46), (-0.2, 0.46), (-0.24, 0.72)])
-    return over(bevel(body), tone(body & ((y * 5) % 1 < 0.25), 3), bevel(head, 2), tone(disc(n, -0.11, 0.7, 0.05) | disc(n, 0.11, 0.7, 0.05), 1))
-
-
-@shape("hold", 48, 1)
-def lance(n, t):
-    """하늘에서 꽂히는 별빛 창: 마름모 넷을 꿴 줄. 끝이 아래"""
-    out = tone(poly(n, [(-0.03, 1), (0.03, 1), (0.03, -0.6), (-0.03, -0.6)]), 1)
-    for c, s in ((0.8, 0.1), (0.5, 0.14), (0.12, 0.18)):
-        out = over(out, bevel(poly(n, [(-s, c), (0, c + s * 1.5), (s, c), (0, c - s * 1.5)])))
-    return over(out, bevel(poly(n, [(-0.26, -0.3), (0, 0), (0.26, -0.3), (0, -1)]), 2))
 
 
 @shape("hold", 32, 1)
@@ -1116,6 +1058,19 @@ def hourglass(n, t):
     sand = poly(n, [(-0.22, 0.42), (0.22, 0.42), (0.02, 0.05), (-0.02, 0.05)], [(-0.34, -0.7), (0.34, -0.7), (0, -0.32)])
     caps = poly(n, [(-0.66, 0.95), (0.66, 0.95), (0.66, 0.74), (-0.66, 0.74)], [(-0.66, -0.95), (0.66, -0.95), (0.66, -0.74), (-0.66, -0.74)])
     return over(np.where(inner, 0, tone(glass, 2)), tone(sand, 3), bevel(caps, 1))
+
+
+# ── 활의 발사체 (tools/gen_effects.py 가 Effekseer 로 그려 둔 것) ──
+def drawn(path):
+    im = np.asarray(Image.open(path).convert("LA"))
+    n = im.shape[0]
+    t = np.where(im[..., 1] == 0, 0, np.searchsorted((0, 130, 210), im[..., 0], "right"))
+    frames = [t[:, i:i + n] for i in range(0, im.shape[1], n)]
+    flow = path.stem.endswith("pop")
+    SHAPES[path.stem] = ("flow" if flow else "loop", n, len(frames), lambda _, q: frames[round(q / 0.97 * (len(frames) - 1)) if flow else round(q * len(frames))])
+
+
+for f in sorted((ROOT / "assets/shots").glob("*.png")): drawn(f)
 
 
 # ── 내보내기 ──

@@ -12,7 +12,6 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.TextDisplay;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.AbstractArrow;
@@ -27,7 +26,6 @@ import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Map;
 import java.util.UUID;
@@ -39,9 +37,9 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
 /** 평타/스킬 데미지 계산과 처치 경험치. */
 public final class Combat implements Listener {
     private final JhRpgPlugin plugin;
-    private final NamespacedKey arrowDamageKey;
     /** 스킬이 직접 넣는 데미지는 평타 계산을 다시 거치지 않게 표시 */
     private boolean applyingSkillDamage;
+    private boolean skillCrit;
     private boolean swingFlip;
     /** 방금 계산한 평타가 치명타였는지 (같은 이벤트의 showDamage 가 읽고 지운다) */
     private boolean crit;
@@ -57,12 +55,15 @@ public final class Combat implements Listener {
 
     public Combat(JhRpgPlugin plugin) {
         this.plugin = plugin;
-        this.arrowDamageKey = new NamespacedKey(plugin, "skill_damage");
     }
 
-    public void skillDamage(Player source, LivingEntity target, double damage) {
+    public void skillDamage(Player source, LivingEntity target, double damage) { skillDamage(source, target, damage, false); }
+
+    /** strong: 치명타로 보여 준다 (피해에는 이미 들어 있다) */
+    void skillDamage(Player source, LivingEntity target, double damage, boolean strong) {
         target.setNoDamageTicks(0); // 방금 맞은 평타나 앞 타격에 막히지 않게
         applyingSkillDamage = true;
+        skillCrit = strong;
         try {
             target.damage(damage, source);
         } finally {
@@ -179,10 +180,6 @@ public final class Combat implements Listener {
         }
     }
 
-    public void tagSkillArrow(AbstractArrow arrow, double damage) {
-        arrow.getPersistentDataContainer().set(arrowDamageKey, PersistentDataType.DOUBLE, damage);
-    }
-
     @EventHandler
     public void onSwing(PrePlayerAttackEntityEvent e) {
         charge = e.getPlayer().getAttackCooldown();
@@ -200,16 +197,15 @@ public final class Combat implements Listener {
         if (target instanceof LivingEntity mob && Mobs.idOf(mob) != null) mob.setNoDamageTicks(0);
     }
 
-    /** 활 평타: 쏘는 순간의 무기·능력치로 피해를 정해 화살에 적는다 */
+    /** 활 평타: 화살 대신 바람 촉을 쏜다. 피해는 쏘는 순간의 무기·능력치로 정하고, 날아가 닿은 적이 받는다 (Skills.shoot) */
     @EventHandler(ignoreCancelled = true)
     public void onShoot(EntityShootBowEvent e) {
-        if (!(e.getEntity() instanceof Player p) || !(e.getProjectile() instanceof AbstractArrow arrow)
-                || plugin.weapons().of(e.getBow()) != WeaponType.BOW || plugin.weapons().held(p) != WeaponType.BOW) return;
+        if (!(e.getEntity() instanceof Player p) || plugin.weapons().of(e.getBow()) != WeaponType.BOW || plugin.weapons().held(p) != WeaponType.BOW) return;
         var profile = plugin.profiles().get(p);
         if (profile == null) return;
+        e.setCancelled(true);
         boolean strong = rollCrit(p, profile);
-        arrow.setCritical(strong);
-        tagSkillArrow(arrow, basic(p, profile) * SHOT * e.getForce() * (strong ? plugin.config().formula().critMultiplier() : 1));
+        plugin.skills().shoot(p, basic(p, profile) * SHOT * e.getForce() * (strong ? plugin.config().formula().critMultiplier() : 1), e.getForce(), strong);
     }
 
     /** 치명타를 뺀 평타 한 번의 피해 */
@@ -225,15 +221,8 @@ public final class Combat implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent e) {
-        crit = false;
+        crit = applyingSkillDamage && skillCrit;
         if (applyingSkillDamage) return;
-
-        // 스킬 화살
-        if (e.getDamager() instanceof AbstractArrow arrow) {
-            var tagged = arrow.getPersistentDataContainer().get(arrowDamageKey, PersistentDataType.DOUBLE);
-            if (tagged != null) e.setDamage(tagged);
-            return;
-        }
 
         // RPG 무기 평타
         if (!(e.getDamager() instanceof Player p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;

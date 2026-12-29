@@ -356,22 +356,51 @@ public final class Skills implements Listener {
 
     /** 곧게 날아가 처음 닿은 적 하나를 맞히고 사라지는 한 발 */
     private void missile(Player p, SkillDef s, double damage, Location from, Vector dir, double length) {
-        var shot = fx.shot(s, from, dir, length, (int) Math.ceil(length / SHOT_SPEED));
+        fly(p, from, dir, length, SHOT_SPEED, fx.shot(s, from, dir, length, (int) Math.ceil(length / SHOT_SPEED)), (foe, at) -> {
+            fx.struck(s, at);
+            if (foe != null) hit(p, foe, damage);
+        });
+    }
+
+    /** 활 평타. 세게 당길수록 빠르고 멀리 간다 */
+    void shoot(Player p, double damage, double force, boolean crit) {
+        var from = p.getEyeLocation();
+        var dir = from.getDirection();
+        double speed = 1 + 1.2 * force, length = toWall(from, dir, 14 + 34 * force);
+        fly(p, from, dir, length, speed, fx.dart(from, dir, length, (int) Math.ceil(length / speed), crit), (foe, at) -> {
+            fx.dartHit(at, crit);
+            if (foe != null) plugin.combat().skillDamage(p, foe, damage, crit);
+        });
+    }
+
+    /** 그림 shot 과 함께 나아가다 처음 닿은 적이나 끝에서 멈춘다. 적이 없으면 end 는 null 을 받는다 */
+    private void fly(Player p, Location from, Vector dir, double length, double speed, List<Shapes.Shape> shot, java.util.function.BiConsumer<LivingEntity, Location> end) {
         double[] tip = {0};
+        Runnable gone = () -> shot.forEach(Shapes.Shape::remove);
         p.getScheduler().runAtFixedRate(plugin, task -> {
             var a = from.clone().add(dir.clone().multiply(tip[0]));
-            double step = Math.min(SHOT_SPEED, length - tip[0]);
-            var foe = enemiesNear(a, SHOT_SPEED + 2).stream().filter(e -> {
+            double step = Math.min(speed, length - tip[0]);
+            var foe = enemiesNear(a, speed + 2).stream().filter(e -> {
                 var body = e.getBoundingBox().expand(0.3);
                 return body.contains(a.toVector()) || step > 0 && body.rayTrace(a.toVector(), dir, step) != null;
             }).min(java.util.Comparator.comparingDouble(e -> e.getLocation().distanceSquared(a))).orElse(null);
-            tip[0] += SHOT_SPEED;
+            tip[0] += speed;
             if (foe == null && tip[0] < length) return;
             task.cancel();
-            shot.forEach(Shapes.Shape::remove);
-            fx.struck(s, foe != null ? middle(foe) : from.clone().add(dir.clone().multiply(length)));
-            if (foe != null) hit(p, foe, damage);
-        }, null, 1L, 1L);
+            gone.run();
+            end.accept(foe, foe != null ? middle(foe) : from.clone().add(dir.clone().multiply(length)));
+        }, gone, 1L, 1L);
+    }
+
+    /** 활의 권능을 to 로 쏘아 보내고, 닿으면 arrive 를 한다 */
+    private void lob(Player p, SkillDef s, Location to, Runnable arrive) {
+        var from = p.getEyeLocation().subtract(0, 0.3, 0);
+        var way = to.toVector().subtract(from.toVector());
+        double length = Math.max(0.5, way.length());
+        int ticks = (int) Math.ceil(length / SHOT_SPEED);
+        fx.shot(s, from, way.normalize(), length, ticks);
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ARROW_SHOOT, 1f, 0.7f);
+        after(p, ticks, () -> { if (!p.isDead() && p.getWorld().equals(to.getWorld())) arrive.run(); });
     }
 
     /** 벽에 닿을 때까지의 거리 (길어도 range) */
@@ -402,6 +431,14 @@ public final class Skills implements Listener {
         fx.cast(p, s, p.getLocation());
         p.setVelocity(p.getLocation().getDirection().setY(0).normalize().multiply(0.6).setY(1.1));
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 0.8f);
+        if (s.weapon() == WeaponType.BOW) { // 꼭대기에서 앞의 적에게 바람 덩어리를 쏜다
+            after(p, 8, () -> {
+                if (p.isDead()) return;
+                var at = aim(p);
+                lob(p, s, at, () -> strikeDown(p, s, at, damage));
+            });
+            return;
+        }
         // 떠오른 뒤 땅에 닿으면 내려찍는다 (최대 3초)
         int[] ticks = {0};
         p.getScheduler().runAtFixedRate(plugin, task -> {
@@ -560,6 +597,11 @@ public final class Skills implements Listener {
     /** 잠시 남아 여러 번 치는 장판. 활·스태프는 앞의 적 발밑에 펼치고, 다른 무기는 몸을 따라다닌다 */
     private void field(Player p, SkillDef s, double damage) {
         var fixed = s.weapon() == WeaponType.BOW || s.weapon() == WeaponType.STAFF ? aim(p) : null;
+        if (s.weapon() == WeaponType.BOW) lob(p, s, fixed, () -> field(p, s, damage, fixed));
+        else field(p, s, damage, fixed);
+    }
+
+    private void field(Player p, SkillDef s, double damage, Location fixed) {
         int pulses = Math.max(1, s.hits());
         fx.cast(p, s, fixed != null ? fixed : p.getLocation());
         int[] n = {0};
@@ -698,7 +740,11 @@ public final class Skills implements Listener {
         boolean swords = s.weapon() == WeaponType.GREATSWORD;
         int fall = swords ? Boss.SWORD_HIT : 8;
         if (swords) plugin.effects().ring(center, s.range(), color, 12);
-        else fx.cast(p, s, center);
+        else { // 하늘로 쏘아 올린 빛이 갈라져 쏟아진다
+            fx.cast(p, s, center);
+            fx.shot(s, p.getEyeLocation(), new Vector(0, 1, 0).add(SkillFx.ahead(p.getLocation()).multiply(0.35)).normalize(), 13, 6);
+            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ARROW_SHOOT, 1f, 0.7f);
+        }
         int[] n = {0};
         p.getScheduler().runAtFixedRate(plugin, task -> {
             if (n[0]++ >= s.hits() || p.isDead()) {
@@ -721,7 +767,7 @@ public final class Skills implements Listener {
                 for (var e : enemiesNear(at, BLAST)) hit(p, e, damage);
                 at.getWorld().playSound(at, swords ? Sound.ENTITY_GENERIC_EXPLODE : Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.7f, 1.2f);
             }, null, fall);
-        }, null, 1L, 4L);
+        }, null, swords ? 1L : 7L, 4L);
     }
 
     /** 한 번 치고 독을 묻힌다. 독은 반 초마다 같은 피해를 준다 (모두 hits 번). 활은 앞의 적과 그 둘레, 다른 무기는 바로 앞 */
@@ -910,6 +956,10 @@ public final class Skills implements Listener {
     /** 앞의 적 발밑(없으면 5칸 앞)에 덫을 놓는다. 준비가 끝난 뒤 적이 밟으면 range 안을 치고 묶는다 */
     private void trap(Player p, SkillDef s, double damage) {
         var at = aim(p);
+        lob(p, s, at, () -> set(p, s, damage, at));
+    }
+
+    private void set(Player p, SkillDef s, double damage, Location at) {
         int life = (int) (s.durationSec() * 20);
         var open = fx.cast(p, s, at);
         Runnable close = () -> open.forEach(Shapes.Shape::remove);

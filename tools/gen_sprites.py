@@ -37,7 +37,10 @@ GROUND = {
 #   UPRIGHT : 땅에 선 그림 — 세운 채 수평으로만 돈다
 #   ALONG   : 오른쪽으로 나아가는 옆모습 그림 — 공격 방향으로 눕히고 시전자 눈 쪽으로 기울인다
 #   GROUND  : 위에서 본 바닥 그림 — 땅에 붙인다 (-ground 는 자동)
+# 보스의 폭발 (tools/gen_effects.py). 이름 = 보스의 id
+BOOMS = ["ash_sentinel", "boar_king", "elder_tree", "iron_beetle", "wreck_hermit"]
 MODE = {
+    **{f"boom-{n}": "UPRIGHT" for n in BOOMS},
     **{n: "UPRIGHT" for n in ["healing-bloom", "ice-crystal", "ice-spikes", "icicle-fall", "lava-vent", "spike-trap",
                               "rune-trap", "cross-rift-telegraph", "holy-cross-judgement", "sword-blade-storm",
                               "orbiting-spirit-blades", "cooking-pot-success", "quest-marker", "enchant-item-glow"]},
@@ -58,6 +61,7 @@ UNUSED = {
 }
 # 프레임끼리 붙어 있어 칸 경계가 투명하지 않은 시트: (가로 칸, 세로 칸) 을 직접 적는다
 GRID = {
+    **{f"boom-{n}": (7, 2 if n == "wreck_hermit" else 4) for n in BOOMS},
     "holy-cross-judgement": (9, 8),
     "frost-glacier-slash": (8, 10),
     "void-rift-slash": (8, 8),
@@ -104,7 +108,12 @@ def convert(path):
         b = f.getchannel("A").point(lambda a: 255 if a > ALPHA else 0).getbbox()
         if b:
             box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+    boom = path.stem.removeprefix("boom-") in BOOMS
+    if boom: box = (min(box[0], cw - box[2]), box[1], cw - min(box[0], cw - box[2]), box[3])  # 터지는 자리가 그림 한가운데에 오게
     frames = [f.crop(box) for f in frames]
+    if boom:  # 글꼴은 오른쪽 빈칸을 폭에서 빼서 장마다 가운데가 달라진다. 보이지 않는 점으로 폭을 붙잡는다
+        for f in frames:
+            if f.getpixel((f.width - 1, 0))[3] == 0: f.putpixel((f.width - 1, 0), (0, 0, 0, 1))
     fw, fh = frames[0].size
     if max(fw, fh) > MAX:
         s = MAX / max(fw, fh)

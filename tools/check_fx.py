@@ -9,9 +9,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "plugin/src/main"
 shapes = set(re.findall(r"^(\w+):", (ROOT / "resources/shapes.yml").read_text(encoding="utf-8"), re.M))
+# 발사체의 뒷모습(eye)과 터짐(pop)은 옆모습의 이름에 붙여 부르므로 옆모습만 센다
+shapes -= {q + end for q in shapes for end in ("eye", "pop")}
 code = (ROOT / "java/kr/jhrpg/plugin/SkillFx.java").read_text(encoding="utf-8")
 # case 밖에서 그리는 두 가지
 code = re.sub(r"void backstab\(", 'case "backstab" -> \\g<0>', code)
+code = code.replace('id + "eye"', '')
 code = code.replace("void bolt(", 'case "bolts" -> void bolt(')
 used = defaultdict(set)
 parts = re.split(r'case ((?:"\w+"(?:, )?)+) ->', code)

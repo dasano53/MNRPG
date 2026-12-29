@@ -2,6 +2,11 @@
 # 이펙트 이름: 프레임 수, 프레임 크기(px), 세우는 방식(Sprites.Mode)
 arrow-shot: {frames: 39, width: 256, height: 51, mode: ALONG}
 black-hole: {frames: 120, width: 168, height: 123, mode: FACING}
+boom-ash_sentinel: {frames: 25, width: 128, height: 66, mode: UPRIGHT}
+boom-boar_king: {frames: 24, width: 128, height: 76, mode: UPRIGHT}
+boom-elder_tree: {frames: 24, width: 128, height: 83, mode: UPRIGHT}
+boom-iron_beetle: {frames: 25, width: 128, height: 83, mode: UPRIGHT}
+boom-wreck_hermit: {frames: 14, width: 64, height: 33, mode: UPRIGHT}
 bubble-shield: {frames: 60, width: 61, height: 55, mode: FACING}
 crimson-x-slash: {frames: 50, width: 176, height: 156, mode: FACING}
 danger-zone-ground: {frames: 60, width: 142, height: 142, mode: GROUND}

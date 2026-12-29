@@ -384,7 +384,7 @@ final class Boss {
             }
             task.cancel();
             plugin.fxModels().play(RpgConfig.SkillType.SLAM, c, RpgConfig.Grade.EPIC, WARN);
-            c.getWorld().spawnParticle(Particle.EXPLOSION, c.clone().add(0, 0.5, 0), 4, 1.5, 0.2, 1.5);
+            plugin.sprites().play(c, "boom-" + def.id(), b.slamRadius() * 2.2, 1, null); // 보스마다 다르다 (tools/gen_effects.py)
             c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.6f);
             for (var p : targets()) {
                 if (!p.getWorld().equals(c.getWorld()) || p.getLocation().distance(c) > b.slamRadius()) continue;
