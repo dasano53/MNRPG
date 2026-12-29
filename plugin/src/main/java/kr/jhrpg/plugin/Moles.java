@@ -42,6 +42,9 @@ import static kr.jhrpg.plugin.Weapons.line;
  */
 @SuppressWarnings("UnstableApiUsage")
 final class Moles implements Listener {
+    /** chance: 작물 하나를 거둘 때 나올 확률, goods: 한 번 맞힐 때 되찾는 작물, 다 맞히면 stones 일반 세공석과 exp 직업 경험치 */
+    record MoleDef(double chance, int goods, int stones, int exp) {}
+
     /** 머리를 내미는 횟수와, 차례마다 내밀고 있는 틱 */
     static final int[] UP = {30, 26, 24, 20, 18, 15};
     /** 흙이 들썩이는 틱, 맞고 어지러운 틱, 다음까지 쉬는 틱 */
@@ -115,8 +118,8 @@ final class Moles implements Listener {
             var base = at.getLocation().add(0.5, 0.94, 0.5);
             // 모델의 앞은 북쪽(-Z)인데 게임이 아이템을 반 바퀴 돌려 그려서, 바라보는 쪽으로 돌리면 얼굴이 사람을 본다
             base.setDirection(p.getLocation().subtract(base).toVector().setY(0));
-            mound = own(part(base, model("mole/mound"), at(0, 1)));
-            mole = own(part(base, model("mole/up"), at(-DOWN, SIZE)));
+            mound = own(part(base, "mound", at(0, 1)));
+            mole = own(part(base, "up", at(-DOWN, SIZE)));
             p.sendBlockChange(crop(), Material.AIR.createBlockData()); // 훔쳐 간 작물. 이 사람 눈에만 사라진다
             p.playSound(base, Sound.BLOCK_ROOTED_DIRT_BREAK, 1f, 0.8f);
         }
@@ -133,7 +136,7 @@ final class Moles implements Listener {
             if (!e.equals(box) || hit >= 0 || t < RUSTLE || t >= 1000) return e.equals(box);
             hit = t;
             hits++;
-            mole.setItemStack(model("mole/hit"));
+            mole.setItemStack(model("hit"));
             var here = box.getLocation().add(0, 0.9, 0);
             p.spawnParticle(Particle.CRIT, here, 12, 0.25, 0.1, 0.25, 0.2);
             p.spawnParticle(Particle.WAX_ON, here, 6, 0.3, 0.2, 0.3, 0);
@@ -233,21 +236,21 @@ final class Moles implements Listener {
 
     private static Transformation at(float y, float size) { return new Transformation(new Vector3f(0, LIFT * size + y, 0), new Quaternionf(), new Vector3f(size), new Quaternionf()); }
 
-    static ItemStack model(String path) {
+    private static ItemStack model(String name) {
         var item = ItemStack.of(Material.PAPER);
-        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg", path));
+        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg", "mole/" + name));
         return item;
     }
 
-    static void hide(Entity e) {
+    private static void hide(Entity e) {
         e.setVisibleByDefault(false);
         e.setPersistent(false);
     }
 
-    static ItemDisplay part(Location at, ItemStack item, Transformation shape) {
+    private static ItemDisplay part(Location at, String name, Transformation shape) {
         return at.getWorld().spawn(at, ItemDisplay.class, e -> {
             hide(e);
-            e.setItemStack(item);
+            e.setItemStack(model(name));
             e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
             e.setTransformation(shape);
         });

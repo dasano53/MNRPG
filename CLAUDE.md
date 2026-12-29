@@ -20,7 +20,6 @@
 - 직업 도구(`Tools.java`, `careers.yml` 의 `tools`, 그림 `tools/gen_tools.py`): 물건에 `jhrpg:job_tool` = `MINER 1` 처럼 적으므로 `Career` 의 이름을 바꾸지 않는다. 강화한 곡괭이나 낚싯대를 들고 장만하면 강화가 이어진다. 도부의 손질칼은 `IRON_AXE` 이지만 도끼 무기(`Weapons.of`)가 아니다. 값과 확률은 조정 중이다.
 - 손맛 요리(`Signature.java`, `cooking.yml` 의 `own`): 승급한 요리사가 효과, 모습, 이름을 정한 자기 요리 하나. 음식 id 가 `own:만든 사람|모습|여섯 자리 숫자|이름` 이고 음식, 버프, 플레이어에 이대로 저장하므로 `Taste` 의 순서를 바꾸지 않는다. 음식을 id 로 찾을 때는 `foods().get` 이 아니라 `CookingConfig.food` 를 쓴다. 상점에는 팔 수 없고 거래와 장터로만 판다. 숫자는 조정 중이다.
 - 밭두더지(`Moles.java`, `careers.yml` 의 `mole`, 그림 `tools/gen_moles.py`): 농부가 대륙의 밭에서 거두다 가끔 만나는 두더지 잡기. 본인에게만 보이고 놓쳐도 잃는 것은 없다. 나올 자리는 손이 닿는 밭(`FAR`) 가운데 빈 밭부터 고른다. 개인 땅에서는 나오지 않는다. 모델의 바닥 높이는 `LIFT` 와 같아야 한다. 확률과 보상은 조정 중이다.
-- 결 두드리기(`Veins.java`, `careers.yml` 의 `vein`, 그림 `tools/gen_veins.py`): 광부가 대륙의 광석을 캐다 가끔 만난다. 캔 자리(다음 틱에 조약돌)의 면에 결정이 돋고 결이 다섯 번 반짝이며, 눈이 보는 줄이 결 가까이를 지나야 맞는다. 결 하나에 한 번만 칠 수 있다. 본인에게만 보이고 놓쳐도 잃는 것은 없다. 결정의 색은 광석마다 `Veins.color`. 귀한 광석도 나오므로 `goods` 를 함부로 올리지 않는다. 확률과 보상은 조정 중이다.
 - `TempJobs.java` 는 이것으로 바뀌어 없어졌다. 예전 저장 값(`jhrpg:temp_job*`, `jhrpg:job_*`)은 `Careers` 가 이어받는다.
 
 ## 장터와 순위
