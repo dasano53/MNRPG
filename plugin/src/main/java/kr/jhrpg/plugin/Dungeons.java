@@ -58,7 +58,7 @@ public final class Dungeons implements Listener, TabExecutor {
     /** 토벌 보스의 체력이 이 비율 아래면 처음 온 사람은 합류할 수 없다 (막판에 보상만 받는 것을 막는다) */
     private static final double LATE = 0.3;
     /** 보스 문 앞에서 다시 시작할 수 있는 시간, 먼저 닿은 사람이 나머지를 기다리는 시간(초) */
-    static final int PASS_MIN = 20, GATHER_SEC = 8;
+    private static final int PASS_MIN = 20, GATHER_SEC = 8;
     /** 숨은 상자가 다시 채워지는 시간(분). 들락거리며 상자만 여는 것을 막는다 */
     private static final int CHEST_MIN = 30;
     /** 한 판의 보스전에서 쓰러질 수 있는 횟수 */
@@ -92,7 +92,6 @@ public final class Dungeons implements Listener, TabExecutor {
     private final NamespacedKey runKey, mobKey, abyssKey;
     private final Map<String, Run> runs = new HashMap<>();
     private final Map<UUID, Run> byPlayer = new HashMap<>();
-    private final Defeat defeat;
     private final Map<Parties.Party, Call> calls = new HashMap<>();
 
     private final Map<String, DungeonSite> sites = new java.util.concurrent.ConcurrentHashMap<>();
@@ -130,8 +129,6 @@ public final class Dungeons implements Listener, TabExecutor {
         final Set<UUID> known = new HashSet<>();
         /** 보스전에서 쓰러진 횟수. 나갔다 와도 남는다 */
         private final Map<UUID, Integer> falls = new HashMap<>();
-        /** 보스전에서 쓰러진 까닭 */
-        private final Map<UUID, List<Defeat.Cause>> causes = new HashMap<>();
         private final Tale tale;
         final List<ScheduledTask> tasks = new ArrayList<>();
 
@@ -193,7 +190,6 @@ public final class Dungeons implements Listener, TabExecutor {
         this.runKey = new NamespacedKey(plugin, "dungeon_run");
         this.mobKey = new NamespacedKey(plugin, "dungeon_mob");
         this.abyssKey = new NamespacedKey(plugin, "abyss");
-        this.defeat = new Defeat(plugin);
     }
 
     private DungeonConfig cfg() {
@@ -221,9 +217,6 @@ public final class Dungeons implements Listener, TabExecutor {
             case "퇴장", "leave" -> {
                 if (!byPlayer.containsKey(p.getUniqueId())) p.sendMessage(msg.message("dungeon-not-in"));
                 else leave(p, true);
-            }
-            case "다시", "again" -> {
-                if (args.length > 1) defeat.again(p, args[1], args.length > 2 && args[2].matches("\\d{1,3}") ? Integer.parseInt(args[2]) : 0);
             }
             case "준비", "ready" -> answer(p, true);
             case "안감", "skip" -> answer(p, false);
@@ -455,19 +448,8 @@ public final class Dungeons implements Listener, TabExecutor {
         else if (run.phase == Phase.BOSS && !run.standing()) // 싸울 사람이 없으면 지켜보던 사람도 돌아간다
             for (var x : run.online()) if (!x.isDead() && byPlayer.get(x.getUniqueId()) == run) {
                 x.sendMessage(plugin.config().message("dungeon-fallen"));
-                lost(run, x);
                 leave(x, true);
             }
-    }
-
-    /** 이 파티가 열어 둔 판이 있는지 */
-    boolean open(Parties.Party party, String id) {
-        var run = runs.get(id);
-        return run != null && run.party == party;
-    }
-
-    private void lost(Run run, Player p) {
-        defeat.show(p, run.def, run.tier, run.passKey(), cfg().mobs().get(run.def.boss()).name(), run.boss.hpRatio(), run.causes.getOrDefault(p.getUniqueId(), List.of()));
     }
 
     /** 남은 일반 몬스터(소환된 부하 포함)를 없앤다 */
@@ -880,7 +862,6 @@ public final class Dungeons implements Listener, TabExecutor {
         for (var p : run.online()) {
             plugin.titles().onClear(p, run.def.id());
             if (run.tier > 0) deeper(p, run);
-            defeat.cleared(p, run.passKey());
         }
         plugin.progress().onRecord(run.def, run.tier, run.online(), run.boss.seconds());
         plugin.progress().onClear(run.def, run.online());
@@ -1064,8 +1045,6 @@ public final class Dungeons implements Listener, TabExecutor {
         var run = byPlayer.get(p.getUniqueId());
         if (run == null || !run.fighting()) return;
         run.falls.merge(p.getUniqueId(), 1, Integer::sum);
-        var by = Defeat.cause(e.getDamageSource().getCausingEntity());
-        if (by != null && run.phase == Phase.BOSS) run.causes.computeIfAbsent(p.getUniqueId(), id -> new ArrayList<>()).add(by);
         int left = run.lives(p);
         var text = Component.text("[던전] ", NamedTextColor.GOLD).append(Component.text(p.getName() + " 님이 쓰러졌습니다. ", NamedTextColor.WHITE))
                 .append(Component.text(left > 0 ? "남은 목숨 " + left : "목숨을 모두 썼습니다", NamedTextColor.RED));
@@ -1101,9 +1080,9 @@ public final class Dungeons implements Listener, TabExecutor {
         }
         var back = run.returns.get(p.getUniqueId());
         if (back != null) e.setRespawnLocation(back);
-        p.sendMessage(plugin.config().message("dungeon-fallen"));
-        lost(run, p);
         leave(p, false);
+        p.sendMessage(plugin.config().message("dungeon-fallen"));
+        p.sendMessage(Component.text(PASS_MIN + "분 안에 다시 들어가면 보스 문 앞에서 시작합니다.", NamedTextColor.GRAY));
     }
 
     /** Profiles 가 프로필을 저장하고 비우기 전에 (안 연 상자의 보상이 저장되도록) */
