@@ -382,6 +382,7 @@ final class Careers implements Listener {
         }
         lines.add(up ? line(s.next + "의 이점: " + s.strength, NamedTextColor.GREEN)
                 : line("Lv." + cfg().promoteLevel + " 에 " + s.next + " 승급 · 이점: " + s.strength, NamedTextColor.GRAY));
+        if (up && s.jobs.contains(Job.SMITH)) lines.add(line("이름을 새긴 작품 " + plugin.smith().works(p) + "개", NamedTextColor.AQUA));
         var body = new ArrayList<DialogBody>();
         body.add(Ui.item(ItemStack.of(s.icon), lines));
         var note = plugin.masters().note(p);

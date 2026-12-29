@@ -36,7 +36,7 @@ public final class Weapons {
 
     private final JhRpgPlugin plugin;
     private final NamespacedKey typeKey;
-    private final NamespacedKey enhKey, tierKey, coreKey, awakenKey, speedKey, relicKey, lookKey;
+    private final NamespacedKey enhKey, tierKey, coreKey, awakenKey, speedKey, relicKey, lookKey, makerKey;
 
     public Weapons(JhRpgPlugin plugin) {
         this.plugin = plugin;
@@ -48,6 +48,7 @@ public final class Weapons {
         this.speedKey = new NamespacedKey(plugin, "speed");
         this.relicKey = new NamespacedKey(plugin, "relic");
         this.lookKey = new NamespacedKey(plugin, "look");
+        this.makerKey = new NamespacedKey(plugin, "maker");
     }
 
     /** 가장 낮은 등급의 무기 */
@@ -70,6 +71,20 @@ public final class Weapons {
         item.editPersistentDataContainer(pdc -> pdc.set(relicKey, PersistentDataType.STRING, r.kind().id));
         redraw(item, enhancement(item));
         return item;
+    }
+
+    /** 제작한 장비(무기·방어구·장신구)에 만든 사람을 새긴다. work: 대장장이의 몇 번째 작품인지, 대장장이가 아니면 0 */
+    void sign(ItemStack item, String maker, int work) {
+        item.editPersistentDataContainer(pdc -> pdc.set(makerKey, PersistentDataType.STRING, maker + " " + work));
+        setEnhancement(item, enhancement(item));
+    }
+
+    /** 새겨진 이름, 없으면 null */
+    Component signature(ItemStack item) {
+        var made = item.getPersistentDataContainer().get(makerKey, PersistentDataType.STRING);
+        if (made == null) return null;
+        var part = made.split(" ");
+        return part[1].equals("0") ? line("만든 사람  " + part[0], NamedTextColor.GRAY) : line("대장장이 " + part[0] + "의 " + part[1] + "번째 작품", NamedTextColor.GOLD);
     }
 
     /** 이름난 무기면 그 종류, 아니면 null */
@@ -458,7 +473,7 @@ public final class Weapons {
         return Component.empty().decoration(TextDecoration.ITALIC, false).append(Ui.sprite(sprite)).append(Component.text(" ")).append(text);
     }
 
-    /** 구분선 + 강화 노드 + 남은 기회 + 세공·각인 */
+    /** 구분선 + 강화 노드 + 남은 기회 + 세공·각인 + 만든 사람 */
     List<Component> enhanceLines(ItemStack item, Enhancement enh) {
         var effects = nodes(item);
         var rules = plugin.config().enhancement();
@@ -475,6 +490,8 @@ public final class Weapons {
         out.add(line("강화 기회  ", LABEL).append(line(enh.attemptsLeft() + "/" + rules.attempts(),
                 enh.attemptsLeft() > 0 ? NamedTextColor.WHITE : NamedTextColor.RED)));
         for (var kind : Rolls.Kind.values()) out.addAll(plugin.rolls().lines(item, kind));
+        var made = signature(item);
+        if (made != null) out.add(made);
         return out;
     }
 

@@ -14,6 +14,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -26,6 +27,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -118,6 +120,21 @@ public final class Smith implements Listener, CommandExecutor {
         var h = help(p);
         var smith = h == null ? null : plugin.getServer().getPlayer(h.smith);
         return smith != null && plugin.careers().smithLevels(smith) > 0 ? smith : null;
+    }
+
+    /** 이 대장장이가 만들거나 도운 제작 장비의 수 */
+    int works(Player smith) { return smith.getPersistentDataContainer().getOrDefault(new NamespacedKey(plugin, "works"), PersistentDataType.INTEGER, 0); }
+
+    /** 제작한 장비에 이름을 새긴다. 대장장이의 솜씨가 들어갔으면 그 대장장이의 다음 작품이 된다 */
+    void sign(Player p, Player master, ItemStack item) {
+        if (master == null) {
+            plugin.weapons().sign(item, p.getName(), 0);
+            return;
+        }
+        int work = works(master) + 1;
+        master.getPersistentDataContainer().set(new NamespacedKey(plugin, "works"), PersistentDataType.INTEGER, work);
+        plugin.weapons().sign(item, master.getName(), work);
+        if (master != p) master.sendMessage(line(p.getName() + " 님의 장비에 내 이름을 새겼습니다. ", NamedTextColor.GOLD).append(line("(" + work + "번째 작품)", NamedTextColor.GRAY)));
     }
 
     /** 제작 창에 보일 한 줄 */

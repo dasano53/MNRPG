@@ -20,7 +20,7 @@ import static kr.jhrpg.plugin.Weapons.line;
 /**
  * 최종 장비 제작 창 (/제작). gear.yml 에서 craft: true 인 등급을 만든다.
  * 바로 아래 등급의 같은 장비를 가방이나 입은 갑옷에서 찾아 바꾸므로 강화 수치가 이어진다.
- * 대장장이가 만들거나 도운 장비에는 좋은 세공 옵션이 붙는다.
+ * 대장장이가 만들거나 도운 장비에는 좋은 세공 옵션이 붙고 그 이름이 새겨진다 (Smith.sign).
  */
 public final class Craft {
     /** 무기 7개는 둘째 줄, 방어구 4개와 장신구 3개는 셋째 줄 (tools/gen_gui.py 의 craft) */
@@ -209,6 +209,7 @@ public final class Craft {
         var item = up.apply().apply(inv.getItem(slot).asOne());
         var master = plugin.smith().master(p);
         boolean gift = master != null && plugin.rolls().bless(item, plugin.smith().luck(p), plugin.config().smithing().craftQuality(), ThreadLocalRandom.current());
+        plugin.smith().sign(p, master, item);
         inv.setItem(slot, item);
         plugin.smith().worked(p, 100);
         plugin.quests().progress(p, QuestConfig.Type.PROMOTE, tier.id(), 1);
@@ -216,7 +217,7 @@ public final class Craft {
         p.getWorld().playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 0.8f);
         plugin.sprites().play(p.getLocation().add(0, p.getHeight() + 0.8, 0), "item-upgrade", 3, 1, null);
         plugin.getServer().broadcast(plugin.config().message("weapon-crafted", ph("player", p.getName()), ph("weapon", up.to())));
-        var text = new ArrayList<Component>(List.of(line(up.to() + " 완성!", TextColor.color(tier.color())), line("강화 수치가 그대로 이어졌습니다.", NamedTextColor.WHITE)));
+        var text = new ArrayList<Component>(List.of(line(up.to() + " 완성!", TextColor.color(tier.color())), line("강화 수치가 그대로 이어졌습니다.", NamedTextColor.WHITE), plugin.weapons().signature(item)));
         if (gift) {
             text.add(line("대장장이 " + master.getName() + "의 솜씨로 세공 옵션이 붙었습니다.", NamedTextColor.AQUA));
             text.addAll(plugin.rolls().lines(item, Rolls.Kind.REFINE));
