@@ -64,7 +64,7 @@ public final class Herbs implements Listener {
             stop(p);
             return;
         }
-        if (ticks % 2 == 0) p.sendActionBar(Ui.bar(ticks / 2, GATHER_TICKS / 2, GATHER_TICKS / 2, NamedTextColor.GREEN, NamedTextColor.DARK_GRAY));
+        if (ticks % 2 == 0) plugin.hud().say(p, Ui.bar(ticks / 2, GATHER_TICKS / 2, GATHER_TICKS / 2, NamedTextColor.GREEN, NamedTextColor.DARK_GRAY), 0.5);
         if (ticks < GATHER_TICKS) return;
         stop(p);
         var at = b.getLocation().add(0.5, 0.3, 0.5);
@@ -77,7 +77,7 @@ public final class Herbs implements Listener {
         Jobs.give(p, plugin.weapons().part(part, amount));
         plugin.jobs().addExp(p, Job.COOKING, 1);
         plugin.quests().progress(p, QuestConfig.Type.HERB, null, amount);
-        p.sendActionBar(line(part.name() + " +" + amount, net.kyori.adventure.text.format.TextColor.color(part.color())));
+        plugin.hud().say(p, line(part.name() + " +" + amount, net.kyori.adventure.text.format.TextColor.color(part.color())));
     }
 
     private void stop(Player p) {

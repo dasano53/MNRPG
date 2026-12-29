@@ -19,7 +19,7 @@ final class Glyphs {
     /** 보통 알림 틀의 장식 사이에 들어가는 글의 폭 */
     static final int BANNER_ROOM = 168;
 
-    static final int BAR_ADV = 93, SLOT_ADV = 23, ICON_ADV = 17, GEM_ADV = 24;
+    static final int BAR_ADV = 93, SLOT_ADV = 23, ICON_ADV = 17, GEM_ADV = 24, COIN_ADV = 10;
     static final int SLOT_W = 22, GEM_W = 23;
     /** 숫자를 가운데에 놓을 폭: 메달을 뺀 막대의 가운데가 이 폭의 가운데와 같다 */
     static final int HP_LABEL_W = 104, MP_LABEL_W = 80;
@@ -33,6 +33,11 @@ final class Glyphs {
     /** 권능 그림 16x16. 권능마다 글자 하나짜리 폰트 jhrpg:skill/<id> 를 쓴다 (tools/gen_gui.py) */
     static Component skill(String id, TextColor color) {
         return Component.text("\uE000").font(Key.key("jhrpg:skill/" + id)).color(color);
+    }
+
+    /** 기본 폰트의 숫자를 화면 아래쪽 줄에 놓는다 (tools/gen_hud.py 의 LOW) */
+    static Component low(String row, String text, TextColor color) {
+        return Component.text(text, color).font(Key.key("jhrpg:low_" + row));
     }
 
     static Component glyph(int code, TextColor color) {
@@ -57,7 +62,7 @@ final class Glyphs {
     /** 기본 폰트의 숫자/영문 대략 폭 (숫자·/ 는 6, 공백 4, 그 외 6) */
     static int textWidth(String s) {
         int w = 0;
-        for (char c : s.toCharArray()) w += c == ' ' ? 4 : c == '.' || c == ':' ? 2 : 6;
+        for (char c : s.toCharArray()) w += c == ' ' ? 4 : c == '.' || c == ',' || c == ':' ? 2 : 6;
         return w;
     }
 }

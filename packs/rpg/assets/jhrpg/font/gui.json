@@ -227,6 +227,24 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/portal_top.png",
+      "ascent": 67,
+      "height": 88,
+      "chars": [
+        "\ue068"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/portal_body.png",
+      "ascent": -21,
+      "height": 178,
+      "chars": [
+        "\ue069"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/look_top.png",
       "ascent": 67,
       "height": 88,

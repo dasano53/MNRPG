@@ -585,11 +585,26 @@ def swap(size=46):
     return img
 
 
+def portal():
+    """돌문 안에서 도는 소용돌이 (gen_portal.py 의 첫 그림)"""
+    from gen_portal import frame
+    img = Image.new("RGBA", (34, 44), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 33, 43], fill=INK)
+    d.rectangle([1, 1, 32, 42], fill=STEEL)
+    for y in range(1, 42, 7):
+        d.line([1, y, 32, y], fill=INK)
+    d.line([1, 1, 32, 1], fill=STEEL_L)
+    d.rectangle([5, 6, 28, 40], fill=INK)
+    img.alpha_composite(frame(0).resize((22, 33), Image.NEAREST), (6, 7))
+    return img
+
+
 # 이름: (메달 안의 그림, 메달 바탕색)
 SYMBOLS = {
     "compass": (compass, (40, 66, 58)),
     "scroll": (lambda: art("I_Scroll"), (74, 56, 36)), "lock": (lambda: art("I_Key03"), (44, 52, 66)), "laurel": (lambda: art("Ac_Medal01"), (50, 62, 38)),
-    "swords": (lambda: pair("W_Sword006"), (86, 38, 32)), "gate": (lambda: outline(bright(art("w_yale_cave", 42), 1.25)), (70, 46, 34)), "star": (lambda: art("S_Holy05"), (84, 66, 30)),
+    "swords": (lambda: pair("W_Sword006"), (86, 38, 32)), "portal": (portal, (34, 54, 88)), "gate": (lambda: outline(bright(art("w_yale_cave", 42), 1.25)), (70, 46, 34)), "star": (lambda: art("S_Holy05"), (84, 66, 30)),
     "anvil": (lambda: stack(48, (on_black("w_anvil"), 0, 8), (art("W_Mace003", flip=True), 2, -9)), (108, 46, 24)),
     "coins": (lambda: stack(46, (art("I_Chest02"), 0, -3), (art("I_GoldCoin", 17), -12, 11), (art("I_GoldCoin", 17), 1, 14), (art("I_GoldCoin", 17), 13, 11)), (56, 70, 36)),
     "shield": (lambda: art("E_Gold01"), (34, 54, 88)),

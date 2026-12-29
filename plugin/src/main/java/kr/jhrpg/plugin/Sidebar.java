@@ -26,7 +26,7 @@ import java.util.*;
 final class Sidebar implements Runnable, Listener, CommandExecutor {
     static final long PERIOD_TICKS = 10;
     private static final int MAX_QUESTS = 3, MAX_PARTY = 4, HP_CELLS = 10;
-    private static final TextColor GOLD = TextColor.color(0xE9C46A), DIM = TextColor.color(0x8A7A62);
+    private static final TextColor GOLD = TextColor.color(0xE9C46A), DIM = TextColor.color(0xB4A588);
 
     private static final class View {
         final Objective objective;

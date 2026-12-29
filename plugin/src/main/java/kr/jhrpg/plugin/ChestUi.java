@@ -37,6 +37,7 @@ final class ChestUi implements Listener {
     static final int BAZAAR_TOP = 0xE007, BAZAAR_BODY = 0xE008;
     static final int GIFT_TOP = 0xE00D, GIFT_BODY = 0xE00E;
     /** 모험가 창(Look). PARTY, TRADE 는 + 0 켜짐 1 꺼짐 */
+    static final int PORTAL_TOP = 0xE068, PORTAL_BODY = 0xE069;
     static final int LOOK_TOP = 0xE00F, LOOK_BODY = 0xE004, LOOK_PARTY = 0xE02B, LOOK_GIFT = 0xE02D, LOOK_TRADE = 0xE067;
     /** 거래. OK 는 + (0 확인, 1 취소), READY 는 확인한 사람의 칸을 두르는 테 */
     static final int TRADE_TOP = 0xE02E, TRADE_BODY = 0xE02F, TRADE_OK = 0xE064, TRADE_READY = 0xE066;

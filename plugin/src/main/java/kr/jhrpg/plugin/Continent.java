@@ -73,6 +73,7 @@ final class Continent extends ChunkGenerator implements Listener {
     private final int w, h;
     private final int[] map;
     final Map<String, Place> places = new LinkedHashMap<>();
+    private Portals portals;
     /** 뱃사공. to 는 건너편 뱃사공의 id */
     record Ferry(String id, String name, int x, int z, String to, String dest) {}
 
@@ -154,6 +155,14 @@ final class Continent extends ChunkGenerator implements Listener {
             guides(world, "");
         } else guides(world, "ash_gate frost_gate ember_gate moss_gate"); // 안내인 기록이 없던 때 만든 월드에는 이 넷이 서 있다
         signposts(world);
+        try (var yml = plugin.getResource("continent.yml")) {
+            portals = new Portals(plugin, YamlConfiguration.loadConfiguration(new InputStreamReader(yml, StandardCharsets.UTF_8)).getConfigurationSection("portals"));
+        } catch (IOException e) {
+            throw new IllegalStateException("포탈 자리를 읽지 못했습니다", e);
+        }
+        portals.build(world);
+        Bukkit.getPluginManager().registerEvents(portals, plugin);
+        Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> portals.run(), 40, Portals.PERIOD_TICKS);
         canvas(); // 이미 만들어진 대륙에서도 볼거리 이름을 띄울 수 있게
         Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> announce(), 40, 20);
     }
@@ -279,6 +288,8 @@ final class Continent extends ChunkGenerator implements Listener {
     void shutdown() {
         List.copyOf(regrow.keySet()).forEach(this::grow);
     }
+
+    Portals portals() { return portals; }
 
     int width() { return w; }
 

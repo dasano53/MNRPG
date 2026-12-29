@@ -3,7 +3,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_0.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -12,7 +12,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_0.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -21,7 +21,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_1.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -30,7 +30,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_1.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -39,7 +39,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_2.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -48,7 +48,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_2.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -57,7 +57,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_3.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -66,7 +66,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_3.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -75,7 +75,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_4.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -84,7 +84,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_4.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -93,7 +93,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_5.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -102,7 +102,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_5.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -111,7 +111,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_6.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -120,7 +120,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_6.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -129,7 +129,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_7.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -138,7 +138,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_7.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -147,7 +147,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_8.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -156,7 +156,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_8.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -165,7 +165,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_9.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -174,7 +174,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_9.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -183,7 +183,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_10.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -192,7 +192,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_10.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -201,7 +201,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_11.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -210,7 +210,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_11.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -219,7 +219,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_12.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -228,7 +228,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_12.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -237,7 +237,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_13.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -246,7 +246,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_13.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -255,7 +255,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_14.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -264,7 +264,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_14.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -273,7 +273,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_15.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -282,7 +282,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_15.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -291,7 +291,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_16.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -300,7 +300,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_16.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -309,7 +309,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_17.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -318,7 +318,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_17.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -327,7 +327,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_18.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -336,7 +336,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_18.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -345,7 +345,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_19.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -354,7 +354,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_19.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -363,7 +363,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/hp_20.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -372,7 +372,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/mp_20.png",
-      "ascent": 10,
+      "ascent": -30,
       "height": 13,
       "chars": [
         ""
@@ -381,7 +381,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/slot_0.png",
-      "ascent": 15,
+      "ascent": -43,
       "height": 22,
       "chars": [
         ""
@@ -390,7 +390,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/slot_1.png",
-      "ascent": 15,
+      "ascent": -43,
       "height": 22,
       "chars": [
         ""
@@ -399,7 +399,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/slot_2.png",
-      "ascent": 15,
+      "ascent": -43,
       "height": 22,
       "chars": [
         ""
@@ -408,7 +408,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/slot_3.png",
-      "ascent": 15,
+      "ascent": -43,
       "height": 22,
       "chars": [
         ""
@@ -417,7 +417,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/slot_dim.png",
-      "ascent": 15,
+      "ascent": -43,
       "height": 22,
       "chars": [
         ""
@@ -453,7 +453,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/coin.png",
-      "ascent": 8,
+      "ascent": -44,
       "height": 9,
       "chars": [
         ""
@@ -462,7 +462,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/bowl.png",
-      "ascent": 8,
+      "ascent": -54,
       "height": 9,
       "chars": [
         ""
@@ -471,7 +471,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/hud/gem.png",
-      "ascent": 15,
+      "ascent": -25,
       "height": 22,
       "chars": [
         ""

@@ -661,7 +661,7 @@ public final class Smith implements Listener, CommandExecutor {
         int cells = Math.ceilDiv(Math.min(s.left, KEY_TICKS) * 10, KEY_TICKS);
         smith.showTitle(Title.title(line(String.valueOf(s.hammering.keys()[s.index]), NamedTextColor.GOLD).decorate(TextDecoration.BOLD),
                 row, Title.Times.times(Duration.ZERO, Duration.ofMillis(500), Duration.ZERO)));
-        smith.sendActionBar(Ui.bar(cells, 10, 10, NamedTextColor.GOLD, NamedTextColor.DARK_GRAY));
+        plugin.hud().say(smith, Ui.bar(cells, 10, 10, NamedTextColor.GOLD, NamedTextColor.DARK_GRAY), 0.5);
     }
 
     /** 숫자 키를 눌렀거나(key 1~9) 시간이 다 됐다(key 0) */

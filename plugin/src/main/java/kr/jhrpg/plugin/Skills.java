@@ -122,13 +122,13 @@ public final class Skills implements Listener {
         var profile = plugin.profiles().get(p);
         if (weapon == null || profile == null) return;
         if (shieldLocked(p, weapon)) {
-            p.sendActionBar(plugin.config().message("skill-shield-locked"));
+            plugin.hud().say(p, plugin.config().message("skill-shield-locked"));
             return;
         }
         var id = profile.skills().slot(weapon, slot);
         var skill = id == null ? null : plugin.config().skillById().get(id);
         if (skill == null || skill.weapon() != weapon) {
-            p.sendActionBar(plugin.config().message("skill-empty-slot", ph("key", KEY_LABELS[slot])));
+            plugin.hud().say(p, plugin.config().message("skill-empty-slot", ph("key", KEY_LABELS[slot])));
             return;
         }
         cast(p, weapon, skill, profile);
@@ -214,21 +214,21 @@ public final class Skills implements Listener {
         var key = cooldownKey(p, skill);
         var busy = busy(p, weapon);
         if (busy != null) {
-            p.sendActionBar(cfg.message("weapon-busy", ph("weapon", busy.weapon().displayName),
+            plugin.hud().say(p, cfg.message("weapon-busy", ph("weapon", busy.weapon().displayName),
                     ph("time", String.format("%.1f", busy.ms() / 1000.0))));
             return;
         }
         if (!cooldowns.ready(key)) {
-            p.sendActionBar(cfg.message("cooldown", ph("skill", skill.name()),
+            plugin.hud().say(p, cfg.message("cooldown", ph("skill", skill.name()),
                     ph("time", String.format("%.1f", cooldowns.remainingMillis(key) / 1000.0))));
             return;
         }
         if (profile.mana() < skill.mana()) {
-            p.sendActionBar(cfg.message("no-mana"));
+            plugin.hud().say(p, cfg.message("no-mana"));
             return;
         }
         if (skill.type() == RpgConfig.SkillType.BLINK && target(p, skill.range()) == null) {
-            p.sendActionBar(cfg.message("skill-no-target"));
+            plugin.hud().say(p, cfg.message("skill-no-target"));
             return;
         }
         var link = ready(p, skill);

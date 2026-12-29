@@ -48,6 +48,9 @@
 - 지나가는 말(`Murmurs.java`, `quests.yml` 의 `story.murmurs`): 마을 사람(`Town.Role`)과 이야기 인물이 곁을 지나는 사람에게만 말풍선으로 한마디 한다. 이야기를 앞질러 말하지 않게 `from`, `to` 로 장을 적고, 숨은 스승이나 보물의 자리는 말하지 않는다.
 - 처음 온 곳(`Continent.greet`): 지명과 사냥터에 처음 들어서면 이름과 한 줄(`continent.yml`, `dungeons.yml` 의 `intro`)을 크게 띄우고 `jhrpg:visited` 에 id 로 적는다. id 를 바꾸지 않는다. 던전 입구는 이야기가 알리므로 `intro` 를 두지 않는다. 대륙에서 다른 큰 글자를 띄우는 기능은 `Continent.hush` 로 그동안 미루게 한다. 새 지명을 더하면 `intro` 도 적는다.
 
+- 포탈(`Portals.java`, 자리 `continent.yml` 의 `portals`, 그림 `tools/gen_portal.py`): 가 본 곳은 `jhrpg:visited` 를 그대로 쓴다. 이미 만들어진 월드에도 켤 때 한 번 세우고(월드의 `jhrpg:portals` 에 자리까지 적음), 자리를 옮기면 새로 세우지만 옛 문은 남으므로 본 서버에 올린 뒤에는 옮기지 않는다. 자리는 둘레 5칸이 평평하고, 문 앞이 막히지 않고, 사냥터와 이야기 인물에서 떨어져 있어야 한다. 던전 문, 제단, 활터, 숨은 스승과 이름난 무기의 곁에는 두지 않는다.
+- 화면 아래의 막대(`Hud.java`, `tools/gen_hud.py`): 채팅은 화면 밑에서 40 위부터 그려지므로 막대와 권능 칸은 모두 그 아래, 핫바 양옆에 둔다. 액션바에 짧은 글을 띄울 때는 `sendActionBar` 대신 `Hud.say` 를 쓴다(바로 부르면 막대에 덮인다). 권능 그림의 높이는 `gen_gui.py` 의 `font/skill` 과 맞춘다.
+
 ## 숨은 보물, 대박, 계승, 세트
 
 - 숨은 보물(`Treasures.java`, `continent.yml` 의 `treasure`): 크리스탈 9개(셋마다 대시 한 번). 황금 큐브는 사용자가 빼 달라고 해서 없앴다. 얻은 기록은 목록의 차례가 곧 비트(`jhrpg:found_crystal`)라서 순서를 바꾸거나 지우지 말고 뒤에만 더한다.

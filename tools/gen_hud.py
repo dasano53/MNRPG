@@ -301,6 +301,9 @@ def banner(w=240):
 RED, BLUE = ((196, 48, 58, 255), (255, 120, 120, 255)), ((52, 110, 220, 255), (130, 180, 255, 255))
 
 
+LOW = {"bar": -33, "slot": -51, "gold": -45, "food": -55}   # Glyphs.low 의 줄
+
+
 def main():
     previews = []
     previews.append(write_fx("slash", slash_layers()))
@@ -316,23 +319,31 @@ def main():
                           "ascent": ascent, "height": img.height, "chars": [chr(code)]})
         return img
 
+    # 막대는 모두 화면 밑에서 40 안에 놓는다 (그 위는 채팅 자리). ascent 는 액션바 글자의 밑줄(밑에서 65)에서 잰 높이다.
+    # 권능 그림(gen_gui.py 의 font/skill)은 칸보다 3 아래인 -46
     for i in range(21):
-        glyph(framed(i, *RED, HEART, True), f"hp_{i}", HP_BASE + i, 10)
-        glyph(framed(i, *BLUE, DROP, False), f"mp_{i}", MP_BASE + i, 10)
+        glyph(framed(i, *RED, HEART, True), f"hp_{i}", HP_BASE + i, -30)
+        glyph(framed(i, *BLUE, DROP, False), f"mp_{i}", MP_BASE + i, -30)
     for i, label in enumerate(["F", "^F", "Q", "^Q"]):
-        previews.append(glyph(slot_frame(label), f"slot_{i}", SLOT_BASE + i, 15))
-    glyph(slot_dim(), "slot_dim", SLOT_DIM, 15)
+        previews.append(glyph(slot_frame(label), f"slot_{i}", SLOT_BASE + i, -43))
+    glyph(slot_dim(), "slot_dim", SLOT_DIM, -43)
     previews.append(glyph(banner(), "banner", BANNER, -4))
     wide = banner(WIDE)                               # 폰트 글리프는 256px 을 넘으면 안 보여서 반씩 나눈다
     for i, name in enumerate(("banner_l", "banner_r")):
         glyph(wide.crop((WIDE // 2 * i, 0, WIDE // 2 * (i + 1), wide.height)), name, BANNER_WIDE + i, -4)
-    glyph(coin(), "coin", COIN, 8)
-    glyph(bowl(), "bowl", BOWL, 8)
-    glyph(gem(), "gem", GEM, 15)
+    glyph(coin(), "coin", COIN, -44)
+    glyph(bowl(), "bowl", BOWL, -54)
+    glyph(gem(), "gem", GEM, -25)
     for img, n in zip(exp_bars(), ("background", "progress")):
         save(img, PACK / f"minecraft/textures/gui/sprites/hud/experience_bar_{n}.png")
     providers.append({"type": "space", "advances": {chr(k): v for k, v in SPACE.items()}})
     write_json(J / "font/hud.json", {"providers": providers})
+
+    # 막대 위의 숫자: 기본 폰트의 숫자를 줄마다 다른 높이로
+    ascii_rows = ["\0" * 16] * 2 + ["".join(chr(r * 16 + c) if r < 7 or c < 15 else "\0" for c in range(16)) for r in range(2, 8)] + ["\0" * 16] * 8
+    for name, ascent in LOW.items():
+        write_json(J / f"font/low_{name}.json", {"providers": [{"type": "space", "advances": {" ": 4}},
+                   {"type": "bitmap", "file": "minecraft:font/ascii.png", "ascent": ascent, "chars": ascii_rows}]})
 
     # WHITE 보스바 막대를 투명하게 → 알림창 전용
     clear = Image.new("RGBA", (182, 5), (0, 0, 0, 0))

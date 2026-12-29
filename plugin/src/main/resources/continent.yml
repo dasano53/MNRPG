@@ -40,6 +40,29 @@ ferries:
   dock_lighthouse: {name: 소라고둥 섬 뱃사공, x: 650, z: 56, to: dock_conch, dest: 소라고둥 섬}
   dock_conch: {name: 등대섬 뱃사공, x: 830, z: 84, to: dock_lighthouse, dest: 새벽 등대섬}
 
+# 포탈 (Portals.java): 문 안으로 들어가면 가 본 적 있는 다른 포탈로 간다. id 는 지명, 사냥터는 field:id. 창에는 적힌 차례대로 놓인다
+#   x, z: 문턱 (둘레 5칸이 평평하고 비어 있고 사냥터 밖이어야 한다), face: 문이 바라보는 쪽
+#   꽃비 숲과 달맞이 언덕은 벚꽃섬 포탈에서, 등대 물가는 등대섬 포탈에서 가까워 따로 두지 않는다
+portals:
+  "capital": {x: -390, z: 8, face: SOUTH, icon: NETHER_STAR}
+  "port": {x: 400, z: -64, face: EAST, icon: OAK_BOAT}
+  "hamlet": {x: -774, z: -167, face: EAST, icon: SPRUCE_DOOR}
+  "mine": {x: -231, z: 276, face: WEST, icon: IRON_PICKAXE}
+  "lighthouse": {x: 650, z: 47, face: WEST, icon: LANTERN}
+  "shrine": {x: 449, z: 216, face: WEST, icon: PINK_PETALS}
+  "bone_village": {x: 114, z: -19, face: SOUTH, icon: BONE}
+  "field:wind_hill": {x: -149, z: 6, face: SOUTH, icon: SHORT_GRASS}
+  "field:pine_plateau": {x: 160, z: -242, face: WEST, icon: SPRUCE_SAPLING}
+  "field:rime_valley": {x: -534, z: -353, face: EAST, icon: SNOWBALL}
+  "field:red_canyon": {x: -799, z: 387, face: WEST, icon: RED_SAND}
+  "field:cinder_waste": {x: 506, z: -252, face: EAST, icon: GUNPOWDER}
+  "field:moss_path": {x: 446, z: 373, face: WEST, icon: MOSS_BLOCK}
+  "field:conch_isle": {x: 862, z: 111, face: NORTH, icon: NAUTILUS_SHELL}
+  "field:serpent_pass": {x: -886, z: 311, face: WEST, icon: DEAD_BUSH}
+  "field:dry_river": {x: -740, z: 478, face: SOUTH, icon: BRICK}
+  "field:drake_cliff": {x: 582, z: -424, face: NORTH, icon: BLAZE_POWDER}
+  "field:obsidian_field": {x: 615, z: -328, face: SOUTH, icon: OBSIDIAN}
+
 # 이정표: 갈림길 가까운 길가에 선다. to 는 가리키는 지명 (위에서부터 차례로). 던전 입구는 이야기에서 직접 찾아야 하므로 적지 않는다
 signs:
   - {x: -190, z: 24, to: [capital, wind_hill, port]}

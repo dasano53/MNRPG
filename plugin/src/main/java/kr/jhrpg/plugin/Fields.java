@@ -229,7 +229,7 @@ final class Fields implements Listener {
 
     /** 이야기 인물의 곁. 여기 선 사람을 몬스터가 알아보지 못하게 SIGHT 만큼 비운다 */
     private boolean beside(Location at) {
-        return at.getWorld().getName().equals(Continent.WORLD)
+        return plugin.continent().portals().near(at, 14) || at.getWorld().getName().equals(Continent.WORLD)
                 && plugin.questConfig().people().values().stream().anyMatch(w -> Math.hypot(at.getX() - w.x(), at.getZ() - w.z()) < SIGHT);
     }
 

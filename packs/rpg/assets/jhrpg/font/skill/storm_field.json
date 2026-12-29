@@ -3,7 +3,7 @@
     {
       "type": "bitmap",
       "file": "jhrpg:font/skill/storm_field.png",
-      "ascent": 12,
+      "ascent": -46,
       "height": 16,
       "chars": [
         "\ue000"

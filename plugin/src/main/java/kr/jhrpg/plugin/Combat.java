@@ -37,6 +37,8 @@ import static kr.jhrpg.plugin.RpgConfig.ph;
 /** 평타/스킬 데미지 계산과 처치 경험치. */
 public final class Combat implements Listener {
     private final JhRpgPlugin plugin;
+    /** 적마다 지금 떠 있는 피해 숫자 */
+    private final Map<UUID, TextDisplay> numbers = new java.util.HashMap<>();
     /** 스킬이 직접 넣는 데미지는 평타 계산을 다시 거치지 않게 표시 */
     private boolean applyingSkillDamage;
     private boolean skillCrit;
@@ -273,7 +275,7 @@ public final class Combat implements Listener {
                 .append(Component.text(String.format("%.0f / %.0f", Math.ceil(left), full), NamedTextColor.RED)
                         .decoration(TextDecoration.BOLD, false));
         var rnd = ThreadLocalRandom.current();
-        var at = target.getLocation().add(rnd.nextDouble(-0.4, 0.4), target.getHeight() + 0.5, rnd.nextDouble(-0.4, 0.4));
+        var at = target.getLocation().add(rnd.nextDouble(-0.4, 0.4), target.getHeight() + 0.9, rnd.nextDouble(-0.4, 0.4));
         var display = at.getWorld().spawn(at, TextDisplay.class, d -> {
             d.text(text);
             d.setBillboard(Display.Billboard.CENTER);
@@ -284,8 +286,16 @@ public final class Combat implements Listener {
             d.setPersistent(false);
             d.setTeleportDuration(12);
         });
-        display.getScheduler().runDelayed(plugin, t -> display.teleportAsync(at.clone().add(0, 0.7, 0)), null, 2L);
-        display.getScheduler().runDelayed(plugin, t -> display.remove(), null, 16L);
+        var before = numbers.put(target.getUniqueId(), display); // 같은 적의 앞 숫자는 체력을 지우고 위로 비켜 준다
+        if (before != null && before.isValid()) {
+            before.text(before.text().children(java.util.List.of()));
+            before.teleportAsync(before.getLocation().add(0, 0.8, 0));
+        }
+        display.getScheduler().runDelayed(plugin, t -> display.teleportAsync(display.getLocation().add(0, 0.5, 0)), null, 2L);
+        display.getScheduler().runDelayed(plugin, t -> {
+            numbers.remove(target.getUniqueId(), display);
+            display.remove();
+        }, null, 16L);
     }
 
     @EventHandler

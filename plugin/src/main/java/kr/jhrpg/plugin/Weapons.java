@@ -163,14 +163,14 @@ public final class Weapons {
         if (at == SLOT || of(item) == null) return true;
         if (plugin.archery().playing(p)) return false; // 활터는 빌려줄 때의 칸을 기억했다가 되돌린다
         if (equipped(p) != null) {
-            p.sendActionBar(plugin.config().message("weapon-not-equipped"));
+            plugin.hud().say(p, plugin.config().message("weapon-not-equipped"));
             return false;
         }
         inv.setItem(at, inv.getItem(SLOT));
         inv.setItem(SLOT, item);
         inv.setHeldItemSlot(SLOT);
         p.playSound(p.getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1f);
-        p.sendActionBar(plugin.config().message("weapon-equipped"));
+        plugin.hud().say(p, plugin.config().message("weapon-equipped"));
         return true;
     }
 

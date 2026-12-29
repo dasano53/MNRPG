@@ -142,6 +142,7 @@ final class Atlas implements CommandExecutor {
                 continue;
             }
             if (s.intro != null) out.add(plugin.continent().visited(p, s.id) ? line(s.intro, TextColor.color(0xD8CDB4)) : line("아직 가 보지 않은 곳", NamedTextColor.DARK_GRAY));
+            if (plugin.continent().portals().gates().containsKey(s.id)) out.add(line("✦ 포탈이 있는 곳", TextColor.color(0x9FE4FF)));
             if (p.getWorld().getName().equals(Continent.WORLD)) out.add(line(WINDS[turn(p, s.x, s.z, 0)] + "쪽으로 " + distance(p, s) + "m", NamedTextColor.WHITE));
         }
         long open = here.stream().filter(s -> !s.locked()).count();

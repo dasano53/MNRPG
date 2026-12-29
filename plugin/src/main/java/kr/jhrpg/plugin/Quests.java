@@ -197,7 +197,7 @@ public final class Quests implements Listener, CommandExecutor {
                 plugin.hud().notice(p, plugin.config().message("quest-ready", ph("name", q.name())), 4);
                 p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.6f);
             } else {
-                p.sendActionBar(plugin.config().message("quest-progress", ph("name", q.name()), ph("now", now), ph("max", q.amount())));
+                plugin.hud().say(p, plugin.config().message("quest-progress", ph("name", q.name()), ph("now", now), ph("max", q.amount())));
             }
         }
         if (changed) write(p, activeKey, active);

@@ -29,6 +29,7 @@ SHOP_TOP, SHOP_BODY, TAB, ALTAR = 0xE000, 0xE001, 0xE002, 0xE003
 COOK_TOP, COOK_BODY = 0xE005, 0xE006
 BAZAAR_TOP, BAZAAR_BODY = 0xE007, 0xE008
 GIFT_TOP, GIFT_BODY = 0xE00D, 0xE00E
+PORTAL_TOP, PORTAL_BODY = 0xE068, 0xE069
 LOOK_TOP, LOOK_BODY, LOOK_PARTY, LOOK_GIFT = 0xE00F, 0xE004, 0xE02B, 0xE02D
 LOOK_TRADE = 0xE067
 TRADE_TOP, TRADE_BODY, TRADE_OK, TRADE_READY = 0xE02E, 0xE02F, 0xE064, 0xE066
@@ -136,13 +137,16 @@ class Window:
         return img.crop((0, 0, W, CUT - HEAD_Y)), img.crop((0, CUT - HEAD_Y, W, img.height))
 
 
-def shop(title="상점", symbol="coins", theme="shop"):
+def shop(title="상점", symbol="coins", theme="shop", wallet=True):
     """물건 27칸과 지갑. 장터와 선물함도 같은 배치를 쓴다"""
     w = Window(SHOP_ROWS, title, symbol, theme)
     w.close()
     for row in range(1, 4):
         for col in range(9):
             w.slot(col, row, bright=True)
+    if not wallet:
+        w.bag()
+        return w
     # 지갑
     w.paste(frame(88, 16, c4(mix(w.panel, (0, 0, 0), 0.5)), GOLD_D, GOLD), 44, 90)
     for r, c in ((5, INK), (4, GOLD), (2, GOLD_L)):
@@ -870,6 +874,9 @@ def main():
     top, body = shop("선물함", "parcel", "win").pieces()
     glyph("gift_top", top, chr(GIFT_TOP), HEAD_Y)
     glyph("gift_body", body, chr(GIFT_BODY), CUT)
+    top, body = shop("포탈", "portal", "party", wallet=False).pieces()
+    glyph("portal_top", top, chr(PORTAL_TOP), HEAD_Y)
+    glyph("portal_body", body, chr(PORTAL_BODY), CUT)
     top, body = look().pieces()
     glyph("look_top", top, chr(LOOK_TOP), HEAD_Y)
     glyph("look_body", body, chr(LOOK_BODY), CUT)
@@ -970,7 +977,7 @@ def main():
         path = J / f"textures/font/skill/{sid}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
         small.save(path)
-        write_json(J / f"font/skill/{sid}.json", {"providers": [{"type": "bitmap", "file": f"jhrpg:font/skill/{sid}.png", "ascent": 12, "height": 16, "chars": ["\ue000"]}]})
+        write_json(J / f"font/skill/{sid}.json", {"providers": [{"type": "bitmap", "file": f"jhrpg:font/skill/{sid}.png", "ascent": -46, "height": 16, "chars": ["\ue000"]}]})
 
     # 미리보기
     s, pad = 3, 8

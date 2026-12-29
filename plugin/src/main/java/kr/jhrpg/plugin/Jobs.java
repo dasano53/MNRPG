@@ -157,7 +157,7 @@ public final class Jobs implements Listener, CommandExecutor {
         double mul = multiplier(skill(p, job)) * luck;
         if (rnd.nextDouble() < stoneChance * mul) {
             give(p, stone(amount));
-            p.sendActionBar(plugin.config().message("job-stone", ph("count", amount)));
+            plugin.hud().say(p, plugin.config().message("job-stone", ph("count", amount)));
             p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.3f);
         }
         if (extra != null) {
