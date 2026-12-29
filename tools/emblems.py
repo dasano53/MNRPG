@@ -594,35 +594,16 @@ def hourglass(size=46):
     return img
 
 
-def horseshoe(size=46):
-    """못이 박힌 무쇠 편자"""
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    for r, w, c in ((19, 11, INK), (18, 9, STEEL_D), (17, 7, STEEL)):
-        d.arc([23 - r, 21 - r, 23 + r, 21 + r], 125, 55, fill=c, width=w)
-    d.arc([7, 5, 39, 37], 180, 290, fill=STEEL_L, width=2)
-    for s in (1, -1):                                                                     # 끝의 턱
-        x = 23 + s * 9
-        d.rectangle([x - 5, 34, x + 5, 40], fill=STEEL, outline=INK)
-        d.line([x - 4, 35, x + 4, 35], fill=STEEL_L)
-    for a in (150, 185, 220, 320, 355, 390):                                              # 금못
-        k = math.radians(a)
-        x, y = round(23 + math.cos(k) * 13.5), round(21 + math.sin(k) * 13.5)
-        d.rectangle([x - 1, y - 1, x + 1, y + 1], fill=GOLD_L, outline=INK)
-    return img
 
 
 def swap(size=46):
     """금화를 사이에 두고 오가는 두 화살표"""
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
     for s in (1, -1):
         body = [(23 + s * x, 23 + s * y) for x, y in ((-19, -9), (-19, -17), (7, -17), (7, -22), (19, -13), (7, -4), (7, -9))]
         shape(img, body, *((GOLD_L, GOLD, INK) if s > 0 else (STEEL_L, STEEL, INK)))
     for r, c in ((9, INK), (8, GOLD), (6, GOLD_L), (4, GOLD)):
         d.ellipse([23 - r, 23 - r, 23 + r, 23 + r], fill=c)
     d.rectangle([22, 20, 24, 26], fill=GOLD_L)
-    return img
 
 
 # 이름: (메달 안의 그림, 메달 바탕색)
@@ -643,7 +624,7 @@ SYMBOLS = {
     "none_forge": (None, (126, 54, 26)), "none_quest": (None, (40, 52, 74)), "none_shop": (None, (62, 78, 40)), "none_win": (None, (150, 108, 34)), "none_fail": (None, (96, 28, 28)),
     "broken": (broken, (70, 22, 24)), "chart": (lambda: art("I_Map"), (40, 66, 88)), "pot": (lambda: on_black("w_cauldron"), (110, 52, 28)), "farm": (lambda: outline(bright(art("w_farm", 46, hue=(206, 66, 48)), 1.15)), (74, 88, 40)),
     "ore": (ore, (40, 74, 74)), "wheat": (wheat, (74, 88, 40)), "meat": (meat, (92, 38, 34)), "fish": (fish, (28, 58, 96)), "basket": (basket, (56, 70, 36)),
-    "stall": (stall, (34, 54, 88)), "podium": (podium, (110, 78, 28)), "parcel": (parcel, (92, 34, 44)), "notice": (notice, (28, 62, 88)), "hourglass": (hourglass, (70, 46, 34)), "horseshoe": (horseshoe, (58, 78, 40)), "swap": (swap, (34, 62, 88))}
+    "stall": (stall, (34, 54, 88)), "podium": (podium, (110, 78, 28)), "parcel": (parcel, (92, 34, 44)), "notice": (notice, (28, 62, 88)), "hourglass": (hourglass, (70, 46, 34)), "swap": (swap, (34, 62, 88))}
 
 
 def emblem(name, theme="quest"):

@@ -291,7 +291,6 @@ final class Archery implements Listener {
             p.sendMessage(line("마루 위에 올라와서 말을 걸어 주세요.", NamedTextColor.GRAY));
             return;
         }
-        plugin.mounts().off(p);
         var g = new Game(p);
         if (!lend(g)) {
             p.sendMessage(line("활과 화살을 넣게 가방을 두 칸 비워 주세요.", NamedTextColor.RED));

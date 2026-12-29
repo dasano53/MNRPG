@@ -70,11 +70,9 @@ public final class JhRpgPlugin extends JavaPlugin {
     private Lands lands;
     private Ranking ranking;
     private Records records;
-    private Mounts mounts;
     private Murmurs murmurs;
     private Looks looks;
     private java.util.Map<String, Looks.Style> lookList;
-    private java.util.Map<String, Mounts.Mount> mountList;
     private Titles titles;
     private Backups backups;
 
@@ -138,7 +136,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         lands = new Lands(this);
         ranking = new Ranking(this, store);
         records = new Records(this);
-        mounts = new Mounts(this);
         murmurs = new Murmurs(this);
         looks = new Looks(this);
         titles = new Titles(this);
@@ -185,10 +182,8 @@ public final class JhRpgPlugin extends JavaPlugin {
         getCommand("bazaar").setExecutor(bazaar);
         getCommand("ranking").setExecutor(ranking);
         getCommand("record").setExecutor(records);
-        pm.registerEvents(mounts, this);
         pm.registerEvents(murmurs, this);
         murmurs.start();
-        getCommand("mount").setExecutor(mounts);
         getCommand("looks").setExecutor(looks);
         pm.registerEvents(titles, this);
         getCommand("title").setExecutor(titles);
@@ -259,7 +254,6 @@ public final class JhRpgPlugin extends JavaPlugin {
     public void onDisable() {
         if (backups != null) backups.shutdown();
         if (murmurs != null) murmurs.shutdown();
-        if (mounts != null) mounts.shutdown();
         if (armorModels != null) armorModels.shutdown();
         if (dungeons != null) dungeons.shutdown(); // 던전 안 플레이어를 돌려보내고 몬스터 정리
         if (fields != null) fields.shutdown();
@@ -288,7 +282,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         reloadConfig(); // 방금 채운 항목은 다시 읽어야 '적힌 값'이 된다 (안 그러면 getInt(키, 기본) 이 기본만 돌려준다)
         var rpgConfig = RpgConfig.load(getConfig());
         var medals = Archery.Medal.load(getConfig());
-        var mountList = Mounts.Mount.load(getConfig());
         var gearConfig = GearConfig.load(loadYaml("gear.yml"));
         var lookList = Looks.Style.load(getConfig(), gearConfig);
         var relicsConfig = Relics.RelicsConfig.load(loadYaml("gear.yml"), gearConfig);
@@ -308,7 +301,6 @@ public final class JhRpgPlugin extends JavaPlugin {
         this.gearConfig = gearConfig;
         this.relicsConfig = relicsConfig;
         this.medals = medals;
-        this.mountList = mountList;
         this.lookList = lookList;
         this.dungeonConfig = dungeonConfig;
         this.questConfig = questConfig;
@@ -355,7 +347,6 @@ public final class JhRpgPlugin extends JavaPlugin {
 
     Records records() { return records; }
 
-    Mounts mounts() { return mounts; }
 
     Murmurs murmurs() { return murmurs; }
 
@@ -363,7 +354,6 @@ public final class JhRpgPlugin extends JavaPlugin {
 
     java.util.Map<String, Looks.Style> lookList() { return lookList; }
 
-    java.util.Map<String, Mounts.Mount> mountList() { return mountList; }
     Backups backups() { return backups; }
     Fields fields() { return fields; }
     Loot loot() { return loot; }

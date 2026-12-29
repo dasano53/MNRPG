@@ -234,12 +234,6 @@ land:
   # 주인 말고 함께할 수 있는 사람 수
   max-members: 5
 
-# 탈것 (Mounts.java). 그림은 tools/gen_mounts.py 의 MOUNTS 와 id 가 같아야 한다. 산 사람의 기록이 id 로 남으므로 id 는 바꾸지 않는다
-# speed: 말의 빠르기 (0.22 면 초속 9.5칸, 달리는 사람은 5.6칸), jump: 뛰는 힘
-mounts:
-  - {id: breeze, name: 들바람, color: "#e0b070", level: 10, price: 3000, speed: 0.20, jump: 0.62, text: "바람언덕에서 자란 순한 갈색 말"}
-  - {id: rime, name: 서릿갈기, color: "#a8dcf6", level: 25, price: 25000, speed: 0.24, jump: 0.70, text: "눈보라 속에서도 길을 잃지 않는 흰 말"}
-  - {id: night, name: 별그늘, color: "#c79aff", level: 40, price: 80000, speed: 0.28, jump: 0.78, text: "털에 밤하늘이 비치는 검은 말"}
 
 # 골드로 사는 무기 겉모습 (/겉모습, Looks.java). 능력치는 그대로. 그림은 tools/gen_weapons3d.py 의 LOOKS. id 는 저장하므로 바꾸지 않는다
 weapon-looks:

@@ -415,7 +415,7 @@ final class Relics implements Listener {
 
     private void gloom(Trial t) {
         var at = t.shade.getLocation();
-        if (!t.p.isInsideVehicle() && Math.hypot(t.p.getX() - at.getX(), t.p.getZ() - at.getZ()) <= CATCH && Math.abs(t.p.getY() - at.getY()) < 3) {
+        if (Math.hypot(t.p.getX() - at.getX(), t.p.getZ() - at.getZ()) <= CATCH && Math.abs(t.p.getY() - at.getY()) < 3) {
             t.won++;
             t.at.getWorld().playSound(at, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 0.9f + 0.1f * t.won);
             if (t.won == CATCHES) win(t.p, Kind.GLOOM);

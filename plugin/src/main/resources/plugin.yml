@@ -60,10 +60,6 @@ commands:
   record:
     description: 던전과 심연의 첫 공략과 가장 빠른 공략
     aliases: [공략기록, 기록]
-  mount:
-    description: 말을 사고 불러 타기 (말방울 우클릭과 같음)
-    usage: /탈것 [타기]
-    aliases: [탈것, 말]
   looks:
     description: 손에 든 무기의 겉모습 바꾸기
     usage: /겉모습

@@ -203,7 +203,6 @@ public final class Skills implements Listener {
             p.sendActionBar(cfg.message("skill-no-target"));
             return;
         }
-        plugin.mounts().onSkill(p);
         var link = ready(p, skill);
         last.put(p.getUniqueId(), new Used(skill.id(), System.currentTimeMillis()));
         profile.setMana(profile.mana() - skill.mana());
