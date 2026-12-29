@@ -62,10 +62,6 @@ rift:
     - {item: core, id: inherit_stone, chance: 0.08}
     - {item: skill_card, grade: LEGENDARY, chance: 0.12}
 
-# 줄행랑 궤짝: 사냥터와 들판의 몬스터를 잡을 때 chance 로 튀어나와 seconds 초 동안 달아난다. 세기와 상관없이 hits 번 맞으면 열린다.
-# worth: 흘리는 골드를 모두 합친 값 (그 사냥터 몬스터 몇 마리 몫인지). 열리면 때린 사람마다 그 사냥터의 drops 가운데 하나를 더 받는다
-runaway: {chance: 0.008, seconds: 25, hits: 10, worth: 12}
-
 # 필드 보스: every 분마다(정각 기준) 접속한 사람의 레벨에 맞는 하나가 제단에 나타난다. notice 분 전에 알리고, limit 분 안에 잡지 못하면 떠난다.
 # 보상은 평균만큼 깎은 사람이 적힌 만큼 받고, 기여도에 따라 0.4~2배가 된다. 열쇠는 continent.yml 의 제단 id.
 field-bosses:

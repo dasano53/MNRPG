@@ -16,7 +16,7 @@ SWING = 1.6         # 철검의 초당 휘두르기
 ROOT = Path(__file__).resolve().parent.parent / "plugin/src/main/resources"
 load = lambda name: yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
 cfg, dun, gear, quests = load("config.yml"), load("dungeons.yml"), load("gear.yml"), load("quests.yml")["quests"]
-mobs, run, fields = dun["mobs"], dun["runaway"], sorted(dun["fields"].values(), key=lambda f: f["level"])
+mobs, fields = dun["mobs"], sorted(dun["fields"].values(), key=lambda f: f["level"])
 tiers = list(gear["weapon-tiers"].items())
 
 need = lambda level: round(cfg["leveling"]["base"] * level ** cfg["leveling"]["exponent"])
@@ -61,7 +61,7 @@ def main():
         hp = avg(lambda h: h)
         sec = max(f["respawn"], hp / dps(level, mastery_level(total)) + MOVE)
         kills = need(level) / (hp * cfg["exp-per-mob-health"])
-        per = avg(mob_gold) * (1 + run["chance"] * run["worth"])      # 줄행랑 궤짝을 모두 잡을 때
+        per = avg(mob_gold)
         minutes += kills * sec / 60
         gold += kills * per
         total += need(level)

@@ -264,11 +264,7 @@ public final class Combat implements Listener {
                 .append(Component.text(String.format("%.0f / %.0f", Math.ceil(left), full), NamedTextColor.RED)
                         .decoration(TextDecoration.BOLD, false));
         var rnd = ThreadLocalRandom.current();
-        rise(plugin, target.getLocation().add(rnd.nextDouble(-0.4, 0.4), target.getHeight() + 0.5, rnd.nextDouble(-0.4, 0.4)), text);
-    }
-
-    /** 잠깐 떠오르다 사라지는 글 */
-    static void rise(JhRpgPlugin plugin, org.bukkit.Location at, Component text) {
+        var at = target.getLocation().add(rnd.nextDouble(-0.4, 0.4), target.getHeight() + 0.5, rnd.nextDouble(-0.4, 0.4));
         var display = at.getWorld().spawn(at, TextDisplay.class, d -> {
             d.text(text);
             d.setBillboard(Display.Billboard.CENTER);

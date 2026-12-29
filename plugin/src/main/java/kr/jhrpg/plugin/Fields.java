@@ -159,7 +159,7 @@ final class Fields implements Listener {
     }
 
     /** 몬스터가 설 수 있는 땅 위. 물과 나무줄기 위, 아직 불러오지 않은 땅이면 null */
-    static Location stand(World world, int x, int z) {
+    private static Location stand(World world, int x, int z) {
         if (!world.isChunkLoaded(x >> 4, z >> 4)) return null;
         var ground = ground(world, x, z);
         if (!ground.getType().isSolid() || Tag.LOGS.isTagged(ground.getType())) return null;
@@ -222,7 +222,7 @@ final class Fields implements Listener {
         };
     }
 
-    boolean quiet(Location at) {
+    private boolean quiet(Location at) {
         return plugin.continent().places.values().stream().anyMatch(q -> !q.kind().equals("field") && Math.hypot(at.getX() - q.x(), at.getZ() - q.z()) < q.flat() + QUIET);
     }
 
@@ -263,7 +263,6 @@ final class Fields implements Listener {
         var f = plugin.dungeonConfig().fields().get(id);
         var killer = e.getEntity().getKiller();
         if (f == null || killer == null) return;
-        plugin.runaway().stir(e.getEntity().getLocation(), f);
         var got = Mobs.rollDrops(plugin, killer, f.drops(), e.getEntity().getLocation());
         if (!got.isEmpty()) killer.sendMessage(plugin.config().message("field-loot", ph("list", String.join(", ", got))));
     }
