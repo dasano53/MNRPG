@@ -34,7 +34,8 @@ LOOK_TOP, LOOK_BODY, LOOK_PARTY, LOOK_GIFT = 0xE00F, 0xE004, 0xE02B, 0xE02D
 LOOK_TRADE = 0xE067
 TRADE_TOP, TRADE_BODY, TRADE_OK, TRADE_READY = 0xE02E, 0xE02F, 0xE064, 0xE066
 CRAFT_TOP, CRAFT_BODY = 0xE009, 0xE00A
-CRAFT_PICK, CRAFT_READY, CRAFT_BASE, CRAFT_PART, CRAFT_VIEW, CRAFT_MAKE = 0xE020, 0xE022, 0xE024, 0xE026, 0xE028, 0xE029
+CRAFT_PICK, CRAFT_READY, CRAFT_SLOT, CRAFT_PART, CRAFT_VIEW, CRAFT_MAKE = 0xE020, 0xE022, 0xE023, 0xE026, 0xE028, 0xE029
+CRAFT_TAB, CRAFT_LABEL = 0xE06A, 0xE072
 MAP_TOP, MAP_BODY, MAP_LEFT, MAP_RIGHT = 0xE040, 0xE041, 0xE042, 0xE043
 MAP_Y, MAP_W, MAP_H = 35, 162, 90                    # 둘째 줄부터 여섯째 줄까지의 칸을 덮는다
 BOOK_TOP, BOOK_BODY = 0xE00B, 0xE00C
@@ -54,7 +55,8 @@ BELOW = 8                          # 창 아래로 나가는 높이
 X0 = board.CX - 88                 # 440px 도화지에서 창의 x = 0 인 자리
 
 INK = (13, 10, 9, 255)
-board.HEX |= {"륙": "000000001FFC00041FF810000FFC00007FFF0220022000001FFC000400040004", "요": "00000000000007F00808100410041004080807F00220022002207FFF00000000",
+board.HEX |= {"종": "000000001FFC008001400630180C008000807FFF00000FF81004100410040FF8", "류": "000000001FFC00041FF810000FFC000000007FFF041004100410041004100410", "등": "000000001FFC1000100010000FFC00007FFF000000000FF81004100410040FF8", "급": "000000001FFC000400040004000400047FFF00000000100410041FFC10040FFC", "재": "0000000000123F920412041204120A1E0A120A12111211122092001200120012", "료": "0000000000001FFC000400041FF8100010000FFC0220022002207FFF00000000",
+              "륙": "000000001FFC00041FF810000FFC00007FFF0220022000001FFC000400040004", "요": "00000000000007F00808100410041004080807F00220022002207FFF00000000",
               "리": "0000000000043F840084008400843F0420042004200420041F84000400040004",
               "미": "0000000000043F84208420842084208420842084208420841F84000400040004", "보": "0000000000001004100410041FFC100410040FFC0080008000807FFF00000000",
               "월": "000000001F0420842084209C1F0400047FF4040404001FFC00041FF810000FFC", "작": "000000003F84040404040A070A0411042084000400001FFC0004000400040004",
@@ -222,26 +224,40 @@ def cook():
     return w
 
 
+def small(img, text, x, y, ink):
+    """두 배로 그리는 그림에 적는 작은 글자 (화면에서는 마크의 한글 크기). 가로로 가운데가 x"""
+    x -= 8 * len(text)
+    for n, ch in enumerate(text):
+        for row in range(16):
+            bits = int(board.HEX[ch][row * 4:row * 4 + 4], 16)
+            for i in range(16):
+                if bits >> (15 - i) & 1:
+                    img.putpixel((x + n * 16 + i, y + row), ink)
+
+
 def craft():
-    """장비 제작: 등급 책갈피 한 줄, 고르기 두 줄, 재료 장비 -> 완성품, 재료, 단추"""
-    w = Window(6, "장비 제작", "anvil", "forge")
+    """제작. 칸은 고른 것에 따라 개수가 달라 글리프(CRAFT_SLOT)로 놓는다. 여기에는 드는 것 위의 금만 있다"""
+    w = Window(6, "제작", "anvil", "forge")
     w.close()
-    for col in range(1, 7):
-        w.slot(col, 0, bright=True)
-    top, _, line, (_, gold, _) = STYLES["normal"]
-    w.paste(frame(18, 18, top + (255,), line, gold), 151, 17)        # 대장장이의 솜씨
-    for row in (1, 2):
-        for col in range(1, 8):
-            w.slot(col, row, bright=True)
-    w.rect(97, 54, 97, 70, c4(w.mid))                                # 방어구 | 장신구
-    for col in (2, 6):
-        w.slot(col, 3, bright=True)
-    pts = [(66, 79), (100, 79), (100, 75), (110, 80), (100, 85), (100, 81), (66, 81)]
-    shape(w.img, [w.at(*p) for p in pts], w.light, w.mid, w.dark)
-    for col in (1, 2, 3, 4, 5, 7):
-        w.slot(col, 4, bright=True)
+    w.divider(80)
     w.bag()
     return w
+
+
+def craft_tab(text, on):
+    """묶음 단추 (두 배)"""
+    img = frame(72, 34, *((150, 98, 30, 255), GOLD, GOLD_L) if on else ((44, 34, 32, 255), (104, 74, 52, 255), None))
+    small(img, text, 36, 9, rgb("#fff2d0") if on else (190, 172, 156, 255))
+    return img
+
+
+def craft_label():
+    """왼쪽의 줄 이름 셋 (두 배). 폭을 재는 데 쓰이므로 오른쪽 끝까지 칠한다"""
+    img = Image.new("RGBA", (36, 146), (0, 0, 0, 0))
+    for text, row in (("종류", 0), ("등급", 1), ("재료", 3)):
+        img.alpha_composite(frame(36, 22, (28, 20, 18, 255), (84, 62, 48, 255)), (0, row * 36 + 7))
+        small(img, text, 18, row * 36 + 10, (232, 206, 170, 255))
+    return img
 
 
 def look():
@@ -907,9 +923,16 @@ def main():
     green, red = (rgb("#6ce05a"), rgb("#2f7a2c")), (rgb("#ff5a4a"), rgb("#7a2420"))
     for n in range(2):
         glyph(f"craft_pick_{n}", glow(20, GOLD_L, GOLD), chr(CRAFT_PICK + n), 34 + n * 18)
-        glyph(f"craft_ready_{n}", glow(20, *green), chr(CRAFT_READY + n), 34 + n * 18)
-        glyph(f"craft_base_{n}", glow(20, *(green, red)[n]), chr(CRAFT_BASE + n), 70)
         glyph(f"craft_part_{n}", glow(20, *(green, red)[n]), chr(CRAFT_PART + n), 88)
+    glyph("craft_ready", glow(20, *green), chr(CRAFT_READY), 52)
+    craft_w.slot(0, 1, bright=True)                                  # 배경 조각은 이미 잘라 냈으니 여기서 칸 하나만 떠 간다
+    x, y = craft_w.at(7, 35)
+    for n, top in enumerate((35, 53, 89)):
+        glyph("craft_slot", craft_w.img.crop((x, y, x + 18, y + 18)), chr(CRAFT_SLOT + n), top)
+    for n, text in enumerate(("무기", "방어구", "장신구", "도구")):
+        for off in range(2):
+            glyph(f"craft_tab_{n}_{off}", craft_tab(text, not off), chr(CRAFT_TAB + n * 2 + off), 17, 17)
+    glyph("craft_label", craft_label(), chr(CRAFT_LABEL), 35, 73)
     glyph("craft_view", big_button("미리보기", 72, ((38, 52, 70, 255), rgb("#7fc8f0"), rgb("#dff4ff"))), chr(CRAFT_VIEW), 108)
     glyph("craft_make", big_button("제작", 54, ((150, 34, 52, 255), GOLD, rgb("#fff2d0"))), chr(CRAFT_MAKE), 108)
     glyph("craft_make_off", big_button("제작", 54, ((44, 36, 38, 255), (84, 70, 70, 255), (134, 120, 118, 255))), chr(CRAFT_MAKE + 1), 108)

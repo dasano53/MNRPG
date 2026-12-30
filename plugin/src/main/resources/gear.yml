@@ -192,12 +192,12 @@ accessory-costs:
   blood: {cost: {lord: 10, frost_crown: 1, ember_heart: 1, stone_heart: 1}, gold: 15000}
 
 # 첫 등급 장비를 제작 창에서 원재료로 처음부터 만드는 값 (하나마다). needs 는 마크 아이템 이름: 개수, 5가지까지. 모두 채광으로 얻는다
-#   weapon 무기, accessory 장신구. 그 밖은 방어구의 look 이고, 적힌 차례대로 제작 창의 책갈피(name)가 된다
+#   weapon 무기, accessory 장신구. 그 밖은 방어구의 look 이고, 적힌 차례대로 제작 창의 등급 줄에 놓인다
 raw-costs:
   weapon:    {needs: {RAW_COPPER: 8, COAL: 4}, gold: 50}
   accessory: {needs: {RAW_COPPER: 4, LAPIS_LAZULI: 6}, gold: 100}
-  novice:    {name: 견습, needs: {RAW_COPPER: 6, COAL: 3}, gold: 50}
-  patrol:    {name: 순찰대, needs: {RAW_IRON: 12, COAL: 8}, gold: 200}
+  novice:    {needs: {RAW_COPPER: 6, COAL: 3}, gold: 50}
+  patrol:    {needs: {RAW_IRON: 12, COAL: 8}, gold: 200}
 
 # 상점 (/상점). 위에서부터 차례로 칸에 놓인다. 회복하는 음식은 팔지 않는다 (요리사가 만든다)
 # item: protect_scroll | skill_card:<등급> | gear:<장비 id> | weapon:<무기 종류> | <바닐라 아이템 이름>

@@ -32,7 +32,7 @@ jackpot:
   BUTCHER: {chance: 0.04, goods: 6, stones: 1}
   FISHER: {chance: 0.04, gold: 150, stones: 2, gems: 1, scroll: 0.1}
 
-# 직업 도구 (Tools.java, /직업 → 내 도구): 자기 일을 할 때 손에 들면 덤과 대박이 는다. 낮은 단계부터 차례로 다듬어 올린다
+# 직업 도구 (Tools.java, /직업 → 내 도구): 자기 일을 할 때 손에 들면 덤과 대박이 는다. 제작 창(/제작 → 도구)에서 낮은 단계부터 차례로 만들어 올린다
 #   grades: 단계마다 level(필요한 직업 레벨), gold(장만하거나 다듬는 값), extra(덤이 나올 확률에 더함), jackpot(대박 확률의 배율), repair(닳은 것을 손질하는 값)
 #   그 아래는 직업마다 단계 순서대로 이름과 재료. 그림은 tools/gen_tools.py
 tools:

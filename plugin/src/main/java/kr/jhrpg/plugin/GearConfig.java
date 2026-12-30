@@ -41,8 +41,8 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
     /** 승급·제작·세공 재료와 잡템. from: 얻는 곳, use: 쓰임새 설명, price: 상인에게 파는 값 (0 이면 팔 수 없다) */
     public record Part(String id, String name, String from, String use, int color, long price) {}
 
-    /** 원재료로 처음부터 만드는 값. name: 제작 창의 책갈피 이름 (방어구의 look 마다 한 장), 무기와 장신구는 null */
-    public record Raw(String name, Map<Material, Integer> needs, long gold) {}
+    /** 원재료로 처음부터 만드는 값 */
+    public record Raw(Map<Material, Integer> needs, long gold) {}
 
     /** 승급·제작에 쓰이는 재료인가 */
     public boolean craftable(String part) {
@@ -152,7 +152,7 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
         return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), awakening(c, parts), List.copyOf(shop), sets(c, armorTiers), raws(c));
     }
 
-    /** raw-costs: weapon, accessory, 그 밖은 방어구의 look. 적힌 차례가 책갈피의 차례다 */
+    /** raw-costs: weapon, accessory, 그 밖은 방어구의 look. 적힌 차례가 등급 줄의 차례다 */
     private static Map<String, Raw> raws(FileConfiguration c) {
         var out = new LinkedHashMap<String, Raw>();
         var rs = c.getConfigurationSection("raw-costs");
@@ -166,8 +166,7 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
                 needs.put(item, ns.getInt(m));
             }
             if (needs.isEmpty() || needs.size() > 5) throw new IllegalArgumentException("gear.yml: raw-costs." + id + ".needs 는 1~5가지");
-            boolean part = id.equals("weapon") || id.equals("accessory");
-            out.put(id, new Raw(part ? null : r.getString("name", id), Collections.unmodifiableMap(needs), r.getLong("gold")));
+            out.put(id, new Raw(Collections.unmodifiableMap(needs), r.getLong("gold")));
         }
         return Collections.unmodifiableMap(out);
     }

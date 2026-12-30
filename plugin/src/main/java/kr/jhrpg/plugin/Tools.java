@@ -39,7 +39,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static kr.jhrpg.plugin.Weapons.line;
 
 /**
- * 직업 도구(careers.yml 의 tools): /직업 창에서 장만하고 다듬는 곡괭이·낫·손질칼·낚싯대. 자기 일에 들면 덤과 대박이 는다.
+ * 직업 도구(careers.yml 의 tools): 제작 창(Craft)에서 만들고 올리는 곡괭이·낫·손질칼·낚싯대. 자기 일에 들면 덤과 대박이 는다.
  * 부서지지 않고, 다 닳으면 손질할 때까지 덤이 없다. 단계는 물건에 jhrpg:job_tool = "MINER 1" 로 적으므로 Career 의 이름을 바꾸지 않는다.
  * 곡괭이와 낚싯대 강화. 방식은 무기와 같고(EnhanceGui) 바닐라 도구를 그대로 강화한다.
  * 노드는 config.yml 의 pickaxe-node-effects, rod-node-effects.
@@ -83,7 +83,7 @@ final class Tools implements Listener {
     /** 물건에 적힌 직업과 단계(1부터) */
     record Held(Career job, int grade) {}
 
-    private static final TextColor[] COLORS = {TextColor.color(0xC9D2C0), TextColor.color(0x7CC8F0), TextColor.color(0xFFC85A)};
+    static final TextColor[] COLORS = {TextColor.color(0xC9D2C0), TextColor.color(0x7CC8F0), TextColor.color(0xFFC85A)};
 
     Tools(JhRpgPlugin plugin) {
         this.plugin = plugin;
@@ -113,7 +113,7 @@ final class Tools implements Listener {
     }
 
     /** 처음 장만할 때 그대로 다듬어 쓸 수 있는 도구. 강화한 곡괭이와 낚싯대를 버리지 않게 한다 */
-    private boolean plain(ItemStack item, Career s) {
+    boolean plain(ItemStack item, Career s) {
         if (item.isEmpty() || of(item) != null || plugin.weapons().of(item) != null) return false;
         return s == Career.MINER ? Tag.ITEMS_PICKAXES.isTagged(item.getType()) : item.getType() == base(s);
     }
@@ -149,7 +149,7 @@ final class Tools implements Listener {
     void tell(Player p, Career s, int before, int now) {
         for (int i = 0; i < cfg().grades().size(); i++) {
             int need = cfg().grades().get(i).level;
-            if (before < need && need <= now) p.sendMessage(line("[직업] ", NamedTextColor.GOLD).append(line(cfg().made().get(s).get(i).name, COLORS[i])).append(line(" 을(를) 만들 수 있습니다. /직업 → 내 도구", NamedTextColor.GRAY)));
+            if (before < need && need <= now) p.sendMessage(line("[직업] ", NamedTextColor.GOLD).append(line(cfg().made().get(s).get(i).name, COLORS[i])).append(line(" 을(를) 만들 수 있습니다. /제작 → 도구", NamedTextColor.GRAY)));
         }
     }
 
@@ -159,7 +159,7 @@ final class Tools implements Listener {
         return item;
     }
 
-    private void set(ItemStack item, Career s, int grade) {
+    void set(ItemStack item, Career s, int grade) {
         item.editPersistentDataContainer(pdc -> pdc.set(jobKey, PersistentDataType.STRING, s.name() + " " + grade));
         mend(item);
         redraw(item, plugin.weapons().enhancement(item));
@@ -167,7 +167,7 @@ final class Tools implements Listener {
 
     private static void mend(ItemStack item) { item.editMeta(Damageable.class, d -> d.setDamage(0)); }
 
-    private static String bonus(Grade g) { return "덤 +" + Weapons.num(g.extra * 100) + "%p · 대박 확률 x" + Weapons.num(g.jackpot); }
+    static String bonus(Grade g) { return "덤 +" + Weapons.num(g.extra * 100) + "%p · 대박 확률 x" + Weapons.num(g.jackpot); }
 
     void open(Player p) {
         var s = plugin.careers().career(p);
@@ -186,29 +186,13 @@ final class Tools implements Listener {
                     line(s.display + " Lv." + g.level + "  ", level >= g.level ? NamedTextColor.GREEN : NamedTextColor.RED).append(line(bonus(g), NamedTextColor.WHITE)))));
         }
         var buttons = new ArrayList<ActionButton>();
-        if (now < cfg().grades().size()) {
-            var next = cfg().made().get(s).get(now);
-            var g = cfg().grades().get(now);
-            var tip = new ArrayList<Component>();
-            next.needs.forEach((m, n) -> tip.add(Component.translatable(m.translationKey(), Cooking.have(p, m) >= n ? NamedTextColor.GREEN : NamedTextColor.RED).append(line("  " + Cooking.have(p, m) + "/" + n, NamedTextColor.WHITE))));
-            tip.add(line(g.gold + "G", profile.gold() >= g.gold ? NamedTextColor.GOLD : NamedTextColor.RED));
-            tip.add(line(now > 0 ? "손에 든 도구를 다듬습니다. 강화는 그대로입니다." : plain(hand, s) ? "손에 든 도구로 만듭니다. 강화는 그대로입니다." : "새로 하나 만듭니다. 다듬을 도구는 주 손에 들어 주세요.", NamedTextColor.GRAY));
-            buttons.add(plugin.ui().button(line((now > 0 ? "다듬기 ▶ " : "장만하기 ▶ ") + next.name, missing(p, s, now) == null ? COLORS[now] : NamedTextColor.GRAY), tip, 180, pl -> craft(pl, s, now)));
-        }
+        buttons.add(plugin.ui().button(line("도구 제작", NamedTextColor.YELLOW), List.of(line("제작 창에서 단계마다 만듭니다. (/제작)", NamedTextColor.GRAY)), 180, pl -> plugin.craft().openTool(pl, s)));
         if (now > 0 && damage(hand) > 0) {
             long cost = cfg().grades().get(now - 1).repair;
             buttons.add(plugin.ui().button(line("손질하기  " + cost + "G", profile.gold() >= cost ? NamedTextColor.YELLOW : NamedTextColor.GRAY),
                     List.of(line("닳은 도구를 새것처럼 고칩니다.", NamedTextColor.WHITE), line("남은 내구도 " + (max(hand) - damage(hand)) + "/" + max(hand), NamedTextColor.GRAY)), 180, pl -> repair(pl, s, now)));
         }
         plugin.ui().show(p, s.art, body, buttons, 1, plugin.careers()::open);
-    }
-
-    /** now 단계에서 다음 단계로 가는 데 모자란 것. 없으면 null */
-    private String missing(Player p, Career s, int now) {
-        var g = cfg().grades().get(now);
-        if (plugin.careers().level(p) < g.level) return s.display + " Lv." + g.level + " 부터 만들 수 있습니다.";
-        for (var n : cfg().made().get(s).get(now).needs.entrySet()) if (Cooking.have(p, n.getKey()) < n.getValue()) return "재료가 모자랍니다.";
-        return plugin.profiles().get(p).gold() < g.gold ? "골드가 부족합니다. (필요 " + g.gold + "G)" : null;
     }
 
     /** 창을 연 뒤에 직업이나 손에 든 것이 바뀌었는지 */
@@ -220,25 +204,6 @@ final class Tools implements Listener {
     private void fail(Player p, String why) {
         p.sendMessage(line(why, NamedTextColor.RED));
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f, 1f);
-        open(p);
-    }
-
-    private void craft(Player p, Career s, int now) {
-        var why = same(p, s, now) ? missing(p, s, now) : "손에 든 도구가 바뀌어 만들지 않았습니다.";
-        if (why != null) {
-            fail(p, why);
-            return;
-        }
-        var made = cfg().made().get(s).get(now);
-        if (!plugin.profiles().get(p).spendGold(cfg().grades().get(now).gold)) return;
-        made.needs.forEach((m, n) -> Cooking.take(p, m, n));
-        var hand = p.getInventory().getItemInMainHand();
-        if (now > 0 || plain(hand, s)) {
-            set(hand, s, now + 1);
-            p.getInventory().setItemInMainHand(hand);
-        } else Jobs.give(p, make(s, 1));
-        p.sendMessage(line("[직업] ", NamedTextColor.GOLD).append(line(made.name, COLORS[now])).append(line(" 을(를) 만들었습니다.", NamedTextColor.WHITE)));
-        p.playSound(p.getLocation(), Sound.BLOCK_SMITHING_TABLE_USE, 1f, 1f);
         open(p);
     }
 

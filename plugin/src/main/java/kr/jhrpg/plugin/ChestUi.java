@@ -41,9 +41,9 @@ final class ChestUi implements Listener {
     static final int LOOK_TOP = 0xE00F, LOOK_BODY = 0xE004, LOOK_PARTY = 0xE02B, LOOK_GIFT = 0xE02D, LOOK_TRADE = 0xE067;
     /** 거래. OK 는 + (0 확인, 1 취소), READY 는 확인한 사람의 칸을 두르는 테 */
     static final int TRADE_TOP = 0xE02E, TRADE_BODY = 0xE02F, TRADE_OK = 0xE064, TRADE_READY = 0xE066;
-    /** 최종 장비 제작. PICK·READY 는 + 줄(0 무기, 1 방어구·장신구), BASE·PART 는 + 0 있음 1 모자람, MAKE 는 + 0 켜짐 1 꺼짐 */
+    /** 제작. PICK 은 + (0 종류 줄, 1 등급 줄), SLOT 은 + (0 종류, 1 등급, 2 드는 것), PART 는 + (0 있음, 1 모자람), MAKE 는 + (0 켜짐, 1 꺼짐), TAB 은 + 묶음 * 2 + (0 고름, 1 아님), LABEL 은 줄 이름 */
     static final int CRAFT_TOP = 0xE009, CRAFT_BODY = 0xE00A;
-    static final int CRAFT_PICK = 0xE020, CRAFT_READY = 0xE022, CRAFT_BASE = 0xE024, CRAFT_PART = 0xE026, CRAFT_VIEW = 0xE028, CRAFT_MAKE = 0xE029;
+    static final int CRAFT_PICK = 0xE020, CRAFT_READY = 0xE022, CRAFT_SLOT = 0xE023, CRAFT_PART = 0xE026, CRAFT_VIEW = 0xE028, CRAFT_MAKE = 0xE029, CRAFT_TAB = 0xE06A, CRAFT_LABEL = 0xE072;
     /**
      * 모험 일지. NODE 는 + 줄 * 3 + (0 끝냄, 1 지금, 2 아직), LINK 는 + 줄 * 2 + (0 아직, 1 지남), DOWN 은 + (0 아직, 1 지남),
      * ARROW 는 + (0 첫 줄 오른쪽, 1 둘째 줄 왼쪽, 2 아래), LEAD 는 + (0 켜짐, 1 꺼짐)
