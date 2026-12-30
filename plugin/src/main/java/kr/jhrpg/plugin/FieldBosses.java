@@ -246,7 +246,7 @@ final class FieldBosses implements Listener, CommandExecutor {
 
         @Override
         public List<Player> online() {
-            return center.getWorld().getPlayers().stream().filter(p -> !p.isDead() && (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE) && plugin.profiles().get(p) != null
+            return center.getWorld().getPlayers().stream().filter(p -> !p.isDead() && p.getGameMode() != GameMode.SPECTATOR && plugin.profiles().get(p) != null
                     && Math.abs(p.getY() - center.getY()) < 16 && Math.hypot(p.getX() - center.getX(), p.getZ() - center.getZ()) <= REACH).toList();
         }
 
