@@ -159,6 +159,11 @@ public final class Hud implements Runnable {
         b.append(Glyphs.space(boxAdv - start - w));
     }
 
+    /** 화면 가운데의 큰 글자. 굵은 글씨는 같은 글자를 어긋나게 두 번 그리고 그림자도 네 배로 커져 겹쳐 보이므로, 보통 굵기에 옅은 그림자를 쓴다 */
+    static Component big(String text, net.kyori.adventure.text.format.TextColor color) {
+        return Component.text(text, color).shadowColor(net.kyori.adventure.text.format.ShadowColor.shadowColor(0, 0, 0, 90));
+    }
+
     // ── 상단 알림창 ──
 
     /** 화면 위쪽 장식 틀 안에 글자를 seconds 초 동안 띄운다 */

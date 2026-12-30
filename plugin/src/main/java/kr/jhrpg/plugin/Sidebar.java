@@ -4,7 +4,6 @@ import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
@@ -74,7 +73,7 @@ final class Sidebar implements Runnable, Listener, CommandExecutor {
 
     private static View create(Player p) {
         var board = Bukkit.getScoreboardManager().getNewScoreboard();
-        var o = board.registerNewObjective("info", Criteria.DUMMY, Component.text("✦ 정현공책 RPG ✦", GOLD, TextDecoration.BOLD));
+        var o = board.registerNewObjective("info", Criteria.DUMMY, Component.text("✦ 정현공책 RPG ✦", GOLD));
         o.setDisplaySlot(DisplaySlot.SIDEBAR);
         o.numberFormat(NumberFormat.blank());
         p.setScoreboard(board);

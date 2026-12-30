@@ -549,7 +549,7 @@ public final class Dungeons implements Listener, TabExecutor {
 
     /** 처음 발을 들인 사람에게 던전의 이름과 한마디를 크게 보여 준다. 심연의 단계는 이름이 길어져 뺀다 */
     private void welcome(Player p, DungeonDef def) {
-        p.showTitle(Title.title(Component.text(cfg().dungeons().get(def.id()).name(), NamedTextColor.GOLD, TextDecoration.BOLD), Component.text(def.voice().enter(), NamedTextColor.WHITE),
+        p.showTitle(Title.title(Hud.big(cfg().dungeons().get(def.id()).name(), NamedTextColor.GOLD), Component.text(def.voice().enter(), NamedTextColor.WHITE),
                 Title.Times.times(Duration.ofMillis(500), Duration.ofMillis(2500), Duration.ofMillis(700))));
         p.playSound(p.getLocation(), Sound.AMBIENT_CAVE, 0.8f, 0.8f);
     }
@@ -813,7 +813,7 @@ public final class Dungeons implements Listener, TabExecutor {
         run.phase = Phase.BOSS;
         var at = arenaCenter(run.def).add(0.5, 1, -0.4 * run.def.arenaRadius());
         at.setYaw(0);
-        for (var p : run.online()) p.showTitle(Title.title(Component.text("경고", NamedTextColor.RED, TextDecoration.BOLD), Component.text("거대한 기운이 다가옵니다", NamedTextColor.GRAY),
+        for (var p : run.online()) p.showTitle(Title.title(Hud.big("경고", NamedTextColor.RED), Component.text("거대한 기운이 다가옵니다", NamedTextColor.GRAY),
                 Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1900), Duration.ofMillis(300))));
         int[] t = {0};
         run.tasks.add(Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, task -> {

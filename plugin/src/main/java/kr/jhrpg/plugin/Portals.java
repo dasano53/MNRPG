@@ -44,13 +44,16 @@ import static kr.jhrpg.plugin.Weapons.line;
 
 /**
  * 포탈: 마을과 사냥터 어귀에 선 문. 문 안으로 걸어 들어가면 창이 열리고, 가 본 적 있는 다른 포탈로 옮겨 준다.
- * 자리는 continent.yml 의 portals 이고 id 는 지도와 같다 (지명의 id, 사냥터는 field:id). 가 본 기록은 Continent.visited 를 그대로 쓴다.
+ * 자리는 continent.yml 의 portals 이고 id 는 지도와 같다 (지명의 id, 사냥터는 field:id). 문 앞(REACH)까지 한 번 가면 켜지고, Continent.visited 와 같은 곳에 gate:id 로 적는다. 그 지명을 이미 가 본 사람에게도 켜져 있다.
+ * 사냥터의 문은 사냥터 밖에 있어, 이야기가 아직 열지 않은 사냥터라도 걸어서 온 적이 있으면 문 앞까지는 온다.
  * 이미 만들어진 대륙에도 켤 때 한 번 세우고, 자리를 옮기면 새 자리에 다시 세운다 (옛 문의 블록은 남는다).
  */
 @SuppressWarnings("UnstableApiUsage")
 final class Portals implements Runnable, Listener {
     static final long PERIOD_TICKS = 4;
     private static final int COLS = 9, ROWS = 3;
+    /** 문에서 이만큼 가까이 오면 켜진다 */
+    private static final double REACH = 8;
     private static final TextColor STAR = TextColor.color(0x9FE4FF);
 
     /** x, y, z: 문턱 가운데의 땅, face: 문이 바라보는 쪽. 나온 사람은 그쪽으로 세 칸 앞에 선다 */
@@ -99,11 +102,8 @@ final class Portals implements Runnable, Listener {
 
     /** 아직 갈 수 없는 까닭. 갈 수 있으면 null */
     String locked(Player p, Gate g) {
-        if (g.id.startsWith("field:")) {
-            var field = g.id.substring(6);
-            if (!plugin.story().fieldOpen(p, field)) return "이야기 제" + plugin.story().chapterOfField(field).no() + "장에서 열립니다";
-        }
-        return g.id.equals("capital") || plugin.continent().visited(p, g.id) ? null : "한 번 걸어서 가 보면 열립니다";
+        var land = plugin.continent();
+        return g.id.equals("capital") || land.visited(p, "gate:" + g.id) || land.visited(p, g.id) ? null : "이 포탈 앞까지 한 번 가면 켜집니다";
     }
 
     // ── 드나들기 ──
@@ -114,6 +114,12 @@ final class Portals implements Runnable, Listener {
         if (w == null) return;
         for (var p : w.getPlayers()) {
             if (plugin.profiles().get(p) == null || p.isDead()) continue;
+            for (var x : gates.values()) if (Math.hypot(p.getX() - x.x - 0.5, p.getZ() - x.z - 0.5) < REACH && locked(p, x) != null) {
+                plugin.continent().visit(p, "gate:" + x.id);
+                plugin.hud().notice(p, Component.text(x.name + " 포탈이 켜졌습니다", STAR), 3);
+                p.sendMessage(line("✦ " + x.name + " 포탈이 켜졌습니다. 이제 다른 포탈에서 이곳으로 올 수 있습니다.", STAR));
+                p.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.7f, 1.3f);
+            }
             var g = gates.values().stream().filter(x -> x.holds(p.getLocation())).findFirst().orElse(null);
             if (g == null) inside.remove(p.getUniqueId());
             else if (inside.put(p.getUniqueId(), g) != g) {

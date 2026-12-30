@@ -3,7 +3,6 @@ package kr.jhrpg.plugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
 import org.bukkit.*;
 import org.bukkit.block.Biome;
@@ -172,12 +171,13 @@ final class Continent extends ChunkGenerator implements Listener {
         return plugin.dungeonConfig().fields().values().stream().filter(f -> f.world().equals(WORLD)).map(f -> new int[]{f.x(), f.z(), f.radius()}).toList();
     }
 
-    /** 갈림길에 이정표를 세운다. 널빤지는 가리키는 쪽으로 뻗고 앞뒤 어느 쪽에서도 읽힌다 */
+    /** 갈림길에 이정표를 세운다. 널빤지는 기둥의 앞뒤에 하나씩 붙어 가리키는 쪽으로 뻗는다. 기둥 속에 박혀 글자가 가리던 옛 널빤지는 한 번 갈아 단다 */
     private void signposts(World world) {
         var done = new NamespacedKey(plugin, "continent_signs");
-        if (world.getPersistentDataContainer().has(done)) return;
+        if (world.getPersistentDataContainer().getOrDefault(done, PersistentDataType.BYTE, (byte) 0) >= 2) return;
         for (var s : Landmarks.signs(this)) {
-            world.getChunkAt(s.x() >> 4, s.z() >> 4);
+            for (int cx = s.x() - 3 >> 4; cx <= s.x() + 3 >> 4; cx++) for (int cz = s.z() - 3 >> 4; cz <= s.z() + 3 >> 4; cz++)
+                for (var e : world.getChunkAt(cx, cz).getEntities()) if (e instanceof TextDisplay && Math.hypot(e.getX() - s.x() - 0.5, e.getZ() - s.z() - 0.5) < 2) e.remove();
             for (int i = 0; i < 4; i++) world.getBlockAt(s.x(), s.y() + i, s.z()).setType(i == 0 ? Material.COBBLESTONE_WALL : Material.SPRUCE_FENCE, false);
             world.getBlockAt(s.x(), s.y() + 4, s.z()).setType(Material.LANTERN, false);
             for (int n = 0; n < s.to().size(); n++) {
@@ -188,7 +188,7 @@ final class Continent extends ChunkGenerator implements Listener {
                 float yaw = (float) Math.toDegrees(Math.atan2(dz, dx));
                 String label = to.name + "  " + Math.round(len / 10) * 10 + "m";
                 for (int side : new int[]{1, -1}) {
-                    var at = new Location(world, s.x() + 0.5 + dx * 1.15 - dz * 0.03 * side, s.y() + 3.35 - n * 0.52, s.z() + 0.5 + dz * 1.15 + dx * 0.03 * side, side > 0 ? yaw : yaw + 180, 0);
+                    var at = new Location(world, s.x() + 0.5 + dx * 1.15 - dz * 0.2 * side, s.y() + 3.35 - n * 0.52, s.z() + 0.5 + dz * 1.15 + dx * 0.2 * side, side > 0 ? yaw : yaw + 180, 0);
                     world.spawn(at, TextDisplay.class, t -> {
                         t.text(Component.text(side > 0 ? " " + label + " ▶ " : " ◀ " + label + " ", TextColor.color(0xFFF2D0)));
                         t.setBackgroundColor(Color.fromARGB(255, 92, 62, 38));
@@ -199,7 +199,7 @@ final class Continent extends ChunkGenerator implements Listener {
                 }
             }
         }
-        world.getPersistentDataContainer().set(done, PersistentDataType.BYTE, (byte) 1);
+        world.getPersistentDataContainer().set(done, PersistentDataType.BYTE, (byte) 2);
     }
 
     /** 아직 안내인이 없는 던전 입구에 세운다. 이미 있는 대륙에 던전이나 마을이 늘어도 채워진다 */
@@ -337,18 +337,19 @@ final class Continent extends ChunkGenerator implements Listener {
             if (here == null && p.getWorld().getName().equals(WORLD)) for (var s : sites) {
                 if (Math.hypot(p.getX() - s.x(), p.getZ() - s.z()) <= s.r() + 4 && Math.abs(p.getY() - s.y()) < 24) site = s;
             }
-            greet(p, here == null ? null : places.get(here));
+            boolean greeted = greet(p, here == null ? null : places.get(here));
             var was = site == null ? found.remove(p.getUniqueId()) : found.put(p.getUniqueId(), site);
             if (site != null && !site.equals(was)) plugin.hud().notice(p, Component.text(site.name(), TextColor.color(0xD8E8B8)), 2);
             if (Objects.equals(here, here == null ? at.remove(p.getUniqueId()) : at.put(p.getUniqueId(), here)) || here == null) continue;
+            if (greeted) continue; // 같은 이름이 가운데에 크게 떠 있다
             var q = places.get(here);
             var dungeon = dungeonAt(q);
             if (dungeon != null && !plugin.story().gateOpen(p, dungeon.id())) {
                 if (!plugin.story().seeking(p, dungeon.id())) plugin.hud().notice(p, Component.text("굳게 닫힌 문이 서 있다", NamedTextColor.GRAY), 3);
                 continue;
             }
-            var text = Component.text(q.name, NamedTextColor.GOLD, TextDecoration.BOLD);
-            if (q.level > 0) text = text.append(Component.text("  던전 입구 · 입장 Lv." + q.level, NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false));
+            var text = Component.text(q.name, NamedTextColor.GOLD);
+            if (q.level > 0) text = text.append(Component.text("  던전 입구 · 입장 Lv." + q.level, NamedTextColor.GRAY));
             plugin.hud().notice(p, text, 3);
         }
     }
@@ -360,12 +361,14 @@ final class Continent extends ChunkGenerator implements Listener {
 
     private String visits(Player p) { return p.getPersistentDataContainer().getOrDefault(visitedKey, PersistentDataType.STRING, ""); }
 
+    void visit(Player p, String id) { p.getPersistentDataContainer().set(visitedKey, PersistentDataType.STRING, (visits(p) + " " + id).trim()); }
+
     /** 큰 글자를 띄웠으니 그동안 도착 글을 미룬다 */
     void hush(Player p, int seconds) { hush.merge(p.getUniqueId(), System.currentTimeMillis() + seconds * 1000L, Math::max); }
 
-    /** 처음 들어선 곳의 이름과 한 줄을 크게 보여 준다. 미뤄지면 그곳을 떠나기 전까지 다시 본다 */
-    private void greet(Player p, Place q) {
-        if (!p.getWorld().getName().equals(WORLD) || p.isDead() || plugin.profiles().get(p) == null || System.currentTimeMillis() < hush.getOrDefault(p.getUniqueId(), 0L)) return;
+    /** 처음 들어선 곳의 이름과 한 줄을 크게 보여 준다. 미뤄지면 그곳을 떠나기 전까지 다시 본다. 띄웠으면 true */
+    private boolean greet(Player p, Place q) {
+        if (!p.getWorld().getName().equals(WORLD) || p.isDead() || plugin.profiles().get(p) == null || System.currentTimeMillis() < hush.getOrDefault(p.getUniqueId(), 0L)) return false;
         String id = null, name = null, intro = null;
         if (q != null && q.intro != null) {
             id = q.id;
@@ -378,12 +381,13 @@ final class Continent extends ChunkGenerator implements Listener {
             name = f.name();
             intro = f.intro();
         }
-        if (id == null || visited(p, id)) return;
-        p.getPersistentDataContainer().set(visitedKey, PersistentDataType.STRING, (visits(p) + " " + id).trim());
-        p.showTitle(Title.title(Component.text(name, TextColor.color(0xFFF1C9), TextDecoration.BOLD), Component.text(intro, TextColor.color(0xD8CDB4)),
+        if (id == null || visited(p, id)) return false;
+        visit(p, id);
+        p.showTitle(Title.title(Hud.big(name, TextColor.color(0xFFF1C9)), Component.text(intro, TextColor.color(0xD8CDB4)),
                 Title.Times.times(Duration.ofMillis(700), Duration.ofMillis(2600), Duration.ofMillis(900))));
         p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f, 0.7f);
         hush(p, 5);
+        return true;
     }
 
     /** 들어오자마자 뜨는 글은 화면이 열리기 전에 지나가므로 잠시 기다린다 */

@@ -4,7 +4,6 @@ import kr.jhrpg.plugin.DungeonConfig.Move;
 import kr.jhrpg.plugin.DungeonConfig.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -195,8 +194,8 @@ final class BossMoves {
     }
 
     private void tell(String text) {
-        b.run.notice(Component.text(b.def.name(), NamedTextColor.GOLD, TextDecoration.BOLD)
-                .append(Component.text(text, NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)), 3);
+        b.run.notice(Component.text(b.def.name(), NamedTextColor.GOLD)
+                .append(Component.text(text, NamedTextColor.WHITE)), 3);
     }
 
     private static void ring(Location c, double r, Particle.DustOptions dust) {
@@ -252,8 +251,8 @@ final class BossMoves {
             at.put(order.get(i), s);
             light(order.get(i), s);
         }
-        var text = Component.text(b.def.name() + ": ", NamedTextColor.GOLD, TextDecoration.BOLD)
-                .append(Component.text(tale.ask(asked), NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false));
+        var text = Component.text(b.def.name() + ": ", NamedTextColor.GOLD)
+                .append(Component.text(tale.ask(asked), NamedTextColor.WHITE));
         b.run.notice(text, ANSWER / 20.0);
         for (var p : b.run.online()) p.sendMessage(text);
         sound(center, Sound.BLOCK_BELL_RESONATE, 2, 0.6);

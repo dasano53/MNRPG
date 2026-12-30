@@ -302,6 +302,7 @@ public final class Weapons {
 
     @SuppressWarnings("UnstableApiUsage")
     public ItemStack part(Part part, int amount) {
+        if (part.item() != null) return ItemStack.of(part.item(), amount);
         var item = ItemStack.of(org.bukkit.Material.AMETHYST_SHARD, amount);
         item.setData(DataComponentTypes.ITEM_MODEL, Key.key("jhrpg:core/" + part.id()));
         item.editPersistentDataContainer(pdc -> pdc.set(coreKey, PersistentDataType.STRING, part.id()));
@@ -315,7 +316,10 @@ public final class Weapons {
     }
 
     boolean isPart(ItemStack item, String id) {
-        return item != null && !item.isEmpty() && id.equals(item.getPersistentDataContainer().get(coreKey, PersistentDataType.STRING));
+        if (item == null || item.isEmpty()) return false;
+        var part = plugin.gearConfig().parts().get(id);
+        if (part != null && part.item() != null) return item.getType() == part.item() && !item.hasItemMeta();
+        return id.equals(item.getPersistentDataContainer().get(coreKey, PersistentDataType.STRING));
     }
 
     public int countParts(Player p, String id) {

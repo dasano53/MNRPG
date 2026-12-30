@@ -485,7 +485,7 @@ final class Relics implements Listener {
         end(k);
         hide(p, k);
         Jobs.give(p, plugin.weapons().create(r));
-        p.showTitle(Title.title(line("「" + r.name + "」의 주인", r.color), line(r.lore, NamedTextColor.WHITE)));
+        p.showTitle(Title.title(Hud.big("「" + r.name + "」의 주인", r.color), line(r.lore, NamedTextColor.WHITE)));
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 0.8f);
         p.spawnParticle(Particle.DUST, p.getLocation().add(0, 1.2, 0), 60, 0.7, 0.9, 0.7, 0, new Particle.DustOptions(Color.fromRGB(r.color.value()), 1.5f));
         p.sendMessage(line("[이름난 무기] ", NamedTextColor.GOLD).append(line("「" + r.name + "」", r.color)).append(line("이(가) 손에 들어왔습니다. " + r.trait(), NamedTextColor.WHITE)));

@@ -7,7 +7,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -115,7 +114,7 @@ final class FieldBosses implements Listener, CommandExecutor {
     }
 
     private void shout(FieldBoss def, Component text) {
-        Bukkit.broadcast(Component.text("[필드 보스] ", NamedTextColor.RED).append(Component.text(mob(def).name(), NamedTextColor.GOLD, TextDecoration.BOLD))
+        Bukkit.broadcast(Component.text("[필드 보스] ", NamedTextColor.RED).append(Component.text(mob(def).name(), NamedTextColor.GOLD))
                 .append(Component.text(" Lv." + def.level() + "  ", NamedTextColor.GRAY)).append(text)
                 .append(Component.text("  [길 안내]", NamedTextColor.YELLOW)).clickEvent(ClickEvent.runCommand("/fieldboss " + def.place())).hoverEvent(HoverEvent.showText(Component.text("누르면 제단까지 길을 안내합니다"))));
         for (var p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 1f, 0.8f);

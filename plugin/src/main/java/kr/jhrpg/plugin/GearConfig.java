@@ -38,8 +38,8 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
     /** level: 이 레벨부터 능력치가 붙는다. tier: 장비 등급 (없으면 null). look: 방어구의 입은 모습(리소스팩 equipment/<look>), 없으면 바닐라 모습 */
     public record GearDef(String id, String name, Slot slot, Material material, int level, Stats stats, Tier tier, String look) {}
 
-    /** 승급·제작·세공 재료와 잡템. from: 얻는 곳, use: 쓰임새 설명, price: 상인에게 파는 값 (0 이면 팔 수 없다) */
-    public record Part(String id, String name, String from, String use, int color, long price) {}
+    /** 승급·제작·세공 재료와 잡템. from: 얻는 곳, use: 쓰임새 설명, price: 상인에게 파는 값 (0 이면 팔 수 없다), item: 마크 아이템을 그대로 쓰는 재료(가죽)면 그것, 아니면 null */
+    public record Part(String id, String name, String from, String use, int color, long price, Material item) {}
 
     /** 원재료로 처음부터 만드는 값 */
     public record Raw(Map<Material, Integer> needs, long gold) {}
@@ -98,7 +98,7 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
         var ps = c.getConfigurationSection("materials");
         if (ps != null) for (var id : ps.getKeys(false))
             parts.put(id, new Part(id, ps.getString(id + ".name", id), ps.getString(id + ".from", ""),
-                    ps.getString(id + ".use", "장비 승급(/강화)과 제작(/제작)에 쓰는 재료."), color(ps.getString(id + ".color"), "gear.yml: materials." + id), Math.max(0, ps.getLong(id + ".price"))));
+                    ps.getString(id + ".use", "장비 승급(/강화)과 제작(/제작)에 쓰는 재료."), color(ps.getString(id + ".color"), "gear.yml: materials." + id), Math.max(0, ps.getLong(id + ".price")), item(ps.getString(id + ".item"), id)));
 
         for (var kind : Rolls.Kind.values())
             if (!parts.containsKey(kind.stone)) throw new IllegalArgumentException("gear.yml: materials." + kind.stone + " 없음 (" + kind.display + "에 쓰는 재료)");
@@ -155,6 +155,12 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
         }
 
         return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), awakening(c, parts), shop(c, gear), sets(c, armorTiers), raws(c));
+    }
+
+    private static Material item(String name, String part) {
+        var item = name == null ? null : Material.matchMaterial(name);
+        if (name != null && (item == null || !item.isItem())) throw new IllegalArgumentException("gear.yml: materials." + part + ".item 잘못됨: " + name);
+        return item;
     }
 
     /** shop: 갈래마다 줄의 목록, 줄마다 물건의 목록 */

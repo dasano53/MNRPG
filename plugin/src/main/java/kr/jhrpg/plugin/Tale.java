@@ -3,7 +3,6 @@ package kr.jhrpg.plugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -38,7 +37,7 @@ final class Tale {
             this.dust = new Particle.DustOptions(Color.fromRGB(rgb), 1.8f);
         }
 
-        Component label() { return Component.text(word + " 등불", color, TextDecoration.BOLD); }
+        Component label() { return Component.text(word + " 등불", color); }
     }
 
     private final List<Line> lines;
@@ -56,7 +55,7 @@ final class Tale {
 
     Component line(int i) {
         var part = lines.get(i).text().split("\\{c}", 2);
-        return Component.text(part[0], NamedTextColor.WHITE).append(Component.text(lamps.get(i).word, lamps.get(i).color, TextDecoration.BOLD)).append(Component.text(part[1], NamedTextColor.WHITE));
+        return Component.text(part[0], NamedTextColor.WHITE).append(Component.text(lamps.get(i).word, lamps.get(i).color)).append(Component.text(part[1], NamedTextColor.WHITE));
     }
 
     String ask(int i) { return lines.get(i).ask(); }

@@ -48,7 +48,7 @@ final class Careers implements Listener {
     enum Career {
         MINER("광부", "대장장이", Material.IRON_PICKAXE, "광석을 캔다", "로또 광맥!", "강화·세공·각인", Market.Group.ORE, Board.Art.JOB_MINER, Board.Art.JOB_SMITH, Job.MINING, Job.SMITH),
         FARMER("농부", "요리사", Material.WHEAT, "다 자란 작물을 거둔다", "대풍년!", "농작물 요리", Market.Group.CROP, Board.Art.JOB_FARMER, Board.Art.JOB_CHEF, Job.COOKING),
-        BUTCHER("도부", "요리사", Material.BEEF, "가축을 잡아 고기를 얻는다", "최상급 손질!", "고기 요리", Market.Group.MEAT, Board.Art.JOB_BUTCHER, Board.Art.JOB_CHEF, Job.COOKING),
+        BUTCHER("도부", "요리사", Material.BEEF, "가축을 잡아 고기와 가죽을 얻는다", "최상급 손질!", "고기 요리", Market.Group.MEAT, Board.Art.JOB_BUTCHER, Board.Art.JOB_CHEF, Job.COOKING),
         FISHER("어부", "요리사", Material.COD, "물고기를 낚는다", "보물 상자를 낚았다!", "생선 요리", Market.Group.FISH, Board.Art.JOB_FISHER, Board.Art.JOB_CHEF, Job.FISHING, Job.COOKING);
 
         final String display, next, work, jackpot, strength;
@@ -309,6 +309,7 @@ final class Careers implements Listener {
         if (meat == null) return; // 고기가 나오지 않는 새끼는 치지 않는다
         addExp(p, cfg().livestockExp);
         if (lucky(p)) e.getDrops().add(meat.asOne());
+        if (e.getEntity() instanceof org.bukkit.entity.Cow) e.getDrops().add(ItemStack.of(Material.LEATHER)); // 도부는 소의 가죽을 하나 더 벗긴다
         jackpot(p, meat);
     }
 

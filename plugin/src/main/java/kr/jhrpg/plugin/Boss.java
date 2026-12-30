@@ -5,7 +5,6 @@ import kr.jhrpg.plugin.DungeonConfig.MobDef;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -79,7 +78,7 @@ final class Boss {
         this.moves = new BossMoves(this, plugin, run.center(), run.radius());
         LIVE.put(entity.getUniqueId(), this);
         crowd(run.online().size());
-        this.bar = BossBar.bossBar(Component.text(def.name(), NamedTextColor.RED, TextDecoration.BOLD), 1f,
+        this.bar = BossBar.bossBar(Component.text(def.name(), NamedTextColor.RED), 1f,
                 BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
         this.brain = entity.getScheduler().runAtFixedRate(plugin, t -> think(), null, ENTER + 20L, TICK);
         enter();
@@ -114,7 +113,7 @@ final class Boss {
             } else if (t[0] == ENTER_ROAR) {
                 w.playSound(c, Sound.ENTITY_WARDEN_ROAR, 2f, 0.7f);
                 shake(c, 40);
-                for (var p : targets()) p.showTitle(Title.title(Component.text(def.name(), NamedTextColor.GOLD, TextDecoration.BOLD), Component.text(run.name(), NamedTextColor.GRAY),
+                for (var p : targets()) p.showTitle(Title.title(Hud.big(def.name(), NamedTextColor.GOLD), Component.text(run.name(), NamedTextColor.GRAY),
                         Title.Times.times(Duration.ofMillis(150), Duration.ofMillis(1500), Duration.ofMillis(400))));
             }
             if (t[0] >= ENTER_ROAR && t[0] < ENTER_ROAR + 12) for (double r = 1 + (t[0] - ENTER_ROAR) * 0.9, a = 0; a < Math.PI * 2; a += 0.35)
@@ -169,8 +168,8 @@ final class Boss {
         var order = dealt.entrySet().stream().sorted(Map.Entry.<UUID, Double>comparingByValue().reversed()).toList();
         for (var p : to) {
             p.sendMessage(Component.empty());
-            p.sendMessage(Component.text("  " + def.name() + " 격파", NamedTextColor.GOLD, TextDecoration.BOLD)
-                    .append(Component.text("   " + (sec >= 60 ? sec / 60 + "분 " : "") + sec % 60 + "초", NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
+            p.sendMessage(Component.text("  " + def.name() + " 격파", NamedTextColor.GOLD)
+                    .append(Component.text("   " + (sec >= 60 ? sec / 60 + "분 " : "") + sec % 60 + "초", NamedTextColor.GRAY)));
             for (int i = 0; i < order.size(); i++) {
                 var id = order.get(i).getKey();
                 boolean me = id.equals(p.getUniqueId());
@@ -186,7 +185,7 @@ final class Boss {
             }
             p.sendMessage(Component.empty());
             double mine = dealt.getOrDefault(p.getUniqueId(), 0.0) / all;
-            p.showTitle(Title.title(Component.text("격파!", NamedTextColor.GOLD, TextDecoration.BOLD), Component.text(String.format("내 기여도 %.1f%%", mine * 100), NamedTextColor.YELLOW),
+            p.showTitle(Title.title(Hud.big("격파!", NamedTextColor.GOLD), Component.text(String.format("내 기여도 %.1f%%", mine * 100), NamedTextColor.YELLOW),
                     Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(2500), Duration.ofMillis(500))));
         }
     }
@@ -650,8 +649,8 @@ final class Boss {
         anim.play("gaze");
         var w = entity.getWorld();
         w.playSound(entity.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 2f, 0.6f);
-        run.notice(Component.text(def.name(), NamedTextColor.GOLD, TextDecoration.BOLD)
-                .append(Component.text("의 눈이 빛납니다! 등을 돌리세요!", NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)), 3);
+        run.notice(Component.text(def.name(), NamedTextColor.GOLD)
+                .append(Component.text("의 눈이 빛납니다! 등을 돌리세요!", NamedTextColor.WHITE)), 3);
         int windup = (int) Math.round(g.windup() * 20);
         int[] t = {0};
         loop(task -> {
@@ -764,8 +763,8 @@ final class Boss {
         var w = entity.getWorld();
         w.playSound(entity.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 2f, 0.6f);
         int need = Math.min(SHARE_NEED, targets().size());
-        run.notice(Component.text(marked.getName(), NamedTextColor.GOLD, TextDecoration.BOLD)
-                .append(Component.text(" 님에게 용의 낙인! " + need + "명이 노란 원에 모여 나눠 맞으세요!", NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)), 3);
+        run.notice(Component.text(marked.getName(), NamedTextColor.GOLD)
+                .append(Component.text(" 님에게 용의 낙인! " + need + "명이 노란 원에 모여 나눠 맞으세요!", NamedTextColor.WHITE)), 3);
         int windup = (int) Math.round(b.windup() * 20);
         int[] t = {0};
         var at = new Location[]{ground(marked.getLocation())};
@@ -823,7 +822,7 @@ final class Boss {
             bar.color(BossBar.Color.YELLOW);
             var text = def.boss().phase2().text();
             run.notice(text == null ? plugin.config().message("dungeon-phase2", ph("boss", def.name()))
-                    : Component.text(def.name(), NamedTextColor.GOLD, TextDecoration.BOLD).append(Component.text(text, NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)), 3);
+                    : Component.text(def.name(), NamedTextColor.GOLD).append(Component.text(text, NamedTextColor.WHITE)), 3);
             plugin.fxModels().play(fx("core"), c, run.raid() ? 1.8f : 0.8f);
             w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.6f, 0.5f);
             ember(c.clone().add(0, 2, 0), 120, 1.5);

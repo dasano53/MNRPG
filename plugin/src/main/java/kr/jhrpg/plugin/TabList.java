@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -49,7 +48,7 @@ final class TabList implements Runnable {
 
     private static Component head() {
         var land = Bukkit.getWorld(Continent.WORLD);
-        return lines(List.of(Component.empty(), Component.text("✦ 정현공책 RPG ✦", GOLD, TextDecoration.BOLD),
+        return lines(List.of(Component.empty(), Component.text("✦ 정현공책 RPG ✦", GOLD),
                 line("접속 " + Bukkit.getOnlinePlayers().size() + "명", NamedTextColor.WHITE).append(land == null ? Component.empty() : line("   " + clock(land), Relics.night(land) ? NamedTextColor.AQUA : NamedTextColor.YELLOW)), rule()));
     }
 

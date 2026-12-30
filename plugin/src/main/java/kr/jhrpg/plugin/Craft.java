@@ -235,7 +235,7 @@ public final class Craft {
         else if (r.base != null) cost.add(new Cost(ChestUi.label(r.base.clone(), List.of(line(baseName(r), NamedTextColor.RED), line("가방에 없습니다. 먼저 만들어 주세요.", NamedTextColor.WHITE),
                 line("누르면 이 등급을 봅니다.", NamedTextColor.GRAY))), false));
         if (r.raw != null) r.raw.needs().forEach((m, n) -> cost.add(part(ItemStack.of(m, Math.clamp(n, 1, 64)),
-                Component.translatable(m.translationKey(), NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false), Cooking.have(p, m), n, r.tool == null ? "얻는 곳: 채광" : null)));
+                Component.translatable(m.translationKey(), NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false), Cooking.have(p, m), n, r.tool == null ? "얻는 곳: " + plugin.gearConfig().parts().values().stream().filter(x -> x.item() == m).map(GearConfig.Part::from).findFirst().orElse("채광") : null)));
         else r.tier.cost().forEach((id, n) -> {
             var part = plugin.gearConfig().parts().get(id);
             cost.add(part(plugin.weapons().part(part, Math.clamp(n, 1, 64)), line(part.name(), TextColor.color(part.color())), plugin.weapons().countParts(p, id), n, "얻는 곳: " + part.from()));

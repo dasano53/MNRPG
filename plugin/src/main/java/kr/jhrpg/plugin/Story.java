@@ -167,7 +167,7 @@ final class Story implements Listener, CommandExecutor {
                 else { // 장의 마지막은 던전이라 클리어 글이 뜬다
                     var next = current(p);
                     plugin.continent().hush(p, 4);
-                    p.showTitle(Title.title(Component.text("✔ " + q.name(), NamedTextColor.GREEN), Component.text("다음  ", NAME).append(Component.text(next.name(), NamedTextColor.WHITE)),
+                    p.showTitle(Title.title(Hud.big("✔ " + q.name(), NamedTextColor.GREEN), Component.text("다음  ", NAME).append(Component.text(next.name(), NamedTextColor.WHITE)),
                             Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1800), Duration.ofMillis(400))));
                 }
             }
@@ -178,7 +178,7 @@ final class Story implements Listener, CommandExecutor {
     private void announce(Player p, Chapter c) {
         p.getPersistentDataContainer().set(toldKey, PersistentDataType.INTEGER, c.no());
         plugin.continent().hush(p, 6);
-        p.showTitle(Title.title(Component.text("제" + c.no() + "장", NAME), Component.text(c.name(), NamedTextColor.WHITE)));
+        p.showTitle(Title.title(Hud.big("제" + c.no() + "장", NAME), Component.text(c.name(), NamedTextColor.WHITE)));
         p.playSound(p.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.8f, 0.8f);
         if (c.no() > 1) p.sendMessage(tag().append(line("새 지역이 열렸습니다  ", NamedTextColor.GREEN)).append(line(fields(c), NamedTextColor.WHITE)));
         say(p, c.intro());
@@ -202,7 +202,7 @@ final class Story implements Listener, CommandExecutor {
         if (far <= FOUND) {
             plugin.atlas().stop(p);
             plugin.quests().progress(p, Type.FIND, q.target(), 1);
-            plugin.hud().notice(p, Component.text("던전 입구 발견  ", NAME).append(Component.text(def.name(), NamedTextColor.WHITE, TextDecoration.BOLD)), 5);
+            plugin.hud().notice(p, Component.text("던전 입구 발견  ", NAME).append(Component.text(def.name(), NamedTextColor.WHITE)), 5);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
         } else if (far < 160) beam(p, gate.x() + 0.5, gate.y() + 24, gate.z() + 0.5, def.theme().color);
     }
@@ -228,12 +228,11 @@ final class Story implements Listener, CommandExecutor {
         marks.put(p.getUniqueId(), world.spawn(at, TextDisplay.class, t -> {
             t.setPersistent(false);
             t.setVisibleByDefault(false);
-            t.text(Component.text("!", NAME, TextDecoration.BOLD));
+            t.text(Component.text("!", NAME));
             t.setBillboard(Display.Billboard.CENTER);
             t.setBackgroundColor(Color.fromARGB(0));
-            t.setShadowed(true);
             t.setBrightness(new Display.Brightness(15, 15));
-            t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(3), new Quaternionf()));
+            t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(4.5f), new Quaternionf()));
         }));
         p.showEntity(plugin, marks.get(p.getUniqueId()));
     }
