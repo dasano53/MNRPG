@@ -30,7 +30,7 @@ BREAK = 4
 SOLID, GLASS = (255, 255, 255), (70, 115, 190)
 VEIL = set("""fist shield wall buckler gust wheel spiral guillotine cloud accretion sunflare ink beast puff spore scope frost comet tornado firecol holy
 arcane lotus ring burst crack drum hole meteorite reprisal cone brand arc crossed slab flame
-web annual""".split())
+web annual halo rosette eclipse shock thunderhead reaper zodiac galaxy orrery astrolabe petal""".split())
 SHAPES = {}
 
 
@@ -1058,6 +1058,150 @@ def hourglass(n, t):
     sand = poly(n, [(-0.22, 0.42), (0.22, 0.42), (0.02, 0.05), (-0.02, 0.05)], [(-0.34, -0.7), (0.34, -0.7), (0, -0.32)])
     caps = poly(n, [(-0.66, 0.95), (0.66, 0.95), (0.66, 0.74), (-0.66, 0.74)], [(-0.66, -0.95), (0.66, -0.95), (0.66, -0.74), (-0.66, -0.74)])
     return over(np.where(inner, 0, tone(glass, 2)), tone(sand, 3), bevel(caps, 1))
+
+
+# ── 전설 권능마다 하나씩 더하는 큰 그림 ──
+@shape("hold", 64, 3)
+def halo(n, t):
+    """심판의 후광: 가운데가 빈 겹고리와 길고 짧은 햇살"""
+    x, y, r, a = grid(n)
+    ray = [bevel(poly(n, turned([(-0.055, 0), (0, 0.34 if i % 2 == 0 else 0.18), (0.055, 0)], 15 * i, 0.64))) for i in range(24)]
+    return np.where(r > 1.05 - t, over(*ray, tone(np.abs(r - 0.6) < 0.05, 2), tone(np.abs(r - 0.6) < 0.018, 3), tone(np.abs(r - 0.48) < 0.02, 1)), 0)
+
+
+@shape("hold", 64, 3)
+def rosette(n, t):
+    """밖을 겨눈 칼 열두 자루가 이룬 꽃"""
+    out = tone(np.abs(grid(n)[2] - 0.34) < 0.03, 2)
+    for i in range(12):
+        l = (0.98 if i % 2 == 0 else 0.76) * (0.5 + 0.5 * t)
+        out = over(out, bevel(poly(n, turned([(-0.055, 0.34), (0.055, 0.34), (0.05, l - 0.12), (0, l), (-0.05, l - 0.12)], 30 * i))), tone(poly(n, turned([(-0.12, 0.4), (0.12, 0.4), (0.12, 0.35), (-0.12, 0.35)], 30 * i)), 3))
+    return out
+
+
+@shape("hold", 64, 1)
+def crown(n, t):
+    """군주의 왕관: 불꽃처럼 솟은 다섯 뿔과 보석 띠"""
+    m = poly(n, [(-0.8, -0.7), (0.8, -0.7), (0.92, 0.35), (0.6, -0.05), (0.48, 0.65), (0.2, 0.05), (0, 0.98), (-0.2, 0.05), (-0.48, 0.65), (-0.6, -0.05), (-0.92, 0.35)])
+    gem = [bevel(poly(n, [(c, -0.32), (c + 0.1, -0.46), (c, -0.6), (c - 0.1, -0.46)])) for c in (-0.55, -0.28, 0, 0.28, 0.55)]
+    return over(bevel(m, 3), tone(poly(n, [(-0.78, -0.26), (0.78, -0.26), (0.78, -0.66), (-0.78, -0.66)]), 1), *gem)
+
+
+@shape("hold", 32, 1)
+def petal(n, t):
+    """불붙은 꽃잎. 끝이 갈라졌다"""
+    m = poly(n, [(0, -1), (0.46, -0.35), (0.62, 0.35), (0.36, 0.95), (0.02, 0.6), (-0.32, 0.98), (-0.62, 0.35), (-0.46, -0.35)])
+    return over(bevel(m, 2), tone(line(n, [(0, -0.9), (0, 0.4)], 0.08), 3), tone(line(n, [(0, -0.4), (0.3, 0.3)], 0.05) | line(n, [(0, -0.4), (-0.3, 0.3)], 0.05), 1))
+
+
+@shape("hold", 64, 3)
+def eclipse(n, t):
+    """달이 삼킨 해: 검은 원과 새어 나오는 빛살"""
+    x, y, r, a = grid(n)
+    q = np.radians(a)
+    edge = (0.72 + 0.12 * np.sin(q * 9) + 0.1 * np.sin(q * 14 + 1) + 0.05 * np.sin(q * 23)) * (0.4 + 0.6 * t)
+    return np.where(r < 0.5 * (0.4 + 0.6 * t), 1, np.where(r < 0.56 * (0.4 + 0.6 * t), 3, np.where(r < edge, 2, 0)))
+
+
+@shape("hold", 48, 1)
+def mask(n, t):
+    """그림자의 탈: 가늘게 웃는 여우 얼굴"""
+    m = poly(n, [(-0.9, 0.98), (-0.42, 0.62), (0.42, 0.62), (0.9, 0.98), (0.8, 0.05), (0.34, -0.62), (0, -0.96), (-0.34, -0.62), (-0.8, 0.05)])
+    holes = poly(n, *[[(0.14 * s, 0.06), (0.4 * s, 0.34), (0.66 * s, 0.32), (0.42 * s, 0.08)] for s in (-1, 1)])
+    mark = poly(n, *[[(0.6 * s, -0.02), (0.26 * s, -0.16), (0.56 * s, -0.14)] for s in (-1, 1)], [(0, 0.56), (0.09, 0.32), (0, 0.14), (-0.09, 0.32)])
+    return np.where(holes, 0, over(bevel(m, 2), tone(mark, 3), tone(line(n, [(-0.26, -0.44), (0, -0.62), (0.26, -0.44)], 0.07), 1)))
+
+
+@shape("flow", 64)
+def shock(n, t):
+    """소리를 넘을 때의 충격 고리: 바깥으로 삐친 물보라. 가운데는 늘 비어 있다"""
+    x, y, r, a = grid(n)
+    out = np.zeros((n, n), int)
+    for i in range(20):
+        l = 0.1 + 0.16 * ((i * 7) % 5) / 4
+        out = over(out, bevel(poly(n, turned([(-0.1, 0), (0.12, l), (0.1, 0)], 18 * i, 0.72))))
+    w = 0.1 * (1 - t) + 0.02
+    return broken(over(out, tone(np.abs(r - 0.72) < w, 2), tone(np.abs(r - 0.74) < w * 0.45, 3)), max(0, t - 0.35) * 1.4, 13)
+
+
+@shape("loop", 64, 4)
+def thunderhead(n, t):
+    """번개를 품은 먹구름: 배가 번쩍인다"""
+    x, y, r, a = grid(n)
+    out = np.zeros((n, n), int)
+    for cx, cy, s in ((-0.62, -0.02, 0.3), (0.64, 0, 0.3), (-0.3, 0.2, 0.4), (0.32, 0.22, 0.38), (0, 0.36, 0.4), (0, -0.02, 0.42)):
+        q = np.hypot(x - cx, (y - cy) * 1.15) / s
+        out = over(out, np.where(q > 1, 0, np.where(q > 0.82, 1, np.where(y - cy > 0.12, 2, 1))))
+    k = int(t * 4)
+    x0 = (-0.45, 0.3, -0.05, 0.5)[k]
+    return over(out, tone(line(n, [(x0, 0.1), (x0 + 0.13, -0.24), (x0 - 0.06, -0.4), (x0 + 0.1, -0.92)], 0.08), 3), tone((out > 0) & (np.hypot(x - x0, y + 0.1) < 0.22), 3))
+
+
+@shape("hold", 64, 4)
+def peak(n, t):
+    """솟구친 봉우리: 결을 따라 녹은 바위가 흐른다"""
+    h = -1 + 1.98 * t
+    m = poly(n, [(-0.8, -1), (-0.5, -0.4 * t - 0.3), (-0.3, h * 0.55), (-0.02, h), (0.2, h * 0.7), (0.42, h * 0.2 - 0.2), (0.8, -1)])
+    vein = line(n, [(0, h - 0.3), (-0.12, h * 0.35 - 0.2), (0.12, -0.3), (-0.05, -1)], 0.11) | line(n, [(0.12, -0.3), (0.42, -0.95)], 0.08) | line(n, [(-0.12, h * 0.35 - 0.2), (-0.45, -0.9)], 0.07)
+    return over(bevel(m, 3), tone(m & shift(m, -2, 0) & shift(m, 2, 0) & vein, 3))
+
+
+@shape("hold", 64, 3)
+def reaper(n, t):
+    """두건을 쓴 처형자: 빈 얼굴에 눈 둘, 뜯긴 옷자락"""
+    robe = poly(n, [(0, 0.98), (0.3, 0.8), (0.36, 0.46), (0.78, 0.24), (0.96, -0.5), (0.72, -0.34), (0.66, -0.98), (0.42, -0.62), (0.2, -1), (0, -0.66), (-0.2, -1), (-0.42, -0.62), (-0.66, -0.98), (-0.72, -0.34), (-0.96, -0.5), (-0.78, 0.24), (-0.36, 0.46), (-0.3, 0.8)])
+    x, y, r, a = grid(n)
+    face = np.hypot(x / 0.2, (y - 0.6) / 0.24) < 1
+    eyes = poly(n, *[[(0.03 * s, 0.56), (0.15 * s, 0.66), (0.12 * s, 0.55)] for s in (-1, 1)])
+    fold = line(n, [(-0.2, 0.3), (-0.34, -0.6)], 0.05) | line(n, [(0.2, 0.3), (0.34, -0.6)], 0.05) | line(n, [(0, 0.26), (0, -0.55)], 0.05)
+    return np.where(y > 1 - 2.1 * t, over(np.where(robe, 2, 0), bevel(robe, 2), tone(robe & fold, 1), tone(face, 1), tone(eyes, 3)), 0)
+
+
+@shape("hold", 64, 3)
+def zodiac(n, t):
+    """별자리판: 별을 이은 금과 눈금 테"""
+    x, y, r, a = grid(n)
+    out = over(tone(np.abs(r - 0.95) < 0.03, 2), tone((r > 0.84) & (r < 0.92) & ((a % 15) < 3), 1), tone(np.abs(r - 0.82) < 0.015, 1))
+    spots = [(-0.62, 0.3), (-0.3, 0.56), (0.02, 0.36), (0.36, 0.6), (0.62, 0.2), (0.3, -0.06), (0.46, -0.52), (0, -0.66), (-0.2, -0.24), (-0.6, -0.4)]
+    for i, j in ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 9), (8, 2), (5, 8)):
+        out = over(out, tone(line(n, [spots[i], spots[j]], 0.035), 1))
+    for i, (cx, cy) in enumerate(spots):
+        s = 0.16 if i % 3 == 0 else 0.1
+        out = over(out, tone(poly(n, [(cx + (s if k % 2 == 0 else s * 0.35) * math.sin(math.pi * k / 4), cy + (s if k % 2 == 0 else s * 0.35) * math.cos(math.pi * k / 4)) for k in range(8)]), 3))
+    return np.where(r < 0.3 + 0.75 * t, out, 0)
+
+
+@shape("hold", 64, 3)
+def galaxy(n, t):
+    """두 팔을 벌린 은하와 흩어진 별"""
+    x, y, r, a = grid(n)
+    arm = (a / 180 + r * 1.9) % 1
+    w = 0.42 * (1.05 - r)
+    stars = np.random.default_rng(17).random((n, n)) > 0.978
+    out = over(tone(stars & (r < 0.97), 3), np.where((arm < w) & (r < 0.96), np.where(arm < w * 0.35, 3, np.where(arm < w * 0.7, 2, 1)), 0), tone(r < 0.22, 2), tone(r < 0.13, 3))
+    return np.where(r < 0.25 + 0.8 * t, out, 0)
+
+
+@shape("hold", 64, 3)
+def orrery(n, t):
+    """행성의 길: 가는 고리 셋 위의 크고 작은 별"""
+    x, y, r, a = grid(n)
+    out = over(*[tone(np.abs(r - q) < 0.02, 2) for q in (0.9, 0.68, 0.46)])
+    for q, d, s in ((0.9, 20, 0.09), (0.9, 200, 0.06), (0.68, 110, 0.12), (0.68, 290, 0.05), (0.46, 60, 0.07), (0.46, 240, 0.09)):
+        out = over(out, bevel(disc(n, q * math.sin(math.radians(d)), q * math.cos(math.radians(d)), s)))
+    return np.where(r > 1.05 - t, out, 0)
+
+
+@shape("hold", 64, 3)
+def astrolabe(n, t):
+    """정령을 부르는 별시계: 눈금 테, 세 초승달, 겹삼각"""
+    x, y, r, a = grid(n)
+    out = over(tone(np.abs(r - 0.93) < 0.035, 2), tone((r > 0.76) & (r < 0.86) & ((a % 30) < 5), 3))
+    out = over(out, *[tone(line(n, [turned([(0, 0.72)], 120 * i + 60 * k)[0] for i in range(4)], 0.035), 1 + k) for k in (0, 1)])
+    for i in range(3):
+        cx, cy = turned([(0, 0.5)], 120 * i)[0]
+        out = over(out, bevel((np.hypot(x - cx, y - cy) < 0.16) & (np.hypot(x - cx * 1.2, y - cy * 1.2) > 0.13)))
+    return np.where(r < 0.3 + 0.75 * t, out, 0)
 
 
 # ── 활의 발사체 (tools/gen_effects.py 가 Effekseer 로 그려 둔 것) ──

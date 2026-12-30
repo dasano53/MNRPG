@@ -494,6 +494,7 @@ public final class Skills implements Listener {
     /** 발밑에 심판의 마법진을 펼치고, 하늘의 빛줄기가 내리꽂히는 순간(이펙트 0.85초) 범위 안의 적을 친다 */
     private void judgment(Player p, SkillDef s, double damage, int color) {
         var center = p.getLocation();
+        fx.cast(p, s, center);
         plugin.effects().ring(center, s.range(), color, 17);
         plugin.sprites().play(center, "rune-circle-ground", s.range() * 2.2, 4, null);
         plugin.sprites().play(center, "holy-cross-judgement", s.range() * 1.3, 1, null);
@@ -506,7 +507,7 @@ public final class Skills implements Listener {
                 target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 2, false, true, true));
             }
             var w = center.getWorld();
-            w.spawnParticle(Particle.END_ROD, center.clone().add(0, 1.5, 0), 40, 0.3, 1.5, 0.3, 0.05);
+            w.spawnParticle(Particle.END_ROD, center.clone().add(0, 6, 0), 40, 0.3, 1.5, 0.3, 0.05);
             w.playSound(center, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.2f);
         }, null, 17L);
     }
@@ -674,6 +675,7 @@ public final class Skills implements Listener {
         var at = aim(p);
         at.setYaw(p.getYaw());
         at.setPitch(0);
+        fx.cast(p, s, at);
         plugin.fxModels().play("jhfx_ember_sword", at, (float) (s.range() / 2.4));
         plugin.effects().ring(at, s.range(), 0xff6a2a, Boss.SWORD_HIT);
         at.getWorld().playSound(at, Sound.ITEM_TRIDENT_THUNDER, 0.6f, 1.6f);
@@ -789,9 +791,9 @@ public final class Skills implements Listener {
         var center = aim(p);
         boolean swords = s.weapon() == WeaponType.GREATSWORD;
         int fall = swords ? Boss.SWORD_HIT : 8;
+        fx.cast(p, s, center);
         if (swords) plugin.effects().ring(center, s.range(), color, 12);
         else { // 하늘로 쏘아 올린 빛이 갈라져 쏟아진다
-            fx.cast(p, s, center);
             fx.shot(s, p.getEyeLocation(), new Vector(0, 1, 0).add(SkillFx.ahead(p.getLocation()).multiply(0.35)).normalize(), 13, 6);
             p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ARROW_SHOOT, 1f, 0.7f);
         }

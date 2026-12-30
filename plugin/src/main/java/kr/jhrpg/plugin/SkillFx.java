@@ -282,7 +282,151 @@ final class SkillFx {
             case "spirit_orbs" -> { for (int i = 0; i < 3; i++) of("sprite", c, new int[][]{ICE, STAR, VIOLET}[i]).billboard().size(0.9).orbit(p, 1.5, 2.6, 120 * i, 7).life((int) (s.durationSec() * 20)).show(); }
             default -> { }
         }
+        grand(p, s, at);
         return stay;
+    }
+
+    /** 영웅과 전설 권능에 더하는 층. 영웅은 자기 도형을 겹쳐 더 크고 길게, 전설은 저마다 새 도형 하나를 더 쓴다. 눈높이는 여기서도 비운다 */
+    private void grand(Player p, SkillDef s, Location at) {
+        var c = p.getLocation();
+        var d = ahead(c);
+        double r = s.range();
+        switch (s.id()) {
+            // ── 전설 ──
+            case "verdict" -> { // 하늘의 후광 둘이 열리고, 빛이 꽂히는 17틱에 땅으로 내려앉는다
+                of("halo", up(c, 9), GOLD).rot(Shapes.flat(d)).size(1).grow(r * 2.4).over(12).spin(3).life(36).show();
+                of("halo", up(c, 11), HOLY).rot(Shapes.flat(d)).size(1).grow(r * 1.5).over(12).spin(-5).life(36).show();
+                of("halo", up(c, 9), LIGHT).rot(Shapes.flat(d)).size(r * 2.6).go(new Vector(0, -8.85, 0), 6).life(24).delay(12).show();
+                for (int i = 0; i < 8; i++) spark(by(c, around(45 * i), r * 0.9, 1), Particle.END_ROD, 8, 0.1, 0.05);
+                sound(c, Sound.BLOCK_BELL_RESONATE, 1, 1.4);
+            }
+            case "heaven_swords" -> {
+                int t = (int) (s.durationSec() * 20);
+                of("rosette", c, GOLD).rot(Shapes.flat(SOUTH)).size(4.6).spin(2.2).follow(p, new Vector(0, 0.12, 0)).life(t).show();
+                of("rosette", up(c, 0.16), HOLY).rot(Shapes.flat(d)).size(1.5).grow(Math.max(9, r * 1.7)).over(10).spin(-6).life(20).show();
+                of("rosette", c, HOLY).rot(Shapes.flat(SOUTH)).size(1).grow(3.4).over(10).spin(-4).follow(p, new Vector(0, 4.6, 0)).life(t).show();
+                sound(c, Sound.ITEM_TRIDENT_RETURN, 1, 0.7);
+            }
+            case "lords_blade" -> { // 검 위에 왕관이 먼저 뜨고, 꽂히면 왕관의 불이 둘레에서 솟는다
+                int hit = Boss.SWORD_HIT;
+                of("crown", up(at, 8.5), EMBER).billboard().size(1).grow(5).over(6).life(hit + 20).show();
+                for (int i = 0; i < 10; i++) { var a = around(36 * i); of("crown", by(at, a, r * 0.9, -1.4), i % 2 == 0 ? FIRE : EMBER).rot(Shapes.stand(a)).size(1.9, 1.7).go(new Vector(0, 1.9, 0), 4).life(24).delay(hit + i % 2 * 2).show(); }
+                sound(at, Sound.ENTITY_BLAZE_SHOOT, 1, 0.5);
+            }
+            case "sword_rain" -> { // 땅에 피어 있는 불꽃 위로 꽃잎이 쏟아진다
+                int t = s.hits() * 4 + 18;
+                for (int i = 0; i < 8; i++) of("petal", by(at, around(45 * i), r * 0.48, 0.13), i % 2 == 0 ? FIRE : BLOOD).rot(Shapes.flat(around(45 * i))).size(0.5).grow(r * 0.95).over(8).life(t).delay(i).show();
+                for (int i = 0; i < 26; i++) {
+                    var spot = by(at, around(rnd().nextInt(360)), r * Math.sqrt(rnd().nextDouble()), rnd().nextDouble(5, 8));
+                    of("petal", spot, i % 3 == 0 ? BLOOD : FIRE).billboard().size(0.55).spin(i % 2 == 0 ? 9 : -9).go(new Vector(rnd().nextDouble(-2, 2), -5, rnd().nextDouble(-2, 2)), 26).life(27).delay(i * 2).show();
+                }
+                sound(at, Sound.BLOCK_CHERRY_LEAVES_BREAK, 1.6, 0.6);
+            }
+            case "moonless" -> { // 몰아치는 동안 발밑이 먹히고, 끝나는 순간 한 번 크게 터진다
+                int t = s.hits() * 3;
+                of("eclipse", c, SHADE).rot(Shapes.flat(SOUTH)).size(2).grow(r * 1.8).over(t).spin(3).follow(p, new Vector(0, 0.12, 0)).life(t + 4).show();
+                of("eclipse", by(c, d, 1.5, 0.2), BLOOD).rot(Shapes.flat(d)).size(1).grow(r * 3.2).over(6).spin(-5).life(18).delay(t).show();
+                sound(c, Sound.ENTITY_WARDEN_HEARTBEAT, 1.6, 0.6);
+            }
+            case "shadow_clones" -> {
+                int t = (int) (s.durationSec() * 20);
+                for (int i = 0; i < 3; i++) of("mask", c, i == 0 ? BLOOD : SHADE).billboard().size(0.3).grow(1).over(8).orbit(p, 1.5, 3.1, 120 * i, -5).life(t).show();
+                for (int i = 0; i < 8; i++) { var a = around(45 * i); of("mask", by(c, a, 0.8, 0.45), i % 2 == 0 ? NIGHT : SHADE).rot(Shapes.stand(mul(a, -1))).size(0.6).grow(1.3).go(mul(a, r * 0.6), 9).life(13).show(); }
+                sound(c, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1, 0.6);
+            }
+            case "comet_lance" -> { // 충격 고리를 차례로 꿰고 지나가, 닿은 곳에서 크게 퍼진다
+                for (int i = 1; i <= 6; i++) of("shock", by(c, d, r * i / 6, 1), i % 2 == 0 ? COMET : THUNDER).rot(Shapes.face(Y, d.toVector3f())).size(2).grow(5.2).life(12).delay(i).show();
+                for (int i = 0; i < 2; i++) of("shock", by(c, d, r, 0.15 + 0.1 * i), i == 0 ? COMET : STAR).rot(Shapes.flat(d)).size(1).grow(8 - 2.5 * i).life(16).delay(7 + 3 * i).show();
+                sound(c, Sound.ITEM_TRIDENT_RIPTIDE_3, 1, 0.8);
+            }
+            case "titan_fall" -> { // 주먹이 닿은 뒤 봉우리가 두 겹으로 밀려 나간다
+                for (int i = 0; i < 20; i++) {
+                    boolean in = i < 8;
+                    var a = around(in ? 45 * i : 30 * i + 15);
+                    of("peak", by(c, a, r * (in ? 0.62 : 1), -0.1), i % 2 == 0 ? MAGMA : EARTH).rot(Shapes.stand(a)).size(in ? 1.7 : 2.1, in ? 1.2 : 1.9).pivot(-0.5).life(30).delay(in ? 5 : 9 + i % 2).show();
+                }
+                spark(by(c, d, 3.6, 0.5), Particle.LAVA, 30, 1.6, 0);
+                sound(c, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.7, 0.5);
+            }
+            case "beheading" -> { // 적의 등 뒤에 처형자가 선다
+                of("reaper", by(c, d, 6, 1.6), BLOOD).rot(Shapes.stand(d)).size(6).go(new Vector(0, 1.4, 0), 5).life(28).show();
+                for (int k = -1; k <= 1; k += 2) of("reaper", by(by(c, d, 5, 1), right(d), 3.6 * k, 0), NIGHT).rot(Shapes.stand(d)).size(3.4).go(new Vector(0, 0.9, 0), 5).life(22).delay(3).show();
+                dust(by(c, d, 2.7, 0.6), BLOOD, 60, 1);
+                sound(c, Sound.ENTITY_WITHER_AMBIENT, 0.8, 0.6);
+            }
+            case "starfall_shot" -> {
+                int t = s.hits() * 2 + READY + 8;
+                of("zodiac", gate(p, at), VIOLET).rot(Shapes.face(d.toVector3f(), mul(d, 5).add(new Vector(0, -9, 0)).toVector3f())).size(2).grow(14).over(10).spin(-1.4).life(t).show();
+                of("zodiac", up(at, 0.13), STAR).rot(Shapes.flat(d)).size(1).grow(r * 2.1).over(10).spin(1.4).life(t).show();
+                sound(p.getLocation(), Sound.BLOCK_END_PORTAL_FRAME_FILL, 1.4, 0.6);
+            }
+            case "star_bombard" -> {
+                int t = s.hits() * 4 + 18;
+                of("galaxy", up(at, 11.5), VIOLET).rot(Shapes.flat(d)).size(2).grow(r * 2.6).over(12).spin(4).life(t).show();
+                of("galaxy", up(at, 10.6), STAR).rot(Shapes.flat(d)).size(1).grow(r * 1.4).over(12).spin(7).life(t).show();
+                of("galaxy", up(at, 0.12), COMET).rot(Shapes.flat(d)).size(1).grow(r * 1.9).over(10).spin(-5).life(t).show();
+                sound(at, Sound.BLOCK_BEACON_POWER_SELECT, 1.4, 0.6);
+            }
+            case "meteor" -> { // 떨어진 자리에 행성의 길 셋이 엇갈려 돈다
+                var spot = by(at, d, 4, 0);
+                int hit = fall("meteor");
+                for (int i = -1; i <= 1; i++) of("orrery", up(spot, 4.4), i == 0 ? STAR : VIOLET).rot(Shapes.tilt(d, 38 * i)).size(1).grow(r * (i == 0 ? 0.75 : 0.6)).over(6).spin(i == 0 ? 7 : -9 * i).life(16).delay(hit).show();
+                of("orrery", up(spot, 0.2), COMET).rot(Shapes.flat(d)).size(2).grow(r * 2.4).over(8).spin(3).life(24).delay(hit).show();
+                sound(spot, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.7, 0.6);
+            }
+            case "spirit_orbs" -> {
+                int t = (int) (s.durationSec() * 20);
+                of("astrolabe", c, VIOLET).rot(Shapes.flat(SOUTH)).size(4.8).spin(1.6).follow(p, new Vector(0, 0.12, 0)).life(t).show();
+                of("astrolabe", c, STAR).rot(Shapes.flat(SOUTH)).size(2.4).spin(-2.6).follow(p, new Vector(0, 3.9, 0)).life(t).show();
+                of("astrolabe", up(c, 0.2), ICE).rot(Shapes.flat(d)).size(1).grow(11).over(8).spin(5).life(16).show();
+                sound(c, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.6, 0.8);
+            }
+            // ── 영웅 ──
+            case "bulwark" -> { for (int i = 0; i < 12; i++) { var a = around(30 * i + 15 - c.getYaw()); of("wall", by(c, a, 4.6, -0.9), i % 2 == 0 ? GOLD : STEEL).rot(Shapes.stand(a)).size(2.2, 0.9).go(new Vector(0, 1.2, 0), 4).life(26).delay(6 + i / 2).show(); } }
+            case "sanctuary" -> of("holy", c, LIGHT).rot(Shapes.flat(SOUTH)).size(r * 1.1).spin(-2.4).follow(p, new Vector(0, 4.8, 0)).life(s.hits() * Skills.FIELD_PULSE).show();
+            case "light_barrier" -> { for (int i = 0; i < 16; i++) { var a = around(22.5 * i); of("feather", by(c, a, 1.4, 0.2), i % 2 == 0 ? HOLY : GOLD).rot(Shapes.stand(a)).size(0.7).spin(7).go(mul(a, 2.2).add(new Vector(0, i % 2 == 0 ? 0.4 : 3.4, 0)), 16).life(20).delay(i % 4).show(); } }
+            case "inferno_wheel" -> {
+                of("wheel", c, FIRE).rot(Shapes.flat(SOUTH)).size(r * 1.5).spin(30).follow(p, new Vector(0, 3.2, 0)).life(s.hits() * Skills.FIELD_PULSE).show();
+                of("wheel", c, BLOOD).rot(Shapes.flat(SOUTH)).size(r * 2.7).spin(-14).follow(p, new Vector(0, 0.12, 0)).life(s.hits() * Skills.FIELD_PULSE).show();
+            }
+            case "executioner" -> { for (int i = 0; i < 8; i++) { var a = around(45 * i); of("brand", by(by(c, d, 2.7, 0.15), a, 1.6, 0), i % 2 == 0 ? EMBER : BLOOD).rot(Shapes.flat(a)).size(0.8).grow(1.7).go(mul(a, 1.9), 7).life(22).delay(fall("executioner")).show(); } }
+            case "blade_storm" -> {
+                int t = s.hits() * 3 + 8;
+                of("shuriken", c, STEEL).rot(Shapes.flat(SOUTH)).size(r * 1.7).spin(-24).follow(p, new Vector(0, 0.14, 0)).life(t).show();
+                of("shuriken", c, SHADE).rot(Shapes.flat(SOUTH)).size(r * 0.9).spin(32).follow(p, new Vector(0, 3.2, 0)).life(t).show();
+            }
+            case "phantom_rush" -> { // 멈춘 자리에서 박쥐 떼가 소용돌이쳐 오른다
+                var end = by(c, d, r, 0);
+                for (int i = 0; i < 14; i++) { var a = around(51 * i); of("bat", by(end, a, 1.8, 0.2), i % 3 == 0 ? BLOOD : NIGHT).billboard().size(1.4, 1.1).go(mul(around(51 * i + 100), 2.4).add(new Vector(0, 3.4, 0)), 14).life(16).delay(7 + i / 2).show(); }
+            }
+            case "whirl_spear" -> of("gust", c, COMET).rot(Shapes.flat(SOUTH)).size(r * 2.4).spin(-15).follow(p, new Vector(0, 3.7, 0)).life(s.hits() * Skills.FIELD_PULSE).show();
+            case "vortex_spear" -> {
+                of("spiral", up(at, 4.2), COMET).rot(Shapes.flat(d)).size(r * 1.1).grow(0.8).spin(-28).go(new Vector(0, -3.4, 0), 20).life(20).show();
+                of("spiral", up(at, 0.2), COMET).rot(Shapes.flat(d)).size(1).grow(r * 1.9).over(8).spin(20).life(14).delay(20).show();
+            }
+            case "blood_cyclone" -> { for (int i = 0; i < 4; i++) of("twinaxe", c, i % 2 == 0 ? BLOOD : MAGMA).rot(Shapes.face(Z, Y)).size(1.5).orbit(p, r * 0.95, 0.35, 90 * i, -17).life(s.hits() * Skills.FIELD_PULSE).show(); }
+            case "war_drum" -> {
+                for (int i = 0; i < 6; i++) of("drum", by(c, around(60 * i), 3.2, 0.13), i % 2 == 0 ? MAGMA : RAGE).rot(Shapes.flat(around(60 * i))).size(0.4).grow(1.5).over(4).life(34).delay(2 + i * 3).show();
+                of("ring", up(c, 0.2), EMBER).rot(Shapes.flat(SOUTH)).size(r * 2.4).life(18).delay(26).show();
+            }
+            case "arrow_rain" -> { for (int i = 0; i < 12; i++) { var a = around(30 * i); of("glint", by(at, a, r * 0.9, 0.3), i % 3 == 0 ? COMET : STAR).billboard().size(0.7).spin(6).go(mul(around(30 * i + 100), 1.8).add(new Vector(0, 0.8, 0)), 30).life(READY + 2 * s.hits()).delay(i / 2).show(); } }
+            case "storm_field" -> {
+                int t = s.hits() * Skills.FIELD_PULSE;
+                of("tornado", at, STEEL).billboard().size(2.4, 6.4).pivot(-0.45).life(t).show();
+                for (int i = 0; i < 4; i++) of("tornado", by(at, around(90 * i), r * 0.9, 0), GALE).billboard().size(1.1, 2.2).pivot(-0.45).go(mul(around(90 * i + 120), r * 0.8), Math.min(59, t)).life(t).delay(3).show();
+            }
+            case "ward" -> { for (int i = 0; i < 6; i++) of("hex", c, i % 2 == 0 ? HOLY : COMET).billboard().size(0.2).grow(0.9).over(6).orbit(p, 1.7, 3.5, 60 * i, 5).life(46).show(); }
+            case "blizzard" -> {
+                int t = s.hits() * Skills.FIELD_PULSE;
+                of("frost", up(at, 0.16), COMET).rot(Shapes.flat(around(20))).size(r * 1.1).life(t).delay(4).show();
+                for (int i = 0; i < 5; i++) of("cloud", by(at, around(72 * i), r * 0.85, 6.2), STEEL).billboard().size(3.4, 2.4).go(mul(around(72 * i - 130), r * 0.7), Math.min(59, t)).life(t).show();
+            }
+            case "gravity_orb" -> {
+                of("accretion", up(at, 1.4), VIOLET).rot(Shapes.tilt(d, -52)).size(r * 1.1).grow(1.2).spin(-18).life(20).show();
+                of("hole", up(at, 0.14), VOID).rot(Shapes.flat(d)).size(1).grow(r * 1.3).over(10).life(24).show();
+            }
+            default -> { }
+        }
     }
 
     /** 권능 연계의 마무리. Skills.LINK_FALL 틱 뒤에 맞는다 */
@@ -448,7 +592,10 @@ final class SkillFx {
             case "piercing_shot" -> pop("drillwind", at, 3, GALE);
             case "arrow_rain" -> pop("glint", up(at, 0.2), 1.3, STAR);
             case "starfall_shot" -> pop("shootingstar", up(at, 0.3), 2.4, STAR);
-            case "poison_arrow" -> of("skull", up(at, 0.8), VENOM).billboard().size(0.6).grow(1.5).over(4).go(new Vector(0, 0.8, 0), 12).life(18).show();
+            case "poison_arrow" -> {
+                of("skull", up(at, 0.8), VENOM).billboard().size(0.6).grow(2).over(4).go(new Vector(0, 1, 0), 12).life(20).show();
+                for (int i = 0; i < 10; i++) { var a = around(36 * i); of("spore", by(at, a, 0.4, -0.4), i % 3 == 0 ? SHADE : VENOM).billboard().size(0.5).grow(1.3).go(mul(a, 1.9).add(new Vector(0, 0.5, 0)), 12).life(22).delay(i % 3).show(); }
+            }
             case "earth_split" -> dust(at, EARTH, 14, 0.5);
             default -> { }
         }
@@ -514,10 +661,12 @@ final class SkillFx {
             case "ember_dive" -> {
                 of("sunflare", up(at, 0.12), FIRE).rot(Shapes.flat(d)).size(r * 2).spin(2).life(16).show();
                 of("sunflare", up(at, 0.24), EMBER).rot(Shapes.flat(d)).size(r * 1.2).spin(-4).life(14).delay(4).show();
-                spark(up(at, 0.3), Particle.LAVA, 16, 1.2, 0);
+                of("sunflare", up(at, 0.18), BLOOD).rot(Shapes.flat(around(11))).size(r * 1.4).grow(r * 3).spin(-1).life(18).delay(5).show();
+                for (int i = 0; i < 8; i++) spark(by(at, around(45 * i), r * 0.75, 0.3), Particle.LAVA, 2, 0.2, 0); // 연기가 눈앞에 오르지 않게 둘레에서만
             }
             case "skyward" -> {
                 for (int k = 0; k < 2; k++) of("trident", by(at, d, 1.8, 6.5), COMET).rot(Shapes.face(new org.joml.Vector3f(0, -1, 0), (k == 0 ? d : right(d)).toVector3f())).size(3).go(new Vector(0, -5.2, 0), 2).life(16).show();
+                for (int i = 0; i < 6; i++) { var a = around(60 * i); of("trident", by(at, a, r * 0.85, 6), TIDE).rot(Shapes.face(new org.joml.Vector3f(0, -1, 0), a.toVector3f())).size(1.9).go(new Vector(0, -5.1, 0), 3).life(16).delay(3 + i % 3).show(); }
                 for (int i = 0; i < 8; i++) { var a = around(45 * i); of("splash", by(at, a, r * 0.75, 0), TIDE).rot(Shapes.stand(a)).size(1.6, 1).pivot(-0.45).life(11).delay(2 + i % 2).show(); }
             }
             case "gale_leap" -> {
@@ -529,6 +678,8 @@ final class SkillFx {
                     var a = around(in ? 60 * i : 40 * i);
                     of("slab", by(at, a, r * (in ? 0.4 : 0.85), -0.5), i % 2 == 0 ? EARTH : MAGMA).rot(Shapes.face(a.toVector3f(), mul(a, in ? -0.25 : -0.7).add(UP).toVector3f())).size(in ? 1.5 : 2.2).go(new Vector(0, in ? 0.65 : 1, 0), 3).life(30).delay(in ? 0 : 3).show();
                 }
+                for (int i = 0; i < 14; i++) { var a = around(360.0 / 14 * i); of("slab", by(at, a, r * 1.25, -0.5), i % 2 == 0 ? MAGMA : EARTH).rot(Shapes.face(a.toVector3f(), mul(a, -1.1).add(UP).toVector3f())).size(1.5).go(new Vector(0, 0.8, 0), 3).life(24).delay(7 + i % 2).show(); }
+                for (int i = 0; i < 8; i++) spark(by(at, around(45 * i), r * 0.8, 0.3), Particle.LAVA, 3, 0.2, 0);
             }
             case "star_bombard" -> pop("starbeam", up(at, 0.6), 2.8, STAR);
             case "titan_fall" -> dust(by(at, d, 3.6, 0.3), EARTH, 40, 1.1);
@@ -536,7 +687,7 @@ final class SkillFx {
             case "vortex_spear" -> {
                 for (int i = 0; i < 5; i++) { var a = around(72 * i); of("tentacle", by(at, a, 1.1, 0), i % 2 == 0 ? TIDE : VIOLET).rot(Shapes.stand(a)).size(1, 0.3).grow(1.2, 2.5).over(4).pivot(-0.5).life(18).delay(i % 3).show(); }
             }
-            case "gravity_orb" -> of("accretion", up(at, 1.4), VOID).rot(Shapes.tilt(d, 24)).size(1).grow(5).spin(-20).life(9).show();
+            case "gravity_orb" -> { of("accretion", up(at, 1.4), VOID).rot(Shapes.tilt(d, 24)).size(1).grow(5).spin(-20).life(9).show(); of("accretion", up(at, 0.2), VIOLET).rot(Shapes.flat(d)).size(1.5).grow(r * 1.9).spin(14).life(13).show(); }
             case "meteor" -> { // 땅에 눕힌 큰 섬광 둘
                 of("burst", by(at, d, 4, 0.14), VIOLET).rot(Shapes.flat(d)).size(r * 1.8).life(14).show();
                 of("burst", by(at, d, 4, 0.3), STAR).rot(Shapes.flat(around(20))).size(r * 1.1).life(11).delay(3).show();
@@ -562,6 +713,8 @@ final class SkillFx {
         spark(up(from, 1), Particle.SMOKE, 24, 0.35, 0.03);
         // 적의 뒤에서 낫이 한 번 돈다
         of("scythe", mid.clone().add(mul(d, 0.5)), SHADE).rot(Shapes.stand(d).rotateZ(1.3f)).rotTo(Shapes.stand(d).rotateZ(-1.1f)).size(3).over(5).life(11).show();
+        of("scythe", mid.clone().add(mul(d, 0.7)), BLOOD).rot(Shapes.stand(d).rotateZ(-1.5f)).rotTo(Shapes.stand(d).rotateZ(1.2f)).size(3.6).over(5).life(11).delay(4).show();
+        dust(mid, BLOOD, 24, 0.5);
     }
 
     /** 두 점을 잇는 번개 한 줄기 */
@@ -575,6 +728,8 @@ final class SkillFx {
         if (sky) { // 창으로 부른 번개는 하늘에서도 떨어진다
             var g = Boss.ground(b);
             for (int k = 0; k < 2; k++) of("bolt", g, THUNDER).rot(Shapes.stand(around(90 * k))).size(1.5, 9).pivot(-0.5).life(6).delay(1).show();
+            of("thunderhead", up(g, 9), THUNDER).billboard().size(5.4, 3.2).life(16).show();
+            for (int i = 0; i < 3; i++) { var side = around(rnd().nextInt(360)); of("bolt", by(g, side, rnd().nextDouble(1.4, 2.6), 0), COMET).rot(Shapes.stand(side)).size(0.7, 8.4).pivot(-0.5).life(4).delay(3 + 2 * i).show(); }
         }
         b.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, b, 10, 0.3, 0.4, 0.3, 0.1);
     }
