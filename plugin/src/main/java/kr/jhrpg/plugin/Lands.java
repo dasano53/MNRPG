@@ -36,9 +36,11 @@ import org.bukkit.event.world.StructureGrowEvent;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.projectiles.BlockProjectileSource;
+import org.bukkit.util.BoundingBox;
 
 import java.io.File;
 import java.io.IOException;
@@ -55,6 +57,7 @@ public final class Lands extends ChunkGenerator implements Listener, TabExecutor
     static final String WORLD = "jh_farm";
     private static final int GROUND = 63, BOTTOM = 32;
     private static final long INVITE_MS = 60_000;
+    private static final String EGG = "_SPAWN_EGG";
 
     /** 함께하는 사람의 권한 */
     enum Role {
@@ -641,6 +644,73 @@ public final class Lands extends ChunkGenerator implements Listener, TabExecutor
         if (!p.getUniqueId().equals(e.getItem().getThrower()) && denied(p, e.getItem().getLocation(), Need.BUILD)) e.setCancelled(true);
     }
 
+    // ── 가축. 상점의 스폰알은 땅 안에서만 쓰고, 땅마다 기를 수 있는 수가 정해져 있다 ──
+
+    /** 스폰알에서 나오는 가축, 가축의 스폰알이 아니면 null */
+    static EntityType livestock(ItemStack egg) {
+        if (!egg(egg)) return null;
+        try {
+            var type = EntityType.valueOf(egg.getType().name().replace(EGG, ""));
+            return type.getEntityClass() != null && Animals.class.isAssignableFrom(type.getEntityClass()) ? type : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static boolean egg(ItemStack item) { return item != null && item.getType().name().endsWith(EGG); }
+
+    private static boolean farmed(Entity e) { return e instanceof Animals && !(e instanceof Tameable); }
+
+    private boolean crowded(Land land) {
+        int x = LandGrid.originX(land.cell), z = LandGrid.originZ(land.cell);
+        var w = world();
+        return w.getNearbyEntities(new BoundingBox(x, w.getMinHeight(), z, x + LandGrid.CELL, w.getMaxHeight(), z + LandGrid.CELL),
+                e -> farmed(e) && at(e.getLocation().getBlock()) == land).size() >= plugin.config().land().maxLivestock();
+    }
+
+    private void sayCrowded(Player p) { say(p, "이 땅에는 가축이 가득 찼습니다. (최대 " + plugin.config().land().maxLivestock() + "마리)", NamedTextColor.RED); }
+
+    /** 스폰알은 바닐라에 맡기지 않는다. 땅 밖, 물 위, 스포너에 쓰는 길을 모두 막고 여기서 한 마리를 놓는다 */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onEgg(PlayerInteractEvent e) {
+        var p = e.getPlayer();
+        if (!e.getAction().isRightClick() || !egg(e.getItem()) || p.getGameMode() == GameMode.CREATIVE && p.hasPermission("jhrpg.admin")) return;
+        e.setUseItemInHand(Event.Result.DENY);
+        var b = e.getClickedBlock();
+        var type = livestock(e.getItem());
+        if (b == null || type == null || b.getType().isInteractable() && !p.isSneaking()) return;
+        var at = b.isPassable() ? b : b.getRelative(e.getBlockFace());
+        if (!here(b.getWorld()) || denied(p, at.getLocation(), Need.BUILD)) {
+            say(p, "가축은 내 땅(/땅) 안에서만 놓을 수 있습니다.", NamedTextColor.RED);
+            return;
+        }
+        if (!at.isPassable() || at.isLiquid()) return;
+        if (crowded(at(at))) {
+            sayCrowded(p);
+            return;
+        }
+        e.getItem().subtract();
+        at.getWorld().spawnEntity(at.getLocation().add(0.5, 0, 0.5), type, CreatureSpawnEvent.SpawnReason.SPAWNER_EGG);
+        p.swingHand(e.getHand());
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onFeed(PlayerInteractEntityEvent e) {
+        var p = e.getPlayer();
+        if (!(e.getRightClicked() instanceof Mob mob)) return;
+        var item = p.getInventory().getItem(e.getHand());
+        if (egg(item) && !(p.getGameMode() == GameMode.CREATIVE && p.hasPermission("jhrpg.admin"))) {
+            e.setCancelled(true); // 바닐라는 같은 종류에게 쓰면 새끼를 놓는다
+            return;
+        }
+        // 새끼를 낳을 자리가 없으면 먹이를 쓰기 전에 알린다. 새끼에게 주는 먹이는 그대로 둔다
+        if (!farmed(mob) || !(mob instanceof Animals animal) || !animal.isAdult() || !animal.isBreedItem(item)) return;
+        var land = at(mob.getLocation().getBlock());
+        if (land == null || !crowded(land)) return;
+        e.setCancelled(true);
+        if (e.getHand() == EquipmentSlot.HAND) sayCrowded(p);
+    }
+
     // 땅의 경계를 넘는 일. 물, 피스톤, 나무, 발사기로 길이나 이웃 땅을 바꾸지 못하게 한다
 
     @EventHandler(ignoreCancelled = true)
@@ -665,7 +735,7 @@ public final class Lands extends ChunkGenerator implements Listener, TabExecutor
     @EventHandler(ignoreCancelled = true)
     public void onDispense(BlockDispenseEvent e) {
         var b = e.getBlock();
-        if (b.getBlockData() instanceof Directional d && at(b) != at(b.getRelative(d.getFacing()))) e.setCancelled(true);
+        if (egg(e.getItem()) || b.getBlockData() instanceof Directional d && at(b) != at(b.getRelative(d.getFacing()))) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -687,11 +757,12 @@ public final class Lands extends ChunkGenerator implements Listener, TabExecutor
     @EventHandler(ignoreCancelled = true)
     public void onPortal(PortalCreateEvent e) { if (here(e.getWorld())) e.setCancelled(true); }
 
-    /** 몬스터는 나오지 않는다. 가축은 그대로 둔다 */
+    /** 몬스터는 나오지 않는다. 가축은 그 땅에 자리가 있을 때만 는다 */
     @EventHandler(ignoreCancelled = true)
     public void onSpawn(CreatureSpawnEvent e) {
-        if (e.getEntity() instanceof Enemy && e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.CUSTOM
-                && e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.COMMAND && here(e.getLocation().getWorld())) e.setCancelled(true);
+        if (e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM || e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.COMMAND || !here(e.getLocation().getWorld())) return;
+        var land = farmed(e.getEntity()) ? at(e.getLocation().getBlock()) : null;
+        if (e.getEntity() instanceof Enemy || land != null && crowded(land)) e.setCancelled(true);
     }
 
     @EventHandler

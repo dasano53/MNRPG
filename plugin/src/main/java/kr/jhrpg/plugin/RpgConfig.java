@@ -63,10 +63,10 @@ public record RpgConfig(
         }
     }
 
-    /** 땅: 값, 주인 말고 함께할 수 있는 사람 수 */
-    public record LandRules(long price, int maxMembers) {
+    /** 땅: 값, 주인 말고 함께할 수 있는 사람 수, 한 땅에서 기를 수 있는 가축 수 */
+    public record LandRules(long price, int maxMembers, int maxLivestock) {
         static LandRules load(FileConfiguration c) {
-            return new LandRules(Math.max(0, c.getLong("land.price", 2000)), Math.max(0, c.getInt("land.max-members", 5)));
+            return new LandRules(Math.max(0, c.getLong("land.price", 2000)), Math.max(0, c.getInt("land.max-members", 5)), Math.max(0, c.getInt("land.max-livestock", 20)));
         }
     }
 

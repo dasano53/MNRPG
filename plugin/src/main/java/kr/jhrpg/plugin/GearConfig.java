@@ -7,7 +7,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.util.*;
 
 /** gear.yml(방어구·장신구·무기 등급·상점)을 읽은 불변 스냅샷. */
-public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, List<Tier> tiers, Awakening awakening, List<ShopEntry> shop, Map<String, Map<Integer, Stats>> sets, Map<String, Raw> raws) {
+public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, List<Tier> tiers, Awakening awakening, Map<Goods, List<List<ShopEntry>>> shop, Map<String, Map<Integer, Stats>> sets, Map<String, Raw> raws) {
     /** 장비 계승에 쓰는 재료 id */
     static final String INHERIT_STONE = "inherit_stone";
 
@@ -75,6 +75,21 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
         return null;
     }
 
+    /** 상점의 갈래 */
+    public enum Goods {
+        GEAR("장비", "가장 낮은 등급의 무기·방어구·장신구"), UPGRADE("강화", "강화와 세공에 쓰는 것, 권능 카드"),
+        FARM("농사", "씨앗과, 내 땅에서 기를 가축"), LIFE("생활", "생활 직업의 도구와 요리 재료");
+
+        /** 갈래마다 줄 수, 한 줄의 칸 수 (tools/gen_gui.py 의 shop) */
+        static final int ROWS = 3, COLS = 9;
+        final String display, tip;
+
+        Goods(String display, String tip) {
+            this.display = display;
+            this.tip = tip;
+        }
+    }
+
     /** spec: protect_scroll | skill_card:<등급> | gear:<id> | weapon:<종류> | 바닐라 아이템 */
     public record ShopEntry(String spec, int amount, long price) {}
 
@@ -139,17 +154,32 @@ public record GearConfig(Map<String, GearDef> gear, Map<String, Part> parts, Lis
                     g.getDouble("hp"), g.getDouble("defense"), g.getDouble("attack"), g.getDouble("crit")), tier, g.getString("look")));
         }
 
-        var shop = new ArrayList<ShopEntry>();
-        for (var m : c.getMapList("shop")) {
-            var spec = String.valueOf(m.get("item"));
-            var price = m.get("price") instanceof Number n ? n.longValue() : -1;
-            if (price < 0) throw new IllegalArgumentException("gear.yml: shop " + spec + " 의 price 가 없음");
-            var amount = m.get("amount") instanceof Number n ? n.intValue() : 1;
-            validate(spec, gear);
-            shop.add(new ShopEntry(spec, amount, price));
+        return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), awakening(c, parts), shop(c, gear), sets(c, armorTiers), raws(c));
+    }
+
+    /** shop: 갈래마다 줄의 목록, 줄마다 물건의 목록 */
+    private static Map<Goods, List<List<ShopEntry>>> shop(FileConfiguration c, Map<String, GearDef> gear) {
+        var out = new EnumMap<Goods, List<List<ShopEntry>>>(Goods.class);
+        for (var goods : Goods.values()) {
+            var where = "gear.yml: shop." + goods.name().toLowerCase(Locale.ROOT);
+            var rows = new ArrayList<List<ShopEntry>>();
+            for (var line : c.getList("shop." + goods.name().toLowerCase(Locale.ROOT), List.of())) {
+                if (!(line instanceof List<?> items) || items.size() > Goods.COLS) throw new IllegalArgumentException(where + " 의 줄은 물건 " + Goods.COLS + "개까지의 목록");
+                var row = new ArrayList<ShopEntry>();
+                for (var o : items) {
+                    if (!(o instanceof Map<?, ?> m)) throw new IllegalArgumentException(where + " 의 물건은 {item, price} 형식");
+                    var spec = String.valueOf(m.get("item"));
+                    var price = m.get("price") instanceof Number n ? n.longValue() : -1;
+                    if (price < 0) throw new IllegalArgumentException(where + " " + spec + " 의 price 가 없음");
+                    validate(spec, gear);
+                    row.add(new ShopEntry(spec, m.get("amount") instanceof Number n ? n.intValue() : 1, price));
+                }
+                rows.add(List.copyOf(row));
+            }
+            if (rows.isEmpty() || rows.size() > Goods.ROWS) throw new IllegalArgumentException(where + " 은 1~" + Goods.ROWS + "줄");
+            out.put(goods, List.copyOf(rows));
         }
-        if (shop.size() > 45) throw new IllegalArgumentException("gear.yml: shop 은 45개까지");
-        return new GearConfig(Collections.unmodifiableMap(gear), Collections.unmodifiableMap(parts), List.copyOf(tiers), awakening(c, parts), List.copyOf(shop), sets(c, armorTiers), raws(c));
+        return Collections.unmodifiableMap(out);
     }
 
     /** raw-costs: weapon, accessory, 그 밖은 방어구의 look. 적힌 차례가 등급 줄의 차례다 */

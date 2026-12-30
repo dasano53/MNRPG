@@ -952,7 +952,7 @@ quests:
     rewards: {gold: 900, job-exp: 200}
   job_butcher_work:
     name: "[일일·도부] 우리의 하루"
-    desc: 다 자란 소, 돼지, 양, 닭, 토끼를 잡으세요.
+    desc: 다 자란 소, 돼지, 양, 닭, 토끼를 잡으세요. 가축은 상점의 농사 칸에서 사서 내 땅(/땅)에서 기를 수 있습니다.
     type: livestock
     amount: 15
     daily: true
@@ -970,7 +970,7 @@ quests:
     rewards: {gold: 300, job-exp: 60}
   job_butcher_work_2:
     name: "[일일·요리사] 우리의 긴 하루"
-    desc: 다 자란 소, 돼지, 양, 닭, 토끼를 잡으세요.
+    desc: 다 자란 소, 돼지, 양, 닭, 토끼를 잡으세요. 가축은 상점의 농사 칸에서 사서 내 땅(/땅)에서 기를 수 있습니다.
     type: livestock
     amount: 30
     daily: true

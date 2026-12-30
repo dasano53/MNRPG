@@ -14,7 +14,7 @@ gear:
   novice_vest: {name: 견습 조끼, tier: novice, look: novice, slot: CHEST, material: LEATHER_CHESTPLATE, hp: 4, defense: 0.03}
   novice_pants: {name: 견습 바지, tier: novice, look: novice, slot: LEGS, material: LEATHER_LEGGINGS, hp: 3, defense: 0.02}
   novice_boots: {name: 견습 장화, tier: novice, look: novice, slot: FEET, material: LEATHER_BOOTS, hp: 1, defense: 0.02}
-  # ── 순찰대 방어구 (상점, Lv.5~) ──
+  # ── 순찰대 방어구 (제작, Lv.5~) ──
   patrol_helm: {name: 순찰대 투구, tier: novice, look: patrol, slot: HEAD, material: CHAINMAIL_HELMET, level: 5, hp: 4, defense: 0.04}
   patrol_mail: {name: 순찰대 사슬갑옷, tier: novice, look: patrol, slot: CHEST, material: CHAINMAIL_CHESTPLATE, level: 5, hp: 8, defense: 0.06}
   patrol_greaves: {name: 순찰대 각반, tier: novice, look: patrol, slot: LEGS, material: CHAINMAIL_LEGGINGS, level: 5, hp: 6, defense: 0.05}
@@ -199,32 +199,42 @@ raw-costs:
   novice:    {needs: {RAW_COPPER: 6, COAL: 3}, gold: 50}
   patrol:    {needs: {RAW_IRON: 12, COAL: 8}, gold: 200}
 
-# 상점 (/상점). 위에서부터 차례로 칸에 놓인다. 회복하는 음식은 팔지 않는다 (요리사가 만든다)
-# item: protect_scroll | skill_card:<등급> | gear:<장비 id> | weapon:<무기 종류> | <바닐라 아이템 이름>
+# 상점 (/상점). 갈래마다 줄이 셋까지, 한 줄에 물건 아홉까지. 적은 대로 칸에 놓인다
+#   gear 장비(가장 낮은 등급만 판다), upgrade 강화, farm 농사, life 생활
+#   회복하는 음식은 팔지 않는다 (요리사가 만든다). 광물도 팔지 않는다 (광부의 벌이). 가축은 한 마리를 잡아 판 값보다 훨씬 비싸게 적는다
+# item: protect_scroll | enhance_stone | skill_card:<등급> | gear:<장비 id> | weapon:<무기 종류> | <바닐라 아이템 이름>
 shop:
-  - {item: weapon:SWORD, price: 0}
-  - {item: weapon:GREATSWORD, price: 0}
-  - {item: weapon:DAGGER, price: 0}
-  - {item: weapon:SPEAR, price: 0}
-  - {item: weapon:AXE, price: 0}
-  - {item: weapon:BOW, price: 0}
-  - {item: weapon:STAFF, price: 0}
-  - {item: protect_scroll, price: 800}
-  - {item: enhance_stone, price: 150}
-  - {item: skill_card:RARE, price: 3000}
-  - {item: gear:novice_helm, price: 200}
-  - {item: gear:novice_vest, price: 320}
-  - {item: gear:novice_pants, price: 260}
-  - {item: gear:novice_boots, price: 160}
-  - {item: gear:patrol_helm, price: 900}
-  - {item: gear:patrol_mail, price: 1500}
-  - {item: gear:patrol_greaves, price: 1200}
-  - {item: gear:patrol_boots, price: 700}
-  - {item: gear:copper_ring, price: 600}
-  - {item: gear:wind_pendant, price: 600}
-  - {item: gear:glass_earring, price: 600}
+  gear:
+    - - {item: weapon:SWORD, price: 0}
+      - {item: weapon:GREATSWORD, price: 0}
+      - {item: weapon:DAGGER, price: 0}
+      - {item: weapon:SPEAR, price: 0}
+      - {item: weapon:AXE, price: 0}
+      - {item: weapon:BOW, price: 0}
+      - {item: weapon:STAFF, price: 0}
+    - - {item: gear:novice_helm, price: 200}
+      - {item: gear:novice_vest, price: 320}
+      - {item: gear:novice_pants, price: 260}
+      - {item: gear:novice_boots, price: 160}
+    - - {item: gear:copper_ring, price: 600}
+      - {item: gear:wind_pendant, price: 600}
+      - {item: gear:glass_earring, price: 600}
+  upgrade:
+    - - {item: protect_scroll, price: 800}
+      - {item: enhance_stone, price: 150}
+      - {item: skill_card:RARE, price: 3000}
+  farm:
+    - - {item: wheat_seeds, amount: 8, price: 20}
+      - {item: beetroot_seeds, amount: 8, price: 30}
+      - {item: pumpkin_seeds, amount: 2, price: 40}
+      - {item: melon_seeds, amount: 2, price: 40}
+    - - {item: cow_spawn_egg, price: 150}
+      - {item: pig_spawn_egg, price: 150}
+      - {item: sheep_spawn_egg, price: 130}
+      - {item: chicken_spawn_egg, price: 100}
   # 생활 직업 도구와, 대륙에서 구하기 어려운 요리 재료
-  - {item: iron_pickaxe, price: 200}
-  - {item: fishing_rod, price: 100}
-  - {item: bowl, amount: 4, price: 20}
-  - {item: honey_bottle, price: 60}
+  life:
+    - - {item: iron_pickaxe, price: 200}
+      - {item: fishing_rod, price: 100}
+      - {item: bowl, amount: 4, price: 20}
+      - {item: honey_bottle, price: 60}

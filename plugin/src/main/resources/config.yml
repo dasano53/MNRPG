@@ -234,6 +234,8 @@ land:
   price: 2000
   # 주인 말고 함께할 수 있는 사람 수
   max-members: 5
+  # 한 땅에서 기를 수 있는 가축 수. 가득 차면 스폰알을 쓰거나 새끼를 낳을 수 없다
+  max-livestock: 20
 
 
 # 골드로 사는 무기 겉모습 (/겉모습, Looks.java). 능력치는 그대로. 그림은 tools/gen_weapons3d.py 의 LOOKS. id 는 저장하므로 바꾸지 않는다

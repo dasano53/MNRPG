@@ -1,5 +1,6 @@
 package kr.jhrpg.plugin;
 
+import kr.jhrpg.plugin.GearConfig.Goods;
 import kr.jhrpg.plugin.GearConfig.ShopEntry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -43,9 +44,9 @@ public final class Shop implements CommandExecutor {
         return meta != null && meta.hasDisplayName() ? meta.displayName() : Component.translatable(item.translationKey());
     }
 
-    private static final int COLS = 9, ROWS = 3, PER_PAGE = COLS * ROWS;
+    private static final int COLS = Goods.COLS, ROWS = Goods.ROWS, PER_PAGE = COLS * ROWS;
 
-    public void open(Player p) { open(p, 0); }
+    public void open(Player p) { open(p, Goods.GEAR); }
 
     /** 상점 틀과 지갑의 골드 (사기·팔기 공용) */
     ChestUi.Art art(Player p) { return art(p, ChestUi.SHOP_TOP, ChestUi.SHOP_BODY); }
@@ -57,27 +58,29 @@ public final class Shop implements CommandExecutor {
         return new ChestUi.Art(top, body).number(64, digits, TextColor.color(0xFFE9A8));
     }
 
-    private void open(Player p, int page) {
-        var goods = plugin.gearConfig().shop();
-        int last = Math.max(0, (goods.size() - 1) / PER_PAGE);
+    /** 맨 윗줄은 갈래, 가운데 세 줄은 물건, 맨 아랫줄은 지갑과 팔기 */
+    private void open(Player p, Goods goods) {
         long gold = gold(p);
-        var ui = new ChestUi.Page(2 + ROWS, art(p)) // 맨 윗줄은 문양, 맨 아랫줄은 지갑
-                .exit(0, p, plugin.menu())
-                .set(7, 4, ChestUi.label(ItemStack.of(Material.WHEAT), List.of(Weapons.line("물건 팔기", NamedTextColor.GOLD),
-                        Weapons.line("작물·고기·생선·광물을 골드로 바꿉니다", NamedTextColor.GRAY))), plugin.market()::open);
-        if (page > 0) ui.set(7, 0, ChestUi.icon("gui/prev", List.of(Weapons.line("이전 쪽 (" + page + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, page - 1));
-        if (page < last) ui.set(8, 0, ChestUi.icon("gui/next", List.of(Weapons.line("다음 쪽 (" + (page + 2) + "/" + (last + 1) + ")", NamedTextColor.WHITE))), pl -> open(pl, page + 1));
-
-        ui.set(8, ROWS + 1, ChestUi.icon("gui/sell", List.of(Weapons.line("잡템 팔기", NamedTextColor.GOLD), Weapons.line("몬스터에게서 얻은 잡템을 골드로 바꿉니다", NamedTextColor.GRAY))), pl -> sell(pl));
-
-        for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < goods.size(); i++) {
-            var entry = goods.get(page * PER_PAGE + i);
-            ui.set(i % COLS, 1 + i / COLS, display(entry, gold), pl -> {
-                buy(pl, entry);
-                open(pl, page);
+        var art = art(p);
+        for (var g : Goods.values()) art.put(25 + g.ordinal() * 36, ChestUi.SHOP_TAB + g.ordinal() * 2 + (g == goods ? 0 : 1), 36);
+        var page = new ChestUi.Page(2 + ROWS, art).exit(0, p, plugin.menu())
+                .set(7, ROWS + 1, ChestUi.label(ItemStack.of(Material.WHEAT), List.of(Weapons.line("물건 팔기", NamedTextColor.GOLD),
+                        Weapons.line("작물·고기·생선·광물을 골드로 바꿉니다", NamedTextColor.GRAY))), plugin.market()::open)
+                .set(8, ROWS + 1, ChestUi.icon("gui/sell", List.of(Weapons.line("잡템 팔기", NamedTextColor.GOLD),
+                        Weapons.line("몬스터에게서 얻은 잡템을 골드로 바꿉니다", NamedTextColor.GRAY))), this::sell);
+        for (var g : Goods.values()) {
+            var tip = ChestUi.blank(List.of(Weapons.line(g.display, g == goods ? NamedTextColor.YELLOW : NamedTextColor.WHITE), Weapons.line(g.tip, NamedTextColor.GRAY)));
+            for (int c = 1; c <= 2; c++) page.set(g.ordinal() * 2 + c, 0, tip, q -> open(q, g));
+        }
+        var rows = plugin.gearConfig().shop().get(goods);
+        for (int row = 0; row < rows.size(); row++) for (int col = 0; col < rows.get(row).size(); col++) {
+            var entry = rows.get(row).get(col);
+            page.set(col, 1 + row, display(entry, gold), q -> {
+                buy(q, entry);
+                open(q, goods);
             });
         }
-        ui.open(p);
+        page.open(p);
     }
 
     // ── 잡템 팔기 ──
@@ -180,7 +183,10 @@ public final class Shop implements CommandExecutor {
             });
             return icon;
         }
-        return ItemStack.of(Material.matchMaterial(spec), amount);
+        var item = ItemStack.of(Material.matchMaterial(spec), amount);
+        if (Lands.livestock(item) != null) item.editMeta(m -> m.lore(Weapons.lines(NamedTextColor.GRAY, "내 땅(/땅)의 바닥에 쓰면 한 마리가 나옵니다.",
+                "울타리를 먼저 두르세요. 땅 밖으로 나가면 잡을 수 없습니다.", "두 마리에게 먹이를 주면 새끼를 낳습니다.")));
+        return item;
     }
 
     private void buy(Player p, ShopEntry entry) {

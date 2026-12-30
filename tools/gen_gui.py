@@ -36,6 +36,7 @@ TRADE_TOP, TRADE_BODY, TRADE_OK, TRADE_READY = 0xE02E, 0xE02F, 0xE064, 0xE066
 CRAFT_TOP, CRAFT_BODY = 0xE009, 0xE00A
 CRAFT_PICK, CRAFT_READY, CRAFT_SLOT, CRAFT_PART, CRAFT_VIEW, CRAFT_MAKE = 0xE020, 0xE022, 0xE023, 0xE026, 0xE028, 0xE029
 CRAFT_TAB, CRAFT_LABEL = 0xE06A, 0xE072
+SHOP_TAB = 0xE078
 MAP_TOP, MAP_BODY, MAP_LEFT, MAP_RIGHT = 0xE040, 0xE041, 0xE042, 0xE043
 MAP_Y, MAP_W, MAP_H = 35, 162, 90                    # 둘째 줄부터 여섯째 줄까지의 칸을 덮는다
 BOOK_TOP, BOOK_BODY = 0xE00B, 0xE00C
@@ -932,6 +933,9 @@ def main():
     for n, text in enumerate(("무기", "방어구", "장신구", "도구")):
         for off in range(2):
             glyph(f"craft_tab_{n}_{off}", craft_tab(text, not off), chr(CRAFT_TAB + n * 2 + off), 17, 17)
+    for n, text in enumerate(("장비", "강화", "농사", "생활")):
+        for off in range(2):
+            glyph(f"shop_tab_{n}_{off}", craft_tab(text, not off), chr(SHOP_TAB + n * 2 + off), 17, 17)
     glyph("craft_label", craft_label(), chr(CRAFT_LABEL), 35, 73)
     glyph("craft_view", big_button("미리보기", 72, ((38, 52, 70, 255), rgb("#7fc8f0"), rgb("#dff4ff"))), chr(CRAFT_VIEW), 108)
     glyph("craft_make", big_button("제작", 54, ((150, 34, 52, 255), GOLD, rgb("#fff2d0"))), chr(CRAFT_MAKE), 108)

@@ -515,6 +515,78 @@
     },
     {
       "type": "bitmap",
+      "file": "jhrpg:font/gui/shop_tab_0_0.png",
+      "ascent": -4,
+      "height": 17,
+      "chars": [
+        "\ue078"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/shop_tab_0_1.png",
+      "ascent": -4,
+      "height": 17,
+      "chars": [
+        "\ue079"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/shop_tab_1_0.png",
+      "ascent": -4,
+      "height": 17,
+      "chars": [
+        "\ue07a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/shop_tab_1_1.png",
+      "ascent": -4,
+      "height": 17,
+      "chars": [
+        "\ue07b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/shop_tab_2_0.png",
+      "ascent": -4,
+      "height": 17,
+      "chars": [
+        "\ue07c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/shop_tab_2_1.png",
+      "ascent": -4,
+      "height": 17,
+      "chars": [
+        "\ue07d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/shop_tab_3_0.png",
+      "ascent": -4,
+      "height": 17,
+      "chars": [
+        "\ue07e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "jhrpg:font/gui/shop_tab_3_1.png",
+      "ascent": -4,
+      "height": 17,
+      "chars": [
+        "\ue07f"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "jhrpg:font/gui/craft_label.png",
       "ascent": -22,
       "height": 73,
